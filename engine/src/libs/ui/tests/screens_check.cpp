@@ -1924,16 +1924,18 @@ static void Shipyard(const std::string &models)
     router.SetInterface(main);
     Expect(router.Using() == "shipyard" && surface.tag == "s-shipyard" && surface.errors.empty(),
            "shipyard is drawn by its script screen: " + Json(surface.errors).dump());
-    Expect(surface.props["detail"]["facts"][0]["own"].is_null(), "our ship on the card: nothing beside its figures");
+    Expect(surface.props["detail"]["compared"] == "" && surface.props["detail"]["facts"][0]["d"] == "",
+           "our ship on the card: nothing beside its figures");
     router.OnEvent({surface.props["offers"][0]["id"].get<std::string>(), "click", ""});
     ExpectEqual(surface.Last(), prefix + "TABLE_SHIPYARD\t0\tselect@7:shipyard:offer:ship1", "an offer is chosen");
     AnswerAll(router, surface, true);
     router.SetInterface(Load(models, "shipyard-preview.json"));
     const Json &detail = surface.props["detail"];
-    Expect(detail["facts"][0]["v"] == "151 / 151" && detail["facts"][0]["own"] == "610 / 610" &&
-               detail["against"] == "Марта" && detail["actions"][0]["sub"] == "2 170 − 11 575",
-           "the offer's figures beside those our ketch had; buying names the price and what the yard pays for "
-           "our ketch: " +
+    Expect(detail["facts"][0]["v"] == "151" && detail["facts"][0]["d"] == "−459" &&
+               detail["facts"][0]["dTone"] == "danger" && !detail["compared"].get<std::string>().empty() &&
+               detail["deal"]["v"] == "11 575" && detail["actions"][0]["sub"] == "2 170",
+           "the offer's figures with how far they are from our ketch's; what the yard pays for her, the price on the "
+           "button: " +
                detail.dump().substr(0, 400));
     router.OnEvent({"primary", "click", ""});
     ExpectEqual(surface.Last(), prefix + "BUTTON_BUY\t-1\tpress", "buying presses the game's button");

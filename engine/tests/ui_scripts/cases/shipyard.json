@@ -865,16 +865,18 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
-       "disabled": true,
-       "hold": false,
-       "id": "repair",
-       "label": "Ремонт",
+       "disabled": false,
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
        "reason": "",
-       "sub": "",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -889,62 +891,94 @@
       },
       {
        "busy": false,
-       "disabled": false,
-       "hold": true,
-       "id": "sell",
-       "label": "Продать",
+       "disabled": true,
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
        "reason": "",
-       "sub": "11 575",
-       "variant": "danger"
+       "sub": "",
+       "variant": "secondary"
       }
      ],
-     "against": "",
+     "compared": "",
+     "deal": null,
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "610 / 610"
+       "low": false,
+       "rest": "<common.of> 610",
+       "v": "610"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "sail-full",
        "k": "Паруса",
-       "v": "100 / 100"
+       "low": false,
+       "rest": "<common.of> 100",
+       "v": "100"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
-       "v": "13.06 / 15.20"
+       "low": false,
+       "rest": "<common.of> 15.20",
+       "v": "13.06"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
-       "v": "33.98 / 58.80"
+       "low": false,
+       "rest": "<common.of> 58.80",
+       "v": "33.98"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "65 / 114"
+       "low": false,
+       "rest": "",
+       "v": "65°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "192 / 700"
+       "low": false,
+       "rest": "<common.of> 700",
+       "v": "192"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "40 : 9 / 40"
+       "low": false,
+       "rest": "<common.of> 40",
+       "v": "40"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "6 фунт / 12"
+       "low": false,
+       "rest": "× 6 фунт",
+       "v": "12"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 5",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Кеч «Марта»"
+     "sub": "Кеч · <yard.class> 5",
+     "title": "Марта"
     },
     "empty": "",
     "fleet": [
@@ -957,6 +991,7 @@
        "texture": "atlas:SHIPS_Lugger/ship"
       },
       "meta": "Класс 5",
+      "metaTone": "",
       "selected": true,
       "title": "Марта",
       "value": "11 575"
@@ -967,6 +1002,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -978,30 +1014,30 @@
       "disabled": false,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": false,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": false,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -1927,7 +1963,9 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
@@ -1936,57 +1974,83 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "2 170 − 11 575",
+       "sub": "2 170",
        "variant": "primary"
       }
      ],
-     "against": "Марта",
+     "compared": "",
+     "deal": {
+      "k": "<yard.for_ship> Марта",
+      "v": "11 575"
+     },
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "151 / 151"
+       "low": false,
+       "rest": "",
+       "v": "151"
       },
       {
-       "icon": "sail-full",
-       "k": "Паруса",
-       "v": "100 / 100"
-      },
-      {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
+       "low": false,
+       "rest": "",
        "v": "7.56"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
+       "low": false,
+       "rest": "",
        "v": "70.50"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "91 / 88"
+       "low": false,
+       "rest": "",
+       "v": "91°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "0 / 80"
+       "low": false,
+       "rest": "",
+       "v": "80"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "0 : 1 / 11"
+       "low": false,
+       "rest": "<ship.min_short> 1",
+       "v": "11"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "3 фунт / 0"
+       "low": false,
+       "rest": "× 3 фунт",
+       "v": "0"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 6",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Шлюпка «Чайка»"
+     "sub": "Шлюпка · <yard.class> 6",
+     "title": "Чайка"
     },
     "empty": "",
     "fleet": [
@@ -1998,7 +2062,8 @@
        "kind": "item",
        "texture": "atlas:SHIPS_Lugger/ship"
       },
-      "meta": "Класс 5",
+      "meta": "<yard.traded_in>",
+      "metaTone": "gold",
       "selected": false,
       "title": "Марта",
       "value": "11 575"
@@ -2009,6 +2074,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -2020,30 +2086,30 @@
       "disabled": false,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": true,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": false,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": false,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -2980,7 +3046,9 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
@@ -2989,57 +3057,83 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "2 170 − 11 575",
+       "sub": "2 170",
        "variant": "primary"
       }
      ],
-     "against": "Марта",
+     "compared": "",
+     "deal": {
+      "k": "<yard.for_ship> Марта",
+      "v": "11 575"
+     },
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "151 / 151"
+       "low": false,
+       "rest": "",
+       "v": "151"
       },
       {
-       "icon": "sail-full",
-       "k": "Паруса",
-       "v": "100 / 100"
-      },
-      {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
+       "low": false,
+       "rest": "",
        "v": "7.56"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
+       "low": false,
+       "rest": "",
        "v": "70.50"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "91 / 88"
+       "low": false,
+       "rest": "",
+       "v": "91°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "0 / 80"
+       "low": false,
+       "rest": "",
+       "v": "80"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "0 : 1 / 11"
+       "low": false,
+       "rest": "<ship.min_short> 1",
+       "v": "11"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "3 фунт / 0"
+       "low": false,
+       "rest": "× 3 фунт",
+       "v": "0"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 6",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Шлюпка «Чайка»"
+     "sub": "Шлюпка · <yard.class> 6",
+     "title": "Чайка"
     },
     "empty": "",
     "fleet": [
@@ -3051,7 +3145,8 @@
        "kind": "item",
        "texture": "atlas:SHIPS_Lugger/ship"
       },
-      "meta": "Класс 5",
+      "meta": "<yard.traded_in>",
+      "metaTone": "gold",
       "selected": false,
       "title": "Марта",
       "value": "11 575"
@@ -3062,6 +3157,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -3073,30 +3169,30 @@
       "disabled": true,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": true,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -4068,16 +4164,18 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
        "disabled": true,
-       "hold": false,
-       "id": "repair",
-       "label": "Ремонт",
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
        "reason": "",
-       "sub": "",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -4093,61 +4191,93 @@
       {
        "busy": false,
        "disabled": true,
-       "hold": true,
-       "id": "sell",
-       "label": "Продать",
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
        "reason": "",
-       "sub": "11 575",
-       "variant": "danger"
+       "sub": "",
+       "variant": "secondary"
       }
      ],
-     "against": "",
+     "compared": "",
+     "deal": null,
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "610 / 610"
+       "low": false,
+       "rest": "<common.of> 610",
+       "v": "610"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "sail-full",
        "k": "Паруса",
-       "v": "100 / 100"
+       "low": false,
+       "rest": "<common.of> 100",
+       "v": "100"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
-       "v": "13.06 / 15.20"
+       "low": false,
+       "rest": "<common.of> 15.20",
+       "v": "13.06"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
-       "v": "33.98 / 58.80"
+       "low": false,
+       "rest": "<common.of> 58.80",
+       "v": "33.98"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "65 / 114"
+       "low": false,
+       "rest": "",
+       "v": "65°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "192 / 700"
+       "low": false,
+       "rest": "<common.of> 700",
+       "v": "192"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "40 : 9 / 40"
+       "low": false,
+       "rest": "<common.of> 40",
+       "v": "40"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "6 фунт / 12"
+       "low": false,
+       "rest": "× 6 фунт",
+       "v": "12"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 5",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Кеч «Марта»"
+     "sub": "Кеч · <yard.class> 5",
+     "title": "Марта"
     },
     "empty": "",
     "fleet": [
@@ -4160,6 +4290,7 @@
        "texture": "atlas:SHIPS_Lugger/ship"
       },
       "meta": "Класс 5",
+      "metaTone": "",
       "selected": true,
       "title": "Марта",
       "value": "11 575"
@@ -4170,6 +4301,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -4181,30 +4313,30 @@
       "disabled": true,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -5135,16 +5267,18 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
        "disabled": true,
-       "hold": false,
-       "id": "repair",
-       "label": "Ремонт",
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
        "reason": "",
-       "sub": "",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -5160,61 +5294,93 @@
       {
        "busy": false,
        "disabled": true,
-       "hold": true,
-       "id": "sell",
-       "label": "Продать",
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
        "reason": "",
-       "sub": "11 575",
-       "variant": "danger"
+       "sub": "",
+       "variant": "secondary"
       }
      ],
-     "against": "",
+     "compared": "",
+     "deal": null,
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "305 / 610"
+       "low": false,
+       "rest": "<common.of> 610",
+       "v": "305"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "sail-full",
        "k": "Паруса",
-       "v": "70 / 100"
+       "low": false,
+       "rest": "<common.of> 100",
+       "v": "70"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
-       "v": "13.06 / 15.20"
+       "low": false,
+       "rest": "<common.of> 15.20",
+       "v": "13.06"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
-       "v": "33.98 / 58.80"
+       "low": false,
+       "rest": "<common.of> 58.80",
+       "v": "33.98"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "65 / 114"
+       "low": false,
+       "rest": "",
+       "v": "65°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "192 / 700"
+       "low": false,
+       "rest": "<common.of> 700",
+       "v": "192"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "40 : 9 / 40"
+       "low": false,
+       "rest": "<common.of> 40",
+       "v": "40"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "6 фунт / 12"
+       "low": false,
+       "rest": "× 6 фунт",
+       "v": "12"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 5",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Кеч «Марта»"
+     "sub": "Кеч · <yard.class> 5",
+     "title": "Марта"
     },
     "empty": "",
     "fleet": [
@@ -5227,6 +5393,7 @@
        "texture": "atlas:SHIPS_Lugger/ship"
       },
       "meta": "Класс 5",
+      "metaTone": "",
       "selected": true,
       "title": "Марта",
       "value": "11 575"
@@ -5237,6 +5404,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -5248,30 +5416,30 @@
       "disabled": true,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -5292,7 +5460,7 @@
        "id": "sheet-ok",
        "label": "<repair.do>",
        "reason": "",
-       "sub": "0",
+       "sub": "",
        "variant": "primary"
       }
      ],
@@ -5301,6 +5469,8 @@
      "parts": [
       {
        "id": "hull",
+       "label": "Корпус",
+       "on": false,
        "q": {
         "disabled": false,
         "floor": 50,
@@ -5311,12 +5481,15 @@
          1,
          5
         ],
+        "summary": "-",
         "unit": "%",
         "value": 50
        }
       },
       {
        "id": "sails",
+       "label": "Паруса",
+       "on": false,
        "q": {
         "disabled": false,
         "floor": 70,
@@ -5327,6 +5500,7 @@
          1,
          5
         ],
+        "summary": "-",
         "unit": "%",
         "value": 70
        }
@@ -6939,16 +7113,18 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
        "disabled": true,
-       "hold": false,
-       "id": "repair",
-       "label": "Ремонт",
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
        "reason": "",
-       "sub": "",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -6964,61 +7140,93 @@
       {
        "busy": false,
        "disabled": true,
-       "hold": true,
-       "id": "sell",
-       "label": "Продать",
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
        "reason": "",
-       "sub": "11 575",
-       "variant": "danger"
+       "sub": "",
+       "variant": "secondary"
       }
      ],
-     "against": "",
+     "compared": "",
+     "deal": null,
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "610 / 610"
+       "low": false,
+       "rest": "<common.of> 610",
+       "v": "610"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "sail-full",
        "k": "Паруса",
-       "v": "100 / 100"
+       "low": false,
+       "rest": "<common.of> 100",
+       "v": "100"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
-       "v": "13.06 / 15.20"
+       "low": false,
+       "rest": "<common.of> 15.20",
+       "v": "13.06"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
-       "v": "33.98 / 58.80"
+       "low": false,
+       "rest": "<common.of> 58.80",
+       "v": "33.98"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "65 / 114"
+       "low": false,
+       "rest": "",
+       "v": "65°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "192 / 700"
+       "low": false,
+       "rest": "<common.of> 700",
+       "v": "192"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "40 : 9 / 40"
+       "low": false,
+       "rest": "<common.of> 40",
+       "v": "40"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "6 фунт / 12"
+       "low": false,
+       "rest": "× 6 фунт",
+       "v": "12"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 5",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Кеч «Марта»"
+     "sub": "Кеч · <yard.class> 5",
+     "title": "Марта"
     },
     "empty": "",
     "fleet": [
@@ -7031,6 +7239,7 @@
        "texture": "atlas:SHIPS_Lugger/ship"
       },
       "meta": "Класс 5",
+      "metaTone": "",
       "selected": true,
       "title": "Марта",
       "value": "11 575"
@@ -7041,6 +7250,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -7052,30 +7262,30 @@
       "disabled": true,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -8190,16 +8400,18 @@
     ]
    },
    "props": {
+    "buyout": "<yard.buyout>",
     "detail": {
+     "about": true,
      "actions": [
       {
        "busy": false,
        "disabled": true,
-       "hold": false,
-       "id": "repair",
-       "label": "Ремонт",
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
        "reason": "",
-       "sub": "",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -8215,61 +8427,93 @@
       {
        "busy": false,
        "disabled": true,
-       "hold": true,
-       "id": "sell",
-       "label": "Продать",
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
        "reason": "",
-       "sub": "11 575",
-       "variant": "danger"
+       "sub": "",
+       "variant": "secondary"
       }
      ],
-     "against": "",
+     "compared": "",
+     "deal": null,
      "facts": [
       {
+       "d": "",
+       "dTone": "",
        "icon": "hull",
        "k": "Корпус",
-       "v": "610 / 610"
+       "low": false,
+       "rest": "<common.of> 610",
+       "v": "610"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "sail-full",
        "k": "Паруса",
-       "v": "100 / 100"
+       "low": false,
+       "rest": "<common.of> 100",
+       "v": "100"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "speed",
        "k": "Скорость",
-       "v": "13.06 / 15.20"
+       "low": false,
+       "rest": "<common.of> 15.20",
+       "v": "13.06"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "maneuver",
        "k": "Манёвренность",
-       "v": "33.98 / 58.80"
+       "low": false,
+       "rest": "<common.of> 58.80",
+       "v": "33.98"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "upwind",
        "k": "Курсовой угол",
-       "v": "65 / 114"
+       "low": false,
+       "rest": "",
+       "v": "65°"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "capacity",
        "k": "Дедвейт",
-       "v": "192 / 700"
+       "low": false,
+       "rest": "<common.of> 700",
+       "v": "192"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "crew",
        "k": "Команда",
-       "v": "40 : 9 / 40"
+       "low": false,
+       "rest": "<common.of> 40",
+       "v": "40"
       },
       {
+       "d": "",
+       "dTone": "",
        "icon": "caliber",
        "k": "Вооружение",
-       "v": "6 фунт / 12"
+       "low": false,
+       "rest": "× 6 фунт",
+       "v": "12"
       }
      ],
      "image": null,
-     "sub": "<yard.class> 5",
-     "text": "Небольшое судно для проверки экрана: быстрое, лёгкое и дешёвое.",
-     "title": "Кеч «Марта»"
+     "sub": "Кеч · <yard.class> 5",
+     "title": "Марта"
     },
     "empty": "",
     "fleet": [
@@ -8282,6 +8526,7 @@
        "texture": "atlas:SHIPS_Lugger/ship"
       },
       "meta": "Класс 5",
+      "metaTone": "",
       "selected": true,
       "title": "Марта",
       "value": "11 575"
@@ -8292,6 +8537,7 @@
       "id": "fleet-1:1",
       "image": null,
       "meta": "",
+      "metaTone": "",
       "selected": false,
       "title": "<yard.empty_slot>",
       "value": ""
@@ -8303,30 +8549,30 @@
       "disabled": true,
       "id": "offer-shipyard:offer:ship1",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 0 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Шлюпка «Чайка»",
+      "title": "Шлюпка",
       "value": "2 170"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship2",
       "image": null,
-      "meta": "<yard.class> 6",
+      "meta": "Орудия 6 · <yard.class> 6",
       "reason": "",
       "selected": false,
-      "title": "Тендер «Ласточка»",
+      "title": "Тендер",
       "value": "5 607"
      },
      {
       "disabled": true,
       "id": "offer-shipyard:offer:ship4",
       "image": null,
-      "meta": "<yard.class> 5",
+      "meta": "Орудия 12 · <yard.class> 5",
       "reason": "",
       "selected": false,
-      "title": "Кеч «Буревестник»",
+      "title": "Кеч",
       "value": "23 824"
      }
     ],
@@ -8389,6 +8635,516 @@
    "like": 0,
    "unmark": "SHIPS_SCROLL",
    "fails": "shipyard: our ships: the game marks none of 5 current"
+  },
+  {
+   "name": "opened on a free place: our ship is chosen for the card, once",
+   "capability": "shipyard",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Марта",
+     "value": "0",
+     "index": 0,
+     "rowId": "1:0",
+     "images": [
+      {
+       "handle": 25,
+       "imageRevision": 25,
+       "source": {
+        "kind": "atlas",
+        "group": "SHIPS_Lugger",
+        "image": "ship"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "1",
+     "index": 1,
+     "rowId": "1:1",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 2,
+     "rowId": "1:2",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 3,
+     "rowId": "1:3",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 4,
+     "rowId": "1:4",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    }
+   ],
+   "props": {
+    "buyout": "<yard.buyout>",
+    "detail": null,
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:SHIPS_Lugger/ship"
+      },
+      "meta": "Класс 5",
+      "metaTone": "",
+      "selected": false,
+      "title": "Марта",
+      "value": "11 575"
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": true,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship1",
+      "image": null,
+      "meta": "Орудия 0 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Шлюпка",
+      "value": "2 170"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship2",
+      "image": null,
+      "meta": "Орудия 6 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Тендер",
+      "value": "5 607"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship4",
+      "image": null,
+      "meta": "Орудия 12 · <yard.class> 5",
+      "reason": "",
+      "selected": false,
+      "title": "Кеч",
+      "value": "23 824"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "91"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [
+    [
+     "build"
+    ]
+   ],
+   "calls": [
+    "send SHIPS_SCROLL#0 select 1:0",
+    "hold",
+    "await"
+   ]
+  },
+  {
+   "name": "an offer for a free place: nothing is traded in, no sum is named for our ship",
+   "capability": "shipyard",
+   "like": 1,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Марта",
+     "value": "0",
+     "index": 0,
+     "rowId": "1:0",
+     "images": [
+      {
+       "handle": 25,
+       "imageRevision": 25,
+       "source": {
+        "kind": "atlas",
+        "group": "SHIPS_Lugger",
+        "image": "ship"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "1",
+     "index": 1,
+     "rowId": "1:1",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 2,
+     "rowId": "1:2",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 3,
+     "rowId": "1:3",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 4,
+     "rowId": "1:4",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    }
+   ],
+   "props": {
+    "buyout": "<yard.buyout>",
+    "detail": {
+     "about": true,
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "primary",
+       "label": "Купить",
+       "reason": "",
+       "sub": "2 170",
+       "variant": "primary"
+      }
+     ],
+     "compared": "",
+     "deal": {
+      "k": "<yard.to_free>",
+      "v": ""
+     },
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "",
+       "v": "151"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "7.56"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "70.50"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "upwind",
+       "k": "Курсовой угол",
+       "low": false,
+       "rest": "",
+       "v": "91°"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Дедвейт",
+       "low": false,
+       "rest": "",
+       "v": "80"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "<ship.min_short> 1",
+       "v": "11"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Вооружение",
+       "low": false,
+       "rest": "× 3 фунт",
+       "v": "0"
+      }
+     ],
+     "image": null,
+     "sub": "Шлюпка · <yard.class> 6",
+     "title": "Чайка"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:SHIPS_Lugger/ship"
+      },
+      "meta": "Класс 5",
+      "metaTone": "",
+      "selected": false,
+      "title": "Марта",
+      "value": "11 575"
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "<yard.goes_here>",
+      "metaTone": "gold",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship1",
+      "image": null,
+      "meta": "Орудия 0 · <yard.class> 6",
+      "reason": "",
+      "selected": true,
+      "title": "Шлюпка",
+      "value": "2 170"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship2",
+      "image": null,
+      "meta": "Орудия 6 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Тендер",
+      "value": "5 607"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship4",
+      "image": null,
+      "meta": "Орудия 12 · <yard.class> 5",
+      "reason": "",
+      "selected": false,
+      "title": "Кеч",
+      "value": "23 824"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "91"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [
+    [
+     "fleet-1:0",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send SHIPS_SCROLL#0 select 1:0",
+    "hold"
+   ]
   }
  ]
 }

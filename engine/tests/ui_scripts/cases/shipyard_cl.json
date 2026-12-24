@@ -1,0 +1,4101 @@
+{
+ "$comment": "The shipyard's script on Caribbean Legend's window as its shipyard.c writes it (synthetic models, the ships' names made up): a scroll with the class alone and no prices, one line for the card's price, a repair of three checks.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "our schooner on the card: the class with its word, no price of the scroll, the window's line for her",
+   "capability": "shipyard",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "shipyard",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Верфь",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "index": -1,
+      "label": "EXIT_BTN",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "index": 0,
+      "label": "85 240",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Люггер\\nМари\t4\t14\t40 т\t21300",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Люггер\\nМари"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "14"
+       },
+       {
+        "column": 3,
+        "text": "40 т"
+       },
+       {
+        "column": 4,
+        "text": "21300"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Военная тартана\\nСирена\t6\t8\t18 т\t9120",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Военная тартана\\nСирена"
+       },
+       {
+        "column": 1,
+        "text": "6"
+       },
+       {
+        "column": 2,
+        "text": "8"
+       },
+       {
+        "column": 3,
+        "text": "18 т"
+       },
+       {
+        "column": 4,
+        "text": "9120"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "Корвет\\nСен-Жак\t3\t24\t130 т\t184400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корвет\\nСен-Жак"
+       },
+       {
+        "column": 1,
+        "text": "3"
+       },
+       {
+        "column": 2,
+        "text": "24"
+       },
+       {
+        "column": 3,
+        "text": "130 т"
+       },
+       {
+        "column": 4,
+        "text": "184400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 3,
+      "rowId": "tr4",
+      "value": "0",
+      "label": "Бриг\\nДофин\t4\t16\t90 т\t78200",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Бриг\\nДофин"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "16"
+       },
+       {
+        "column": 3,
+        "text": "90 т"
+       },
+       {
+        "column": 4,
+        "text": "78200"
+       }
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 0,
+      "rowId": "1:0",
+      "label": "Удача",
+      "value": "1",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 1,
+      "rowId": "1:1",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 2,
+      "rowId": "1:2",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 3,
+      "rowId": "1:3",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 4,
+      "rowId": "1:4",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "\tКорпус\t540 / 900",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Корпус"
+       },
+       {
+        "column": 2,
+        "text": "540 / 900"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "\tКоманда\t41 / 60 человек",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Команда"
+       },
+       {
+        "column": 2,
+        "text": "41 / 60 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "\tПаруса\tГафельные",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Паруса"
+       },
+       {
+        "column": 2,
+        "text": "Гафельные"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "\tТрюм\t31 / 52 т",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Трюм"
+       },
+       {
+        "column": 2,
+        "text": "31 / 52 т"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "\tМакс. скорость\t13.8 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 2,
+        "text": "13.8 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "\tСкорость\t12.1 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Скорость"
+       },
+       {
+        "column": 2,
+        "text": "12.1 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "\tМанёвренность\tХорошая",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 2,
+        "text": "Хорошая"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "\tКалибр\t6 / 8 фунтов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Калибр"
+       },
+       {
+        "column": 2,
+        "text": "6 / 8 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "\tПушки\t8 / 10 орудий",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Пушки"
+       },
+       {
+        "column": 2,
+        "text": "8 / 10 орудий"
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Описание корабля его игры.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_F",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_B",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_L",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_R",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "index": -1,
+      "value": "Удача"
+     },
+     {
+      "node": "BUYSELL_PRICE",
+      "type": "text",
+      "index": 0,
+      "label": "Цена продажи: 24110",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_SELL",
+      "type": "button",
+      "index": -1,
+      "label": "Продать",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "BUTTON_REPAIR",
+      "type": "button",
+      "index": -1,
+      "label": "Ремонт",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "BUTTON_BUY",
+      "type": "button",
+      "index": -1,
+      "label": "Купить",
+      "enabled": false,
+      "actions": []
+     }
+    ]
+   },
+   "props": {
+    "buyout": "<yard.buyout>",
+    "detail": {
+     "about": true,
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "sell",
+       "label": "Продать",
+       "reason": "",
+       "sub": "24 110",
+       "variant": "secondary"
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "repair",
+       "label": "Ремонт",
+       "reason": "",
+       "sub": "",
+       "variant": "primary"
+      }
+     ],
+     "compared": "",
+     "deal": null,
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "<common.of> 900",
+       "v": "540"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "<common.of> 60 человек",
+       "v": "41"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Гафельные"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Трюм",
+       "low": false,
+       "rest": "<common.of> 52 т",
+       "v": "31"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Макс. скорость",
+       "low": false,
+       "rest": "",
+       "v": "13.8 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "12.1 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Хорошая"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Калибр",
+       "low": false,
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "cannon",
+       "k": "Пушки",
+       "low": false,
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
+      }
+     ],
+     "image": null,
+     "sub": "Шхуна · <yard.class> 5",
+     "title": "Удача"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.class> 5",
+      "metaTone": "",
+      "selected": true,
+      "title": "Удача",
+      "value": "24 110"
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": false,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [
+    [
+     "repair",
+     "click",
+     ""
+    ],
+    [
+     "sell",
+     "click",
+     ""
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send BUTTON_REPAIR press ",
+    "hold",
+    "send BUTTON_SELL press ",
+    "hold",
+    "back EXIT_BTN"
+   ]
+  },
+  {
+   "name": "an offer traded in for our ship: the game's own sum on the button",
+   "capability": "shipyard",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 13,
+    "screenRevision": 7,
+    "screen": "shipyard",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Верфь",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "index": -1,
+      "label": "EXIT_BTN",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "index": 0,
+      "label": "85 240",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Люггер\\nМари\t4\t14\t40 т\t21300",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Люггер\\nМари"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "14"
+       },
+       {
+        "column": 3,
+        "text": "40 т"
+       },
+       {
+        "column": 4,
+        "text": "21300"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Военная тартана\\nСирена\t6\t8\t18 т\t9120",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Военная тартана\\nСирена"
+       },
+       {
+        "column": 1,
+        "text": "6"
+       },
+       {
+        "column": 2,
+        "text": "8"
+       },
+       {
+        "column": 3,
+        "text": "18 т"
+       },
+       {
+        "column": 4,
+        "text": "9120"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "1",
+      "label": "Корвет\\nСен-Жак\t3\t24\t130 т\t184400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корвет\\nСен-Жак"
+       },
+       {
+        "column": 1,
+        "text": "3"
+       },
+       {
+        "column": 2,
+        "text": "24"
+       },
+       {
+        "column": 3,
+        "text": "130 т"
+       },
+       {
+        "column": 4,
+        "text": "184400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 3,
+      "rowId": "tr4",
+      "value": "0",
+      "label": "Бриг\\nДофин\t4\t16\t90 т\t78200",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Бриг\\nДофин"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "16"
+       },
+       {
+        "column": 3,
+        "text": "90 т"
+       },
+       {
+        "column": 4,
+        "text": "78200"
+       }
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 0,
+      "rowId": "1:0",
+      "label": "Удача",
+      "value": "1",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 1,
+      "rowId": "1:1",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 2,
+      "rowId": "1:2",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 3,
+      "rowId": "1:3",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 4,
+      "rowId": "1:4",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "\tКорпус\t2400 / 2400",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Корпус"
+       },
+       {
+        "column": 2,
+        "text": "2400 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "\tКоманда\t0 / 190 человек",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Команда"
+       },
+       {
+        "column": 2,
+        "text": "0 / 190 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "\tПаруса\tПрямые",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Паруса"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "\tТрюм\t0 / 130 т",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Трюм"
+       },
+       {
+        "column": 2,
+        "text": "0 / 130 т"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "\tМакс. скорость\t15.2 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 2,
+        "text": "15.2 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "\tСкорость\t15.2 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Скорость"
+       },
+       {
+        "column": 2,
+        "text": "15.2 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "\tМанёвренность\tСредняя",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "\tКалибр\t0 / 18 фунтов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Калибр"
+       },
+       {
+        "column": 2,
+        "text": "0 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "\t\t",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": ""
+       },
+       {
+        "column": 2,
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "3",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Корвет",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Описание корабля его игры.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_F",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_B",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_L",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_R",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "index": -1,
+      "value": "Сен-Жак"
+     },
+     {
+      "node": "BUYSELL_PRICE",
+      "type": "text",
+      "index": 0,
+      "label": "Цена покупки с учетом \nтекущего корабля: 160290",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_SELL",
+      "type": "button",
+      "index": -1,
+      "label": "Продать",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_REPAIR",
+      "type": "button",
+      "index": -1,
+      "label": "Ремонт",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_BUY",
+      "type": "button",
+      "index": -1,
+      "label": "Купить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "buyout": "",
+    "detail": {
+     "about": true,
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "primary",
+       "label": "Купить",
+       "reason": "",
+       "sub": "160 290",
+       "variant": "primary"
+      }
+     ],
+     "compared": "",
+     "deal": {
+      "k": "<yard.for_ship> Удача",
+      "v": ""
+     },
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "",
+       "v": "2400"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "",
+       "v": "190 человек"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Прямые"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Трюм",
+       "low": false,
+       "rest": "",
+       "v": "130 т"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "15.2 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Средняя"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Калибр",
+       "low": false,
+       "rest": "",
+       "v": "18 фунтов"
+      }
+     ],
+     "image": null,
+     "sub": "Корвет · <yard.class> 3",
+     "title": "Сен-Жак"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.traded_in>",
+      "metaTone": "gold",
+      "selected": false,
+      "title": "Удача",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": true,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [
+    [
+     "primary",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send BUTTON_BUY press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "an offer for a free place",
+   "capability": "shipyard",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 12,
+    "screenRevision": 7,
+    "screen": "shipyard",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Верфь",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "index": -1,
+      "label": "EXIT_BTN",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "index": 0,
+      "label": "85 240",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Люггер\\nМари\t4\t14\t40 т\t21300",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Люггер\\nМари"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "14"
+       },
+       {
+        "column": 3,
+        "text": "40 т"
+       },
+       {
+        "column": 4,
+        "text": "21300"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "1",
+      "label": "Военная тартана\\nСирена\t6\t8\t18 т\t9120",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Военная тартана\\nСирена"
+       },
+       {
+        "column": 1,
+        "text": "6"
+       },
+       {
+        "column": 2,
+        "text": "8"
+       },
+       {
+        "column": 3,
+        "text": "18 т"
+       },
+       {
+        "column": 4,
+        "text": "9120"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "Корвет\\nСен-Жак\t3\t24\t130 т\t184400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корвет\\nСен-Жак"
+       },
+       {
+        "column": 1,
+        "text": "3"
+       },
+       {
+        "column": 2,
+        "text": "24"
+       },
+       {
+        "column": 3,
+        "text": "130 т"
+       },
+       {
+        "column": 4,
+        "text": "184400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 3,
+      "rowId": "tr4",
+      "value": "0",
+      "label": "Бриг\\nДофин\t4\t16\t90 т\t78200",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Бриг\\nДофин"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "16"
+       },
+       {
+        "column": 3,
+        "text": "90 т"
+       },
+       {
+        "column": 4,
+        "text": "78200"
+       }
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 0,
+      "rowId": "1:0",
+      "label": "Удача",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 1,
+      "rowId": "1:1",
+      "label": "Нет корабля",
+      "value": "1",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 2,
+      "rowId": "1:2",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 3,
+      "rowId": "1:3",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 4,
+      "rowId": "1:4",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "\tКорпус\t2400 / 2400",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Корпус"
+       },
+       {
+        "column": 2,
+        "text": "2400 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "\tКоманда\t0 / 190 человек",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Команда"
+       },
+       {
+        "column": 2,
+        "text": "0 / 190 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "\tПаруса\tПрямые",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Паруса"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "\tТрюм\t0 / 130 т",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Трюм"
+       },
+       {
+        "column": 2,
+        "text": "0 / 130 т"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "\tМакс. скорость\t15.2 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 2,
+        "text": "15.2 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "\tСкорость\t15.2 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Скорость"
+       },
+       {
+        "column": 2,
+        "text": "15.2 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "\tМанёвренность\tСредняя",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "\tКалибр\t0 / 18 фунтов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Калибр"
+       },
+       {
+        "column": 2,
+        "text": "0 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "\t\t",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": ""
+       },
+       {
+        "column": 2,
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "6",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Военная тартана",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Описание корабля его игры.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_F",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_B",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_L",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_R",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "index": -1,
+      "value": "Сирена"
+     },
+     {
+      "node": "BUYSELL_PRICE",
+      "type": "text",
+      "index": 0,
+      "label": "Цена покупки: 9120",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_SELL",
+      "type": "button",
+      "index": -1,
+      "label": "Продать",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_REPAIR",
+      "type": "button",
+      "index": -1,
+      "label": "Ремонт",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "BUTTON_BUY",
+      "type": "button",
+      "index": -1,
+      "label": "Купить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "buyout": "",
+    "detail": {
+     "about": true,
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "primary",
+       "label": "Купить",
+       "reason": "",
+       "sub": "9 120",
+       "variant": "primary"
+      }
+     ],
+     "compared": "",
+     "deal": {
+      "k": "<yard.to_free>",
+      "v": ""
+     },
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "",
+       "v": "2400"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "",
+       "v": "190 человек"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Прямые"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Трюм",
+       "low": false,
+       "rest": "",
+       "v": "130 т"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "15.2 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Средняя"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Калибр",
+       "low": false,
+       "rest": "",
+       "v": "18 фунтов"
+      }
+     ],
+     "image": null,
+     "sub": "Военная тартана · <yard.class> 6",
+     "title": "Сирена"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.class> 5",
+      "metaTone": "",
+      "selected": false,
+      "title": "Удача",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "<yard.goes_here>",
+      "metaTone": "gold",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": true,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": false,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": false,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [],
+   "calls": []
+  },
+  {
+   "name": "the repair by checks: nothing ordered, nothing to do; the hull ordered",
+   "capability": "shipyard",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "shipyard",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Верфь",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "index": -1,
+      "label": "EXIT_BTN",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "index": 0,
+      "label": "85 240",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Люггер\\nМари\t4\t14\t40 т\t21300",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Люггер\\nМари"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "14"
+       },
+       {
+        "column": 3,
+        "text": "40 т"
+       },
+       {
+        "column": 4,
+        "text": "21300"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Военная тартана\\nСирена\t6\t8\t18 т\t9120",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Военная тартана\\nСирена"
+       },
+       {
+        "column": 1,
+        "text": "6"
+       },
+       {
+        "column": 2,
+        "text": "8"
+       },
+       {
+        "column": 3,
+        "text": "18 т"
+       },
+       {
+        "column": 4,
+        "text": "9120"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "Корвет\\nСен-Жак\t3\t24\t130 т\t184400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корвет\\nСен-Жак"
+       },
+       {
+        "column": 1,
+        "text": "3"
+       },
+       {
+        "column": 2,
+        "text": "24"
+       },
+       {
+        "column": 3,
+        "text": "130 т"
+       },
+       {
+        "column": 4,
+        "text": "184400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 3,
+      "rowId": "tr4",
+      "value": "0",
+      "label": "Бриг\\nДофин\t4\t16\t90 т\t78200",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Бриг\\nДофин"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "16"
+       },
+       {
+        "column": 3,
+        "text": "90 т"
+       },
+       {
+        "column": 4,
+        "text": "78200"
+       }
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 0,
+      "rowId": "1:0",
+      "label": "Удача",
+      "value": "1",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 1,
+      "rowId": "1:1",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 2,
+      "rowId": "1:2",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 3,
+      "rowId": "1:3",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 4,
+      "rowId": "1:4",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "\tКорпус\t540 / 900",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Корпус"
+       },
+       {
+        "column": 2,
+        "text": "540 / 900"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "\tКоманда\t41 / 60 человек",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Команда"
+       },
+       {
+        "column": 2,
+        "text": "41 / 60 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "\tПаруса\tГафельные",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Паруса"
+       },
+       {
+        "column": 2,
+        "text": "Гафельные"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "\tТрюм\t31 / 52 т",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Трюм"
+       },
+       {
+        "column": 2,
+        "text": "31 / 52 т"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "\tМакс. скорость\t13.8 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 2,
+        "text": "13.8 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "\tСкорость\t12.1 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Скорость"
+       },
+       {
+        "column": 2,
+        "text": "12.1 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "\tМанёвренность\tХорошая",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 2,
+        "text": "Хорошая"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "\tКалибр\t6 / 8 фунтов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Калибр"
+       },
+       {
+        "column": 2,
+        "text": "6 / 8 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "\tПушки\t8 / 10 орудий",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Пушки"
+       },
+       {
+        "column": 2,
+        "text": "8 / 10 орудий"
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Описание корабля его игры.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_F",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_B",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_L",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_R",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "index": -1,
+      "value": "Удача"
+     },
+     {
+      "node": "REPAIR_WINDOW_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Ремонт корабля",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_MONEY_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_TIME_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "14 часов 30 минут",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_OK",
+      "type": "button",
+      "index": -1,
+      "label": "Начать ремонт",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "CHECKBOX_HULL",
+      "type": "check",
+      "index": -1,
+      "label": "Починить корпус",
+      "value": "0",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     },
+     {
+      "node": "CHECKBOX_SAILS",
+      "type": "check",
+      "index": -1,
+      "label": "Починить паруса",
+      "value": "0",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     },
+     {
+      "node": "CHECKBOX_CANNONS",
+      "type": "check",
+      "index": -1,
+      "label": "Починить орудия",
+      "value": "0",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     }
+    ]
+   },
+   "props": {
+    "buyout": "",
+    "detail": {
+     "about": true,
+     "actions": [],
+     "compared": "",
+     "deal": null,
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "<common.of> 900",
+       "v": "540"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "<common.of> 60 человек",
+       "v": "41"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Гафельные"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Трюм",
+       "low": false,
+       "rest": "<common.of> 52 т",
+       "v": "31"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Макс. скорость",
+       "low": false,
+       "rest": "",
+       "v": "13.8 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "12.1 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Хорошая"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Калибр",
+       "low": false,
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "cannon",
+       "k": "Пушки",
+       "low": false,
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
+      }
+     ],
+     "image": null,
+     "sub": "Шхуна · <yard.class> 5",
+     "title": "Удача"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": true,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.class> 5",
+      "metaTone": "",
+      "selected": true,
+      "title": "Удача",
+      "value": ""
+     },
+     {
+      "disabled": true,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": true,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": false,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "sheet-ok",
+       "label": "<repair.do>",
+       "reason": "",
+       "sub": "",
+       "variant": "primary"
+      }
+     ],
+     "closable": true,
+     "kind": "repair",
+     "parts": [
+      {
+       "id": "hull",
+       "label": "Починить корпус",
+       "on": false,
+       "q": null
+      },
+      {
+       "id": "sails",
+       "label": "Починить паруса",
+       "on": false,
+       "q": null
+      },
+      {
+       "id": "cannons",
+       "label": "Починить орудия",
+       "on": false,
+       "q": null
+      }
+     ],
+     "subtitle": "14 часов 30 минут",
+     "title": "Ремонт корабля",
+     "width": 460
+    },
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [
+    [
+     "hull",
+     "change",
+     "1"
+    ],
+    [
+     "sheet-close",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send CHECKBOX_HULL toggle ",
+    "hold",
+    "back ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the repair by checks: hull and sails ordered, the price and the time are the game's; the sails as they are, then taken back",
+   "capability": "shipyard",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "shipyard",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Верфь",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "index": -1,
+      "label": "EXIT_BTN",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "index": 0,
+      "label": "85 240",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Люггер\\nМари\t4\t14\t40 т\t21300",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Люггер\\nМари"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "14"
+       },
+       {
+        "column": 3,
+        "text": "40 т"
+       },
+       {
+        "column": 4,
+        "text": "21300"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Военная тартана\\nСирена\t6\t8\t18 т\t9120",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Военная тартана\\nСирена"
+       },
+       {
+        "column": 1,
+        "text": "6"
+       },
+       {
+        "column": 2,
+        "text": "8"
+       },
+       {
+        "column": 3,
+        "text": "18 т"
+       },
+       {
+        "column": 4,
+        "text": "9120"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "Корвет\\nСен-Жак\t3\t24\t130 т\t184400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корвет\\nСен-Жак"
+       },
+       {
+        "column": 1,
+        "text": "3"
+       },
+       {
+        "column": 2,
+        "text": "24"
+       },
+       {
+        "column": 3,
+        "text": "130 т"
+       },
+       {
+        "column": 4,
+        "text": "184400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIPYARD",
+      "type": "choice",
+      "index": 3,
+      "rowId": "tr4",
+      "value": "0",
+      "label": "Бриг\\nДофин\t4\t16\t90 т\t78200",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Корабль",
+       "Класс",
+       "Орудия",
+       "Трюм",
+       "Стоимость"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Бриг\\nДофин"
+       },
+       {
+        "column": 1,
+        "text": "4"
+       },
+       {
+        "column": 2,
+        "text": "16"
+       },
+       {
+        "column": 3,
+        "text": "90 т"
+       },
+       {
+        "column": 4,
+        "text": "78200"
+       }
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 0,
+      "rowId": "1:0",
+      "label": "Удача",
+      "value": "1",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 1,
+      "rowId": "1:1",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 2,
+      "rowId": "1:2",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 3,
+      "rowId": "1:3",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "index": 4,
+      "rowId": "1:4",
+      "label": "Нет корабля",
+      "value": "0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "\tКорпус\t540 / 900",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Корпус"
+       },
+       {
+        "column": 2,
+        "text": "540 / 900"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "\tКоманда\t41 / 60 человек",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Команда"
+       },
+       {
+        "column": 2,
+        "text": "41 / 60 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "\tПаруса\tГафельные",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Паруса"
+       },
+       {
+        "column": 2,
+        "text": "Гафельные"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "\tТрюм\t31 / 52 т",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Трюм"
+       },
+       {
+        "column": 2,
+        "text": "31 / 52 т"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "\tМакс. скорость\t13.8 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 2,
+        "text": "13.8 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "\tСкорость\t12.1 узлов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Скорость"
+       },
+       {
+        "column": 2,
+        "text": "12.1 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "\tМанёвренность\tХорошая",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 2,
+        "text": "Хорошая"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "\tКалибр\t6 / 8 фунтов",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Калибр"
+       },
+       {
+        "column": 2,
+        "text": "6 / 8 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "\tПушки\t8 / 10 орудий",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "Пушки"
+       },
+       {
+        "column": 2,
+        "text": "8 / 10 орудий"
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Описание корабля его игры.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_F",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_B",
+      "type": "text",
+      "index": 0,
+      "label": "0",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_L",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CANNONS_QTY_R",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "index": -1,
+      "value": "Удача"
+     },
+     {
+      "node": "REPAIR_WINDOW_CAPTION",
+      "type": "text",
+      "index": 0,
+      "label": "Ремонт корабля",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_MONEY_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "3980",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_TIME_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "14 часов 30 минут",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REPAIR_OK",
+      "type": "button",
+      "index": -1,
+      "label": "Начать ремонт",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CHECKBOX_HULL",
+      "type": "check",
+      "index": -1,
+      "label": "Починить корпус",
+      "value": "1",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     },
+     {
+      "node": "CHECKBOX_SAILS",
+      "type": "check",
+      "index": -1,
+      "label": "Починить паруса",
+      "value": "1",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     },
+     {
+      "node": "CHECKBOX_CANNONS",
+      "type": "check",
+      "index": -1,
+      "label": "Починить орудия",
+      "value": "0",
+      "actions": [
+       "toggle"
+      ],
+      "enabled": true
+     }
+    ]
+   },
+   "props": {
+    "buyout": "",
+    "detail": {
+     "about": true,
+     "actions": [],
+     "compared": "",
+     "deal": null,
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "<common.of> 900",
+       "v": "540"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "Команда",
+       "low": false,
+       "rest": "<common.of> 60 человек",
+       "v": "41"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Гафельные"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "Трюм",
+       "low": false,
+       "rest": "<common.of> 52 т",
+       "v": "31"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Макс. скорость",
+       "low": false,
+       "rest": "",
+       "v": "13.8 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "12.1 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Хорошая"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "Калибр",
+       "low": false,
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "cannon",
+       "k": "Пушки",
+       "low": false,
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
+      }
+     ],
+     "image": null,
+     "sub": "Шхуна · <yard.class> 5",
+     "title": "Удача"
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": true,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.class> 5",
+      "metaTone": "",
+      "selected": true,
+      "title": "Удача",
+      "value": ""
+     },
+     {
+      "disabled": true,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": true,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": false,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "sheet-ok",
+       "label": "<repair.do>",
+       "reason": "",
+       "sub": "3 980",
+       "variant": "primary"
+      }
+     ],
+     "closable": true,
+     "kind": "repair",
+     "parts": [
+      {
+       "id": "hull",
+       "label": "Починить корпус",
+       "on": true,
+       "q": null
+      },
+      {
+       "id": "sails",
+       "label": "Починить паруса",
+       "on": true,
+       "q": null
+      },
+      {
+       "id": "cannons",
+       "label": "Починить орудия",
+       "on": false,
+       "q": null
+      }
+     ],
+     "subtitle": "14 часов 30 минут",
+     "title": "Ремонт корабля",
+     "width": 460
+    },
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [
+    [
+     "sails",
+     "change",
+     "1"
+    ],
+    [
+     "sails",
+     "change",
+     "0"
+    ],
+    [
+     "sheet-ok",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "rebuild",
+    "send CHECKBOX_SAILS toggle ",
+    "hold",
+    "send REPAIR_OK press ",
+    "hold"
+   ]
+  }
+ ]
+}

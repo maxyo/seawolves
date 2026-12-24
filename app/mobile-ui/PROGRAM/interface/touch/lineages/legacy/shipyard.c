@@ -17,6 +17,7 @@ void TouchAdpShipyard_State(aref ui, aref out)
 	aref fleet;
 	makearef(fleet, out.fleet);
 	string tradeIn = "";
+	bool tradedIn = false;
 	int k;
 	if (CheckAttribute(model, "SHIPS_SCROLL"))
 	{
@@ -24,17 +25,27 @@ void TouchAdpShipyard_State(aref ui, aref out)
 		{
 			aref ship = TouchLib_Add(fleet, "f");
 			TouchLegShipyard_Place(TouchLib_Item(model, "SHIPS_SCROLL.rows", k), ship);
-			if (sti(ship.selected) && sti(ship.owned)) tradeIn = ship.value;
+			if (sti(ship.selected) && sti(ship.owned))
+			{
+				// a scroll without prices: the window's line has our chosen ship's while the card shows it
+				if (ship.value == "" && !TouchLegShipyard_Offered(model)) ship.value = TouchLegShipyard_Line(model);
+				tradeIn = ship.value;
+				tradedIn = true;
+			}
 		}
 	}
-	else tradeIn = TouchLegShipyard_Alone(model, fleet);
+	else
+	{
+		tradeIn = TouchLegShipyard_Alone(model, fleet);
+		tradedIn = true;
+	}
 	aref offers;
 	makearef(offers, out.offers);
 	int chosen = -1;
 	for (k = 0; k < TouchLib_Count(model, "TABLE_SHIPYARD.rows"); k++)
 	{
 		aref offer = TouchLib_Add(offers, "o");
-		TouchLegShipyard_Offer(TouchLib_Item(model, "TABLE_SHIPYARD.rows", k), offer);
+		TouchLegShipyard_Offer(model, TouchLib_Item(model, "TABLE_SHIPYARD.rows", k), offer);
 		if (sti(offer.selected)) chosen = k;
 	}
 	aref deals;
@@ -45,6 +56,7 @@ void TouchAdpShipyard_State(aref ui, aref out)
 		aref shown = TouchLib_Item(out, "offers", chosen);
 		TouchLegShipyard_Card(ui, shown.name, true, out);
 		out.card.tradeIn = tradeIn;
+		if (tradedIn) out.card.total = TouchLegShipyard_Line(model);
 		TouchLegShipyard_Button(model, "buy", "BUTTON_BUY", shown.value, deals);
 	}
 	else if (TouchLegShipyard_Owned(fleet))
@@ -69,20 +81,33 @@ string TouchLegShipyard_Alone(aref model, aref fleet)
 	                can = false};
 	if (CheckAttribute(hero, "Ship.Name")) place.label = hero.Ship.Name;
 	// The price and class lines are our ship's while no offer is chosen (then they are the offer's).
-	bool offered = false;
-	for (int k = 0; k < TouchLib_Count(model, "TABLE_SHIPYARD.rows"); k++)
-	{
-		aref row = TouchLib_Item(model, "TABLE_SHIPYARD.rows", k);
-		if (row.value == "1") offered = true;
-	}
-	if (!offered && CheckAttribute(model, "BUYSELL_PRICE"))
-		place.value = TouchLib_Trim(TouchLib_AfterColon(model.BUYSELL_PRICE.label));
+	bool offered = TouchLegShipyard_Offered(model);
+	if (!offered) place.value = TouchLegShipyard_Line(model);
 	if (!offered && CheckAttribute(model, "SHIP_RANK")) place.meta = TouchLib_Trim(model.SHIP_RANK.label);
 	CopyAttributes(ship, &place);
 	aref image;
 	makearef(image, ship.image);
 	TouchLegLib_NodeImage(model, "MAIN_CHARACTER_PICTURE", image);
 	return place.value;
+}
+
+// An offer of the yard is chosen.
+bool TouchLegShipyard_Offered(aref model)
+{
+	for (int k = 0; k < TouchLib_Count(model, "TABLE_SHIPYARD.rows"); k++)
+	{
+		aref row = TouchLib_Item(model, "TABLE_SHIPYARD.rows", k);
+		if (row.value == "1") return true;
+	}
+	return false;
+}
+
+// The window's line of the card's price (its words after the colon): what the yard pays for our ship, or what an offer
+// costs, our ship traded in already taken off. "" where the window has none.
+string TouchLegShipyard_Line(aref model)
+{
+	if (!CheckAttribute(model, "BUYSELL_PRICE")) return "";
+	return TouchLib_AfterColon(model.BUYSELL_PRICE.label);
 }
 
 // A place of our ships' scroll: a ship of ours, a captain without one ("Нет корабля") or a free place.
@@ -96,12 +121,16 @@ void TouchLegShipyard_Place(aref row, aref at)
 	bool free = place.character == "-1";
 	bool owned = !free;
 	if (CheckAttribute(place, "str2")) owned = owned && place.str2 != "NoneBoat";
+	// a captain without a ship: the class is empty too
+	if (CheckAttribute(place, "str1")) owned = owned && place.str1 != "#";
 	object ship = {key = row.id, label = row.label, meta = "", value = "", free = free, owned = owned,
 	               selected = row.value == "1", can = CheckAttribute(row, "offers.select")};
 	if (owned)
 	{
-		ship.meta = TouchLegShipyard_Literal(place.str1);
-		ship.value = TouchLegShipyard_Literal(place.str3);
+		ship.meta = TouchLib_Trim(TouchLegShipyard_Literal(place.str1));
+		// a later game writes the class alone ("# 4") and no price
+		if (strlen(ship.meta) == 1) ship.meta = UiText("yard.class") + " " + ship.meta;
+		if (CheckAttribute(place, "str3")) ship.value = TouchLegShipyard_Literal(place.str3);
 	}
 	CopyAttributes(at, &ship);
 	aref image;
@@ -127,8 +156,8 @@ bool TouchLegShipyard_Owned(aref fleet)
 }
 
 // An offer of the yard: its type and name ("Тартана\n\nПальмье", the game's line breaks as written), class and
-// price.
-void TouchLegShipyard_Offer(aref row, aref at)
+// price, its guns with the column's word.
+void TouchLegShipyard_Offer(aref model, aref row, aref at)
 {
 	string named = TouchLegLib_Cell(row, 0);
 	string type = named;
@@ -140,9 +169,11 @@ void TouchLegShipyard_Offer(aref row, aref at)
 		name = TouchLib_Trim(TouchLib_Cut(named, gap, strlen(named)));
 		while (TouchLib_StartsWith(name, "\n")) name = TouchLib_Trim(TouchLib_Cut(name, 2, strlen(name)));
 	}
-	object offer = {key = row.id, type = type, name = name, meta = TouchLegLib_Cell(row, 1),
+	object offer = {key = row.id, type = type, name = name, meta = TouchLegLib_Cell(row, 1), guns = "",
 	                value = TouchLegLib_Cell(row, 4), selected = row.value == "1",
 	                can = CheckAttribute(row, "offers.select"), reason = row.reason};
+	if (CheckAttribute(model, "TABLE_SHIPYARD.headers.c2"))
+		offer.guns = TouchLib_Trim(model.TABLE_SHIPYARD.headers.c2) + " " + TouchLegLib_Cell(row, 2);
 	offer.label = type;
 	if (name != "") offer.label = type + " «" + name + "»";
 	CopyAttributes(at, &offer);
@@ -159,11 +190,12 @@ void TouchLegShipyard_Card(aref ui, string name, bool isOffer, aref out)
 	makearef(card, out.card);
 	string type = TouchLib_Trim(TouchLegLib_Label(model, TouchLegLib_Exit(model, ui.data.caption)));
 	card.offer = isOffer;
-	card.title = type;
-	if (name != "") card.title = type + " «" + name + "»";
+	card.type = type;
+	card.name = TouchLib_Trim(name);
 	card.rank = TouchLib_Trim(TouchLegLib_Label(model, "SHIP_RANK"));
 	card.text = TouchLegLib_Label(model, "INFO_TEXT");
 	card.tradeIn = "";
+	card.total = "";
 	aref image;
 	makearef(image, card.image);
 	TouchLegLib_NodeImage(model, "SHIP_BIG_PICTURE", image);
@@ -172,7 +204,8 @@ void TouchLegShipyard_Card(aref ui, string name, bool isOffer, aref out)
 	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
 	{
 		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		if (row.id != "CannonType" && TouchLegLib_Cell(row, 1) != "")
+		// the guns fitted are a deal of their own (TouchLegShipyard_Guns) where they have a window
+		if ((row.id != "CannonType" || TouchLegShipyard_GunsShown(model)) && TouchLegLib_Cell(row, 1) != "")
 		{
 			object fact = {key = row.id, label = TouchLegLib_Cell(row, 1), value = TouchLegLib_Cell(row, 2)};
 			aref at = TouchLib_Add(facts, "f");
@@ -190,14 +223,20 @@ void TouchLegShipyard_Button(aref model, string key, string node, string sub, ar
 	TouchLegLib_Button(model, node, at);
 }
 
-// The guns: the figures' row CannonType, which opens the guns' window (ShowOtherClick); a game that shows the guns'
-// figures on the card itself (CANNONS_QTY_* with no window's CANNONS_CANCEL) has no such deal.
+// The guns' figures stand on the card itself: CANNONS_QTY_* with no window's CANNONS_CANCEL.
+bool TouchLegShipyard_GunsShown(aref model)
+{
+	return CheckAttribute(model, "CANNONS_QTY_F") && !CheckAttribute(model, "CANNONS_CANCEL");
+}
+
+// The guns: the figures' row CannonType, which opens the guns' window (ShowOtherClick); a game that shows them on the
+// card has no such deal.
 void TouchLegShipyard_Guns(aref model, aref deals)
 {
 	int k = TouchLegLib_RowOf(model, "TABLE_OTHER", "CannonType");
 	if (k < 0) return;
 	aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-	if (CheckAttribute(model, "CANNONS_QTY_F") && !CheckAttribute(model, "CANNONS_CANCEL")) return;
+	if (TouchLegShipyard_GunsShown(model)) return;
 	object deal = {key = "guns", label = TouchLegLib_Cell(row, 1), sub = TouchLegLib_Cell(row, 2),
 	               can = CheckAttribute(row, "offers.activate"), reason = row.reason};
 	aref at = TouchLib_Add(deals, "d");
@@ -309,9 +348,8 @@ void TouchLegShipyard_Window(aref ui, aref out)
 		TouchLegShipyard_Part(model, "hull", "H", "Hull", parts);
 		TouchLegShipyard_Part(model, "sails", "S", "Sails", parts);
 		if (CheckAttribute(model, "CHECKBOX_CANNONS")) TouchLegShipyard_Part(model, "cannons", "C", "Cannons", parts);
-		aref all;
-		makearef(all, window.all);
-		TouchLegLib_Button(model, "REPAIR_ALL", all);
+		window.time = TouchLib_Trim(TouchLegLib_Label(model, "REPAIR_TIME_TEXT"));
+		TouchLegLib_ButtonAs(model, "REPAIR_ALL", window, "all");
 	}
 	if (kind == "captain") TouchLegLib_Officers(model, window); // a captain for a ship bought for a free place
 	if (kind == "guns")
@@ -341,18 +379,19 @@ void TouchLegShipyard_Part(aref model, string key, string node, string figure, a
 {
 	string qty = "REPAIR_QTY_" + node;
 	string check = TouchLegShipyard_Check(key);
-	object part = {key = key, label = "", amount = 0};
+	object part = {key = key, label = "", whole = false, amount = 0};
 	if (CheckAttribute(model, qty)) part.amount = UiAmount(model.(qty).label, qty);
 	else
 	{
 		if (!CheckAttribute(model, check)) UiError("shipyard: the repair window has neither " + qty + " nor " + check);
+		part.whole = true;
 		if (model.(check).value == "1") part.amount = 100;
 		part.label = TouchLib_Trim(model.(check).label);
 	}
 	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
 	{
 		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		if (row.id == figure) part.label = TouchLegLib_Cell(row, 1);
+		if (row.id == figure && !sti(part.whole)) part.label = TouchLegLib_Cell(row, 1);
 	}
 	aref at = TouchLib_Add(parts, "p");
 	CopyAttributes(at, &part);

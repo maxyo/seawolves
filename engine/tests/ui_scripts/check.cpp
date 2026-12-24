@@ -1348,6 +1348,7 @@ TEST_CASE("the items screen's script gives the pack screen the props and actions
 TEST_CASE("the shipyard's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("shipyard", "shipyard");
+    CheckCases("shipyard", "shipyard_cl");
 }
 
 TEST_CASE("the table games' script gives the pack screen the props and actions of the recorded models")

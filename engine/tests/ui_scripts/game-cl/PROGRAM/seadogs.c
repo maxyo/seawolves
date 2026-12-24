@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[19];
+object Interfaces[20];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -33,11 +33,25 @@ void Main()
 	Interfaces[16].IniFile = "RESOURCE\INI\INTERFACES\items_exchange.ini";
 	Interfaces[17].IniFile = "RESOURCE\INI\INTERFACES\character_skins.ini";
 	Interfaces[18].IniFile = "RESOURCE\INI\INTERFACES\store.ini";
+	Interfaces[19].IniFile = "RESOURCE\INI\INTERFACES\shipyard.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
 	TestShip();
 	TestStoreWindow();
+	TestShipyard();
+}
+
+// The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
+void TestShipyard()
+{
+	GameInterface.SHIPS_SCROLL.pic1.character = 1;
+	GameInterface.SHIPS_SCROLL.pic1.str1 = "# 5";
+	for (int n = 2; n <= 5; n++)
+	{
+		string place = "pic" + n;
+		GameInterface.SHIPS_SCROLL.(place).character = -1;
+	}
 }
 
 // What the journal's adapter calls of the game: a record of QuestInfo.<quest>.Text, "@<its quest>@<date>@<text id>", in

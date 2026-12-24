@@ -729,7 +729,7 @@
             ["BUTTON_SELL", "button"], ["BUTTON_REPAIR", "button"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], ["STORECAPTION", "heading|text"], ["OUR_GOLD", "text"],
             ["INFO_CAPTION", "text|heading"], ["BUYSELL_PRICE", "text"], ["CHECKBOX_*", "check"],
-            ["REPAIR_MONEY_TEXT", "text"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
+            ["REPAIR_MONEY_TEXT", "text"], ["REPAIR_TIME_TEXT", "text"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
             ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
             ["RICH_TEXT_CONFIRMATION_POPUP", "text"], ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
             ["PAINT_OK", "button"], ["PAINT_OK2", "button"], ["PAINT_CANCEL", "button"], ["MAIN_BACK", "image"], ["SHIP_BIG_PICTURE", "image"],

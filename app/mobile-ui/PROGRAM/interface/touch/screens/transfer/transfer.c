@@ -240,8 +240,8 @@ void TouchTransfer_Ships(aref game, aref view)
 		at.icon = "ship";
 		if (CheckAttribute(&icons, key)) at.icon = icons.(key);
 		if (!CheckAttribute(&larger, key)) continue;
-		float ours = TouchTransfer_Last(figure.ours);
-		float theirs = TouchTransfer_Last(figure.theirs);
+		float ours = TouchLib_Last(figure.ours);
+		float theirs = TouchLib_Last(figure.theirs);
 		if (ours < 0.0 || theirs < 0.0 || ours == theirs) continue;
 		at.tone = "danger";
 		if (theirs > ours) at.tone = "ok";
@@ -255,17 +255,6 @@ string TouchTransfer_Kind(string type, string rank)
 	string kind = type;
 	if (kind != "") kind += " · ";
 	return kind + UiText("yard.class") + " " + rank;
-}
-
-// The last number of a figure ("610 / 610": 610, "14.59", "40 : 9 / 40": 40); -1 without one.
-float TouchTransfer_Last(string text)
-{
-	int end = strlen(text);
-	while (end > 0 && !TouchLib_Digit(text, end - 1)) end--;
-	if (end == 0) return -1.0;
-	int begin = end - 1;
-	while (begin > 0 && (TouchLib_Digit(text, begin - 1) || strcut(text, begin - 1, begin - 1) == ".")) begin--;
-	return UiNumber(TouchLib_Cut(text, begin, end), "a ship's figure");
 }
 
 // The other ship's card: what it is, who commands it, its hull and sails as a share of whole and its crew.
@@ -291,7 +280,7 @@ void TouchTransfer_Prize(aref game, aref view)
 		aref figure = TouchLib_Item(game, "figures", k);
 		string key = figure.key;
 		if (key != "Hull" && key != "Sails" && key != "Crew") continue;
-		float whole = TouchTransfer_Last(figure.theirs);
+		float whole = TouchLib_Last(figure.theirs);
 		if (whole <= 0.0) continue;
 		int now = UiAmount(figure.theirs, "the other ship's " + key);
 		int percent = makeint(now * 100.0 / whole + 0.5);

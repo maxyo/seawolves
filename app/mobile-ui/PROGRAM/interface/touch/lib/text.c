@@ -162,3 +162,57 @@ string TouchLib_Counted(int n, string stem)
 	}
 	return "" + n + " " + UiText(stem + form);
 }
+
+// Where the last number of a figure stands ("610 / 610": 610, "14.59", "40 : 9 / 40": 40) as out.{from, to}; false
+// without one.
+bool TouchLib_LastNumber(string text, aref out)
+{
+	int end = strlen(text);
+	while (end > 0 && !TouchLib_Digit(text, end - 1)) end--;
+	if (end == 0) return false;
+	int begin = end - 1;
+	while (begin > 0 && (TouchLib_Digit(text, begin - 1) || strcut(text, begin - 1, begin - 1) == ".")) begin--;
+	out.from = begin;
+	out.to = end;
+	return true;
+}
+
+// The last number of a figure, -1 without one.
+float TouchLib_Last(string text)
+{
+	object at;
+	if (!TouchLib_LastNumber(text, &at)) return -1.0;
+	return UiNumber(TouchLib_Cut(text, sti(at.from), sti(at.to)), "a figure");
+}
+
+// How many digits the last number of a figure has after its point.
+int TouchLib_LastDigits(string text)
+{
+	object at;
+	if (!TouchLib_LastNumber(text, &at)) return 0;
+	string number = TouchLib_Cut(text, sti(at.from), sti(at.to));
+	int point = findSubStr(number, ".", 0);
+	if (point < 0) return 0;
+	return strlen(number) - point - 1;
+}
+
+// How far the last number of `text` is from that of `other`, "+3", "−2,3" ("" where they are equal or one has none).
+string TouchLib_Difference(string text, string other)
+{
+	float now = TouchLib_Last(text);
+	float was = TouchLib_Last(other);
+	if (now < 0.0 || was < 0.0 || now == was) return "";
+	string shown;
+	int digits = TouchLib_LastDigits(text);
+	if (TouchLib_LastDigits(other) > digits) digits = TouchLib_LastDigits(other);
+	if (digits == 0) shown = Sprintf("%.0f", abs(now - was));
+	else if (digits == 1) shown = Sprintf("%.1f", abs(now - was));
+	else shown = Sprintf("%.2f", abs(now - was));
+	if (digits > 0)
+	{
+		while (TouchLib_EndsWith(shown, "0")) shown = TouchLib_Cut(shown, 0, strlen(shown) - 1);
+		if (TouchLib_EndsWith(shown, ".")) shown = TouchLib_Cut(shown, 0, strlen(shown) - 1);
+	}
+	if (now > was) return "+" + UiDecimal(shown);
+	return "−" + UiDecimal(shown);
+}

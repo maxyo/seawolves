@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Shipyard: one list on the left, our ships (each with what the yard pays for it, one free place) over the yard's
-// offers; on the right the ship being looked at, its figures (an offer's beside those our chosen ship had) and what
-// can be done with it; the game's windows (its question before a deal, the repair, the captain, the guns) as sheets
-// (pack screen s-shipyard). A deal is the game's button, held: the game asks its question with the price and the hold
-// has answered it with the game's own ok; any other question is shown.
+// offers; beside it the ship being looked at, her picture and name, and her figures: ours as they are, an offer's with
+// how far each is from our ship's, over what can be done with her; the game's windows (its question before a deal, the
+// repair, the captain, the guns) as sheets (pack screen s-shipyard). A deal is the game's button, held: the game asks
+// its question with the price and the hold has answered it with the game's own ok; any other question is shown.
 
 #event_handler("UiBuild", "TouchShipyard_Build");
 #event_handler("UiTap", "TouchShipyard_Tap");
 
-// The adapter's state of the last build, the figures our ships had when they were on the card (own.<place>), the
-// repair window's parts as it opened (floor.<part>), the deal held and not yet asked about (held: "buy", "sell") and
-// the view.
+// The adapter's state of the last build and the view. Kept across the builds: the figures our ships had when they were
+// on the card (own.<place>), the place whose ship an offer is compared with (against), the offer looked at last
+// (looked), what was chosen for an empty card (sought), the repair window's parts as it opened (floor.<part>), the
+// deal held and not yet asked about (held: "buy", "sell").
 object TouchShipyard;
 object TouchShipyard_View;
 
@@ -18,7 +19,14 @@ void TouchShipyard_Build()
 {
 	aref ui = GetEventData();
 	if (ui.screen != "shipyard") return;
-	if (UiFirst()) DeleteAttribute(&TouchShipyard, "");
+	if (UiFirst())
+	{
+		DeleteAttribute(&TouchShipyard, "");
+		TouchShipyard.against = "";
+		TouchShipyard.looked = "";
+		TouchShipyard.sought = "";
+		TouchShipyard.opened = false;
+	}
 	aref game;
 	makearef(game, TouchShipyard.game);
 	TouchAdpShipyard_State(ui, game);
@@ -40,8 +48,9 @@ void TouchShipyard_Build()
 	TouchShipyard_Offers(game, view);
 	view.detail = "";
 	view.empty = "";
+	bool sent = TouchShipyard_Fill(ui, game);
 	if (CheckAttribute(game, "card")) TouchShipyard_Detail(game, view);
-	else
+	else if (!sent)
 	{
 		view.empty = UiText("yard.empty_slot");
 		int chosen = TouchShipyard_Chosen(game);
@@ -57,6 +66,49 @@ void TouchShipyard_Build()
 	else DeleteAttribute(&TouchShipyard, "floor");
 	UiOn("header-back", "");
 	UiShow(view);
+}
+
+// The card is never left without a ship while there is one to look at: opened on a place without a ship it takes our
+// first ship (what the offers are compared with), else the first offer; with a free place chosen, the offer looked at
+// last. Each is asked for once: true while the game answers, the shown frame staying until then.
+bool TouchShipyard_Fill(aref ui, aref game)
+{
+	if (CheckAttribute(game, "card"))
+	{
+		TouchShipyard.opened = true;
+		TouchShipyard.sought = "";
+		int offer = TouchLib_Selected(game, "offers");
+		if (offer >= 0) TouchShipyard.looked = TouchShipyard_Key(game, "offers", offer);
+		return false;
+	}
+	if (CheckAttribute(game, "window")) return false;
+	int k = -1;
+	string list = "fleet";
+	if (!sti(TouchShipyard.opened)) k = TouchLib_Find(game, "fleet", "owned", "1");
+	if (k < 0)
+	{
+		list = "offers";
+		k = TouchLib_Find(game, "offers", "key", TouchShipyard.looked);
+		if (k < 0) k = TouchLib_Find(game, "offers", "can", "1");
+	}
+	if (k < 0) return false;
+	string key = list + " " + TouchShipyard_Key(game, list, k);
+	if (TouchShipyard.sought != key)
+	{
+		TouchShipyard.sought = key;
+		if (list == "fleet") TouchAdpShipyard_Fleet(ui, k);
+		else TouchAdpShipyard_Offer(ui, k);
+		UiHold();
+	}
+	else if (UiAnswer() != "waiting") return false;
+	UiAwait();
+	return true;
+}
+
+string TouchShipyard_Key(aref game, string list, int k)
+{
+	aref entry = TouchLib_Item(game, list, k);
+	return entry.key;
 }
 
 // The game's question about the deal just held: answered with its ok in this build (true), not shown. The hold lapses
@@ -83,7 +135,7 @@ int TouchShipyard_Chosen(aref game)
 }
 
 // Our ships and one free place: the chosen one where it is free, else the first. While the card shows an offer our
-// chosen ship is not the one looked at (the game's yard is on top): only the offer is marked.
+// chosen ship is not the one looked at (the game's yard is on top): the offer is marked, and the place it goes to says so.
 void TouchShipyard_Fleet(aref game, aref view)
 {
 	bool onOffer = CheckAttribute(game, "card") && sti(game.card.offer);
@@ -96,19 +148,26 @@ void TouchShipyard_Fleet(aref game, aref view)
 	}
 	aref fleet;
 	makearef(fleet, view.fleet);
+	view.buyout = "";
 	for (k = 0; k < TouchLib_Count(game, "fleet"); k++)
 	{
 		ship = TouchLib_Item(game, "fleet", k);
 		bool free = sti(ship.free);
 		if (free && k != place) continue;
 		string id = "fleet-" + ship.key;
-		object row = {id = id, title = ship.label, meta = ship.meta, value = ship.value, image = "", icon = "ship",
-		              selected = sti(ship.selected) && !onOffer,
+		object row = {id = id, title = ship.label, meta = ship.meta, metaTone = "", value = TouchShipyard_Price(ship.value),
+		              image = "", icon = "ship", selected = sti(ship.selected) && !onOffer,
 		              disabled = !sti(ship.can) || CheckAttribute(game, "window")};
 		if (free)
 		{
 			row.title = UiText("yard.empty_slot");
 			row.icon = "plus";
+		}
+		if (onOffer && k == chosen)
+		{
+			row.metaTone = "gold";
+			row.meta = UiText("yard.goes_here");
+			if (sti(ship.owned)) row.meta = UiText("yard.traded_in");
 		}
 		aref at = TouchLib_Add(fleet, "f");
 		CopyAttributes(at, &row);
@@ -120,6 +179,7 @@ void TouchShipyard_Fleet(aref game, aref view)
 			makearef(to, at.image);
 			CopyAttributes(to, image);
 		}
+		if (ship.value != "") view.buyout = UiText("yard.buyout");
 		UiOn(id, "");
 	}
 	if (GetAttributesNum(fleet) == 0) view.fleet = "";
@@ -133,10 +193,12 @@ void TouchShipyard_Offers(aref game, aref view)
 	{
 		aref offer = TouchLib_Item(game, "offers", k);
 		string id = "offer-" + offer.key;
-		object row = {id = id, title = offer.label, meta = "", value = TouchShipyard_Price(offer.value), image = "",
+		// her name stands with her picture
+		object row = {id = id, title = offer.type, meta = offer.guns, value = TouchShipyard_Price(offer.value), image = "",
 		              selected = offer.selected, disabled = !sti(offer.can) || CheckAttribute(game, "window"),
 		              reason = offer.reason};
-		if (offer.meta != "") row.meta = UiText("yard.class") + " " + offer.meta;
+		if (offer.meta != "" && offer.guns != "") row.meta = row.meta + " · ";
+		if (offer.meta != "") row.meta = row.meta + UiText("yard.class") + " " + offer.meta;
 		aref at = TouchLib_Add(offers, "o");
 		CopyAttributes(at, &row);
 		aref image;
@@ -164,84 +226,182 @@ string TouchShipyard_Price(string text)
 	return TouchLib_Thousands(UiAmount(text, "the price"));
 }
 
-// The card: its figures with icons, an offer's beside those our chosen ship had on the card, and its deals.
+// The card: her name, type and class, her figures and her deals.
 void TouchShipyard_Detail(aref game, aref view)
 {
 	aref card;
 	makearef(card, game.card);
 	aref detail;
 	makearef(detail, view.detail);
-	detail.title = card.title;
-	detail.sub = "";
-	if (card.rank != "") detail.sub = UiText("yard.class") + " " + card.rank;
-	detail.text = card.text;
-	detail.against = "";
+	detail.title = card.name;
+	detail.sub = card.type;
+	if (card.rank != "") detail.sub = detail.sub + " · " + UiText("yard.class") + " " + card.rank;
+	detail.about = card.text != "";
+	if (card.text != "")
+	{
+		UiOn("ship-about", "");
+		UiOn("ship-read", "");
+	}
 	detail.image = "";
-	aref image;
-	makearef(image, card.image);
-	if (GetAttributesNum(image) > 0)
-	{
-		aref to;
-		makearef(to, detail.image);
-		CopyAttributes(to, image);
-	}
+	TouchLib_Copy(detail, "image", card, "image");
 	int chosen = TouchShipyard_Chosen(game);
-	string place = "p" + chosen;
 	bool offer = sti(card.offer);
-	aref ship;
-	if (chosen >= 0)
+	detail.compared = "";
+	string against = "p" + chosen;
+	if (offer) against = TouchShipyard_Against(game, chosen);
+	else
 	{
-		ship = TouchLib_Item(game, "fleet", chosen);
-		if (!sti(ship.owned)) DeleteAttribute(&TouchShipyard, "own." + place);
-		if (offer && sti(ship.owned)) detail.against = ship.label;
+		aref ours = TouchLib_Item(game, "fleet", chosen);
+		TouchShipyard.against = against;
+		DeleteAttribute(&TouchShipyard, "own." + against);
+		TouchShipyard.own.(against).label = ours.label;
 	}
-	if (!offer && chosen >= 0) DeleteAttribute(&TouchShipyard, "own." + place);
-	object icons = {Hull = "hull", Sails = "sail-full", Speed = "speed", Maneuver = "maneuver",
-	                AgainstWind = "upwind", Capacity = "capacity", Crew = "crew", sCannons = "caliber"};
+	if (offer && against != "") detail.compared = UiFill(UiText("yard.compared"), TouchShipyard.own.(against).label);
 	aref facts;
 	makearef(facts, detail.facts);
+	int best = -1;
+	if (offer) best = TouchLib_Find(card, "facts", "key", "MaxSpeed");
 	for (int k = 0; k < TouchLib_Count(card, "facts"); k++)
 	{
 		aref fact = TouchLib_Item(card, "facts", k);
 		string key = fact.key;
-		aref at = TouchLib_Add(facts, "f");
-		at.k = fact.label;
-		at.v = UiDecimal(fact.value);
-		at.icon = "ship";
-		if (CheckAttribute(&icons, key)) at.icon = icons.(key);
-		if (!offer && chosen >= 0) TouchShipyard.own.(place).(key) = fact.value;
-		if (offer && CheckAttribute(&TouchShipyard, "own." + place + "." + key))
-			at.own = UiDecimal(TouchShipyard.own.(place).(key));
+		if (!offer) TouchShipyard.own.(against).(key) = fact.value;
+		// a ship for sale is whole and lies empty: her sails say nothing, and her best speed is her speed
+		if (offer && key == "Sails") continue;
+		if (key == "Speed" && best >= 0) continue;
+		if (k == best)
+		{
+			int speed = TouchLib_Find(card, "facts", "key", "Speed");
+			if (speed >= 0)
+			{
+				aref plain = TouchLib_Item(card, "facts", speed);
+				fact.label = plain.label;
+			}
+		}
+		if (offer) TouchShipyard_Figure(facts, fact, true, against);
+		else TouchShipyard_Figure(facts, fact, false, "");
 	}
 	if (GetAttributesNum(facts) == 0) detail.facts = "";
 	TouchShipyard_Deals(game, detail);
 }
 
-// What can be done with the card's ship; buying names what the yard pays for our ship it takes in beside the price.
+// What the deal does with our place: our ship traded in and what the yard pays for her, or a free place taken. Then what
+// can be done with the card's ship; buying is the screen's one plate, for our ship her repair while she needs one.
 void TouchShipyard_Deals(aref game, aref detail)
 {
+	detail.deal = "";
+	int chosen = TouchShipyard_Chosen(game);
+	if (sti(game.card.offer) && chosen >= 0)
+	{
+		// (a captain without a ship simply gets her)
+		aref ship = TouchLib_Item(game, "fleet", chosen);
+		if (sti(ship.owned))
+		{
+			detail.deal.k = UiFill(UiText("yard.for_ship"), ship.label);
+			detail.deal.v = TouchShipyard_Price(game.card.tradeIn);
+		}
+		if (sti(ship.free))
+		{
+			detail.deal.k = UiText("yard.to_free");
+			detail.deal.v = "";
+		}
+	}
 	aref actions;
 	makearef(actions, detail.actions);
-	for (int k = 0; k < TouchLib_Count(game, "deals"); k++)
+	for (int k = TouchLib_Count(game, "deals") - 1; k >= 0; k--)
 	{
 		aref deal = TouchLib_Item(game, "deals", k);
 		string id = deal.key;
 		object action = {id = id, label = deal.label, sub = TouchShipyard_Price(deal.sub), variant = "secondary",
 		                 hold = id == "buy" || id == "sell", disabled = !sti(deal.can) || CheckAttribute(game, "window"),
 		                 reason = deal.reason, busy = UiPending(id)};
-		if (id == "sell") action.variant = "danger";
+		if (id == "repair" && sti(deal.can)) action.variant = "primary";
 		if (id == "buy")
 		{
 			action.id = "primary";
 			action.variant = "primary";
 			action.busy = UiPending("primary");
-			if (game.card.tradeIn != "") action.sub = action.sub + " − " + game.card.tradeIn;
+			// the game's own sum where it says one
+			if (game.card.total != "") action.sub = TouchShipyard_Price(game.card.total);
 		}
 		aref at = TouchLib_Add(actions, "a");
 		CopyAttributes(at, &action);
 		UiOn(action.id, "");
 	}
 	if (GetAttributesNum(actions) == 0) detail.actions = "";
+}
+
+// The ship of ours an offer is compared with, as the place its figures are kept under: the one it is traded in for, else
+// the one looked at last, "" while none of ours has been on the card.
+string TouchShipyard_Against(aref game, int chosen)
+{
+	string place = TouchShipyard.against;
+	if (chosen >= 0)
+	{
+		aref ship = TouchLib_Item(game, "fleet", chosen);
+		if (sti(ship.owned)) place = "p" + chosen;
+	}
+	if (place == "" || !CheckAttribute(&TouchShipyard, "own." + place)) return "";
+	int k = sti(TouchLib_Cut(place, 1, strlen(place)));
+	if (k >= TouchLib_Count(game, "fleet")) return "";
+	aref ours = TouchLib_Item(game, "fleet", k);
+	if (!sti(ours.owned) || ours.label != TouchShipyard.own.(place).label) return "";
+	return place;
+}
+
+// A figure of the card: what it is now and of how much, for an offer her most (nothing of hers is used up) with how far
+// it is from our ship's.
+void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
+{
+	object icons = {Hull = "hull", Sails = "sail-full", Rig = "sail-full", Speed = "speed", MaxSpeed = "speed",
+	                Maneuver = "maneuver", AgainstWind = "upwind", Capacity = "capacity", Crew = "crew",
+	                sCannons = "caliber", CannonType = "cannon"};
+	object larger = {Hull = true, Speed = true, MaxSpeed = true, Maneuver = true, Capacity = true, Crew = true,
+	                 sCannons = true};
+	string key = fact.key;
+	string text = TouchLib_Trim(fact.value);
+	string now = text;
+	string rest = "";
+	int slash = findSubStr(text, "/", 0);
+	if (slash >= 0)
+	{
+		now = TouchLib_Trim(TouchLib_Cut(text, 0, slash));
+		string most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+		int colon = findSubStr(now, ":", 0);
+		if (key == "AgainstWind") now += "°"; // the best course to the wind, then the other end of the scale
+		else if (findSubStr(now, " ", 0) >= 0 && colon < 0)
+		{
+			// the calibre before the count of guns: "12 фунт / 18"
+			rest = "× " + now;
+			now = most;
+		}
+		else if (offer)
+		{
+			// "0 : 9 / 44": aboard : the least / the most
+			if (colon >= 0) rest = UiText("ship.min_short") + " " + TouchLib_Trim(TouchLib_Cut(now, colon + 1, strlen(now)));
+			now = most;
+		}
+		else
+		{
+			if (colon >= 0) now = TouchLib_Trim(TouchLib_Cut(now, 0, colon));
+			rest = UiText("common.of") + " " + UiDecimal(most);
+		}
+	}
+	object figure = {k = fact.label, icon = "ship", v = UiDecimal(now), rest = rest, low = false, d = "", dTone = ""};
+	if (CheckAttribute(&icons, key)) figure.icon = icons.(key);
+	if ((key == "Hull" || key == "Sails") && slash >= 0) figure.low = TouchLib_Last(now) < TouchLib_Last(text) / 2.0;
+	if (against != "" && CheckAttribute(&larger, key) && CheckAttribute(&TouchShipyard, "own." + against + "." + key))
+	{
+		string ours = TouchShipyard.own.(against).(key);
+		figure.d = TouchLib_Difference(text, ours);
+		if (figure.d != "")
+		{
+			figure.dTone = "danger";
+			if (TouchLib_Last(text) > TouchLib_Last(ours)) figure.dTone = "ok";
+		}
+	}
+	aref at = TouchLib_Add(facts, "f");
+	CopyAttributes(at, &figure);
 }
 
 void TouchShipyard_Sheet(aref game, aref view)
@@ -307,11 +467,12 @@ void TouchShipyard_Side(aref sheet, string side, string key, string value)
 	sheet.(side).value = value;
 }
 
-// The repair: each part on the whole 0…100 % from what it was when the window opened; the game's arrows stop where
-// its purse does, and «Все» and the price are the game's (REPAIR_ALL, RepairMoneyShow).
+// The repair: each part on the whole 0…100 % from what it was when the window opened, or a check where the game repairs a
+// part whole; the game's arrows stop where its purse does, and «Все», the price and the time are the game's.
 void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 {
 	sheet.width = 460;
+	if (window.time != "") sheet.subtitle = window.time;
 	bool ordered = false;
 	aref parts;
 	makearef(parts, sheet.parts);
@@ -319,27 +480,48 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 	{
 		aref part = TouchLib_Item(window, "parts", k);
 		string key = part.key;
+		aref at = TouchLib_Add(parts, "p");
+		at.id = key;
+		at.label = part.label;
+		at.on = false;
+		at.q = "";
+		UiOn(key, "change");
+		if (sti(part.whole))
+		{
+			at.on = sti(part.amount) > 0;
+			if (sti(part.amount) > 0) ordered = true;
+			continue;
+		}
 		if (!CheckAttribute(&TouchShipyard, "floor." + key)) TouchShipyard.floor.(key) = part.amount;
 		int floor = sti(TouchShipyard.floor.(key));
-		if (sti(part.amount) > floor) ordered = true;
-		object q = {value = part.amount, min = 0, max = 100, floor = floor, unit = "%", label = part.label,
+		object q = {value = part.amount, min = 0, max = 100, floor = floor, unit = "%", summary = "-", label = part.label,
 		            disabled = false};
 		q.steps.s0 = 1;
 		q.steps.s1 = 5;
-		aref at = TouchLib_Add(parts, "p");
-		at.id = key;
+		if (sti(part.amount) > floor)
+		{
+			ordered = true;
+			q.summary = UiText("repair.now") + " " + floor + " %";
+		}
 		aref to;
 		makearef(to, at.q);
 		CopyAttributes(to, &q);
-		UiOn(key, "change");
 		UiOn(key, "commit");
 	}
-	TouchShipyard_Button(actions, "sheet-all", UiText("common.all"), "", "secondary", window, "all");
+	if (CheckAttribute(window, "all"))
+	{
+		TouchShipyard_Button(actions, "sheet-all", UiText("common.all"), "", "secondary", window, "all");
+		UiOn("sheet-all", "");
+	}
 	// named as the self repair names it (the game says «Ок»)
 	TouchShipyard_Button(actions, "sheet-ok", UiText("repair.do"), TouchShipyard_Price(window.price), "primary",
 	                     window, "ok");
-	if (!ordered) actions.a1.disabled = true;
-	UiOn("sheet-all", "");
+	aref ok = GetAttributeN(actions, GetAttributesNum(actions) - 1);
+	if (!ordered)
+	{
+		ok.disabled = true;
+		ok.sub = "";
+	}
 }
 
 void TouchShipyard_Tap()
@@ -349,6 +531,7 @@ void TouchShipyard_Tap()
 	string id = GetEventData(), verb = GetEventData(), value = GetEventData();
 	aref game;
 	makearef(game, TouchShipyard.game);
+	if (id == "ship-about" || id == "ship-read") { UiRead(game.card.type, game.card.text); return; }
 	bool open = CheckAttribute(game, "window");
 	if (id == "header-back")
 	{
@@ -382,6 +565,7 @@ void TouchShipyard_Tap()
 	{
 		aref at = TouchLib_Item(game, "window.parts", part);
 		int amount = UiAmount(value, "the part's amount");
+		if (sti(at.whole)) amount = amount * 100;
 		if (amount == sti(at.amount)) { UiRebuild(); return; }
 		TouchAdpShipyard_Repair(ui, part, amount);
 		UiHold();
@@ -397,6 +581,7 @@ void TouchShipyard_Tap()
 		// Our chosen ship again while an offer is shown: the game's ProcessFrame takes the card back from the yard
 		// when its scroll is chosen, so the same select is sent.
 		if (sti(ship.selected) && !(CheckAttribute(game, "card") && sti(game.card.offer))) return;
+		TouchShipyard.sought = "";
 		TouchAdpShipyard_Fleet(ui, k);
 		UiHold();
 		return;

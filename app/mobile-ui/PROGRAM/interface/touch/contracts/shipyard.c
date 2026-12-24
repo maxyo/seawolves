@@ -8,17 +8,20 @@
 //   title ("" none), money (our purse as the game writes it)
 //   fleet.f<k>.{key, label, meta (its class), value (what the yard pays for it), image, free (a place with no ship),
 //     selected (where a purchase goes), can}
-//   offers.o<k>.{key, label, meta, value (its price), image, selected, can, reason}
-//   card (absent: no ship to look at).{offer (an offer of the yard, else our chosen ship), title, rank (its class),
+//   offers.o<k>.{key, label, type, name, meta (its class), guns (how many it carries, with the game's word: "орудия 12",
+//     "" not said), value (its price), image, selected, can, reason}
+//   card (absent: no ship to look at).{offer (an offer of the yard, else our chosen ship), type, name, rank (its class),
 //     image, text, facts.f<k>.{key, label, value}, tradeIn (an offer: what the yard pays for our ship it takes in,
-//     "" none)}
+//     "" none), total (an offer our ship is traded in for: what is left to pay as the game says it, "" where it says it
+//     only in its question)}
 //   deals.d<k>.{key ("repair", "guns", "sell", "buy"), label, sub (its price, "" none), can, reason}: what can be done
 //     with the card's ship
 //   window (absent: none of the game's is open).{kind, title, text, ok.{label, can, reason}, cancel.{label, can}}:
 //     "confirm" (the game asks before a deal, `text` its question with what it costs; deal: the deal it asks about,
 //       "buy" or "sell", "" another question);
-//     "repair" (parts.p<k>.{key, label, amount (as the order leaves it)}, price (the order's), all.{label, can,
-//       reason} the game's whole repair);
+//     "repair" (parts.p<k>.{key, label, whole (a part repaired whole or not at all), amount (as the order leaves it, in
+//       percent; whole: 100 ordered, 0 not)}, price (the order's), time (what it takes, "" where the window does not
+//       say it), all.{label, can, reason} the game's whole repair, absent where it has none);
 //     "captain" (the captain choice as TouchLib_Captains takes it: name, candidates, facts, skills, appoint);
 //     "guns" (plan (an image), bow, stern, port, starboard: the guns of each side)
 extern void TouchAdpShipyard_State(aref ui, aref out);
