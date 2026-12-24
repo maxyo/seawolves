@@ -56,6 +56,7 @@ TEST_CASE("rich_text.icons_breaks_and_plain_brackets")
     const auto &inline_icon = std::get<RichIcon>(items[2]);
     CHECK_FALSE(inline_icon.back);
     CHECK(inline_icon.color == 0xFF010203);
+    CHECK(back.color == 0xFF808080); // a picture without a colour is drawn as it is
     CHECK(std::holds_alternative<RichLineBreak>(items[3]));
     CHECK(TextAt(items, 4).text == "B");
     CHECK(std::holds_alternative<RichLineBreak>(items[5])); // CR LF is one break, the indent after it is dropped
