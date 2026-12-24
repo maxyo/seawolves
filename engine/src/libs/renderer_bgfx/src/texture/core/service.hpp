@@ -33,7 +33,7 @@ struct Config
 {
     Mode mode = Mode::Auto;
     std::filesystem::path directory; // empty: no disk cache (transcode only)
-    uint64_t max_bytes = 0; // LRU eviction above this total; 0: automatic_limit() of the cache's disk
+    uint64_t max_bytes = 0;          // LRU eviction above this total; 0: automatic_limit() of the cache's disk
     // How many pieces of work may run at once now, asked again before each (a loading picture allows more than the
     // played game), and the most it ever answers. Unset: worker_count().
     std::function<unsigned()> share;

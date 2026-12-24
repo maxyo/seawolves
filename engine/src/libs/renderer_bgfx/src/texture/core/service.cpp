@@ -382,9 +382,9 @@ void Service::worker(unsigned index)
             continue;
         }
         const bool admitted = busy_workers_ < (config_.share ? config_.share() : worker_count());
-        std::deque<Task> *const tasks = !urgent_tasks_.empty()                 ? &urgent_tasks_
+        std::deque<Task> *const tasks = !urgent_tasks_.empty()              ? &urgent_tasks_
                                         : queue_.empty() && !tasks_.empty() ? &tasks_
-                                                                               : nullptr;
+                                                                            : nullptr;
         if (admitted && tasks)
         {
             auto task = std::move(tasks->front());
