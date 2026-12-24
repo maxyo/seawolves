@@ -861,6 +861,13 @@ void CheckSupport()
     five_lamps.lamp_shadows = 5;
     changes.clear();
     CHECK(ConstrainSettings(five_lamps, all, changes).lamp_shadows == 8 && !changes.empty());
+    for (const uint8_t lamps : {uint8_t{4}, uint8_t{8}, uint8_t{16}})
+    {
+        Settings offered = high; // each count the options offer is drawn as asked
+        offered.lamp_shadows = lamps;
+        changes.clear();
+        CHECK(ConstrainSettings(offered, all, changes).lamp_shadows == lamps && changes.empty());
+    }
     // An AO volume without the fx lighting path has no shader to apply it: switched off, said.
     Settings unlit = high;
     unlit.lighting_flags = kLightingNone;

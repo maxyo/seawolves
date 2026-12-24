@@ -55,16 +55,21 @@ TEST_CASE("script_graphics.shadows")
             Options(With([&](ScriptGraphics &g) { g.shadows = 3; }))["sun_shadows"]);
     REQUIRE(Options(With([&](ScriptGraphics &g) { g.lamp_shadows = 0; }))["lamp_shadows"] == 0);
     REQUIRE(Options(With([&](ScriptGraphics &g) { g.ambient_occlusion = 0; }))["ambient_occlusion"] == 0);
-    // Their sizes and levels are ours: any of the game's levels is the desktop's default.
-    for (int on = 1; on <= 3; ++on)
+    // Every step is a different picture, a higher one never less, and each reads back as itself.
+    const auto lamps = [](int step) {
+        return Options(With([&](ScriptGraphics &g) { g.lamp_shadows = step; })).at("lamp_shadows");
+    };
+    for (int step = 0; step <= 3; ++step)
     {
-        const auto options = Options(With([&](ScriptGraphics &g) {
-            g.lamp_shadows = on;
-            g.ambient_occlusion = on;
-        }));
-        REQUIRE(options.at("lamp_shadows") == FindGraphicsOption("lamp_shadows")->desktop);
-        REQUIRE(options.at("ambient_occlusion") == FindGraphicsOption("ambient_occlusion")->desktop);
+        REQUIRE((step == 0 || lamps(step) > lamps(step - 1)));
+        REQUIRE(ScriptLampShadowsStep(lamps(step)) == step);
     }
+    REQUIRE(lamps(3) == FindGraphicsOption("lamp_shadows")->desktop); // the game's default
+    const auto occlusion = [](int step) {
+        return Options(With([&](ScriptGraphics &g) { g.ambient_occlusion = step; })).at("ambient_occlusion");
+    };
+    REQUIRE(occlusion(1) == FindGraphicsOption("ambient_occlusion")->desktop); // the game's default
+    REQUIRE(occlusion(2) > occlusion(1));
 }
 
 TEST_CASE("script_graphics.anti_aliasing")

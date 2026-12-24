@@ -112,7 +112,7 @@ const Option kOptions[] = {
      "0 the reflection cube, 1 and the reflection layers' mirror at 1/4 of the scene, 2 the same at 1/2, 3 the whole "
      "scene near the water mirrored at 1/2",
      [](fx::Settings &s, int v) { s.sea_reflections = static_cast<fx::SeaReflections>(std::clamp(v, 0, 3)); }},
-    {"fx_lamp_shadows", "lamps that relight a location with their shadows, 0, 8 or 16",
+    {"fx_lamp_shadows", "lamps that relight a location with their shadows, 0, 4, 8 or 16",
      [](fx::Settings &s, int v) { s.lamp_shadows = static_cast<uint8_t>(std::clamp(v, 0, 16)); }},
     {"fx_lamp_soft", "0 3x3, 1 5x5 filter of the strongest lamp's shadows",
      [](fx::Settings &s, int v) { s.lamp_soft = on(v); }},

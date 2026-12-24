@@ -16,7 +16,7 @@ constexpr int kThree[] = {0, 1, 2};
 constexpr int kFour[] = {0, 1, 2, 3};
 constexpr int kAntiAliasing[] = {0, 1, 2, 3, 4};
 constexpr int kAnisotropy[] = {1, 2, 4, 8, 16};
-constexpr int kLampCounts[] = {0, 8, 16};
+constexpr int kLampCounts[] = {0, 4, 8, 16};
 constexpr int kPointLights[] = {0, 4, 8};
 
 void One(Out &out, const char *name, int value)
@@ -62,7 +62,7 @@ constexpr GraphicsOption kOptions[] = {
      "0 the still sun shadows drawn by steps the receivers blend, 1 drawn every frame (costs the GPU more)",
      [](int v, uint32_t, Out &out) { One(out, "fx_sun_every_frame", v); }},
     {"lamp_shadows", OptionKind::Choice, 0, 16, kLampCounts, 16, OptionTakes::Live, false,
-     "0, 8, 16: lamps around the camera that light with their shadows",
+     "0, 4, 8, 16: lamps around the camera that light with their shadows",
      [](int v, uint32_t, Out &out) { One(out, "fx_lamp_shadows", v); }},
     // Every lamp of a pixel takes a filtered shadow: an unfiltered one shows a hard line on a character between lamps.
     {"lamps_per_pixel",

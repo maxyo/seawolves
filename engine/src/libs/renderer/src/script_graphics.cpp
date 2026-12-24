@@ -123,15 +123,13 @@ uint32_t SetShadows(VS_STACK *stack)
 
 uint32_t SetDynamicShadows(VS_STACK *stack)
 {
-    graphics.lamp_shadows = std::clamp(IntArg(stack), 0, 3);
-    if (*graphics.lamp_shadows > 0)
-        NotAvailable("Graphics_SetDynamicShadows", "the lamps' shadow size is the preset's; only off is taken");
+    graphics.lamp_shadows = IntArg(stack);
     return Apply(stack);
 }
 
 uint32_t GetDynamicShadows(VS_STACK *stack)
 {
-    return Return(stack, Running("lamp_shadows") == 0 ? 0 : graphics.lamp_shadows.value_or(3));
+    return Return(stack, ScriptLampShadowsStep(Running("lamp_shadows")));
 }
 
 // Characters cast the sun's shadows with everything else: they have them whenever shadows are on.

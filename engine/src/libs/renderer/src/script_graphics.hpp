@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <utility>
@@ -20,8 +22,8 @@ namespace storm::render
 struct ScriptGraphics
 {
     std::optional<int> shadows;           // Graphics_SetShadows: 0 off, 1..3 the game's levels
-    std::optional<int> lamp_shadows;      // Graphics_SetDynamicShadows: 0 off, 1..3 the shadow map's size
-    std::optional<int> ambient_occlusion; // Graphics_SetSSAO: 0 off, else on
+    std::optional<int> lamp_shadows;      // Graphics_SetDynamicShadows: 0 off, 1..3 low, medium, high
+    std::optional<int> ambient_occlusion; // Graphics_SetSSAO: 0 off, 1 medium, 2 high
     std::optional<int> fxaa;              // Graphics_SetFXAA: 0 off, else its quality + 1
     std::optional<int> ssaa;              // Graphics_SetSSAA: 0 off, else its scale + 1
     bool temporal = false;                // Graphics_SetTAA, Graphics_SetDLSS: its TAA (its default) or DLAA asked
@@ -57,17 +59,35 @@ inline int DesktopDefault(const char *option)
     return FindGraphicsOption(option)->desktop;
 }
 
-// The game's shadow levels 1..3 on our two sun shadow qualities; its lamp shadow sizes and occlusion levels are ours
-// (the defaults), only off is its own. Anti-aliasing: ScriptAntiAliasingOf; anisotropy: the nearest level not below.
+// The game's dynamic shadows, off to high, as the lamp_shadows option: high, its default, is the desktop's.
+inline constexpr int kScriptLampShadows[] = {0, 4, 8, 16};
+
+inline int ScriptLampShadowsOf(int step)
+{
+    return kScriptLampShadows[std::clamp<int>(step, 0, std::size(kScriptLampShadows) - 1)];
+}
+
+// The step whose lamps cover the `lamps` that run.
+inline int ScriptLampShadowsStep(int lamps)
+{
+    const auto step = std::ranges::lower_bound(kScriptLampShadows, lamps);
+    return static_cast<int>(
+        std::min<std::ptrdiff_t>(step - std::begin(kScriptLampShadows), std::size(kScriptLampShadows) - 1));
+}
+
+// The game's shadow levels 1..3 on our two sun shadow qualities; its occlusion: medium, its default, is the desktop's,
+// high the strong one. Anti-aliasing: ScriptAntiAliasingOf; anisotropy: the nearest level not below.
 inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics &g)
 {
     std::vector<ScriptOptionValue> options;
     if (g.shadows)
         options.push_back({"sun_shadows", std::clamp(*g.shadows, 0, 2)});
     if (g.lamp_shadows)
-        options.push_back({"lamp_shadows", *g.lamp_shadows == 0 ? 0 : DesktopDefault("lamp_shadows")});
+        options.push_back({"lamp_shadows", ScriptLampShadowsOf(*g.lamp_shadows)});
     if (g.ambient_occlusion)
-        options.push_back({"ambient_occlusion", *g.ambient_occlusion == 0 ? 0 : DesktopDefault("ambient_occlusion")});
+        options.push_back({"ambient_occlusion", *g.ambient_occlusion <= 0   ? 0
+                                                : *g.ambient_occlusion == 1 ? DesktopDefault("ambient_occlusion")
+                                                                            : 3});
     if (g.fxaa || g.ssaa || g.temporal)
         options.push_back({"anti_aliasing", ScriptAntiAliasingOf(g)});
     if (g.anisotropy)

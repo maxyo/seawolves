@@ -252,7 +252,7 @@ struct Settings
     bool visibility = true;  // the location's visibility volume (visibility.hpp) for the lit draws
     uint8_t ao_volume = 0;   // the places' ambient-occlusion volume: 0 off, else an AoVolumeLevel
     float ao_gain = kAoGain; // what the AO volume takes, times this
-    // Lamps that relight a location with their shadows (lamp_shadows.hpp): how many around the camera, 0, 8 or 16.
+    // Lamps that relight a location with their shadows (lamp_shadows.hpp): how many around the camera, 0, 4, 8 or 16.
     // Interiors also light their lit models with the room's baked light.
     uint8_t lamp_shadows = 0;
     // Lights in gamma space, per unit of the receivers' strongest gain:

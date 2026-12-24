@@ -47,8 +47,10 @@ constexpr ValueText kSunShadows[] = {
     {1, kLow},
     {2, {"Мягкие", "Soft", "Weich", "Douces", "Suaves", "Morbide"}},
 };
-constexpr ValueText kLampShadows[] = {
-    {0, kOff}, {8, {"8", "8", "8", "8", "8", "8"}}, {16, {"16", "16", "16", "16", "16", "16"}}};
+constexpr ValueText kLampShadows[] = {{0, kOff},
+                                      {4, {"4", "4", "4", "4", "4", "4"}},
+                                      {8, {"8", "8", "8", "8", "8", "8"}},
+                                      {16, {"16", "16", "16", "16", "16", "16"}}};
 constexpr ValueText kOcclusion[] = {
     {0, kOff},
     {1,

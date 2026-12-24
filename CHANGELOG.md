@@ -79,6 +79,8 @@
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
   сильного. В положении по умолчанию картинка прежняя; если ползунок был сдвинут раньше, теперь это станет видно.
+- Caribbean Legend: «Динамические тени» слушаются каждой ступени: тени дают 4, 8 или 16 ближайших ламп. У SSAO
+  «Высок.» теперь сильнее, чем «Средн.». По умолчанию картинка прежняя.
 
 **English**
 
@@ -156,6 +158,8 @@
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
+- Caribbean Legend: every step of the dynamic shadows option counts: the 4, 8 or 16 nearest lamps cast shadows. High
+  SSAO is now stronger than medium. The default picture is as before.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

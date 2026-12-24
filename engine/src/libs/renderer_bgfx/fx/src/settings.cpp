@@ -439,9 +439,12 @@ constexpr Rule kRules[] = {
      [](Settings &s) { s.ao_volume = 0; },
      "the ambient occlusion volume of interiors needs per-pixel lighting or per-pixel point lights: switched off"},
     {[](const Settings &s, const Support &) {
-         return s.lamp_shadows != 0 && s.lamp_shadows != 8 && s.lamp_shadows != 16;
+         return s.lamp_shadows != 0 && s.lamp_shadows != 4 && s.lamp_shadows != 8 && s.lamp_shadows != 16;
      },
-     [](Settings &s) { s.lamp_shadows = s.lamp_shadows > 8 ? 16 : 8; }, "8 or 16 lamps relight an interior: rounded"},
+     [](Settings &s) { s.lamp_shadows = s.lamp_shadows > 8   ? 16
+                                        : s.lamp_shadows > 4 ? 8
+                                                             : 4; },
+     "4, 8 or 16 lamps relight an interior: rounded"},
     {[](const Settings &s, const Support &) {
          return s.lamp_moving > 2 || (s.lamp_shadows && s.lamp_moving > s.lamp_shadows);
      },
