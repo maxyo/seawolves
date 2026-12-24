@@ -455,6 +455,16 @@
     "<g clip-path=\"url(#k-sabre)\"><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M45 2.5 C44.5 12 39.5 20.5 31 26.5 L19.5 34.5 L17.4 32.4 C28 25 37.5 16 45 2.5 Z\"></path><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M17 32 L22 36 C19.5 39.5 15.5 40.5 12.5 38.5 L14.5 35 Z\"></path><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M11 37 L13.5 37 L7 43.5 L6 42 Z\"></path></g>"
    ]
   },
+  "i-sheathe": {
+   "els": [
+    "<path d=\"M30.6 13.2 L35.6 18.2 C28.5 28.8 18.5 38 7 44.6 C4 46.2 1.8 43.6 3.6 41 C11 31 20 21.6 30.6 13.2 Z\"></path>",
+    "<path d=\"M31.6 6.6 L42.2 17.2 L39.4 20 L28.8 9.4 Z\"></path>",
+    "<path d=\"M38.6 8.2 L42.6 4.2 L45 6.6 L41 10.6 Z\"></path>",
+    "<circle cx=\"44.6\" cy=\"4\" r=\"2.9\"></circle>",
+    "<clipPath id=\"k-sheathe\"><path d=\"M30.6 13.2 L35.6 18.2 C28.5 28.8 18.5 38 7 44.6 C4 46.2 1.8 43.6 3.6 41 C11 31 20 21.6 30.6 13.2 Z\"></path><path d=\"M31.6 6.6 L42.2 17.2 L39.4 20 L28.8 9.4 Z\"></path><path d=\"M38.6 8.2 L42.6 4.2 L45 6.6 L41 10.6 Z\"></path></clipPath>",
+    "<g clip-path=\"url(#k-sheathe)\"><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M35.6 18.2 C28.5 28.8 18.5 38 7 44.6 C5.6 45.3 4.4 45.1 3.7 44.3 C15 37 25 27.4 33 15.6 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M42.2 17.2 L39.4 20 L34.2 14.8 L37 12 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M43.8 5.4 L45 6.6 L41 10.6 L39.8 9.4 Z\"></path></g>"
+   ]
+  },
   "i-rapier": {
    "els": [
     "<path d=\"M18.1 32.1L46.1 4.1A1.6 1.6 0 0 0 43.9 1.9L15.9 29.9A1.6 1.6 0 0 0 18.1 32.1Z\"></path>",
@@ -1827,6 +1837,16 @@
     "<path d=\"M31 13.6 H36.6 V8.2 L45.6 17 L36.6 25.8 V20.4 H31 Z\"></path>",
     "<clipPath id=\"k-travel\"><path d=\"M2.6 4 C9 2.4 21 2 28.6 3.2 L25.8 14.8 C19.4 15.9 12.6 15.9 6.2 14.8 Z\"></path><path d=\"M8.4 17.2 C13.4 18 18.6 18 23.6 17.2 L22.8 31 C27 32.2 32.6 33.4 37.6 35 L41.8 36.6 C43.2 37.4 43.8 39.4 43.6 41.8 H16.8 L16.2 45.8 H8.8 L9.4 38 Z\"></path><path d=\"M31 13.6 H36.6 V8.2 L45.6 17 L36.6 25.8 V20.4 H31 Z\"></path></clipPath>",
     "<g clip-path=\"url(#k-travel)\"><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M16.8 0 H30 V15.4 H16.8 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M17 17 H30 V33.4 L17 32 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M0 40.2 H48 V48 H0 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M38 17 H48 V30 H38 Z\"></path><path fill=\"rgba(255,255,255,0.28)\" d=\"M4.8 5.8 C10.6 4.4 19.6 3.9 25.8 4.6 L25.6 5.8 C19.4 5.2 10.8 5.7 5 7 Z\"></path><path fill=\"rgba(255,255,255,0.28)\" d=\"M9.4 17 H11.6 L11.4 39 H9.6 Z\"></path></g>"
+   ]
+  },
+  "i-run": {
+   "els": [
+    "<path d=\"M2.8 12.2H11.2A1.8 1.8 0 0 1 11.2 15.8H2.8A1.8 1.8 0 0 1 2.8 12.2Z\"></path>",
+    "<path d=\"M1.8 22.2H12.2A1.8 1.8 0 0 1 12.2 25.8H1.8A1.8 1.8 0 0 1 1.8 22.2Z\"></path>",
+    "<path d=\"M3.8 32.2H13.2A1.8 1.8 0 0 1 13.2 35.8H3.8A1.8 1.8 0 0 1 3.8 32.2Z\"></path>",
+    "<g transform=\"translate(13.4 2.6) scale(.78 .9)\"><path d=\"M2.6 4 C9 2.4 21 2 28.6 3.2 L25.8 14.8 C19.4 15.9 12.6 15.9 6.2 14.8 Z\"></path><path d=\"M8.4 17.2 C13.4 18 18.6 18 23.6 17.2 L22.8 31 C27 32.2 32.6 33.4 37.6 35 L41.8 36.6 C43.2 37.4 43.8 39.4 43.6 41.8 H16.8 L16.2 45.8 H8.8 L9.4 38 Z\"></path></g>",
+    "<clipPath id=\"k-run\"><path d=\"M2.6 4 C9 2.4 21 2 28.6 3.2 L25.8 14.8 C19.4 15.9 12.6 15.9 6.2 14.8 Z\"></path><path d=\"M8.4 17.2 C13.4 18 18.6 18 23.6 17.2 L22.8 31 C27 32.2 32.6 33.4 37.6 35 L41.8 36.6 C43.2 37.4 43.8 39.4 43.6 41.8 H16.8 L16.2 45.8 H8.8 L9.4 38 Z\"></path></clipPath>",
+    "<g transform=\"translate(13.4 2.6) scale(.78 .9)\"><g clip-path=\"url(#k-run)\"><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M16.8 0 H30 V15.4 H16.8 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M17 17 H30 V33.4 L17 32 Z\"></path><path fill=\"rgba(0,0,0,0.3)\" fill-rule=\"evenodd\" d=\"M0 40.2 H48 V48 H0 Z\"></path><path fill=\"rgba(255,255,255,0.28)\" d=\"M4.8 5.8 C10.6 4.4 19.6 3.9 25.8 4.6 L25.6 5.8 C19.4 5.2 10.8 5.7 5 7 Z\"></path><path fill=\"rgba(255,255,255,0.28)\" d=\"M9.4 17 H11.6 L11.4 39 H9.6 Z\"></path></g></g>"
    ]
   },
   "i-officer": {

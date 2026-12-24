@@ -1,7 +1,7 @@
-/* C-HudButton: round translucent glass over the scene.
-   Glass alpha: normal .68 → .76, primary / combat / active .72 → .78, pressed or holding .92 → .98
-   (material.hudGlass*Alpha). The glass colours and the fill tones other than brass / green have
-   no token yet: literals below. */
+/* C-HudButton: a glyph bare over the scene, with a dark outline (menu, camera, person, time, orders); on round
+   translucent glass (`plate`, primary, combat) what the thumb hits in action. Glass alpha: normal .68 → .76,
+   primary / combat / active .72 → .78, pressed or holding .92 → .98 (material.hudGlass*Alpha). The fill tones other
+   than brass / green have no token yet: literals below. */
 c-hud-button { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 3dp; flex: 0 0 auto; }
 c-hud-button .disc {
     position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center; flex: 0 0 auto;
@@ -19,14 +19,18 @@ c-hud-button .ring { left: -6dp; top: -6dp; right: -6dp; bottom: -6dp; pointer-e
 c-hud-button.variant-primary .disc { border: 2dp @{color.ringEnd}; decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudPrimaryTop/.722}, @{color.hudPrimaryLow/.78}); shadow: @{color.hudHalo/.349} 0 0 0 3dp, @{color.black/.55} 0 3dp 8dp 0; }
 c-hud-button.variant-combat .disc { border: 2dp @{color.ringEnd}; decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudCombatTop/.722}, @{color.hudCombatLow/.78}); shadow: @{color.hudHalo/.349} 0 0 0 3dp, @{color.black/.55} 0 3dp 8dp 0; }
 c-hud-button.variant-active .disc { border: 2dp @{color.brassLit}; decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudActiveTop/.722}, @{color.hudActiveLow/.78}); shadow: @{color.hudHalo/.349} 0 0 0 3dp, @{color.black/.55} 0 3dp 8dp 0; }
-c-hud-button.variant-ghost .disc { border: 1dp @{color.brassLine/.45}; decorator: none; background-color: @{color.hudGhost/.251}; shadow: none; }
+
+/* bare: no disc; the outline is the glyph's own (no layer). A finger brings a round glow, a thing switched on a ring */
+c-hud-button.bare .disc { border: 0; decorator: none; shadow: none; }
+c-hud-button.bare c-icon ui-icon { icon-shadow: @{color.black} 0dp 0.5dp 1.5dp; icon-shadow-weight: 3; }
+c-hud-button.bare.variant-active .disc { border: 2dp @{color.brassLit}; background-color: @{color.hudActiveLow/.55}; shadow: @{color.black/.6} 0 0 0 1dp; }
 
 /* pressed, and while the hold ring runs: denser glass, slightly smaller */
 c-hud-button.pressed .disc { transform: scale(0.94); decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudGlassTop/.922}, @{color.hudGlassLow/.98}); }
 c-hud-button.variant-primary.pressed .disc { decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudPrimaryTop/.922}, @{color.hudPrimaryLow/.98}); }
 c-hud-button.variant-combat.pressed .disc { decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudCombatTop/.922}, @{color.hudCombatLow/.98}); }
 c-hud-button.variant-active.pressed .disc { decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudActiveTop/.922}, @{color.hudActiveLow/.98}); }
-c-hud-button.variant-ghost.pressed .disc { decorator: none; }
+c-hud-button.bare.pressed .disc { decorator: radial-gradient(circle closest-side at center, @{color.brassGlow/.85}, @{color.brassGlow/.55} 55%, @{color.brassGlow/0}); }
 
 /* hold completed: short flash */
 c-hud-button.done .disc { shadow: @{color.ringStart} 0 0 0 3dp, @{color.flash/.8} 0 0 16dp 4dp; }
@@ -50,6 +54,7 @@ c-hud-button .fill.tone-effect .level { background-color: @{color.fillEffectLeve
    would read as seconds) */
 c-hud-button .cue { position: absolute; top: 1dp; right: 1dp; z-index: 3; width: 11dp; height: 11dp; box-sizing: border-box;
     border-radius: @{radius.pill}dp; border: 1.5dp @{color.black/.75}; background-color: @{color.ok}; pointer-events: none; }
+c-hud-button.bare .cue { top: 6dp; right: 6dp; }
 
 /* count: bold digits with a dark outline, no backing pill */
 c-hud-button .badge { position: absolute; left: 0; right: 0; bottom: 3dp; z-index: 3; text-align: center; font-size: 14dp; line-height: 16dp; font-weight: bold;

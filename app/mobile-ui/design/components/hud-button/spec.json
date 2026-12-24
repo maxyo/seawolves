@@ -4,7 +4,8 @@
     "icon": {"type": "text", "default": ""},
     "label": {"type": "text", "default": ""},
     "size": {"type": "enum", "options": [24, 26, 28, 44, 48, 52, 56, 64, 68, 76, 84], "class": false},
-    "variant": {"type": "enum", "options": ["normal", "primary", "combat", "active", "ghost"], "default": "normal"},
+    "variant": {"type": "enum", "options": ["normal", "primary", "combat", "active"], "default": "normal"},
+    "plate": {"type": "bool", "default": false, "class": false, "doc": "a glass disc under the glyph: what the thumb hits in action; primary and combat always have it, a running fill brings it. Without it the glyph stands bare on the scene"},
     "badge": {"type": "text", "default": ""},
     "countOnly": {"type": "bool", "default": false, "class": false},
     "badgeTone": {"type": "enum", "options": ["gold", "danger"], "default": "gold"},
@@ -23,6 +24,7 @@
     "state": {"type": "bool", "default": false}
   },
   "classes": {
+    "bare": "!plate && in(variant, 'normal', 'active') && !indicator && !state && or(fill, 0) <= 0",
     "dis": "disabled || (badge == '0' && !countOnly && !reloading && !indicator && !state)",
     "spent": "!disabled && badge == '0' && !countOnly && !reloading && !indicator && !state",
     "flat": "indicator || state",
@@ -34,6 +36,7 @@
   "constants": {
     "size": {"normal": 52, "indicator": 40, "state": @{size.hudState}},
     "glassAlpha": {"normal": @{material.hudGlassAlpha}, "strong": @{material.hudGlassStrongAlpha}, "pressed": @{material.hudGlassPressedAlpha}},
+    "glyph": {"plate": 0.55, "badge": 0.5, "bare": 0.66, "bareBadge": 0.56},
     "holdMode": "confirm"
   }
 }

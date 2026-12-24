@@ -183,18 +183,15 @@
        "id": "text",
        "title": "text",
        "icon": "text",
+       "meta": "text",
+       "value": "text",
        "disabled": "bool",
        "pressed": "bool",
        "chevron": "bool",
        "cooldown": "int",
-       "heading": "text",
        "here": "bool"
       }
      ]
-    },
-    "headings": {
-     "type": "number",
-     "default": 0
     }
    },
    "behaviors": [

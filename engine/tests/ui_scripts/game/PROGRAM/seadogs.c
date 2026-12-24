@@ -602,6 +602,7 @@ void Main()
 	TestHold.g1 = 0;
 	TestItems();
 	TestAlchemy();
+	TestPotions();
 	// the shipyard of the recorded models (ui/tests/models/shipyard-*.json): FillShipsScroll's places, our ketch
 	// first (its captain Characters[1]), the other four free
 	GameInterface.SHIPS_SCROLL.pic1.character = 1;
@@ -1021,7 +1022,24 @@ void TestGoodsPictures()
 }
 
 // The land HUD entity of the games of this engine (its HUD adapter attaches to a game that has it).
+// The potions of its menu (ui/tests/states/land-commands-potions.json) by their sign: a healing one, a strong one, one
+// that takes the poison off.
 object objLandInterface;
+
+void TestPotions()
+{
+	objLandInterface.UserIcons.potion1.potion = "potion1";
+	objLandInterface.UserIcons.potion2.potion = "potion2";
+	objLandInterface.UserIcons.potion3.potion = "potion3";
+	TestItem(29, "potion2", "", "0.2", "itmdescr_potion2");
+	Items[30].potion.health = 85.0;
+	Items[29].potion.health = 140.0;
+	Items[35].potion.health = 35.0;
+	Items[35].potion.antidote = true;
+	TestHero.items.potion1 = 4;
+	TestHero.items.potion2 = 1;
+	TestHero.items.potion3 = 2;
+}
 
 // What the purchase list adapter reads of the game: the window's companion slot and open good (globals of
 // GoodsTransfer.c), the squadron's slots TestHero.TestCompanions.c<slot> (the Characters index; absent: none) and their

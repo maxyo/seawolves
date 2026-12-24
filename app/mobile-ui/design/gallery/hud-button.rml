@@ -6,13 +6,13 @@
 <body class="gallery">
 <div class="g-page">
 <div class="g-title">C-HudButton</div>
-<div class="g-note">Варианты: normal, primary, combat, active, ghost · нажатая · удержание 60 % · удержание завершено · выключена</div>
+<div class="g-note">Круг только у того, во что палец бьёт в деле (plate, primary, combat), остальным — знак с обводкой · normal, active, с кругом, primary, combat · нажатая · удержание 60 % · удержание завершено · выключена</div>
 <div class="g-row g-scene" style="align-items: center; gap: 16dp">
   <c-hud-button id="hb-normal" icon="menu" size="48" label="Меню"/>
   <c-hud-button id="hb-primary" icon="moor" size="64" variant="primary" label="Причалить"/>
   <c-hud-button id="hb-combat" icon="grapple" size="64" variant="combat" label="Абордаж"/>
   <c-hud-button id="hb-active" icon="ammo" size="52" variant="active" label="Выбрано"/>
-  <c-hud-button id="hb-ghost" icon="eye" size="48" variant="ghost" label="Камера"/>
+  <c-hud-button id="hb-plate" icon="block" size="64" plate="1" label="Блок"/>
   <c-hud-button icon="menu" size="48" pressed="1" label="Меню (нажата)"/>
   <c-hud-button icon="talk" size="64" variant="primary" pressed="1" label="Говорить"/>
   <c-hud-button id="hb-hold" icon="brander" size="52" variant="combat" hold="1" label="Брандер"/>

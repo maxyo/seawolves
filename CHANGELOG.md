@@ -161,6 +161,10 @@
 - Главная кнопка в покое называет то, что с товаром можно сделать; там, где сделать нельзя ничего, её нет.
 - Обмен с кораблём: «Снять капитана» и «Обменять корабль» стоят на вкладке «Корабли», рядом со сравнением кораблей, и не
   теснят груз.
+- Управление на суше: круг остался только под тем, во что палец бьёт в деле (удар, выстрел, блок, разговор и вход),
+  остальные кнопки — знаки с тёмной обводкой, видные и на белом небе, и ночью. Имя собеседника и место за дверью стоят над
+  самой кнопкой, а не внизу посреди экрана.
+- Переходы по городу: все места видны сразу, в три колонки. В списке зелий — сколько осталось и что каждое делает.
 
 **English**
 
@@ -323,6 +327,11 @@
 - The main button at rest names what can be done with the good; where nothing can be done, there is none.
 - The exchange with a ship: the buttons for the captain and for swapping ships stand on the ships tab, beside the
   comparison, and leave the cargo its room.
+- Controls on land: a disc is left only under what the thumb hits in action (strike, shot, block, talk and enter); the
+  other buttons are signs with a dark outline, readable on a white sky and at night. The name of the person and the place
+  behind a door stand over the button itself, not at the bottom of the middle of the screen.
+- Moving about a town: all the places at once, in three columns. The list of potions says how many are left and what each
+  does.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

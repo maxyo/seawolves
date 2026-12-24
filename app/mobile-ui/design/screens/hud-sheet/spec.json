@@ -1,14 +1,13 @@
 {
   "tag": "s-hud-sheet",
-  "doc": "HUD part: the land action sheet: one sheet pinned right, next to the «Действия» button. A tap on a row acts at once; the root stage has only ✕, nested stages have ←; a tap on the scrim closes. `rows` = [{id, title, icon, disabled, pressed, chevron, cooldown, heading, here}] (`here`: the tile of the place the hero stands in, marked without text); `layout` rows (52 dp rows), dense (44 dp rows under headings; `headings` = how many) or tiles (two columns of place tiles). The sheet is as tall as its rows (constants) and never taller than the safe area; then the rows scroll.",
+  "doc": "HUD part: the land action sheet: one sheet pinned right, next to the «Действия» button. A tap on a row acts at once; the root stage has only ✕, nested stages have ←; a tap on the scrim closes. `rows` = [{id, title, icon, meta, value, disabled, pressed, chevron, cooldown, here}] (`meta`, `value`: what a potion does and how many are left; `here`: the tile of the place the hero stands in, marked without text); `layout` rows or tiles (three columns of places in a wider sheet). The sheet is as tall as its rows (constants) and never taller than the safe area; then the rows scroll.",
   "props": {
     "title": {"type": "text", "default": ""},
     "back": {"type": "bool", "default": false, "class": false},
-    "layout": {"type": "enum", "options": ["rows", "dense", "tiles"], "default": "rows", "class": false},
-    "rows": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "icon": "text", "disabled": "bool", "pressed": "bool", "chevron": "bool", "cooldown": "int", "heading": "text", "here": "bool"}]},
-    "headings": {"type": "int", "default": 0, "class": false}
+    "layout": {"type": "enum", "options": ["rows", "tiles"], "default": "rows", "class": false},
+    "rows": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "icon": "text", "meta": "text", "value": "text", "disabled": "bool", "pressed": "bool", "chevron": "bool", "cooldown": "int", "here": "bool"}]}
   },
   "behaviors": ["press"],
-  "constants": {"pressRoot": false, "width": 360, "top": 10, "right": 12, "bottom": 10,
-    "header": @{size.header}, "row": @{size.rowTrade}, "dense": @{size.row}, "densePad": 18, "heading": 36, "tile": 60, "tilesPad": 30}
+  "constants": {"pressRoot": false, "width": {"rows": 360, "tiles": 548}, "top": 10, "right": 12, "bottom": 10,
+    "header": @{size.header}, "row": @{size.rowTrade}, "tile": 56, "tilesPad": 20}
 }

@@ -71,6 +71,27 @@ string TouchAdpHud_Command(string source)
 	return "";
 }
 
+// A potion's sign in the land menu names its item (battle_interface/landinterface.c SetUsedPotionIcons).
+void TouchAdpHud_Potion(string source, aref facts)
+{
+	DeleteAttribute(facts, "");
+	facts.count = 0;
+	facts.health = "";
+	facts.antidote = false;
+	string at = "UserIcons." + source + ".potion";
+	int index = -1;
+	if (CheckAttribute(&objLandInterface, at)) index = GetItemIndex(objLandInterface.(at));
+	if (index < 0)
+	{
+		Trace("touch HUD: the land menu's potion '" + source + "' names no item: its name alone is shown");
+		return;
+	}
+	ref item = &Items[index];
+	facts.count = GetCharacterFreeItem(GetMainCharacter(), item.id);
+	if (CheckAttribute(item, "potion.health") && sti(item.potion.health) != 0) facts.health = sti(item.potion.health);
+	facts.antidote = CheckAttribute(item, "potion.antidote") && sti(item.potion.antidote);
+}
+
 // The names the game's scripts give Log_SetActiveAction on land; "Talk" is the engine's target query's.
 string TouchAdpHud_Context(string action)
 {

@@ -57,7 +57,7 @@ string TouchHudLand_RoleIcon(string role)
 {
 	switch (role)
 	{
-		case "": return "talk";
+		case "": return ""; // the button under the name says «talk» already
 		case "smuggler": return "sack";
 		case "soldier": return "musket";
 	}
@@ -258,7 +258,7 @@ void TouchHudLand_Abilities(aref view, aref combat, aref vitals, bool ready, boo
 	}
 }
 
-// The context button and the hint that says what it does, from one place: the hint never names another target than
+// The context button and the hint over it, whom or where it acts on, from one place: it never names another target than
 // the button acts on (a guard beside the door the button opens). The hint stays a little once what it names is gone.
 void TouchHudLand_Context(aref view, aref combat, bool ready)
 {
@@ -290,9 +290,10 @@ void TouchHudLand_Context(aref view, aref combat, bool ready)
 			DeleteAttribute(view, "lingers");
 			return;
 		}
+		// Whom: the button's own picture says what.
+		if (combat.interactName == "") { DeleteAttribute(view, "elements.hint"); return; }
 		hint.icon = TouchHudLand_RoleIcon(TouchAdpHud_Role(combat.interactDialog));
-		hint.text = context.label;
-		if (combat.interactName != "") hint.text = context.label + ": " + combat.interactName;
+		hint.text = combat.interactName;
 		return;
 	}
 	object action, door;
@@ -311,14 +312,8 @@ void TouchHudLand_Context(aref view, aref combat, bool ready)
 	context.label = UiText("hud.context." + notion);
 	TouchHudLand.context = action.name;
 	UiOn("context", "click");
-	// A door: where it leads (an open lock); a door, a thing or a chest the game names nothing for: the button's words.
+	// A door: where it leads, with an open lock. What the game has no name for needs no words beside the button.
 	if (notion == "enter" && door.place != "") { hint.icon = "unlock"; hint.text = door.place; return; }
-	if (notion == "enter" || notion == "take" || notion == "open")
-	{
-		hint.icon = context.icon;
-		hint.text = context.label;
-		return;
-	}
 	DeleteAttribute(view, "elements.hint");
 	DeleteAttribute(view, "lingers");
 }
@@ -453,8 +448,8 @@ string TouchHudLand_RowIcon(aref item)
 	return TouchHudLand_CommandIcon(TouchAdpHud_Command(item.source));
 }
 
-// The engine's land menu as a sheet: the root's commands as rows, the travel places as tiles, potions and abilities
-// under headings. A tap on a row acts at once; the runtime selects and activates it as the engine wants.
+// The engine's land menu as a sheet: the root's commands as rows, the travel places as tiles, potions with
+// what they do and how many are left, abilities. A tap on a row acts at once; the runtime selects and activates it as the engine wants.
 void TouchHudLand_Sheet(aref view, aref menu)
 {
 	bool root = menu.stage == "commands";
@@ -490,8 +485,7 @@ void TouchHudLand_Sheet(aref view, aref menu)
 	TouchLib_Order(&items, "rank", false, &ordered);
 	view.sheet = "s-hud-sheet";
 	makearef(rows, view.sheet.rows);
-	string group = "";
-	int headings = 0;
+	object potion;
 	for (i = 0; i < GetAttributesNum(&ordered); i++)
 	{
 		item = GetAttributeN(&ordered, i);
@@ -508,13 +502,16 @@ void TouchHudLand_Sheet(aref view, aref menu)
 			row.here = true;
 			continue;
 		}
-		// Potions and abilities share one stage: each kind under its own heading.
-		if (!root && !travel && item.kind != group)
+		if (item.kind == "potion")
 		{
-			group = item.kind;
-			headings++;
-			if (group == "potion") row.heading = UiText("hud.sheet.potions");
-			else row.heading = UiText("hud.sheet.abilities");
+			TouchAdpHud_Potion(item.source, &potion);
+			if (sti(potion.count) > 0) row.value = "×" + potion.count;
+			if (potion.health != "") row.meta = UiFill(UiText("hud.potion.health"), potion.health);
+			if (sti(potion.antidote))
+			{
+				if (CheckAttribute(row, "meta")) row.meta = row.meta + " · " + UiText("hud.potion.antidote");
+				else row.meta = UiText("hud.potion.antidote");
+			}
 		}
 		TouchHudLand.rows.(item.id) = GetAttributeName(row);
 		UiOn(row.id, "click");
@@ -522,10 +519,8 @@ void TouchHudLand_Sheet(aref view, aref menu)
 	view.sheet.title = menu.title;
 	if (menu.title == "") view.sheet.title = UiText("hud.sheet.actions");
 	view.sheet.back = !root && !travel && sti(menu.canBack);
-	view.sheet.layout = "dense";
-	if (root) view.sheet.layout = "rows";
+	view.sheet.layout = "rows";
 	if (travel) view.sheet.layout = "tiles";
-	view.sheet.headings = headings;
 	UiOn("sheet-back", "click");
 	UiOn("sheet-close", "click");
 	UiOn("sheet", "close");

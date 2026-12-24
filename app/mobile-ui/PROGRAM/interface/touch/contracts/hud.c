@@ -11,6 +11,9 @@ extern string TouchAdpHud_Role(string dialog);
 // town) and exit (out of the building), which have their own button, use, talk, exchange, take, put, chest, search,
 // thought, repair, alchemy, atlas, rush, deck; "" for one the adapter does not know.
 extern string TouchAdpHud_Command(string source);
+// Potion(source, facts): a potion of the land menu (its item's `source`), as the game has it: facts.count (how many the
+// hero carries), facts.health (what it adds, a whole number; "" nothing), facts.antidote (it takes the poison off).
+extern void TouchAdpHud_Potion(string source, aref facts);
 // Context(action): the quick action the game's scripts published (`contextAction`): enter, take, open, toSea, toShip,
 // action (one the adapter does not know by name, which it says); "" for none: nothing to do, or the talk that the
 // engine's own target (combat `interact`) offers.

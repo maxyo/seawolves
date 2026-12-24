@@ -1,5 +1,5 @@
 /* C-Notice: box (blocking), inline (hints in panels), toast (floating line), log (engine messages),
-   hint (the HUD's steady contextual line at the bottom), tip (the loading cover's tip). Max 2 lines but the tip. */
+   tip (the loading cover's tip). Max 2 lines but the tip. */
 c-notice { display: block; width: 100%; color: @{color.text}; }
 c-notice .ntc-outer { display: flex; flex-direction: row; justify-content: center; width: 100%; }
 c-notice .ntc-text { flex: 1 1 0; min-width: 0; overflow: hidden; }
@@ -30,10 +30,10 @@ c-notice.inline.tone-danger .ntc-body { color: @{color.danger}; }
 c-notice.inline.paper .ntc-body { color: @{color.ink}; }
 c-notice.inline.paper.tone-info .ntc-body { color: @{color.inkMuted}; }
 
-/* toast, log and hint lines: no plate (the HUD rule: no plates under HUD text), the text and its
+/* toast and log lines: no plate (the HUD rule: no plates under HUD text), the text and its
    icon carry an outline, a glow and a shadow that keep them readable over any picture (as c-hud-plate's
    bare text); the tone is the icon's */
-c-notice.toast, c-notice.log, c-notice.hint, c-notice.tip { pointer-events: none; }
+c-notice.toast, c-notice.log, c-notice.tip { pointer-events: none; }
 c-notice .ntc-pill { display: flex; flex: 0 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8dp; box-sizing: border-box;
     min-height: @{spec.toastHeight}dp; padding: 4dp 8dp; font-size: @{spec.font.toast}dp; line-height: 1.35; color: @{color.text};
     font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
@@ -53,15 +53,6 @@ c-notice.log .ntc-pill.line { min-height: @{spec.logHeight}dp; padding: 2dp 8dp;
 c-notice.log .ntc-pill.line .ntc-text { display: flex; flex-direction: column; white-space: nowrap; text-overflow: ellipsis; }
 c-notice.log.place-hud .ntc-pill.line .ntc-text { white-space: normal; max-height: 2.6em; }
 
-/* hint: one steady line (where the door leads, whom the talk button talks to), centred in its
-   HUD box; it fades in and out (the HUD sets `leaving` and removes it time.toastLeave later) */
-c-notice.hint { display: block; width: auto; height: 100%; opacity: 1; animation: @{time.toastEnter}s cubic-out ntc-hint-enter; transition: opacity @{time.toastLeave}s cubic-out; }
-c-notice.hint .ntc-outer { height: 100%; align-items: center; }
-c-notice.hint .ntc-pill { min-height: @{spec.hintHeight}dp; font-size: @{spec.font.hint}dp; max-width: 100%; }
-c-notice.hint .ntc-pill .ntc-text { white-space: nowrap; text-overflow: ellipsis; }
-c-notice.hint.leaving { opacity: 0; }
-@keyframes ntc-hint-enter { from { opacity: 0; } to { opacity: 1; } }
-
 /* Toasts and log lines come in softly and go softly (the host removes one time.toastLeave
    after it set `leaving`); the height runs to and from zero so the stack closes up without a jump.
    The exit is a transition from the shown values (a class with a keyframe animation would show
@@ -79,5 +70,5 @@ c-notice.log .ntc-pill.line.leaving { margin-bottom: -@{spec.gap.log}dp; }
 /* tip: the game's tip over its loading picture, centred, as many lines as it takes (no other HUD is up then) */
 c-notice.tip { width: auto; height: 100%; }
 c-notice.tip .ntc-outer { height: 100%; align-items: flex-end; }
-c-notice.tip .ntc-pill { max-width: 100%; font-size: @{spec.font.hint}dp; }
+c-notice.tip .ntc-pill { max-width: 100%; font-size: @{spec.font.tip}dp; }
 c-notice.tip .ntc-pill .ntc-text { max-height: none; text-align: center; }

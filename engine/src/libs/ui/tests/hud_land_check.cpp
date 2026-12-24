@@ -224,7 +224,7 @@ struct ExploreRun
 
     void Hints()
     {
-        // the bottom hint: whom the talk button talks to, where the door ahead leads; shown at once,
+        // the hint over the context button: whom the talk button talks to, where the door ahead leads; shown at once,
         // held through a short loss (a passer-by at the edge of the cone, a door re-entered), then it
         // fades and goes
         bench.Frame(1.0);
@@ -232,24 +232,24 @@ struct ExploreRun
         talk = State("combat-explore-talk");
         talk["interactName"] = "Хуан Перес";
         bench.Set("combat", talk);
-        Expect(Hint("talk", "hud.context.talk: Хуан Перес", false),
+        Expect(Hint("", "Хуан Перес", false),
                "the talk target named: " + mount.shown.elements["hint"].dump());
         bench.Set("combat", State("combat-explore"));
-        Expect(Hint("talk", "hud.context.talk: Хуан Перес", false), "the target lost: the hint holds");
+        Expect(Hint("", "Хуан Перес", false), "the target lost: the hint holds");
         bench.Frame(0.3);
         bench.Set("combat", talk);
         bench.Frame(0.4);
-        Expect(Hint("talk", "hud.context.talk: Хуан Перес", false), "back within the hold: it never blinked");
+        Expect(Hint("", "Хуан Перес", false), "back within the hold: it never blinked");
         bench.Set("combat", State("combat-explore"));
         bench.Frame(0.3);
-        Expect(Hint("talk", "hud.context.talk: Хуан Перес", false), "still within the hold");
+        Expect(Hint("", "Хуан Перес", false), "still within the hold");
         bench.Frame(0.25);
-        Expect(Hint("talk", "hud.context.talk: Хуан Перес", true), "the hold ran out: it fades");
+        Expect(Hint("", "Хуан Перес", true), "the hold ran out: it fades");
         bench.Frame(0.25);
         Expect(!mount.Has("hint"), "faded: gone");
         talk.erase("interactName");
         bench.Set("combat", talk);
-        Expect(Hint("talk", "hud.context.talk", false), "a target without a name: the bare label");
+        Expect(!mount.Has("hint") && mount.Has("context"), "a target without a name: the button alone");
         // the talk hint by the person's role: the game's dialog file of the target
         for (const auto &[dialog, icon] :
              std::vector<std::pair<const char *, const char *>>{{"common_store", "store"},
@@ -261,14 +261,14 @@ struct ExploreRun
                                                                 {"common_mayor", "residence"},
                                                                 {"common_portman", "portoffice"},
                                                                 {"smuggler agent_dialog", "sack"},
-                                                                {"common_citizen", "talk"},
-                                                                {"", "talk"}})
+                                                                {"common_citizen", ""},
+                                                                {"", ""}})
         {
             talk["interactName"] = "Жан";
             talk["interactDialog"] = dialog;
             bench.Set("combat", talk);
-            Expect(Hint(icon, "hud.context.talk: Жан", false),
-                   std::string("talk to '") + dialog + "': the " + icon + " icon");
+            Expect(Hint(icon, "Жан", false),
+                   std::string("talk to '") + dialog + "': the icon '" + icon + "'");
         }
         talk.erase("interactDialog");
         talk.erase("interactName");
@@ -289,7 +289,7 @@ struct ExploreRun
         bench.Frame(0.3);
         Expect(!mount.Has("hint"), "away from the door: gone");
         bench.Set("contextAction", Json("Reload"));
-        Expect(Hint("door", "hud.context.enter", false), "a door the game names no place for: the button's own words");
+        Expect(!mount.Has("hint") && mount.Has("context"), "a door the game names no place for: the button alone");
     }
 
     void PrisonExit()
@@ -299,12 +299,11 @@ struct ExploreRun
         talk["interactName"] = "Эдмон Симон";
         bench.Set("combat", talk);
         Expect(mount.shown.elements["context"]["icon"] == "talk" &&
-                   Hint("talk", "hud.context.talk: Эдмон Симон", false),
+                   Hint("", "Эдмон Симон", false),
                "the guard in front: the talk button and its hint");
         bench.Set("combat", State("combat-explore"));
-        Expect(mount.shown.elements["context"]["icon"] == "door" && Hint("door", "hud.context.enter", false),
-               "the guard out of the cone: the door button and the door's hint at once: " +
-                   mount.shown.elements["hint"].dump());
+        Expect(mount.shown.elements["context"]["icon"] == "door" && !mount.Has("hint"),
+               "the guard out of the cone: the door button, his name gone at once");
         Json armed = State("combat-explore-talk");
         armed["interactKind"] = "boarding";
         bench.Set("combat", armed);
@@ -315,15 +314,16 @@ struct ExploreRun
         bench.Set("contextAction", Json(""));
         bench.Frame(1.0);
         bench.Set("contextAction", Json("Pick"));
-        Expect(Hint("hand", "hud.context.take", false), "a thing to take: the action's own words");
+        Expect(mount.shown.elements["context"]["icon"] == "hand" && !mount.Has("hint"),
+               "a thing to take: the button alone");
         bench.Set("contextAction", Json("OpenBox"));
-        Expect(Hint("chest", "hud.context.open", false), "a chest: the action's own words");
+        Expect(mount.shown.elements["context"]["icon"] == "chest" && !mount.Has("hint"), "a chest: the button alone");
         bench.Set("contextAction", Json(""));
         bench.Frame(1.0);
-        Expect(!mount.Has("hint"), "nothing at hand: gone");
         // The one named turns on the hero (the owner who saw him in a chest): the fight begins while
         // the talk hint is up. The combat layout has no hint: it goes at once, it does not hold into
         // land-combat (regression: a toast «the layout has no element 'hint'» each frame of its hold).
+        talk["interactName"] = "Эдмон Симон";
         bench.Set("combat", talk);
         Expect(mount.Has("hint"), "the talk hint is up");
         bench.Melee();
@@ -945,11 +945,13 @@ struct SheetRun
 
         bench.Feed("landCommands", "land-commands-potions");
         const Json &rows = mount.shown.sheet_props["rows"];
-        Expect(mount.shown.sheet_props["layout"] == "dense" && rows.size() == 4 &&
-                   rows[0]["heading"] == "hud.sheet.potions" && !rows[1].contains("heading") &&
-                   rows[3]["heading"] == "hud.sheet.abilities" && rows[3]["cooldown"] == 60 &&
+        Expect(mount.shown.sheet_props["layout"] == "rows" && rows.size() == 4 && rows[3]["cooldown"] == 60 &&
                    rows[3]["disabled"] == true && rows[0]["cooldown"] == 0,
-               "potions and abilities under headings; a recovering ability shows what is left");
+               "potions and abilities as rows; a recovering ability shows what is left");
+        Expect(rows[0]["value"] == "×4" && rows[0]["meta"] == "hud.potion.health" && rows[2]["value"] == "×2" &&
+                   rows[2]["meta"] == "hud.potion.health · hud.potion.antidote" && !rows[3].contains("meta") &&
+                   !rows[3].contains("value"),
+               "a potion says what it does and how many are left, as the game has it: " + rows.dump());
         Expect(mount.shown.sheet_props["back"] == true, "a nested stage of the actions: ←");
         bench.Press("sheet-back");
         ExpectEqual(mount.Last(), "landcommands:14\tback\t", "← goes back a stage");
@@ -1124,8 +1126,8 @@ struct LandTouches
         run.Frame();
         for (int tile = 0; tile < 4; ++tile)
         {
-            // two columns of tiles 164 × 52 from 440, 84, a step of 172 across and 60 down
-            const float x = tile % 2 == 0 ? 522.0f : 694.0f, y = 110.0f + 60.0f * static_cast<float>(tile / 2);
+            // three columns of tiles 171 × 52 from 253, 72, a step of 175 across and 56 down
+            const float x = 338.0f + 175.0f * static_cast<float>(tile % 3), y = 98.0f + 56.0f * static_cast<float>(tile / 3);
             host.Touch(TouchPhase::Down, 1, x, y);
             host.Touch(TouchPhase::Up, 1, x, y);
             run.Frame();

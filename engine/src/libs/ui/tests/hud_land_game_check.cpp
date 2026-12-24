@@ -163,7 +163,7 @@ static void CheckTalkRoles(const std::string &root)
                              "waitress_dialog", "usurer_dialog", "common_mayor", "common_governor", "common_church",
                              "common_portman", "common_brothel", "common_prison", "common_lighthouse",
                              "enc_officer_dialog", "smuggler agent_dialog", "common_soldier", "common_fort"})
-        Expect(files.count(role) && scene->TalkIcon(role) != "talk",
+        Expect(files.count(role) && scene->TalkIcon(role) != "",
                std::string("role '") + role + "' is a dialog file of the game, with its icon");
     const std::set<std::string> plain = {"common_poorman", "common_citizen", "common_cemeteryman"};
     int roles = 0;
@@ -171,7 +171,7 @@ static void CheckTalkRoles(const std::string &root)
         if (file.rfind("common_", 0) == 0)
         {
             ++roles;
-            Expect(scene->TalkIcon(file) != "talk" || plain.count(file),
+            Expect(scene->TalkIcon(file) != "" || plain.count(file),
                    "the game's role '" + file + "' has no talk icon and is not a plain person");
         }
     std::printf("talk roles against the game's characters: %zu dialog files, %d common roles checked\n", files.size(),

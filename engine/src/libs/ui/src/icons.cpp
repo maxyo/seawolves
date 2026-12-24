@@ -13,7 +13,8 @@
 // offscreen layer): the atlas's blurred coverage whose blur at this size is nearest to sigma, offset and tinted; a
 // sigma below half the finest blur draws the glyph cell itself: exact for a black shadow; a coloured one (the light
 // engraving on parchment) shows the glyph's dark shading where it reaches the outline. Full-colour icons always take a
-// blurred cell (no style gives them a hard one).
+// blurred cell (no style gives them a hard one). `icon-shadow-weight: n` lays that shadow n times: its soft edge closes
+// to a firm outline (a glyph bare over the game's picture).
 #include "elements.h"
 #include "shadow_element.h"
 
@@ -64,15 +65,17 @@ struct Shadow
 {
     Rml::Colourb colour{0, 0, 0, 0};
     float x = 0, y = 0, sigma = 0; // pixels
+    int weight = 1;                // times laid
     bool On() const
     {
         return colour.alpha > 0;
     }
+    bool operator==(const Shadow &) const = default;
 };
 
 struct ShadowProperties
 {
-    Rml::PropertyId colour, x, y, sigma;
+    Rml::PropertyId colour, x, y, sigma, weight;
 } shadow_ids;
 
 // An icon's quads in drawing order, a mesh per run of quads from one page; a faded shadow is a run of its own, drawn
@@ -104,7 +107,7 @@ struct Meshes
     // quads add up to the icon composited whole and then faded: no shadow where the glyph covers it.
     void FadedShadow(Point cell, int texels, Rml::Vector2f origin, float side, Rml::ColourbPremultiplied colour,
                      Point occluder, int occluder_texels, Rml::Vector2f occluder_origin, float occluder_side,
-                     float fade, float alpha)
+                     float fade, float alpha, int weight)
     {
         runs.push_back({cell.page, {}, {}});
         Quad(cell, texels, origin, side, colour);
@@ -132,7 +135,7 @@ struct Meshes
         shader["pick_coverage"] = rgba ? a : page.channels == 2 ? g : r;
         shader["map"] = Rml::Vector4f(scale.x, scale.y, offset.x, offset.y);
         shader["bounds"] = Rml::Vector4f(low.x, low.y, high.x, high.y);
-        shader["fade"] = Rml::Vector4f(fade, alpha, 0, 0);
+        shader["fade"] = Rml::Vector4f(fade, alpha, float(weight), 0);
     }
 };
 
@@ -199,6 +202,7 @@ class IconElement final : public ShadowedElement
             drawn.shadow.x = ResolveLength(GetProperty(shadow_ids.x)->GetNumericValue());
             drawn.shadow.y = ResolveLength(GetProperty(shadow_ids.y)->GetNumericValue());
             drawn.shadow.sigma = std::max(0.0f, ResolveLength(GetProperty(shadow_ids.sigma)->GetNumericValue()));
+            drawn.shadow.weight = std::max(1, GetProperty(shadow_ids.weight)->Get<int>());
         }
         if (!(drawn == built_))
             Build(*manager, size, drawn);
@@ -222,8 +226,7 @@ class IconElement final : public ShadowedElement
         bool operator==(const Drawn &other) const
         {
             return id == other.id && plain == other.plain && colour == other.colour && opacity == other.opacity &&
-                   pixels == other.pixels && shadow.colour == other.shadow.colour && shadow.x == other.shadow.x &&
-                   shadow.y == other.shadow.y && shadow.sigma == other.shadow.sigma;
+                   pixels == other.pixels && shadow == other.shadow;
         }
     };
 
@@ -277,7 +280,8 @@ class IconElement final : public ShadowedElement
             const float side = hard ? px : (glyph + 2 * margin) * scale;
             // At full opacity the glyph drawn over the shadow is already the whole icon.
             if (drawn.opacity >= 1.0f)
-                meshes.Quad(cell, cell_texels, at, side, tint(drawn.shadow.colour));
+                for (int i = 0; i < drawn.shadow.weight; ++i)
+                    meshes.Quad(cell, cell_texels, at, side, tint(drawn.shadow.colour));
             else
             {
                 // What covers the shadow, on its page: an accent icon's occluder for a blurred shadow, else the glyph
@@ -287,7 +291,7 @@ class IconElement final : public ShadowedElement
                                                                        : icon.glyph[level];
                 const float alpha = full_colour || drawn.plain ? 1.0f : drawn.colour.alpha / 255.0f;
                 meshes.FadedShadow(cell, cell_texels, at, side, tint(drawn.shadow.colour), occluder, texels, origin, px,
-                                   drawn.opacity, alpha);
+                                   drawn.opacity, alpha, drawn.shadow.weight);
             }
         }
         if (full_colour)
@@ -385,6 +389,8 @@ void RegisterIconElement()
         StyleSheetSpecification::RegisterProperty("icon-shadow-y", "0px", false, false).AddParser("length").GetId();
     shadow_ids.sigma =
         StyleSheetSpecification::RegisterProperty("icon-shadow-sigma", "0px", false, false).AddParser("length").GetId();
+    shadow_ids.weight =
+        StyleSheetSpecification::RegisterProperty("icon-shadow-weight", "1", false, false).AddParser("number").GetId();
     StyleSheetSpecification::RegisterShorthand("icon-shadow",
                                                "icon-shadow-color, icon-shadow-x, icon-shadow-y, icon-shadow-sigma",
                                                Rml::ShorthandType::FallThrough);
