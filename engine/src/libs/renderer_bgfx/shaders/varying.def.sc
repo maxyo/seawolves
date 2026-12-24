@@ -40,3 +40,4 @@ vec3 a_bitangent : BITANGENT;
 vec4 i_data0     : TEXCOORD7;
 // Instanced draws (render/instances.hpp): the instance's record.
 vec4 i_data1     : TEXCOORD6;
+vec4 i_data2     : TEXCOORD5;

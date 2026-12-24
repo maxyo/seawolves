@@ -63,6 +63,8 @@ struct Place
     std::vector<Instance> instances;
 };
 std::optional<Place> ReadPlace(std::string_view json, std::string &error);
+// Adds the trees of `more` to `place`; an asset both name is there once.
+void AddPlace(Place &place, const Place &more);
 // The game path of an asset a place names ("foliage/<name>.bmfoliage"), as the engine opens and reports it.
 inline std::string AssetGamePath(std::string_view resource)
 {

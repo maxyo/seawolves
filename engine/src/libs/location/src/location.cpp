@@ -625,6 +625,8 @@ void Location::Realize(uint32_t delta_time)
     const auto fDeltaTime = static_cast<float>(delta_time) * 0.001f;
 
     fCausticFrame += fDeltaTime * fCausticSpeed;
+    if (farFoliage_)
+        farFoliage_->Draw({});
     if (foliage_)
         foliage_->Draw({});
 
@@ -745,6 +747,11 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
         if (lastLoadStaticModel < 0)
             return false;
         AddModelLocators(lastLoadStaticModel);
+        if (storm::foliage::PlaceDrawer::HasVariant(foliageFolder_, name))
+        {
+            foliageVariants_.push_back(name);
+            foliage_ = storm::foliage::PlaceDrawer::Load(*rs, foliageFolder_, storm::foliage::Scene::Land, foliageVariants_);
+        }
         return true;
     }
     case MSG_LOCATION_ADD_OBJECT_CONTAINER: {
@@ -846,7 +853,9 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
         if (model.modelspath != foliageFolder_)
         {
             foliageFolder_ = model.modelspath;
+            foliageVariants_.clear();
             foliage_ = storm::foliage::PlaceDrawer::Load(*rs, model.modelspath, storm::foliage::Scene::Land);
+            farFoliage_ = storm::foliage::PlaceDrawer::Load(*rs, model.modelspath, storm::foliage::Scene::Background);
         }
 
         core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());

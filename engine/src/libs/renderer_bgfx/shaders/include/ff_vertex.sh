@@ -149,8 +149,8 @@ void main()
         ffImpostor(a_position.xy, i_data0, i_data1, viewPos, instanceNormal, impostorUv, instanceFade);
 #elif defined(FF_FOLIAGE_MESH)
         vec4 viewPos;
-        modelPos = ffFoliageSway(modelPos, modelNormal, a_texcoord2, i_data0, i_data1);
-        ffFoliageMesh(modelPos, modelNormal, i_data0, i_data1, viewPos, instanceNormal, instanceFade);
+        modelPos = ffFoliageSway(modelPos, modelNormal, a_texcoord2, i_data0, i_data1, i_data2);
+        ffFoliageMesh(modelPos, modelNormal, i_data0, i_data1, i_data2, viewPos, instanceNormal, instanceFade);
 #elif defined(FX_FF_LIT) && !defined(FF_SKIN) && !defined(FF_PAINTED)
         float swayNormal;
         vec3 swayView = ffSway(modelPos, modelNormal, D3DCOLOR_TO_RGBA(a_color0), a_texcoord1.xy,

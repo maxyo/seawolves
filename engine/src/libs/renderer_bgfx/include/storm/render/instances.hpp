@@ -19,10 +19,10 @@ std::shared_ptr<InstanceBuffer> MakeInstanceBuffer(uint32_t vec4s);
 // Replaces the whole list (a multiple of the record size).
 void UpdateInstanceBuffer(InstanceBuffer &buffer, std::span<const glm::vec4> records);
 
-// Records of two vectors: (foot x, y, z in the world, height scale), (the object's x axis in xz, its z axis in xz:
-// lengths = its horizontal scale); the objects turn about the world's up only.
-// Impostor: one camera-facing quad per instance, the quad's picture taken from an atlas of views around the object;
-// the draw's vertices are the quad's corners in a_position.xy (0..1).
+// Mesh: records of three vectors, the rows of the object's transform (any affine one: tilted, mirrored, stretched).
+// Impostor: records of two vectors: (foot x, y, z in the world, height scale), (the object's x axis in xz, its z axis
+// in xz: lengths = its horizontal scale); it stands upright. One camera-facing quad per instance, the quad's picture
+// taken from an atlas of views around the object; the draw's vertices are the quad's corners in a_position.xy (0..1).
 inline constexpr size_t kImpostorViews = 8; // view k looks at the object from the azimuth k·45° (atan2(z, x))
 struct ImpostorViews
 {

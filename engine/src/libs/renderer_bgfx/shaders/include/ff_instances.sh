@@ -1,5 +1,5 @@
-// Instanced draws (render/instances.hpp, renderer_bgfx README "Instances"). `footScale` (i_data0): foot xyz, height
-// scale; `axes` (i_data1): the object's x and z axes in xz.
+// Instanced draws (render/instances.hpp, renderer_bgfx README "Instances"). An impostor's record: `footScale` (i_data0)
+// foot xyz, height scale; `axes` (i_data1) the object's x and z axes in xz. A mesh's: the rows of its transform.
 #ifdef FF_IMPOSTOR
 uniform vec4 u_fxImpostor[16]; // [k] view k's extent, [8 + k] its atlas coordinates
 #endif
@@ -36,7 +36,8 @@ void ffImpostor(vec2 corner, vec4 footScale, vec4 axes, out vec4 viewPos, out ve
     int k = int(mod(floor(azimuth * (4.0 / 3.14159265) + 0.5), 8.0));
     vec4 extent = u_fxImpostor[k];
     vec4 rect = u_fxImpostor[8 + k];
-    vec3 across = cross(up, d);
+    // A mirrored object shows the mirrored view.
+    vec3 across = cross(up, d) * (axes.x * axes.w < axes.y * axes.z ? -1.0 : 1.0);
     vec3 P = foot + across * (mix(extent.x, extent.y, corner.x) * length(axes.xy)) +
              up * (mix(extent.z, extent.w, corner.y) * footScale.w);
     viewPos = vec4(P, 1.0);
@@ -47,15 +48,19 @@ void ffImpostor(vec2 corner, vec4 footScale, vec4 axes, out vec4 viewPos, out ve
 #endif
 
 #ifdef FF_FOLIAGE_MESH
-// The draw's vertex placed by the instance; its normal by the inverse transpose of the instance's scale.
-void ffFoliageMesh(vec3 p, vec3 n, vec4 footScale, vec4 axes, out vec4 viewPos, out vec3 viewNormal, out float fade)
+// The draw's vertex placed by the instance; its normal by the transform's cofactors (the inverse transpose times the
+// determinant, whose sign a mirrored instance needs back).
+void ffFoliageMesh(vec3 p, vec3 n, vec4 row0, vec4 row1, vec4 row2, out vec4 viewPos, out vec3 viewNormal, out float fade)
 {
-    vec3 axisX = vec3(axes.x, 0.0, axes.y);
-    vec3 axisZ = vec3(axes.z, 0.0, axes.w);
-    vec3 world = footScale.xyz + axisX * p.x + vec3(0.0, footScale.w * p.y, 0.0) + axisZ * p.z;
-    vec3 normal = axisX * (n.x / dot(axisX, axisX)) + vec3(0.0, n.y / footScale.w, 0.0) + axisZ * (n.z / dot(axisZ, axisZ));
+    vec4 at = vec4(p, 1.0);
+    vec3 world = vec3(dot(row0, at), dot(row1, at), dot(row2, at));
+    vec3 cofactor0 = cross(row1.xyz, row2.xyz);
+    vec3 normal = vec3(dot(cofactor0, n), dot(cross(row2.xyz, row0.xyz), n), dot(cross(row0.xyz, row1.xyz), n));
+    if (dot(row0.xyz, cofactor0) < 0.0)
+        normal = -normal;
     viewPos = mul(u_model[0], vec4(world, 1.0));
     viewNormal = normalize(mul(u_model[0], vec4(normal, 0.0)).xyz);
-    fade = ffInstanceFade(length(mul(u_model[0], vec4(footScale.xyz, 1.0)).xyz), footScale.w);
+    vec3 foot = mul(u_model[0], vec4(row0.w, row1.w, row2.w, 1.0)).xyz;
+    fade = ffInstanceFade(length(foot), length(vec3(row0.y, row1.y, row2.y)));
 }
 #endif

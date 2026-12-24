@@ -10,7 +10,10 @@ and decides which trees a density draws; it has no engine dependencies but GLM, 
   with; the other keys are not read).
 - `<folder>.foliage`, one per location or island model folder, named after the folder: JSON `version` 1,
   `coordinates` `ENGINE_Y_UP` and `instances[]` of `id`, `resource` (`foliage/<name>.bmfoliage`) and a column-major
-  4×4 `transform` in the world frame.
+  4×4 `transform` in the world frame (any affine one: many of the ground's plants are tilted, stretched or mirrored).
+- `<folder>.background.foliage`: the far trees around a location, hundreds of metres to kilometres away, drawn as
+  impostors only, by the island's keys of the settings.
+- `<model>.variant.foliage`: trees that join the folder's when the location loads that model.
 - `Models/Foliage/<name>.bmfoliage`, a zip: `manifest.json` (materials, the meshes of each level, the textures, the
   attribute channel names), `meshes/N.bin` (`BFLM0001`: vertex count, index count, stride 40; position, normal, uv,
   occlusion, RGBA8; u32 triangle indices) and `attributes/N.bin` (`BFLA0001`: vertex count, 36 floats per vertex, two
@@ -54,7 +57,7 @@ reflection) and the location (`MSG_LOCATION_MODELSPATH`) load their folder's tre
 asset's billboard textures go through the renderer's texture service (`TextureCreateFromFile`, named by their entry;
 BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh distance are drawn as mesh levels (read and
 put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
-and material, the trees outside the view left out), the rest as impostors, an instanced draw per asset
+and material, the trees whose sphere is outside the view left out), the rest as impostors, an instanced draw per asset
 (renderer_bgfx README, "Instances"). Their material takes `foliage.json`'s land or island look (`Settings::Look`, as
 Caribbean Legend's foliage shaders: the albedo's brightness, saturation and contrast, the SubsurfaceAo map's alpha to
 the power `ao_strength` as the ambient's occlusion, the NormalGloss alpha's roughness and slope, the sun through the

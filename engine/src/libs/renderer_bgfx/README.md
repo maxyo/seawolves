@@ -202,7 +202,7 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   that leans and quickens in a strong wind, the leaves fluttering along their normals) or `tent` (R the cloth, B its
   hanging edge, waving along the normals); every preset. The foliage's instanced trees (`Kind::Foliage`, the same
   wind): in the tree's own frame each leaf card turns about a tilted axis of its own through its anchor (the mesh's
-  third texture coordinates), and the tree leans along the wind by its height squared with slow gusts, two slow waves
+  third texture coordinates; what grows on a wall or in a pot indoors stands still), and the tree leans along the wind by its height squared with slow gusts, two slow waves
   along and across the wind and a short fast ripple running through it, the normal following the move to first order,
   the detail fading out by the game's `detail_distance` (islands: all motion by `island_animation_distance`); the gains are `foliage.json`'s. A marked object is two-sided, as Caribbean Legend draws its
   animated objects: GEOM turns culling off for it (`GEOS::SURFACE::two_sided`) and the material program lights a back
@@ -226,7 +226,8 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   again after a lost device) through bgfx instancing. The draw is otherwise an ordinary lit draw (its program family,
   shadows received, fog, coverage); its lights are chosen for the instances' sphere, not its vertices. Only the lit
   vertex shader has instanced variants (`ff_instances.sh`): `vs_ff_lit_impostor`, a camera-facing quad per record
-  showing the atlas view nearest the camera's azimuth, and `vs_ff_lit_foliage`, the draw's mesh placed by each record.
+  showing the atlas view nearest the camera's azimuth, and `vs_ff_lit_foliage`, the draw's mesh placed by each record, the rows of any
+  affine transform (tilted, stretched, mirrored: the caller then draws without culling).
   Each record is drawn within a band of distances (`render::InstanceBand`) and cross-fades past its edges by
   screen-space dither into the neighbouring band (the material program drops the pixels of the other level through
   the alpha test or the coverage; outside the band the vertices collapse). Instanced draws cast no shadow and stay out

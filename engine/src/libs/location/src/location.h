@@ -256,8 +256,9 @@ class Location : public Entity
     void BuildProps();
     class DynamicObjectsLink;
     std::unique_ptr<DynamicObjectsLink> dynamicObjects; // at the first object container
-    std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the trees of the models folder
-    std::string foliageFolder_;                            // the folder they were read for
+    std::unique_ptr<storm::foliage::PlaceDrawer> foliage_, farFoliage_; // the trees of the models folder, near and far
+    std::string foliageFolder_;                                         // the folder they were read for
+    std::vector<std::string> foliageVariants_; // the loaded models that bring trees of their own
 
     // Grass
     entid_t grass;

@@ -85,30 +85,31 @@ float ffTreeWave(vec3 p, vec4 wave, float t, float phase, out vec3 slope)
     return sin(x);
 }
 
-// An instanced tree's vertex moved by the wind in the tree's own frame (footScale, axes: the instance's records,
+// An instanced tree's vertex moved by the wind in the tree's own frame (the rows of the instance's transform,
 // ff_instances.sh). The whole tree leans along the wind by its height squared, the lean swelling with slow gusts;
 // two slow waves (along and across the wind) sway its boughs and a short fast one ripples its leaves; leaf cards
-// (anchor.w 3 a frond, 4 a leaf) flutter about their anchors (anchor.xyz). Trees apart swing apart, and the detail
+// (anchor.w 4) and fronds (3, 4.75) flutter about their anchors (anchor.xyz). What grows on a wall or in a pot
+// indoors (3.75) stands still. Trees apart swing apart, and the detail
 // fades out with the distance. `n` follows the move: (I + J)^-T n to first order, J the move's derivative.
-vec3 ffFoliageSway(vec3 p, inout vec3 n, vec4 anchor, vec4 footScale, vec4 axes)
+vec3 ffFoliageSway(vec3 p, inout vec3 n, vec4 anchor, vec4 row0, vec4 row1, vec4 row2)
 {
     float breeze = clamp(u_fxSway[1].y, 0.0, 1.0) * u_fxSway[2].z;
     float shiver = clamp(u_fxSway[1].y * u_fxSway[1].z, 0.0, 1.0) * u_fxSway[2].z;
-    if (u_fxSway[0].w < 3.5 || max(breeze, shiver) <= 0.0 || p.y <= 0.0)
+    if (u_fxSway[0].w < 3.5 || max(breeze, shiver) <= 0.0 || p.y <= 0.0 || abs(anchor.w - 3.75) < 0.125)
         return p;
     // The wind in the tree's frame: its axes carry the instance's scale, so a world vector divides by their squares.
     vec2 windXz = u_fxSway[2].xy;
-    vec2 local = vec2(dot(windXz, axes.xy) / dot(axes.xy, axes.xy), dot(windXz, axes.zw) / dot(axes.zw, axes.zw));
+    vec3 squares = row0.xyz * row0.xyz + row1.xyz * row1.xyz + row2.xyz * row2.xyz;
+    vec3 local = (row0.xyz * windXz.x + row2.xyz * windXz.y) / squares;
     if (dot(local, local) < 1e-8)
         return p;
-    local = normalize(local);
-    vec3 downwind = vec3(local.x, 0.0, local.y);
-    vec3 crosswind = vec3(local.y, 0.0, -local.x);
+    vec3 downwind = normalize(local);
+    vec3 crosswind = vec3(downwind.z, 0.0, -downwind.x);
 
     float t = u_fxSway[1].x * u_fxSway[1].w;
-    float phase = dot(footScale.xz, vec2(0.173, 0.097));
+    float phase = dot(vec2(row0.w, row2.w), vec2(0.173, 0.097));
     float reach = max(u_fxSway[3].y, 1.0);
-    float far = length(mul(u_model[0], vec4(footScale.xyz, 1.0)).xyz);
+    float far = length(mul(u_model[0], vec4(row0.w, row1.w, row2.w, 1.0)).xyz);
     if (u_fxSway[3].z > 0.5)
     {
         float shown = 1.0 - smoothstep(0.75 * reach, reach, far);
@@ -123,7 +124,7 @@ vec3 ffFoliageSway(vec3 p, inout vec3 n, vec4 anchor, vec4 footScale, vec4 axes)
     // (the game's fronds reach about 4 m from their anchor, its leaves 2 m).
     vec3 arm = p - anchor.xyz;
     float armLength = length(arm);
-    bool frond = anchor.w < 3.5;
+    bool frond = anchor.w < 3.5 || anchor.w > 4.5;
     if (anchor.w > 2.5 && anchor.w < 5.5 && close > 0.0 && armLength > 1e-5 && armLength < (frond ? 4.0 : 2.0))
     {
         float seed = phase + dot(anchor.xyz, vec3(2.03, 1.41, 0.67));

@@ -1122,9 +1122,10 @@ TEST_CASE("an instanced draw places the quad once per record, every record where
     h.Settle(2);
     // Three records, each the quad at a quarter of its width: the picture's first, second and last quarters (x -2..-1,
     // -1..0 and 1..2 of the camera's -2..2), the third left empty. Records of a draw's mesh: render/instances.hpp.
-    const std::vector<glm::vec4> records = {{-1.5f, 0.f, 0.f, 1.f}, {0.25f, 0.f, 0.f, 1.f}, {-0.5f, 0.f, 0.f, 1.f},
-                                            {0.25f, 0.f, 0.f, 1.f}, {1.5f, 0.f, 0.f, 1.f},  {0.25f, 0.f, 0.f, 1.f}};
-    const std::shared_ptr<render::InstanceBuffer> buffer = render::MakeInstanceBuffer(2);
+    const std::vector<glm::vec4> records = {{0.25f, 0.f, 0.f, -1.5f}, {0.f, 1.f, 0.f, 0.f}, {0.f, 0.f, 1.f, 0.f},
+                                            {0.25f, 0.f, 0.f, -0.5f}, {0.f, 1.f, 0.f, 0.f}, {0.f, 0.f, 1.f, 0.f},
+                                            {0.25f, 0.f, 0.f, 1.5f},  {0.f, 1.f, 0.f, 0.f}, {0.f, 0.f, 1.f, 0.f}};
+    const std::shared_ptr<render::InstanceBuffer> buffer = render::MakeInstanceBuffer(3);
     render::UpdateInstanceBuffer(*buffer, records);
     render::EffectsInstances instances{.kind = render::EffectsInstances::Kind::Mesh,
                                        .buffer = buffer.get(),
@@ -1145,6 +1146,20 @@ TEST_CASE("an instanced draw places the quad once per record, every record where
     CHECK(quarters[1] > 20.0f);
     CHECK(quarters[2] < 2.0f);
     CHECK(quarters[3] > 20.0f);
+
+    // Mirrored, the quad still faces the camera; turned about the view's axis it lies across the whole width.
+    render::UpdateInstanceBuffer(
+        *buffer, std::vector<glm::vec4>{{-0.25f, 0.f, 0.f, -1.5f}, {0.f, 1.f, 0.f, 0.f}, {0.f, 0.f, 1.f, 0.f}});
+    instances.count = 1;
+    h.columns = {2, kSize / 4 - 2};
+    const float mirrored = h.Render(&matte).luma();
+    render::UpdateInstanceBuffer(
+        *buffer, std::vector<glm::vec4>{{0.f, -1.f, 0.f, 0.f}, {0.25f, 0.f, 0.f, 0.f}, {0.f, 0.f, 1.f, 0.f}});
+    h.columns = {kSize / 2 + 2, 3 * kSize / 4 - 2};
+    const float across = h.Render(&matte).luma();
+    INFO("mirrored " << mirrored << ", across " << across);
+    CHECK(std::fabs(mirrored - quarters[0]) < 2.0f);
+    CHECK(across > 5.0f);
     h.instances = nullptr;
     h.columns = {kSize / 4, 3 * kSize / 4};
 }

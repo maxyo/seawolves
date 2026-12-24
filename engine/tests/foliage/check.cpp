@@ -485,6 +485,19 @@ TEST_CASE("a place's trees are read and a broken instance is refused by its inde
     CHECK_THAT(error, Catch::Contains("version 2"));
 }
 
+TEST_CASE("the trees of a second file join a place, an asset both name once")
+{
+    Place place = ReadGood(PlaceJson(2)); // a palm, an oak
+    json more = PlaceJson(2);
+    more["instances"][0]["resource"] = "foliage/Fern_C.bmfoliage";
+    AddPlace(place, ReadGood(more)); // a fern, an oak
+    CHECK(place.assets ==
+          std::vector<std::string>{"foliage/palm_b.bmfoliage", "foliage/oak_a.bmfoliage", "foliage/fern_c.bmfoliage"});
+    REQUIRE(place.instances.size() == 4);
+    CHECK(place.instances[2].asset == 2);
+    CHECK(place.instances[3].asset == 1);
+}
+
 namespace
 {
 std::set<uint32_t> Drawn(const Place &place, const Cells &cells, float share)

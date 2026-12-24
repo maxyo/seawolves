@@ -115,6 +115,8 @@ struct AssetDraw
     Asset asset;
     std::optional<Impostor> impostor; // none: its last mesh level is drawn as far as it goes
     float height = 0;
+    glm::vec3 center{}; // a sphere around the whole tree, in its own frame
+    float radius = 0;
     int32_t color = -1, normal = -1, subsurface = -1; // the impostor's textures
     render::ImpostorViews views;
     std::shared_ptr<render::InstanceBuffer> buffer, mesh_buffer;
@@ -122,10 +124,15 @@ struct AssetDraw
     uint32_t count = 0;
     std::vector<std::vector<MeshDraw>> levels; // per Asset::levels: its meshes once read
     std::vector<MaterialDraw> materials;
-    std::vector<uint32_t> near_trees;                      // place instances in the cells its meshes reach
-    std::vector<std::vector<glm::vec4>> level_records;     // per Asset::levels, this frame
-    std::vector<glm::vec4> mesh_records;                   // the levels' records one after another
-    std::vector<std::pair<uint32_t, uint32_t>> level_runs; // per Asset::levels: first record, count
+    std::vector<uint32_t> near_trees;                  // place instances in the cells its meshes reach
+    std::vector<std::vector<glm::vec4>> level_records; // per Asset::levels, this frame
+    std::vector<glm::vec4> mesh_records;               // the levels' records one after another
+    struct Run
+    {
+        uint32_t first = 0, count = 0; // records
+    };
+    std::vector<Run> level_runs; // per Asset::levels
+    bool mirrored = false;       // some instance is: its triangles turn the other way
 };
 
 void ReleaseAsset(VRenderer &renderer, AssetDraw &asset)
@@ -145,6 +152,19 @@ void ReleaseAsset(VRenderer &renderer, AssetDraw &asset)
             renderer.ReleaseVertexBuffer(mesh.vertices);
             renderer.ReleaseIndexBuffer(mesh.indices);
         }
+}
+
+// resource\models\<folder>\ of a folder as the scripts write it; empty for none.
+std::string FolderPath(std::string_view models_folder)
+{
+    while (!models_folder.empty() && (models_folder.back() == '\\' || models_folder.back() == '/'))
+        models_folder.remove_suffix(1);
+    return models_folder.empty() ? std::string() : "resource\\models\\" + std::string(models_folder) + "\\";
+}
+
+std::string VariantPath(const std::string &folder_path, std::string_view model)
+{
+    return folder_path + std::string(model) + ".variant.foliage";
 }
 
 } // namespace
@@ -179,19 +199,20 @@ struct PlaceDrawer::State
     {
         const Settings &settings = *GameSettings();
         const PresetBands &bands = kPresets[preset];
-        return scene == Scene::Island ? std::min(bands.island_distance, settings.island_draw_distance)
-                                      : std::min(bands.land_distance, settings.draw_distance);
+        return scene == Scene::Land ? std::min(bands.land_distance, settings.draw_distance)
+                                    : std::min(bands.island_distance, settings.island_draw_distance);
     }
     float mesh_distance() const
     {
         const PresetBands &bands = kPresets[preset];
-        return scene == Scene::Island ? bands.island_meshes
-                                      : std::min(bands.land_meshes, GameSettings()->impostor_distance);
+        return scene == Scene::Background ? 0.f
+               : scene == Scene::Island   ? bands.island_meshes
+                                          : std::min(bands.land_meshes, GameSettings()->impostor_distance);
     }
     // How far an asset's meshes are drawn: to where the impostors take over, or as far as the place's trees.
     float mesh_distance(const AssetDraw &asset) const
     {
-        return asset.impostor || mesh_distance() <= 0.f ? mesh_distance() : distance();
+        return asset.impostor || scene != Scene::Land ? mesh_distance() : distance();
     }
     LodBands bands(const AssetDraw &asset, float projection_scale) const
     {
@@ -204,8 +225,8 @@ struct PlaceDrawer::State
     }
     float share() const
     {
-        return scene == Scene::Island ? GameSettings()->island_density * PlayerDensity() * kPresets[preset].island_share
-                                      : 1.f;
+        return scene == Scene::Land ? 1.f
+                                    : GameSettings()->island_density * PlayerDensity() * kPresets[preset].island_share;
     }
     void pick(const glm::vec2 &camera, float reach, float drawn_share);
     void load_levels();
@@ -271,12 +292,21 @@ std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resou
         draw.views.uv = draw.impostor->uv;
         draw.height = draw.impostor->height;
     }
-    else
-        for (const Mesh &mesh : draw.asset.meshes)
-            for (const MeshVertex &vertex : mesh.vertices)
-                draw.height = std::max(draw.height, vertex.position[1]);
+    // The level read above, the coarsest there is, spans the tree.
+    glm::vec3 low(INFINITY), high(-INFINITY);
+    for (const Mesh &mesh : draw.asset.meshes)
+        for (const MeshVertex &vertex : mesh.vertices)
+        {
+            const glm::vec3 position(vertex.position[0], vertex.position[1], -vertex.position[2]);
+            low = glm::min(low, position);
+            high = glm::max(high, position);
+        }
+    draw.center = (low + high) * 0.5f;
+    draw.radius = glm::distance(low, high) * 0.5f;
+    if (!draw.impostor)
+        draw.height = high.y;
     draw.buffer = render::MakeInstanceBuffer(2);
-    draw.mesh_buffer = render::MakeInstanceBuffer(2);
+    draw.mesh_buffer = render::MakeInstanceBuffer(3);
     draw.levels.resize(draw.asset.levels.size());
     draw.materials.resize(draw.asset.materials.size());
     draw.level_records.resize(draw.asset.levels.size());
@@ -488,9 +518,12 @@ void PlaceDrawer::State::place_meshes(const glm::vec3 &camera, const glm::vec3 &
             const float scale_y = glm::length(glm::vec3(t[1]));
             const float distance = glm::distance(glm::vec3(t[3]) + offset, camera);
             const float height = asset->height * scale_y;
-            const glm::vec3 middle = glm::vec3(t[3]) + offset - camera + glm::vec3(0.f, height * 0.5f, 0.f);
+            const glm::vec3 middle = glm::vec3(t * glm::vec4(asset->center, 1.f)) + offset - camera;
+            // The wind bends a tree a little past its sphere.
+            const float radius =
+                1.1f * asset->radius * std::max({glm::length(glm::vec3(t[0])), scale_y, glm::length(glm::vec3(t[2]))});
             if (std::any_of(planes.begin(), planes.end(), [&](const glm::vec4 &plane) {
-                    return glm::dot(glm::vec3(plane), middle) + plane.w < -height * 0.6f;
+                    return glm::dot(glm::vec3(plane), middle) + plane.w < -radius;
                 }))
                 continue;
             for (size_t i = 0; i < bands.edges.size(); ++i)
@@ -500,16 +533,16 @@ void PlaceDrawer::State::place_meshes(const glm::vec3 &camera, const glm::vec3 &
                 if (!InBand(distance, near_edge, far_edge, kFadeShare))
                     continue;
                 std::vector<glm::vec4> &records = asset->level_records[bands.first + i];
-                records.emplace_back(glm::vec3(t[3]), scale_y);
-                records.emplace_back(t[0].x, t[0].z, t[2].x, t[2].z);
+                for (int row = 0; row < 3; ++row)
+                    records.push_back(glm::row(t, row));
             }
         }
         asset->mesh_records.clear();
         for (size_t level = 0; level < asset->level_records.size(); ++level)
         {
             const std::vector<glm::vec4> &records = asset->level_records[level];
-            asset->level_runs[level] = {static_cast<uint32_t>(asset->mesh_records.size() / 2),
-                                        static_cast<uint32_t>(records.size() / 2)};
+            asset->level_runs[level] = {static_cast<uint32_t>(asset->mesh_records.size() / 3),
+                                        static_cast<uint32_t>(records.size() / 3)};
             asset->mesh_records.insert(asset->mesh_records.end(), records.begin(), records.end());
         }
         render::UpdateInstanceBuffer(*asset->mesh_buffer, asset->mesh_records);
@@ -522,34 +555,47 @@ PlaceDrawer::PlaceDrawer(std::unique_ptr<State> state) : state_(std::move(state)
 
 PlaceDrawer::~PlaceDrawer() = default;
 
-std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_view models_folder, Scene scene)
+bool PlaceDrawer::HasVariant(std::string_view models_folder, std::string_view model)
+{
+    return std::filesystem::exists(ResourcePath(VariantPath(FolderPath(models_folder), model)));
+}
+
+std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_view models_folder, Scene scene,
+                                               std::span<const std::string> variants)
 {
     const std::optional<Settings> &settings = GameSettings();
     if (!settings || !settings->enabled)
         return nullptr;
-    std::string folder(models_folder);
-    while (!folder.empty() && (folder.back() == '\\' || folder.back() == '/'))
-        folder.pop_back();
-    const size_t slash = folder.find_last_of("\\/");
-    const std::string game_path =
-        "resource\\models\\" + folder + "\\" + folder.substr(slash == std::string::npos ? 0 : slash + 1) + ".foliage";
-    const std::filesystem::path path = ResourcePath(game_path);
-    if (folder.empty() || !std::filesystem::exists(path))
+    const std::string folder = FolderPath(models_folder);
+    if (folder.empty())
         return nullptr;
+    const std::string stem = folder + folder.substr(folder.find_last_of("\\/", folder.size() - 2) + 1);
+    std::vector<std::string> files = {stem.substr(0, stem.size() - 1) +
+                                      (scene == Scene::Background ? ".background.foliage" : ".foliage")};
+    for (const std::string &model : variants)
+        files.push_back(VariantPath(folder, model));
     const auto begun = std::chrono::steady_clock::now();
-    std::string error;
-    std::optional<Place> place = ReadPlace(ReadText(path), error);
-    if (!place)
-    {
-        spdlog::error("foliage: {}: {}: its trees are not drawn", game_path, error);
-        return nullptr;
-    }
     auto state = std::make_unique<State>();
+    for (const std::string &file : files)
+    {
+        const std::filesystem::path path = ResourcePath(file);
+        if (!std::filesystem::exists(path))
+            continue;
+        std::string error;
+        const std::optional<Place> place = ReadPlace(ReadText(path), error);
+        if (!place)
+        {
+            spdlog::error("foliage: {}: {}: its trees are not drawn", file, error);
+            continue;
+        }
+        AddPlace(state->place, *place);
+        state->name += (state->name.empty() ? "" : " + ") + file;
+    }
+    if (state->place.instances.empty())
+        return nullptr;
     state->renderer = &renderer;
-    state->name = game_path;
     state->scene = scene;
-    state->place = std::move(*place);
-    state->cells = BuildCells(state->place, scene == Scene::Island ? kIslandCell : kLandCell);
+    state->cells = BuildCells(state->place, scene == Scene::Land ? kLandCell : kIslandCell);
     size_t drawn_assets = 0;
     for (const std::string &resource : state->place.assets)
     {
@@ -562,15 +608,18 @@ std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_
     {
         low = glm::min(low, glm::vec3(instance.transform[3]));
         high = glm::max(high, glm::vec3(instance.transform[3]));
-        if (const std::optional<AssetDraw> &asset = state->assets[instance.asset])
-            tallest = std::max(tallest, asset->height * glm::length(glm::vec3(instance.transform[1])));
+        std::optional<AssetDraw> &asset = state->assets[instance.asset];
+        if (!asset)
+            continue;
+        asset->mirrored = asset->mirrored || glm::determinant(glm::mat3(instance.transform)) < 0.f;
+        tallest = std::max(tallest, asset->height * glm::length(glm::vec3(instance.transform[1])));
     }
     state->preset = std::clamp(render::CurrentEffectsPreset(), 0, static_cast<int>(kPresets.size()) - 1);
     state->load_levels();
     state->center = (low + high) * 0.5f;
     state->radius = glm::distance(low, high) * 0.5f + tallest;
     spdlog::info(
-        "foliage: {}: {} trees of {} assets ({} drawn), read in {} ms", game_path, state->place.instances.size(),
+        "foliage: {}: {} trees of {} assets ({} drawn), read in {} ms", state->name, state->place.instances.size(),
         state->place.assets.size(), drawn_assets,
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begun).count());
     return std::unique_ptr<PlaceDrawer>(new PlaceDrawer(std::move(state)));
@@ -640,8 +689,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     rs.SetMaterial(material);
     // The meshes move in the wind; the impostors stand still.
     const Settings::Wind &wind = s.scene == Scene::Island ? GameSettings()->island_wind : GameSettings()->land_wind;
-    const Settings::Look &game_look =
-        s.scene == Scene::Island ? GameSettings()->island_look : GameSettings()->land_look;
+    const Settings::Look &game_look = s.scene == Scene::Land ? GameSettings()->land_look : GameSettings()->island_look;
     const render::EffectsFoliageLook look{.brightness = game_look.brightness,
                                           .saturation = game_look.saturation,
                                           .contrast = game_look.contrast,
@@ -693,7 +741,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                     continue;
                 rs.SetRenderState(D3DRS_ALPHAREF, static_cast<uint32_t>(m.alpha_cutoff * 255.f + 0.5f));
                 // The meshes are mirrored into the engine's frame with their winding: their fronts turn clockwise.
-                rs.SetRenderState(D3DRS_CULLMODE, m.two_sided ? D3DCULL_NONE : D3DCULL_CCW);
+                rs.SetRenderState(D3DRS_CULLMODE, m.two_sided || asset->mirrored ? D3DCULL_NONE : D3DCULL_CCW);
                 render::EffectsSurfaceMaterial surface;
                 surface.normal = textures.normal >= 0 ? rs.GetTextureFromID(textures.normal) : nullptr;
                 surface.normal_y_against_v = true;

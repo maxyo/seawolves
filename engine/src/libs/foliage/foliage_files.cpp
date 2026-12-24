@@ -316,6 +316,23 @@ std::optional<Place> ReadPlace(std::string_view text, std::string &error)
     return place;
 }
 
+void AddPlace(Place &place, const Place &more)
+{
+    std::vector<uint32_t> assets;
+    for (const std::string &name : more.assets)
+    {
+        const auto known = std::find(place.assets.begin(), place.assets.end(), name);
+        assets.push_back(static_cast<uint32_t>(known - place.assets.begin()));
+        if (known == place.assets.end())
+            place.assets.push_back(name);
+    }
+    for (Instance instance : more.instances)
+    {
+        instance.asset = assets[instance.asset];
+        place.instances.push_back(instance);
+    }
+}
+
 std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
 {
     const std::optional<std::vector<uint8_t>> manifest_bytes = archive.read("manifest.json", error);
