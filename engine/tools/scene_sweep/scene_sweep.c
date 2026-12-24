@@ -131,6 +131,7 @@ string ssGroup = "";		// locator the hero enters the current location at
 string ssLocator = "";
 string ssDoorFrom = "";		// a shared location is entered through this location's door ssDoor (SceneSweep_FindDoorTo)
 string ssDoor = "";
+string ssOwnEnvironment = "";	// the boarding location entered from land with a sea and weather of its own
 int ssEnemyBalls = 0;		// cannons the battle enemy has fired
 int ssAtSeaTime = 0;		// game time at sea while waiting for them
 int ssWindowFrames = 0;		// frames in a row a window of the game stayed up after exitCancel
@@ -801,6 +802,7 @@ bool SceneSweep_NeedsLand()
 // Starts the current step of the current scene.
 void SceneSweep_Start()
 {
+	if(ssStep == 0) SceneSweep_DropOwnEnvironment();
 	if(ssStep == 0)
 	{
 		if(SceneSweep_NeedsLand())
@@ -1184,7 +1186,24 @@ void SceneSweep_StartLocation(int hour)
 		if(!DoQuestReloadToLocation(ssDoorFrom, "reload", ssDoor, "")) SceneSweep_Fail("the game refused the reload to " + ssDoorFrom + " " + ssDoor);
 		return;
 	}
+	// A boarding location (a cabin, a deck, a hold) keeps the sea and the weather of the sea the hero comes from. Entered
+	// from land it has neither, unless this attribute asks for them, as the game's quests do.
+	if(CheckAttribute(&Locations[n], "boarding") && Locations[n].boarding == "true" && !CheckAttribute(&Locations[n], "boardingCreateEnvironment"))
+	{
+		Locations[n].boardingCreateEnvironment = true;
+		ssOwnEnvironment = ssId;
+	}
 	if(!DoQuestReloadToLocation(ssId, group, locator, "")) SceneSweep_Fail("the game refused the reload to " + group + ":" + locator);
+}
+
+// The boarding location's own sea and weather go before the hero leaves it: its unloading keeps them.
+void SceneSweep_DropOwnEnvironment()
+{
+	if(ssOwnEnvironment == "") return;
+	DeleteAttribute(&Locations[FindLocation(ssOwnEnvironment)], "boardingCreateEnvironment");
+	ssOwnEnvironment = "";
+	DeleteSea();
+	DeleteWeather();
 }
 
 // The first location (not itself a shared one) with a door to `id`: ssDoorFrom, ssDoor; the hero then enters `id` at
