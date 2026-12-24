@@ -978,8 +978,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
         // highest and lowest, meets the ground within the reach. The breakers run up to twice their height, and the
         // chart (fs_swash_chart.sc) takes the ground from kSwashAbove over the water to kSwashBelow under it (metres).
         constexpr float kSwashAbove = 1.0f, kSwashBelow = 0.72f;
-        const float surf =
-            shore_ && shore_->HasSurf() ? 2.0f * storm::sea::CurrentSceneShore().surf->profile.height : 0.0f;
+        // From the shore the field was made with: a place that has just gone (a boarding) took its surf map with it.
+        const float surf = shore_ ? 2.0f * shore_->SurfHeight() : 0.0f;
         if (settings_.shore_swash && settings_.shore_swash->draw_distance > 0.0f && shore_ &&
             storm::sea::CurrentSceneShore().location &&
             shore_->GroundWithin({vCamPos.x, vCamPos.z}, settings_.shore_swash->draw_distance,
