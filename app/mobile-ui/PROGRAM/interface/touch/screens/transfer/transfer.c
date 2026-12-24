@@ -533,7 +533,7 @@ void TouchTransfer_Answer(aref question, aref answer, int k, aref at)
 	                 disabled = !sti(answer.can), reason = answer.reason, busy = UiPending("answer-" + k)};
 	if (key == "kill")
 	{
-		action.variant = "danger";
+		action.variant = "dire";
 		action.hold = true;
 	}
 	if (key == "free" || key == "ok") action.variant = "primary";
@@ -555,7 +555,7 @@ void TouchTransfer_Answer(aref question, aref answer, int k, aref at)
 		if (key == "yes" && question.leave == "sink")
 		{
 			action.label = UiText("transfer.sink");
-			action.variant = "danger";
+			action.variant = "dire";
 			action.hold = true;
 		}
 		if (key == "yes" && question.leave == "release") action.label = UiText("transfer.release");

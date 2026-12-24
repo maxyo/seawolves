@@ -1529,7 +1529,7 @@ class AboutScreen final : public Screen
                                                       {"variant", "quiet"}},
                                                  Json{{"id", "restore-replace"},
                                                       {"label", bindings.Text("about.restore.replace")},
-                                                      {"variant", "danger"}},
+                                                      {"variant", "dire"}},
                                                  Json{{"id", "restore-keep"},
                                                       {"label", bindings.Text("about.restore.keep_both")},
                                                       {"variant", "primary"}}})}};

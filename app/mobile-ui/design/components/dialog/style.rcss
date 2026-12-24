@@ -4,6 +4,7 @@
    that must be answered: the box then shakes (class `refused`, set by the press behaviour).
    The buttons are nested components and report `click` under the ids <key>-action-<i>
    (or the action's own `id`), <key>-cancel / <key>-confirm (preset) and <key>-close.
+   The words come first, the plate of the deed last, at the right, in whatever order the game lists its buttons.
    Every rule is a child chain so that nothing leaks into the nested components. */
 c-dialog {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 20;

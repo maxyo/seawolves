@@ -18,3 +18,5 @@ s-reading .rd-check { flex: 0 1 auto; min-width: 0; }
 s-reading .rd-turn { display: flex; flex-direction: row; justify-content: center; gap: @{space.lg}dp; }
 /* a page's further answers: one under the other, the width of the text */
 s-reading .rd-answers { display: flex; flex-direction: column; gap: @{space.sm}dp; margin-top: @{space.lg}dp; }
+/* the text above it scrolls, the switch is never cut */
+s-reading c-dialog.rd-card > .outer > .box > .body { flex: 0 0 auto; }

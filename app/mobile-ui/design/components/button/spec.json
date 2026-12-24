@@ -2,7 +2,7 @@
   "tag": "c-button",
   "props": {
     "label": {"type": "text", "default": ""},
-    "variant": {"type": "enum", "options": ["primary", "secondary", "quiet", "danger", "ghost"], "default": "secondary"},
+    "variant": {"type": "enum", "options": ["primary", "secondary", "quiet", "danger", "dire", "ghost"], "default": "secondary"},
     "size": {"type": "enum", "options": ["sm", "md", "lg", "tile"], "default": "md"},
     "icon": {"type": "text", "default": ""},
     "sub": {"type": "text", "default": ""},

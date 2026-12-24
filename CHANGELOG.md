@@ -149,6 +149,8 @@
   большим пальцем, слова соперника ничем не закрыты.
 - Экран отношений держав помещается целиком: отношения всех держав, ваша репутация у каждой и флаги корабля видны без
   прокрутки.
+- Вопросы во всех окнах устроены одинаково: одна кнопка с плашкой, всегда справа; опасный ответ рядом с ней написан
+  красным.
 - Новая игра: герой с крупным портретом слева, под ним — что даёт выбранное занятие (характеристики P-I-R-A-T-E-S);
   условия игры справа ровными строками, «Начать игру» под большим пальцем.
 - Загрузка и сохранение: имя записи всегда вверху карточки, снимок под ним, на маленьком экране кнопка больше не
@@ -322,6 +324,8 @@
   stand on the cloth under the thumb, nothing covers the opponent's words.
 - The relations of the nations fit the screen whole: every nation, your standing with each and the ship's flags show
   without scrolling.
+- Questions look the same in every window: one button with a plate, always at the right; a dangerous answer beside it is
+  written in red.
 - New game: the hero with a large portrait at the left, under it what the chosen occupation gives (the P-I-R-A-T-E-S
   attributes); the terms of the game at the right in even rows, "Start" under the thumb.
 - Loading and saving: the save's name always stands at the top of its card with the picture under it, the button is no

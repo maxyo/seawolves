@@ -1,5 +1,5 @@
 /* C-Button. A plate (textures/plates.png) only under the one main action of a screen: aged brass, or sealing wax where it is
-   the dangerous one. Every other button is its word in carved capitals, brass on wood, ink on parchment, with a finger's
+   the dangerous one; a dangerous choice beside the main one is a word in red (dire). Every other button is its word in carved capitals, brass on wood, ink on parchment, with a finger's
    target round it. A plate is one picture with its rim, its thickness and its shadow; pressed it goes down by its
    thickness, and the words with it (a transform: a press lays nothing out). */
 
@@ -41,12 +41,14 @@ c-button.variant-danger .sub { color: @{color.onWaxSub}; }
 c-button.variant-danger .spinner { ring-fill: @{color.onWax}; ring-fill-end: @{color.onWax}; ring-track: @{color.onWax/.3}; }
 c-button.variant-quiet, c-button.variant-ghost { min-width: 0; color: @{color.text}; }
 c-button.variant-ghost { color: @{color.brass}; }
+c-button.variant-dire { min-width: 0; color: @{color.dangerLine}; }
 c-button.size-tile { min-width: 0; padding: 0 10dp @{spec.foot}dp 10dp; }
 
 /* parchment: the plates are the same, words without one are ink */
 c-button.surface-parchment.variant-secondary { color: @{color.inkLink}; font-effect: none; }
 c-button.surface-parchment.variant-quiet, c-button.surface-parchment.variant-ghost { color: @{color.ink}; font-effect: none; }
 c-button.surface-parchment.variant-ghost { color: @{color.inkLink}; }
+c-button.surface-parchment.variant-dire { color: @{color.wax}; font-effect: none; }
 c-button.surface-parchment.variant-quiet .sub, c-button.surface-parchment.variant-ghost .sub { color: @{color.inkMuted}; }
 
 /* pressed (also while the hold ring runs) */
