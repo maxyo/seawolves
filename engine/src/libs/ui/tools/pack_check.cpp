@@ -164,6 +164,14 @@ Rml::Vector2f Middle(Rml::Element *element)
     return element->GetAbsoluteOffset(Rml::BoxArea::Border) + element->GetBox().GetSize(Rml::BoxArea::Border) * 0.5f;
 }
 
+// A line of the host's log that is a defect. A danger notice the screen shows (a failure the player is told about) is
+// logged at the error level for the device's error log (Host Shown); here it is what the case shows. A character drawn
+// as a box is a warning to a player, whose mod may bring one, and a fault of the pack here.
+bool IsFault(LogLevel level, const std::string &line)
+{
+    return (level == LogLevel::Error && line.rfind("shown danger ", 0) != 0) || line.rfind("no glyph for ", 0) == 0;
+}
+
 // What a host did while a case ran: its error and warning lines, the actions its screens sent, the text
 // editors they asked for.
 struct Observed
@@ -198,9 +206,7 @@ class Session
         // real backend (storm_ui_shot), the runtime checks in tests/frame_cost_check.cpp.
         config.clock = [this] { return clock_; };
         config.on_log = [this](LogLevel level, const std::string &line) {
-            // A danger notice the screen shows (a failure the player is told about) is logged at the error level
-            // for the device's error log (Host Shown); here it is what the case shows, not a defect.
-            if (level == LogLevel::Error && line.rfind("shown danger ", 0) != 0)
+            if (IsFault(level, line))
                 observed_.errors.push_back(line);
             else if (level == LogLevel::Warning)
                 observed_.warnings.push_back(line);
@@ -1608,7 +1614,7 @@ int CheckGallery(const fs::path &pack)
     Config config = CheckConfig(*files, backend, clock);
     config.theme = g_theme;
     config.on_log = [&errors](LogLevel level, const std::string &line) {
-        if (level == LogLevel::Error)
+        if (IsFault(level, line))
             errors.push_back(line);
     };
     std::string error;

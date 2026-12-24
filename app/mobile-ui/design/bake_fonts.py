@@ -37,10 +37,10 @@ FACES = (
     ("SeawolvesCarved-Regular.ttf", "BonaNovaSC-Bold.ttf", "Seawolves Carved", "Regular", None, 1.0, True),
 )
 ASCENT, DESCENT = 1.069, 0.293  # of the em
-# The interface's six languages and the signs its texts use.
+# The interface's six languages, the signs its texts use and the spaces between groups of digits.
 CHARACTERS = (
     set(range(0x20, 0x7F)) | set(range(0xA0, 0x180)) | set(range(0x400, 0x460)) | {0x490, 0x491}
-    | set(map(ord, "–—‘’‚“”„†•…‰‹›€№™←↑→↓−≈≤≥×·"))
+    | set(map(ord, "–—‘’‚“”„†•…‰‹›€№™←↑→↓−≈≤≥×·\u2009\u202f"))
 )
 # A format 0 table counts its length in 16 bits, which holds 10 920 pairs of 6 bytes.
 MAX_PAIRS = 10800
@@ -142,6 +142,9 @@ def bake(source, target, family, style, weight, scale, small_capitals):
     freeze(font, "lnum", digits=True)
     freeze(font, "tnum", digits=True)
     pairs = kerning(font)
+    for table in font["cmap"].tables:  # not every source has the narrow no-break space: it is a thin one
+        if table.isUnicode() and 0x2009 in table.cmap:
+            table.cmap.setdefault(0x202F, table.cmap[0x2009])
 
     options = Options()
     options.layout_features = []
