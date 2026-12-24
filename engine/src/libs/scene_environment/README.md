@@ -38,7 +38,10 @@ evaluated from its data:
   and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the cosine-weighted mean of the clear sky
   above the horizon, without its clouds, `ResolveSkyFill` in the renderer: that engine filters its irradiance cube
   from a sky pass whose lower hemisphere is black), tinted by the periods' sky
-  tint, and the ground's bounce the luminance of the light above; indoors in a game lit by its hours the place's hour
+  tint, and the ground's bounce the luminance of the light above; where the game's engine applies the fill to the
+  diffuse sky alone (`ShadingModel::fill_diffuse_sky_only`, WEATHER finds it by the game's camera shader) the ground
+  bounces the untinted sky's luminance times its own colour and intensity, and a surface mirrors the sky without the
+  fill; indoors in a game lit by its hours the place's hour
   fill multiplies the same clear sky (that engine makes its sky cube indoors too), in the other games a constant
   irradiance. The
   sky above reaches upward faces, the ground's bounce downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat

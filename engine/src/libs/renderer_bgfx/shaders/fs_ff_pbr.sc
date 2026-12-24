@@ -422,7 +422,7 @@ void main()
     color += fresnel * (fxSunSpecular(N, V, spec) * sunShadow + pointSpecular + lampSpecular) * directShade;
     // The ambient's reflection: the hemisphere along the reflected ray through the split sum's analytic fit.
     vec3 R = reflect(-V, N);
-    vec3 reflected = fxAmbient(R);
+    vec3 reflected = fxReflectedAmbient(R);
 #ifdef FX_FF_INTERIOR
     // Indoors that game reflects its local probes, the lit room; here the room's light along the reflected ray.
     reflected = ffInteriorAmbient(reflected, interiorResponse, interiorCover, bakedR);

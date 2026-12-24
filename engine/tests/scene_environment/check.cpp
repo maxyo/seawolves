@@ -278,6 +278,23 @@ TEST_CASE("a frame's state")
     CHECK(lit.sky_side.y == Approx(0.075f));
     CHECK(SideAmbient(lit).x == Approx(0.15f + 0.5f * ground));
 
+    CHECK(lit.sky_reflection == glm::vec3(1.0f)); // mirrored as the diffuse takes it
+    // A game whose fill is the diffuse sky's alone: the ground bounces the untinted sky whatever the fill is, and a
+    // surface mirrors the sky without the fill and the tint.
+    State apart = noon;
+    CHECK(!apart.fill_diffuse_sky_only);
+    apart.fill_diffuse_sky_only = true;
+    apart.sky_fill = {2.0f, 4.0f, 2.0f};
+    apart.sky_tint = {1.0f, 0.5f, 1.0f};
+    apart.ground_fill = glm::vec3(0.5f);
+    ResolveSkyFill(apart, glm::vec3(0.2f), glm::vec3(0.15f));
+    CHECK((apart.sky_light.x == Approx(0.4f) && apart.sky_light.y == Approx(0.4f)));
+    CHECK((apart.ground.x == Approx(0.1f) && apart.ground.y == Approx(0.1f)));
+    CHECK((apart.sky_reflection.x == Approx(0.5f) && apart.sky_reflection.y == Approx(0.5f)));
+    in.shading.fill_diffuse_sky_only = true;
+    CHECK(Evaluate(in).fill_diffuse_sky_only);
+    in.shading = {};
+
     // The period's camera: its exposure_ev on top of the base exposure, its grade kept for the post chain.
     scene_data::TimeOfDay graded = tod;
     graded.periods[scene_data::kDay].camera.type = "aces";

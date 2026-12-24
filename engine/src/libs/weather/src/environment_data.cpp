@@ -149,6 +149,8 @@ environment::ShadingModel FindShading(const Files &files)
         return shading;
     }
     shading.camera_by_luminance = scene_data::CameraGradesLuminance(*source);
+    // The engine that got that camera got its fill and ground terms together with it: their data is made for both.
+    shading.fill_diffuse_sky_only = shading.camera_by_luminance;
     spdlog::info("environment: the game's camera grades {}", shading.camera_by_luminance ? "the luminance" : "in ACEScc");
     return shading;
 }

@@ -92,6 +92,13 @@ struct State
     // The fill the drawn sky gives (renderer: ResolveSkyFill): sky_fill times the cosine-weighted mean of the sky
     // above, tinted by sky_tint, onto upward faces; onto downward ones ground_fill times that mean's luminance.
     glm::vec3 sky_fill{0.0f}, sky_tint{1.0f}, ground_fill{0.0f};
+    // The fill multiplies the sky's diffuse light alone: the ground bounces the untinted sky's luminance times
+    // ground_fill whatever the fill is, and a surface mirrors the sky as it is drawn (false: the fill and the tint go
+    // into both).
+    bool fill_diffuse_sky_only = false;
+    // What a surface mirrors of the sky light above over what its diffuse takes (ResolveSkyFill): 1, or 1 over the
+    // fill and the tint.
+    glm::vec3 sky_reflection{1.0f};
     // The fill light's colour and intensity apart (the clouds' ambient light takes them so).
     glm::vec3 fill_color{0.0f};
     float fill_intensity = 0.0f;
@@ -178,12 +185,20 @@ inline float WindStrength(float speed)
 // (linear) and `side` the same for a face turned sideways. Caribbean Legend filters its irradiance cube from a sky
 // pass that leaves the lower hemisphere black (sky_reflection's environment pass), takes it by the face's direction,
 // and adds the ground analytically by the luminance of the light straight above (its diffuse hemisphere term).
+// With fill_diffuse_sky_only the ground takes that luminance before the fill and the tint.
 inline void ResolveSkyFill(State &state, const glm::vec3 &dome, const glm::vec3 &side)
 {
-    const glm::vec3 sky = dome * state.sky_tint;
-    state.sky_light += state.sky_fill * sky;
-    state.sky_side += state.sky_fill * side * state.sky_tint;
-    state.ground += state.sky_fill * state.ground_fill * glm::dot(sky, glm::vec3(0.2126f, 0.7152f, 0.0722f));
+    const glm::vec3 fill = state.sky_fill * state.sky_tint, luma(0.2126f, 0.7152f, 0.0722f);
+    state.sky_light += fill * dome;
+    state.sky_side += fill * side;
+    if (state.fill_diffuse_sky_only)
+    {
+        state.ground += state.ground_fill * glm::dot(dome, luma);
+        for (int i = 0; i < 3; ++i)
+            state.sky_reflection[i] = fill[i] > 0.0f ? 1.0f / fill[i] : 0.0f; // no fill: no sky light to scale back
+    }
+    else
+        state.ground += state.sky_fill * state.ground_fill * glm::dot(dome * state.sky_tint, luma);
     state.sky_by_direction = state.sky_fill != glm::vec3(0.0f);
 }
 

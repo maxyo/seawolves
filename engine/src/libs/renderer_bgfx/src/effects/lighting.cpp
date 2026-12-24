@@ -114,9 +114,10 @@ fx::LightSelection select(std::span<const fx::PointLight> lights, const glm::vec
 
 // The fill by the face's direction (fx_lighting.sh fxAmbient, u_fxLight[6]) where the sky lights a game by direction
 // (environment::ResolveSkyFill): [3] the sky straight up, [6] sideways, [4] the ground's bounce alone, each through
-// `form` (the colour the programs square back). Such a game's flat ambient is 0 (its hours fill only the sky).
+// `form` (the colour the programs square back); [7] what a surface mirrors of the sky's part. Such a game's flat
+// ambient is 0 (its hours fill only the sky).
 template <typename Form>
-void SetDirectionalFill(std::array<std::array<float, 4>, 7> &u, const environment::State &e, Form form)
+void SetDirectionalFill(std::array<std::array<float, 4>, 8> &u, const environment::State &e, Form form)
 {
     if (!e.sky_by_direction)
         return;
@@ -126,6 +127,7 @@ void SetDirectionalFill(std::array<std::array<float, 4>, 7> &u, const environmen
         u[3][i] = up[i];
         u[6][i] = side[i];
         u[4][i] = ground[i];
+        u[7][i] = e.sky_reflection[i];
     }
     u[6][3] = 1.0f;
 }

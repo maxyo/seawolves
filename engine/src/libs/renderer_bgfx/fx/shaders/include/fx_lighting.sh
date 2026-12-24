@@ -75,7 +75,8 @@
 //     w: 1 = linear light (fxLinear)
 // [6] rgb: the sky's light on a face turned sideways, w: 1 = the sky by the face's direction (fxAmbient): [3] straight
 //     up, [6] sideways, nothing from below, and [4] the ground's bounce by its own cosine
-uniform vec4 u_fxLight[7];
+// [7] rgb: with [6].w what a surface mirrors of the sky's light over what its diffuse takes (fxReflectedAmbient)
+uniform vec4 u_fxLight[8];
 
 bool fxLinear()
 {
@@ -223,7 +224,8 @@ vec3 fxCanvasTransmission(vec3 N, vec3 V, vec3 albedo)
 }
 #endif
 
-vec3 fxAmbient(vec3 N)
+// The ambient along N; the sky's part times `sky` where the sky lights by direction.
+vec3 fxAmbientScaled(vec3 N, vec3 sky)
 {
 #ifdef FX_LIGHT_HEMISPHERE
     float y = dot(N, u_fxLight[2].xyz);
@@ -232,13 +234,25 @@ vec3 fxAmbient(vec3 N)
         // Caribbean Legend's irradiance cube by direction (its lower half black) and its ground term: the cube between
         // straight up and sideways by the squared cosines, as a cube's axis values interpolate.
         float above = max(y, 0.0);
-        return fxLightColor(u_fxLight[3].rgb) * (above * above) + fxLightColor(u_fxLight[6].rgb) * (1.0 - y * y) +
+        return sky * (fxLightColor(u_fxLight[3].rgb) * (above * above) +
+                      fxLightColor(u_fxLight[6].rgb) * (1.0 - y * y)) +
                fxLightColor(u_fxLight[4].rgb) * (0.5 - 0.5 * y);
     }
     return fxLightColor(mix(u_fxLight[4].rgb, u_fxLight[3].rgb, 0.5 + 0.5 * y));
 #else
     return vec3_splat(0.0);
 #endif
+}
+
+vec3 fxAmbient(vec3 N)
+{
+    return fxAmbientScaled(N, vec3_splat(1.0));
+}
+
+// The ambient a surface mirrors along the reflected ray R.
+vec3 fxReflectedAmbient(vec3 R)
+{
+    return fxAmbientScaled(R, u_fxLight[7].rgb);
 }
 
 // Light wrapping around a silhouette when the viewer looks towards the sun.
