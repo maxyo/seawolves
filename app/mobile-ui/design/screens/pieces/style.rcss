@@ -17,8 +17,12 @@ s-pieces .tp-face { position: absolute; left: 6%; top: 5%; right: 6%; bottom: 5%
     decorator: repeating-linear-gradient(135deg, @{color.woodDeep} 0dp, @{color.woodDeep} 6dp, @{color.woodSelected} 6dp, @{color.woodSelected} 12dp); }
 s-pieces .tp-deck { shadow: @{color.paperBottom} -3dp -3dp 0 0, @{color.brassLine} -4dp -4dp 0 0, @{color.paperBottom} -6dp -6dp 0 0, @{color.black/.55} 0 3dp 6dp 0; }
 s-pieces .tp-mark { position: absolute; left: 50%; top: 50%; border: 2dp @{color.brass}; background-color: @{color.woodDeep}; transform: rotate(45deg); }
-s-pieces .tp-cup { border: 2dp @{color.brassMid}; border-radius: 10dp 10dp 34dp 34dp; decorator: linear-gradient(90deg, @{color.inkAged}, @{color.paperShade} 45%, @{color.inkAged}); }
-s-pieces .tp-mouth { position: absolute; left: 0; right: 0; top: 0; height: 8dp; border-radius: 8dp 8dp 0 0; background-color: @{color.inkDeep/.7}; }
+/* the cup stands mouth up: leather, its rim and two bands of brass, the dark of its inside an oval over the rim */
+s-pieces .tp-cup { margin: 0 6dp; border-radius: 6dp 6dp 22dp 22dp; decorator: linear-gradient(90deg, @{color.inkDeep}, @{color.paperShade} 38%, @{color.inkAged} 72%, @{color.inkDeep}); }
+s-pieces .tp-band { position: absolute; left: 0; right: 0; height: 5%; decorator: linear-gradient(90deg, @{color.brassDeep}, @{color.brassLit} 38%, @{color.brassDeep}); }
+s-pieces .tp-band.low { top: 72%; }
+s-pieces .tp-band.high { top: 30%; }
+s-pieces .tp-mouth { position: absolute; box-sizing: border-box; left: -5%; right: -5%; top: -11%; height: 26%; border: 3dp @{color.brassMid}; border-radius: 40dp; background-color: @{color.inkDeep}; shadow: @{color.black/.45} 0 3dp 4dp 0; }
 s-pieces .tp-piece.dim { opacity: 0.85; }
 s-pieces .tp-label { flex: 0 0 auto; margin-left: 30dp; font-size: @{type.body}dp; font-weight: bold; color: @{color.text}; font-effect: shadow(0dp 1dp @{color.black/.8}); white-space: nowrap; }
 s-pieces .tp-row.below .tp-label { margin-left: 0; }
