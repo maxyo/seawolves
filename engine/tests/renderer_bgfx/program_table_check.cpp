@@ -51,8 +51,8 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
 {
     std::set<std::string> chosen;
     // A game's own material, layered or not, blending into the ground or not (outdoors, plain materials only:
-    // Lighting::prepare_terrain), or a painted ground (its maps hold its occlusion: never the AO volume): the pbr entry's narrowest family, with the highlights, the normal map or none, the
-    // sun shadow or none.
+    // Lighting::prepare_terrain), or a painted ground (its maps hold its occlusion: never the AO volume): the pbr
+    // entry's narrowest family, with the highlights, the normal map or none, the sun shadow or none.
     for (int bits = 0; bits < 64; ++bits)
         for (uint8_t relief = 0; relief <= 1; ++relief)
             for (const bool shadow : {false, true})

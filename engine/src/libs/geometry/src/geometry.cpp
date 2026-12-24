@@ -484,6 +484,11 @@ int32_t GEOMETRY::CreateLibraryTexture(const std::string &path, bool map, const 
     return GSR.CreateMaterialTexture(name->c_str(), map, requester);
 }
 
+const char *GEOM_SERVICE_R::PlaceholderDrawnAs(const char *model, const char *object, const char *texture) const
+{
+    return storm::render::GamePlaceholderDrawnAs(model, object, texture);
+}
+
 GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const char *requester)
 {
     if (!RenderService)

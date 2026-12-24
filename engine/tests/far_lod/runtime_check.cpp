@@ -255,9 +255,15 @@ class Service final : public GEOM_SERVICE
         if (record_draws)
             materials.push_back(material.diffuse);
     }
+    bool model_materials = false;
     bool ModelMaterials() const override
     {
-        return false;
+        return model_materials;
+    }
+    std::string placeholder; // "object texture" that draws `drawn_as` instead
+    const char *PlaceholderDrawnAs(const char *, const char *object, const char *texture) const override
+    {
+        return !placeholder.empty() && placeholder == std::string(object) + " " + texture ? "drawn/as.dds" : nullptr;
     }
     std::string ReadMaterialFile(const char *) override
     {
@@ -268,9 +274,12 @@ class Service final : public GEOM_SERVICE
     {
         return lod_profile ? &*lod_profile : nullptr;
     }
-    GEOS::ID CreateMaterialTexture(const char *, bool, const char *) override
+    std::vector<std::string> maps; // every name CreateMaterialTexture was asked for
+    GEOS::ID material_texture = -1;
+    GEOS::ID CreateMaterialTexture(const char *name, bool, const char *) override
     {
-        return -1;
+        maps.emplace_back(name);
+        return material_texture;
     }
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &,
                                                                    const char *) override
@@ -285,8 +294,11 @@ class Service final : public GEOM_SERVICE
     {
         return false;
     }
-    void SetSurface(const GEOS::SURFACE *) override
+    std::vector<GEOS::ID> surface_colours; // the colour texture of each surface set in place of its material's
+    void SetSurface(const GEOS::SURFACE *surface) override
     {
+        if (surface && surface->albedo >= 0)
+            surface_colours.push_back(surface->albedo);
     }
     void SetLodFade(float, bool) override
     {
@@ -1214,6 +1226,31 @@ TEST_CASE("model textures")
     std::ifstream in(file, std::ios::binary);
     const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     CHECK(storm::geometry::TextureNames(bytes) == std::vector<std::string>{"Props\\crate.dds", "authored.jpg"});
+    std::filesystem::remove(file);
+}
+
+// An object whose colour is a placeholder draws the texture the game's list names; every other object, and one whose
+// replacement the game lacks, draws what the model names.
+TEST_CASE("a placeholder left on a model")
+{
+    const auto file = std::filesystem::temp_directory_path() / "placeholder-fixture.gm";
+    writeChainModel(file);
+    const auto colours = [&](const std::string &placeholder, GEOS::ID made) {
+        fixture::Service srv;
+        srv.file = file;
+        srv.model_materials = true;
+        srv.placeholder = placeholder;
+        srv.material_texture = made;
+        const GEOM geom("resource\\models\\object\\crate.gm", nullptr, srv, LOAD_VISIBLE);
+        CHECK(srv.maps == (placeholder == "Other_lod1 crate.tga" ? std::vector<std::string>{"drawn\\as.dds"}
+                                                                 : std::vector<std::string>{}));
+        geom.Draw(nullptr, 0, nullptr);
+        return srv.surface_colours;
+    };
+    CHECK(colours("Other_lod1 crate.tga", 7) == std::vector<GEOS::ID>{7});
+    CHECK(colours("Other_lod1 crate.tga", -1).empty());
+    CHECK(colours("Other_lod1 put_right.dds", 7).empty());
+    CHECK(colours("", 7).empty());
     std::filesystem::remove(file);
 }
 

@@ -45,5 +45,9 @@ void FailSceneTexture(const char *name, const char *requester);
 // "resource\textures\" and ".tx", by file name in any folder, or by folder and file name for a name the game ships in
 // other folders.
 const char *KnownMissingGameTexture(const char *name);
+// The texture (relative to resource\textures) that `object` of `model` draws instead of `texture`, its colour as the
+// model names it: a placeholder the running game's data left on it (the list's "placeholder" entries). nullptr for any
+// other model, object or texture, so data that is put right draws as it is.
+const char *GamePlaceholderDrawnAs(const char *model, const char *object, const char *texture);
 
 } // namespace storm::render

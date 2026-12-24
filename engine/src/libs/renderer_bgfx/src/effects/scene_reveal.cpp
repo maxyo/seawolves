@@ -394,6 +394,17 @@ const char *KnownMissingGameTexture(const char *name)
     const KnownGameTexture *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : ""));
     return known ? known->named_by.data() : nullptr;
 }
+const char *GamePlaceholderDrawnAs(const char *model, const char *object, const char *texture)
+{
+    const std::string_view game = effects::Host::instance().game().profile, of(object ? object : "");
+    // One spelling of a path; the rules of NormalizeTexturePath hold for a model's too.
+    const std::string file = fx::NormalizeTexturePath(model ? model : "");
+    const std::string named = fx::NormalizeTexturePath(texture ? texture : "");
+    for (const KnownGamePlaceholder &known : kKnownGamePlaceholders)
+        if (known.game == game && known.object == of && known.placeholder == named && known.model == file)
+            return known.drawn_as.data();
+    return nullptr;
+}
 void FailSceneTexture(const char *name, const char *requester)
 {
     if (const KnownGameTexture *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : "")))

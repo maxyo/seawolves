@@ -48,7 +48,12 @@ def check_texture_entries_are_the_engines():
     reason = f"missing texture: Can't load texture resource\\textures\\{texture['texture']}.tx"
     assert sweep.status_of('loc:x', [reason], texture['game']) == 'fail'
     for defect in sweep.KNOWN_DEFECTS:
-        assert len({'texture', 'script', 'error'} & defect.keys()) == 1 and defect['reason'], defect
+        assert len({'texture', 'placeholder', 'script', 'error'} & defect.keys()) == 1 and defect['reason'], defect
+        if 'placeholder' in defect:
+            # The engine compares a path with these as they are: lower case, forward slashes.
+            assert defect['object'] and defect['model'].endswith('.gm'), defect
+            for key in ('model', 'placeholder', 'drawn_as'):
+                assert defect[key] == defect[key].lower().replace('\\', '/'), defect
 
 
 def check_locations_without_models():

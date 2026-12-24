@@ -504,8 +504,8 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
             object[o].material = finest;
         }
     }
+    LoadSurfaces(fname, rmat);
     srv.free(rmat);
-    LoadSurfaces(fname);
     for (size_t o = 0; o < painted_.size(); ++o)
     {
         painted_[o].surface = nullptr; // the painting's
@@ -546,7 +546,7 @@ void GEOM::GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bo
 // A game whose models draw with their own materials: every object takes its entry of the material file beside the
 // model, the default one where the file names none (or there is no file). Keys the material programs do not draw are
 // named once a session.
-void GEOM::LoadSurfaces(const char *fname)
+void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
 {
     if (!srv.ModelMaterials())
         return;
@@ -583,6 +583,7 @@ void GEOM::LoadSurfaces(const char *fname)
         return entry->second;
     };
     surface_.resize(rhead.nobjects);
+    std::string placeholders; // the objects whose placeholder another texture is drawn in place of
     // Caribbean Legend's location geometry: a model whose path lies under a "locations" folder.
     std::string path = fname;
     std::transform(path.begin(), path.end(), path.begin(),
@@ -594,6 +595,15 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.terrain_source = location_geometry; // the default material's
         const MATERIAL &m = material[object[o].material];
         surface.occlusion_uv1 = m.texture_type[1] != TEXTURE_NONE && m.texture[1] >= 0;
+        const RDF_MATERIAL &named = materials[object[o].material];
+        if (named.texture_type[0] == TEXTURE_BASE && named.texture[0] >= 0 && named.texture[0] < rhead.ntextures)
+            if (const char *drawn_as =
+                    srv.PlaceholderDrawnAs(fname, object[o].name, &globname[tname[named.texture[0]]]))
+            {
+                surface.albedo = texture(drawn_as, false); // one the game lacks is an error, and the placeholder stays
+                if (surface.albedo >= 0)
+                    placeholders += (placeholders.empty() ? "" : ", ") + fmt::format("{} {}", object[o].name, drawn_as);
+            }
         const auto find = [&](int32_t of) -> const scene::ModelMaterial * {
             const auto found = file.models.find(object[of].name);
             return found == file.models.end() ? nullptr : &found->second;
@@ -617,7 +627,8 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.normal = texture(entry.normal_texture, true);
         surface.rma = texture(entry.rma_texture, true);
         surface.emission = texture(entry.emission_texture, false);
-        surface.albedo = texture(entry.albedo_texture, false);
+        if (!entry.albedo_texture.empty())
+            surface.albedo = texture(entry.albedo_texture, false);
         surface.albedo_uv = entry.albedo_uv.value_or(surface.albedo_uv);
         surface.roughness = entry.roughness.value_or(1.0f);
         surface.metallic = entry.metallic.value_or(0.0f);
@@ -678,6 +689,10 @@ void GEOM::LoadSurfaces(const char *fname)
             surface.blended |= surface.puddle_mask >= 0; // lies over its ground, nothing of it when dry
         }
     }
+    static std::set<std::string> repaired;
+    if (!placeholders.empty() && repaired.insert(path).second)
+        spdlog::warn("materials: known game data defect: {} was left with a placeholder for its colour: drawn as {}",
+                     fname, placeholders);
 }
 
 // A preset puts its maps in place of an object's (ApplyTexturePreset); a level of detail takes its base object's unless

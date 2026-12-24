@@ -101,6 +101,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     std::string ReadMaterialFile(const char *model) override;
     const storm::scene_data::MeshLodProfile *MeshLodProfile(const std::string &name) override;
     GEOS::ID CreateMaterialTexture(const char *name, bool map, const char *requester) override;
+    const char *PlaceholderDrawnAs(const char *model, const char *object, const char *texture) const override;
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &names,
                                                                    const char *requester) override;
     const storm::geometry::Painting *PaintingOf(const char *model) override;

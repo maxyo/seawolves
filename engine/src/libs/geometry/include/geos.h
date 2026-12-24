@@ -427,6 +427,9 @@ class GEOM_SERVICE
     // A texture a material file names, relative to resource\textures (without the model's texture path); `map`: a
     // normal or rma map, whose texels are numbers. -1 when it cannot be created (named in the log).
     virtual GEOS::ID CreateMaterialTexture(const char *name, bool map, const char *requester) = 0;
+    // The texture an object draws instead of its colour texture `texture` (as the model names it) when that is a
+    // placeholder the game's data left on it (storm/render/pipelines.hpp GamePlaceholderDrawnAs); null: none.
+    virtual const char *PlaceholderDrawnAs(const char *model, const char *object, const char *texture) const = 0;
     // The layers of a layered material from the textures a material file names ([kind albedo, rma, normal][layer r, g,
     // b], relative to resource\textures; empty: none). A texture the game does not have is named once in the log and
     // its layer drawn from the base. Null without a renderer.

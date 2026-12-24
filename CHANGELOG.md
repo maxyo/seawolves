@@ -57,6 +57,8 @@
   настройки игры.
 - Caribbean Legend: на палубах кораблей снова стоят шлюпки, фонари и другое снаряжение, на корме — доска для имени.
   Когда игрок смотрит вдоль пушек, шлюпки не заслоняют вид.
+- Caribbean Legend: у входов в пещеры в новой сборке земля и скала снова в своих текстурах, а не в разноцветной клетке
+  с буквами, которая осталась в данных самой игры.
 
 **English**
 
@@ -113,6 +115,8 @@
   settings ask.
 - Caribbean Legend: boats, lanterns and other fittings stand on the ships' decks again, and a name board on the stern.
   The boats do not block the player's view along the guns.
+- Caribbean Legend: at cave entrances in the new build the ground and the cliff wear their own textures again instead of
+  a coloured checkerboard with letters left in the game's own data.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

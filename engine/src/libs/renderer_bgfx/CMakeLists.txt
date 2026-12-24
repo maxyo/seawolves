@@ -130,15 +130,31 @@ storm_bgfx_embed_shaders(TARGET storm_bgfx_shaders NAMESPACE storm_shaders
 
 # Effekseer effects (effekseer/README.md): the pinned runtime and renderer; src/effekseer drives them.
 add_subdirectory(effekseer)
-# The textures the games name but do not ship (KnownMissingGameTexture): the "texture" entries of the one list of the
-# games' known defects, which the scene sweep reads too.
+# The textures the games name but do not ship (KnownMissingGameTexture) and the placeholders their models were left with
+# (GamePlaceholderDrawnAs): the "texture" and "placeholder" entries of the one list of the games' known defects, which
+# the scene sweep reads too.
 set(known_defects "${CMAKE_CURRENT_LIST_DIR}/../../../tools/known_game_defects.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${known_defects}")
 file(READ "${known_defects}" known_json)
 string(JSON known_count LENGTH "${known_json}" defects)
 math(EXPR known_last "${known_count} - 1")
 set(known_rows "")
+set(placeholder_rows "")
 foreach(i RANGE ${known_last})
+    string(JSON placeholder ERROR_VARIABLE no_placeholder GET "${known_json}" defects ${i} placeholder)
+    if(NOT no_placeholder)
+        set(row "")
+        foreach(key IN ITEMS game model object placeholder drawn_as)
+            string(JSON value GET "${known_json}" defects ${i} ${key})
+            if("${value}" MATCHES "[\"\\\\]")
+                message(FATAL_ERROR "${known_defects}: placeholder entry ${i} holds a quote or a backslash")
+            endif()
+            list(APPEND row "\"${value}\"")
+        endforeach()
+        list(JOIN row ", " row)
+        string(APPEND placeholder_rows "    {${row}},\n")
+        continue()
+    endif()
     string(JSON texture ERROR_VARIABLE no_texture GET "${known_json}" defects ${i} texture)
     if(no_texture)
         continue()
@@ -162,6 +178,12 @@ struct KnownGameTexture
 };
 inline constexpr KnownGameTexture kKnownGameTextures[] = {
 ${known_rows}};
+struct KnownGamePlaceholder
+{
+    std::string_view game, model, object, placeholder, drawn_as;
+};
+inline constexpr KnownGamePlaceholder kKnownGamePlaceholders[] = {
+${placeholder_rows}};
 } // namespace storm::render
 " @ONLY)
 file(GLOB_RECURSE shim_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp)

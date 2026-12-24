@@ -57,6 +57,23 @@ int main()
         assert(!render::KnownMissingGameTexture(name));
     assert(!render::KnownMissingGameTexture(nullptr));
 
+    // A placeholder left on a model: only while the game, the model, the object and the texture are the entry's.
+    const char *cave = "resource\\models\\locations\\Outside\\Jungles\\CaveEnt2\\caveEnt2.gm";
+    const char *board = "Location\\Jungle12_uv1.dds";
+    const auto drawnAs = [&](const char *object) {
+        const char *texture = render::GamePlaceholderDrawnAs(cave, object, board);
+        return std::string_view(texture ? texture : "");
+    };
+    assert(!render::GamePlaceholderDrawnAs(cave, "terra", board));
+    render::ConfigureEffectsGame({.profile = "caribbean_legend"});
+    assert(drawnAs("terra") == "location/soilrock3.dds");
+    assert(drawnAs("terra_rock1") == "location/rock_cliff11.dds");
+    assert(!render::GamePlaceholderDrawnAs(cave, "terra", "Location\\SoilRock3.dds")); // the data is put right
+    assert(!render::GamePlaceholderDrawnAs(cave, "stones", board));
+    assert(!render::GamePlaceholderDrawnAs("resource\\models\\locations\\Outside\\Jungles\\Jungle4\\jungle4.gm",
+                                           "terra", board));
+    render::ConfigureEffectsGame({.profile = "legacy"});
+
     host_check::CollectLog(Collect);
     effects::BeginSceneResources("sea", 0);
     render::FailSceneTexture("resource\\textures\\PHONG256_BW.GIF.tx",
