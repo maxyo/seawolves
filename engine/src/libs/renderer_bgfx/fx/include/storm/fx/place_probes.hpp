@@ -17,7 +17,7 @@ namespace storm::fx
 {
 
 // Bump on any change of the probes that changes their output, or of the file's layout.
-inline constexpr uint32_t kPlaceBakeVersion = 5;
+inline constexpr uint32_t kPlaceBakeVersion = 6;
 inline constexpr int kProbeRays = 32; // over the sphere: the occlusion lobes
 inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted: the visibility
 // The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
@@ -42,7 +42,8 @@ struct ProbeParams
     float ao_radius = 0.0f; // metres; > 0: PlaceProbes::ao (occluders farther than this, above and beside farther than
                             // kAoRadiusCells cells if that is more, do not count)
     // Points on the floor where one walks (the location's walk patch): the occlusion is raised so that this floor
-    // reads as an open one (kAoWalkLift); empty: as measured.
+    // reads as an open one (kAoWalkLift), and a room no sky gets into is told by what is seen from them
+    // (PlaceProbes::sealed); empty: as measured.
     std::vector<glm::vec3> walk;
     unsigned threads = 1;
 };
@@ -52,6 +53,7 @@ struct PlaceProbes
     VisibilityVolume visibility;
     std::vector<uint8_t> near_sky; // per cell of the volume, 0..255 (empty: not asked for)
     AoVolume ao;                   // on the volume's grid (empty: not asked for)
+    bool sealed = false;           // a room no sky gets into: its visibility is 0 all over (the log; not cached)
     uint64_t rays = 0;             // traced (the log)
     double cpu_ms = 0.0;           // processor time of the rays over all threads (the log; not cached)
     float walk_lift = 1.0f;        // what the occlusion was raised by for the walked floor (the log; not cached)

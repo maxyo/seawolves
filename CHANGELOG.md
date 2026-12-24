@@ -23,6 +23,8 @@
 - Caribbean Legend: комнаты новой сборки освещены так, как заданы в её данных: у ламп и окон свой свет, день и ночь
   различаются, свет из окна не проходит сквозь стены. Прежде таверны, лавки и дома были блёклыми днём и чёрными
   ночью.
+- Комнаты без проёмов наружу: днём на верхних кромках балок и панелей и в стыке пола со стенами больше нет белых полос
+  — солнце туда не попадает.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
@@ -82,6 +84,8 @@
 - Caribbean Legend: rooms of the new build are lit as its data says: lamps and windows give their own light, day and
   night differ, and a window's light does not pass through walls. Taverns, shops and houses were washed out by day and
   black at night before.
+- Rooms with no opening to the outside: by day no white strips lie along the top edges of beams and panelling and the
+  joint of floor and walls any more: no sun gets in there.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,

@@ -246,7 +246,10 @@ binds none; the host logs each place's counts.
 The visibility volume says how open to the sky every point is: per cell the cosine-weighted share of the upper
 hemisphere that reaches past the geometry (rays to the place's bounds, so a high hall reads closed), and the share of
 directions more than 15° up that reach out (whether a sun can get there at all). A cell inside the geometry takes the
-most closed of its open neighbours, so a wall does not carry the outside into the room.
+most closed of its open neighbours, so a wall does not carry the outside into the room. A room (a place with
+walk points) no sky gets into has none in any cell: its walls are thinner than a cell, and the open sky behind them would
+come through the filter as an unshadowed sun on its joints and edges (no sun map is made there). It is told by rays from
+every surface seen from where one walks (`PlaceProbes::sealed`).
 
 ### Ray bakes (`bakes.hpp`)
 

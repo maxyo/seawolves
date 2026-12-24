@@ -105,6 +105,40 @@ float ProbeTurn(size_t cell)
     return static_cast<float>((cell * 2654435761u) % 1000) * 0.0062831853f;
 }
 
+constexpr float kEyeHeight = 1.6f; // metres over the floor one walks on
+
+// Whether no sky gets into a room: from the eyes of one who walks there, no surface seen has a way out to the sky
+// (nor has the eye itself). A room with a window, a mouth or a hole one can see the light of has; most rooms are shells
+// closed all round, whose windows are pictures.
+bool Sealed(const Occluders &occluders, std::span<const glm::vec3> walk, float reach, uint64_t &rays)
+{
+    for (size_t w = 0; w < walk.size(); ++w)
+    {
+        const glm::vec3 eye = walk[w] + glm::vec3(0.0f, kEyeHeight, 0.0f);
+        for (int r = 0; r < kProbeRays; ++r)
+        {
+            const glm::vec3 d = SphereDirection(r, ProbeTurn(w));
+            const std::optional<Occluders::Hit> seen = occluders.Closest(eye, d, reach);
+            ++rays;
+            if (!seen)
+            {
+                if (d.y > 0.0f)
+                    return false;
+                continue;
+            }
+            // In front of the surface, not on it: a ray from the surface itself may start behind it.
+            const glm::vec3 at = eye + d * std::max(seen->t - 0.02f, 0.0f);
+            for (int s = 0; s < kSkyRays; ++s)
+            {
+                ++rays;
+                if (!occluders.Occluded(at, SkyDirection(s, ProbeTurn(w * kProbeRays + r)), reach))
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
 // Cells whose every ray up is closed (inside the geometry) next to open ones: the most closed of those.
 void CloseInside(VisibilityVolume &v, const std::vector<uint8_t> &closed)
 {
@@ -199,6 +233,10 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
     // whatever the cell (with the wider reach the ground within 4 m darkened every figure on open ground).
     const float ao_below = ao ? params.ao_radius : 0.0f;
     std::vector<uint8_t> closed(count, 0);
+    // A room no sky gets into: none for any cell, the ones behind its walls too. These are thinner than a cell, the
+    // filter reads both their sides, and the open sky out there would light the joints and edges in here.
+    probes.sealed = !params.walk.empty() && Sealed(occluders, params.walk, reach, probes.rays);
+    const int sky_rays = probes.sealed ? 0 : kSkyRays;
     std::atomic<uint64_t> rays{0}, cpu_us{0};
     ParallelRanges(count, params.threads, [&](size_t first, size_t last) {
         const double began = storm::platform::system::ThreadCpuMs(); // what a bake costs whatever else runs
@@ -213,7 +251,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
             float high = 0.0f, high_open = 0.0f;
             // The sky: its own rays, spread by their cosine to +y (each counts the same), to the place's bounds. They
             // are the same whether or not the lobes are baked: the rain, the sun's reach and the sky light read them.
-            for (int r = 0; r < kSkyRays; ++r)
+            for (int r = 0; r < sky_rays; ++r)
             {
                 const glm::vec3 d = SkyDirection(r, turn);
                 const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, reach);
@@ -251,11 +289,11 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
                         occlusion[k] += (1.0f - t * t) * w;
                 }
             }
-            v.sky_open[c * 2] = Byte(sky / up);
+            v.sky_open[c * 2] = Byte(up > 0.0f ? sky / up : 0.0f);
             v.sky_open[c * 2 + 1] = Byte(high > 0.0f ? high_open / high : 0.0f);
             closed[c] = sky <= 0.0f ? 1 : 0;
             if (near)
-                probes.near_sky[c] = Byte(sky_near / up);
+                probes.near_sky[c] = Byte(up > 0.0f ? sky_near / up : 0.0f);
             if (ao)
                 for (int k = 0; k < kAoLobes; ++k)
                     probes.ao.visibility[c * kAoLobes + k] = Byte(1.0f - occlusion[k] / lobe_total[k]);
@@ -263,7 +301,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
         rays += traced;
         cpu_us += static_cast<uint64_t>(std::max(0.0, storm::platform::system::ThreadCpuMs() - began) * 1000.0);
     });
-    probes.rays = rays.load();
+    probes.rays += rays.load();
     probes.cpu_ms = static_cast<double>(cpu_us.load()) / 1000.0;
     CloseInside(v, closed);
     if (ao && !params.walk.empty())

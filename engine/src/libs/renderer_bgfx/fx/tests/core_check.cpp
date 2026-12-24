@@ -3740,6 +3740,29 @@ void CheckPlaceProbes()
         CHECK(corridor_floor > 0.9f * kAoOpenSurface);
         CHECK(under_shelf < 0.85f * corridor_floor);
         CHECK(PlaceKey({cp, cidx, {}, {}}, walked) != PlaceKey({cp, cidx, {}, {}}, interior)); // the walk points count
+
+        // Its walls are thinner than a cell and open sky lies right behind them: no surface of the corridor reads it,
+        // up to the joints of its floor, walls and ceiling.
+        const PlaceProbes closed_place = BakePlaceProbes(corridor_rays, cp, cidx, walked);
+        float leaked = 0.0f;
+        for (float z = -3.95f; z <= 3.96f; z += 0.1f)
+            for (float along = 0.0f; along <= 1.0f; along += 0.05f)
+                for (const glm::vec3 &at : {glm::vec3{-0.599f + 1.198f * along, 0.2f, z}, // the floor
+                                            glm::vec3{-0.599f + 1.198f * along, 1.8f, z}, // the ceiling
+                                            glm::vec3{0.4f, 0.001f + 1.998f * along, z}}) // a wall
+                    leaked = std::max(leaked, closed_place.visibility.Sample(at)[1]);
+        std::printf("probes, a corridor: the sun reaches its surfaces by %.2f\n", leaked);
+        CHECK(leaked == 0.0f);
+        // A doorway in its end wall lets the outside in: the floor by it stays open, the far end closed.
+        std::vector<uint32_t> doored;
+        for (size_t t = 0; t < cidx.size(); t += 3)
+            if (cp[cidx[t]].z > -3.99f || cp[cidx[t + 1]].z > -3.99f || cp[cidx[t + 2]].z > -3.99f)
+                doored.insert(doored.end(), {cidx[t], cidx[t + 1], cidx[t + 2]});
+        const VisibilityVolume lit = BakePlaceProbes(Occluders(cp, doored), cp, doored, walked).visibility;
+        std::printf("probes, a corridor with an open end: by it %.2f, at the far end %.2f\n",
+                    lit.Sample({0.0f, 0.2f, -3.7f})[1], lit.Sample({0.0f, 0.2f, 3.7f})[1]);
+        CHECK(lit.Sample({0.0f, 0.2f, -3.7f})[1] > 0.1f);
+        CHECK(lit.Sample({0.0f, 0.2f, 3.7f})[1] < 0.05f);
     }
 
     // A street on a town's coarse grid (1.43 m cells): an arch 4 m over the street on its piers and a house wall. The
