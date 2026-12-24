@@ -10,7 +10,9 @@
 // figures.<group>.f<n>.{attr, key, digits, better} (the attributes of an item of that group set against the worn
 // one), kinds.<group> (the attribute naming its kind), quest.<item type> (the quest items' types), describe.{node |
 // file} (where the item's description is), stats (the node of the window's own table of an item's figures),
-// facts.<node> (our icon of what the window's caption node tells of the person shown: rank, money).
+// discard.{free, quest, wornWords, questWords, ok, cancel} (the window's own way to throw an item away, opened by the row's activation: its globals of how
+// many are free and whether a quest needs it, the game's words why not, its confirm and cancel buttons by either of
+// its two windows), type (the node that names the kind of the item described).
 
 aref TouchLegItems_Data(aref ui)
 {
@@ -177,7 +179,7 @@ void TouchLegItems_Slots(aref ui, ref chr, aref out)
 }
 
 // The figures of an item of a group that has them, each set against the worn item of that group.
-void TouchLegItems_Figures(aref ui, ref chr, int index, aref detail)
+void TouchLegItems_Figures(aref ui, ref chr, int index, aref out, aref detail)
 {
 	aref data = TouchLegItems_Data(ui);
 	string group = TouchLegItems_Group(index);
@@ -188,6 +190,12 @@ void TouchLegItems_Figures(aref ui, ref chr, int index, aref detail)
 	{
 		against = GetItemIndex(worn);
 		if (against < 0) UiError("items: the hero wears " + worn + ", no item of the game");
+		int shown = TouchLegItems_RowOf(out, worn);
+		if (shown >= 0)
+		{
+			aref other = TouchLib_Item(out, "rows", shown);
+			detail.against = other.label;
+		}
 	}
 	aref figures, list;
 	makearef(figures, data.figures.(group));
@@ -212,10 +220,11 @@ void TouchLegItems_Figures(aref ui, ref chr, int index, aref detail)
 // The item's description: the text of the window's node describe.node where the window writes it alone, else the
 // game's file of item texts describe.file with its potion's health (TEHO's window writes the description into one
 // text with the figures and the weight).
-string TouchLegItems_Text(aref ui, int index)
+string TouchLegItems_Text(aref ui, int index, bool described)
 {
 	aref describe;
 	makearef(describe, ui.data.describe);
+	if (CheckAttribute(describe, "node") && !described) return "";
 	if (CheckAttribute(describe, "node")) return TouchLegLib_StockText(TouchLegLib_Text(TouchLegLib_Model(ui), describe.node));
 	ref item = &Items[index];
 	int file = LanguageOpenFile(describe.file);
@@ -256,7 +265,8 @@ void TouchLegItems_Stats(aref model, string node, aref detail)
 	}
 }
 
-void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
+// `described`: the game's window tells of row k now; else only what the items themselves hold is written.
+void TouchLegItems_Detail(aref ui, ref chr, aref out, int k, bool described)
 {
 	aref model = TouchLegLib_Model(ui);
 	aref data = TouchLegItems_Data(ui);
@@ -271,7 +281,7 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	aref image;
 	makearef(image, detail.image);
 	TouchLegLib_Picture(TouchLib_Item(model, "TABLE_ITEMS.rows", k), 0, image);
-	TouchLegLib_NodeImage(model, "INFO_PIC", image);
+	if (described) TouchLegLib_NodeImage(model, "INFO_PIC", image);
 	detail.slot = "";
 	for (int s = 0; s < TouchLib_Count(out, "slots"); s++)
 	{
@@ -285,11 +295,13 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 		string attr = data.kinds.(group);
 		if (CheckAttribute(&Items[index], attr)) detail.kind = XI_ConvertString(Items[index].(attr));
 	}
+	if (described && CheckAttribute(data, "type")) detail.kind = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, data.type)));
 	detail.weight = "";
 	if (CheckAttribute(&Items[index], "Weight")) detail.weight = Items[index].Weight;
-	TouchLegItems_Figures(ui, chr, index, detail);
-	if (CheckAttribute(data, "stats")) TouchLegItems_Stats(model, data.stats, detail);
-	detail.text = TouchLegItems_Text(ui, index);
+	detail.against = "";
+	TouchLegItems_Figures(ui, chr, index, out, detail);
+	if (described && CheckAttribute(data, "stats")) TouchLegItems_Stats(model, data.stats, detail);
+	detail.text = TouchLegItems_Text(ui, index, described);
 	detail.term = "";
 	detail.left = "";
 	if (group == data.artefact.group && TouchLegItems_Timed(index))
@@ -301,7 +313,9 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	aref action;
 	makearef(action, detail.action);
 	action.label = UiOneLine(TouchLegLib_Label(model, "EQUIP_BUTTON"));
-	action.can = UiOffers("EQUIP_BUTTON", "press");
+	action.can = false;
+	// Caribbean Legend hides the button for what its other buttons act on.
+	if (described && CheckAttribute(model, "EQUIP_BUTTON")) action.can = UiOffers("EQUIP_BUTTON", "press");
 	action.reason = "";
 	if (CheckAttribute(model, "EQUIP_BUTTON.reason")) action.reason = model.EQUIP_BUTTON.reason;
 	// Taking off a timed artefact uses it up (RemoveCharacterArtefactEquip); the game asks nothing, the screen warns.
@@ -309,6 +323,8 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	// The window's other buttons for the chosen item (data.more: Caribbean Legend's loading of a gun or a musket, its
 	// map opened), as the game shows them.
 	detail.more = "";
+	if (!described) return;
+	if (CheckAttribute(data, "discard")) TouchLegItems_Free(data, detail);
 	if (!CheckAttribute(ui, "data.more")) return;
 	object nodes;
 	TouchLib_Words(ui.data.more, &nodes);
@@ -327,31 +343,54 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	}
 }
 
+// Whether the window lets the chosen item go, by the globals its own handler asks.
+void TouchLegItems_Free(aref data, aref detail)
+{
+	detail.discard.can = false;
+	detail.discard.reason = "";
+	if (UiGameInt(data.discard.quest)) detail.discard.reason = XI_ConvertString(data.discard.questWords);
+	else
+	{
+		if (UiGameInt(data.discard.free) > 0) detail.discard.can = true;
+		else detail.discard.reason = XI_ConvertString(data.discard.wornWords);
+	}
+}
+
+// The window of throwing away: with a field for several, a bare question for one.
+void TouchLegItems_Discard(aref model, aref data, aref out)
+{
+	string ok = TouchLegLib_Exit(model, data.discard.ok);
+	if (ok == "") return;
+	out.discard.total = UiGameInt(data.discard.free);
+	out.discard.field = CheckAttribute(model, "QTY_EDIT");
+	out.discard.amount = 1;
+	if (sti(out.discard.field))
+	{
+		// An empty field (the player cleared it) throws nothing.
+		out.discard.amount = 0;
+		if (UiHasAmount(model.QTY_EDIT.value)) out.discard.amount = UiAmount(model.QTY_EDIT.value, "QTY_EDIT");
+	}
+	out.discard.ok.can = UiOffers(ok, "press");
+	out.discard.ok.reason = model.(ok).reason;
+}
+
+// "4.6 / 140": more is carried than the limit written beside it.
+bool TouchLegItems_Over(string load)
+{
+	int at = findSubStr(load, "/", 0);
+	if (at < 0) return false;
+	return stf(TouchLib_Trim(TouchLib_Cut(load, 0, at))) > stf(TouchLib_Trim(TouchLib_Cut(load, at + 1, strlen(load))));
+}
+
 void TouchAdpItems_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
 	out.title = UiOneLine(TouchLegLib_Title(model));
 	TouchLegLib_Sections(model, out);
 	aref data = TouchLegItems_Data(ui);
-	out.load = UiDecimal(UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, data.load))));
-	if (CheckAttribute(data, "facts"))
-	{
-		aref facts, list;
-		makearef(facts, data.facts);
-		makearef(list, out.facts);
-		for (int f = 0; f < GetAttributesNum(facts); f++)
-		{
-			aref fact = GetAttributeN(facts, f);
-			string node = GetAttributeName(fact);
-			string value = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, node)));
-			if (value != "")
-			{
-				aref at = TouchLib_Add(list, "f");
-				at.icon = GetAttributeValue(fact);
-				at.value = value;
-			}
-		}
-	}
+	string load = UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, data.load)));
+	out.load = UiDecimal(load);
+	out.over = TouchLegItems_Over(load);
 	int listed = TouchLegLib_People(model, out);
 	int shown = TouchLegItems_Shown(model, out, listed);
 	out.shown = shown;
@@ -372,8 +411,9 @@ void TouchAdpItems_State(aref ui, aref out)
 	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
 	{
 		aref at = TouchLib_Item(out, "rows", k);
-		if (sti(at.selected)) TouchLegItems_Detail(ui, chr, out, k);
+		if (sti(at.selected)) TouchLegItems_Detail(ui, chr, out, k, true);
 	}
+	if (CheckAttribute(data, "discard")) TouchLegItems_Discard(model, data, out);
 	if (CheckAttribute(model, "MAP_CAPTION") || CheckAttribute(model, "MAP_EXIT_BTN"))
 	{
 		out.map.title = UiOneLine(TouchLegLib_Label(model, "MAP_CAPTION"));
@@ -388,6 +428,30 @@ void TouchAdpItems_State(aref ui, aref out)
 void TouchAdpItems_Select(aref ui, int row)
 {
 	TouchLegLib_Choose(TouchLegLib_Model(ui), "TABLE_ITEMS", row);
+}
+
+void TouchAdpItems_Describe(aref ui, aref out, int row)
+{
+	DeleteAttribute(out, "detail");
+	aref person = TouchLib_Item(out, "people", sti(out.shown));
+	TouchLegItems_Detail(ui, GetCharacter(sti(person.character)), out, row, false);
+}
+
+void TouchAdpItems_Discard(aref ui, int row)
+{
+	TouchLegLib_Act(TouchLegLib_Model(ui), "TABLE_ITEMS", row, "activate");
+}
+
+void TouchAdpItems_DiscardAmount(aref ui, int amount)
+{
+	UiSend("QTY_EDIT", "edit", "" + amount);
+}
+
+void TouchAdpItems_DiscardEnd(aref ui, bool thrown)
+{
+	string nodes = ui.data.discard.cancel;
+	if (thrown) nodes = ui.data.discard.ok;
+	UiSend(TouchLegLib_Exit(TouchLegLib_Model(ui), nodes), "press", "");
 }
 
 // The game's button acts on the row it was answered for: the engine lets the press through only while that row is

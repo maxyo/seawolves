@@ -1,21 +1,21 @@
 <c-screen id="header" key="header" title="{{ map ? map.title : title }}" sections="{{headerSection}}" offered="{{headerSections}}" subject="{{ map ? null : json(subject) }}" stats="{{ map ? [] : json(stats) }}" actions="{{ json(extras.actions) }}">
 <t-if test="map"><div id="items-map" class="it-cols">
-<c-panel class="it-map" tone="parchment" pad="0"><div class="it-map-pic"><c-row-image image="{{ json(map.image) }}" icon="map" size="320" icon-size="96" label="{{map.title}}" surface="parchment" style="width: 100%; height: 100%"/></div></c-panel>
-<c-panel class="it-map-text" tone="parchment" gap="8"><c-object-header title="{{map.title}}" surface="parchment" style="width: 100%"/><div class="it-scroll"><div class="it-text ink">{{map.text}}</div></div></c-panel>
+<div class="it-map"><ui-game-image texture="{{map.image.texture}}" fit="contain"/></div>
+<t-if test="map.text"><c-panel class="it-map-text" tone="parchment"><div class="it-scroll"><div class="it-text">{{map.text}}</div></div></c-panel></t-if>
 </div><t-else/><div class="it-cols">
-<c-panel class="it-slots" pad="0"><div class="it-grid"><t-for each="slots" as="s"><c-tile id="slot-{{s.id}}" class="it-slot" icon="{{s.icon}}" image="{{ json(opt(s.image)) }}" label="{{s.label}}" sub="{{opt(s.sub)}}" empty="{{ opt(s.empty) ? 1 : 0 }}" selected="{{ s.selected ? 1 : 0 }}" layout="column" size="26"/></t-for></div></c-panel>
-<div class="it-pair"><c-panel class="it-list" pad="0" gap="0">
-<t-if test="len(tabs) > 1"><div class="it-tabs"><c-tabs id="item-tabs" look="segment" stretch="1" items="{{ json(tabs) }}"/></div></t-if>
-<div class="it-table"><s-item-grid id="items" rows="{{ json(rows) }}" empty="{{empty}}"/></div>
+<c-panel class="it-worn" pad="0"><div class="it-worn-scroll"><s-item-slots id="item-slots" slots="{{ json(slots) }}"/></div></c-panel>
+<c-panel class="it-list" tone="inset" pad="0" gap="0">
+<t-if test="filter"><div class="it-filter"><c-icon icon="{{filter.icon}}" size="24" tone="brass"/><div class="it-filter-name">{{filter.label}}</div><c-icon-button id="filter-off" icon="close" label="{{ tr('items.show_all') }}"/></div><t-else/><t-if test="len(tabs) > 1"><div class="it-tabs"><c-tabs id="item-tabs" look="segment" stretch="1" items="{{ json(tabs) }}"/></div></t-if></t-if>
+<t-if test="len(rows) > 0"><div class="it-things"><s-item-grid id="items" rows="{{ json(rows) }}"/></div><t-else/><div class="it-things"><c-empty icon="{{empty.icon}}" text="{{empty.text}}"/></div></t-if>
 <t-if test="extras.note"><div class="it-note"><s-note id="extras-note" text="{{extras.note}}"/></div></t-if>
 </c-panel>
-<c-panel class="it-detail" tone="parchment" gap="8"><t-if test="detail">
-<c-object-header image="{{ json(detail.image) }}" title="{{detail.title}}" sub="{{detail.sub}}" surface="parchment" style="width: 100%"/>
-<t-if test="len(detail.facts) > 0"><c-kv items="{{ json(detail.facts) }}" surface="parchment" style="width: 100%"/></t-if>
-<div class="it-scroll"><div class="it-text ink">{{detail.text}}</div></div>
-<t-if test="len(detail.more) > 0"><div class="it-actions"><t-for each="detail.more" as="b"><c-button id="{{b.id}}" label="{{b.label}}" surface="parchment" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}"/></t-for></div></t-if>
-<t-if test="detail.action"><div class="it-actions"><c-button id="{{detail.action.id}}" label="{{detail.action.label}}" variant="{{ detail.action.variant }}" hold="{{ detail.action.hold ? 1 : 0 }}" surface="parchment" disabled="{{ detail.action.disabled ? 1 : 0 }}" reason="{{detail.action.reason}}" busy="{{ detail.action.busy ? 1 : 0 }}"/></div></t-if>
-</t-if></c-panel></div>
+<t-if test="detail"><c-panel class="it-detail" tone="parchment" gap="10"><t-for each="[detail]" as="d" key="d.id"><div class="it-scroll">
+<div class="it-head"><div class="it-pic"><ui-game-image texture="{{d.image.texture}}" fit="contain"/></div><div class="it-names"><ui-clamp class="it-title" lines="3" min-size="@{type.body}" text="{{d.title}}"/><t-if test="d.sub"><div class="it-sub">{{d.sub}}</div></t-if><t-if test="d.worn"><div class="it-state on"><c-icon icon="check" size="16" tone="leaf"/><div class="it-state-text">{{ tr('items.worn') }}</div></div></t-if><t-if test="d.against"><div class="it-state"><ui-clamp class="it-state-text" lines="2" min-size="@{type.min}" text="{{d.against}}"/></div></t-if></div></div>
+<t-if test="len(d.figures) > 0"><div class="it-figures"><t-for each="d.figures" as="f"><div class="it-fig"><div class="it-fig-line"><t-if test="opt(f.image)"><div class="it-fig-pic"><ui-game-image texture="{{f.image.texture}}" fit="contain"/></div></t-if><div class="it-fig-v">{{f.v}}</div><t-if test="opt(f.d)"><div class="it-fig-d{{ opt(f.dTone) ? ' ' + f.dTone : '' }}">{{opt(f.d)}}</div></t-if></div><t-if test="f.k"><div class="it-fig-k">{{f.k}}</div></t-if></div></t-for></div></t-if>
+<t-if test="d.text"><div class="it-text">{{d.text}}</div></t-if></div></t-for>
+<t-if test="detail.action || detail.discard || len(detail.more) > 0"><div class="it-actions"><t-if test="detail.discard"><c-icon-button id="item-discard" class="it-bin" icon="trash" label="{{ tr('items.discard') }}" surface="parchment" disabled="{{ detail.discard.disabled ? 1 : 0 }}" reason="{{detail.discard.reason}}"/></t-if><t-for each="detail.more" as="b"><c-button id="{{b.id}}" size="tile" label="{{b.label}}" surface="parchment" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}"/></t-for><t-if test="detail.action"><c-button id="{{detail.action.id}}" label="{{detail.action.label}}" variant="{{ detail.action.variant }}" hold="{{ detail.action.hold ? 1 : 0 }}" surface="parchment" disabled="{{ detail.action.disabled ? 1 : 0 }}" reason="{{detail.action.reason}}" busy="{{ detail.action.busy ? 1 : 0 }}"/></t-if></div></t-if>
+</c-panel></t-if>
 </div></t-if>
+<t-if test="discard"><c-dialog id="discard" key="discard" variant="center" width="440" title="{{discard.title}}" closable="1" actions="{{ json(discard.actions) }}"><t-if test="discard.q"><c-quantity id="discard-amount" props="{{ json(discard.q) }}" width="400"/></t-if></c-dialog></t-if>
 <s-extras id="extras" extras="{{ json(extras) }}"/>
 </c-screen>

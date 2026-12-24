@@ -1,12 +1,22 @@
-/* s-item-grid: rows of 44 dp wrapping into columns of at least 190 dp; the name takes two lines before it is cut. */
-s-item-grid { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; width: 100%; }
-s-item-grid .ig-row { flex: 1 1 @{spec.column}dp; min-width: 0; box-sizing: border-box; height: @{spec.row}dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp;
-    padding: 0 @{space.md}dp 0 @{space.sm}dp; border: 1dp @{color.black/0}; border-bottom-color: @{color.brassLine/.14}; }
-/* the selected row: the slot tiles' selection (C-Tile .selected), a brass rim on the row's own box; every row has the
-   1 dp rim (clear) so the selection moves nothing */
-s-item-grid .ig-row.sel { border-color: @{color.brass}; background-color: @{color.brassGlow/.22}; }
-s-item-grid .ig-row.pressed { background-color: @{color.brassGlow/.3}; }
-s-item-grid .ig-pic { flex: 0 0 auto; width: @{spec.picture}dp; height: @{spec.picture}dp; display: flex; align-items: center; justify-content: center; }
-s-item-grid .ig-name { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height: 1.15; color: @{color.text}; }
-s-item-grid .ig-count { flex: 0 0 auto; font-size: @{type.small}dp; color: @{color.textSecond}; white-space: nowrap; }
-s-item-grid .ig-empty { width: 100%; padding: @{space.xxl}dp; text-align: center; font-size: @{type.body}dp; color: @{color.textMuted}; }
+/* s-item-grid: a cell is a share of the width (five a row on a 780 dp phone), the picture a square in its middle. */
+s-item-grid { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; box-sizing: border-box; width: 100%; padding: 3dp; }
+s-item-grid .ig-cell { flex: 0 0 auto; width: 20%; height: 62dp; display: flex; align-items: center; justify-content: center; }
+s-item-grid .ig-item { position: relative; flex: 0 0 auto; width: 56dp; height: 56dp; }
+s-item-grid .ig-pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: @{color.black/.3}; shadow: @{color.black/.55} 0 2dp 4dp 0; }
+s-item-grid .ig-pic.image-missing { background-color: @{color.dangerFill/.4}; }
+/* the rim over the picture, so that the selection moves nothing */
+s-item-grid .ig-rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+s-item-grid .ig-cell.sel .ig-rim { shadow: @{color.brassLit} 0 0 0 2dp, @{color.brassGlow} 0 0 9dp 3dp; }
+s-item-grid .ig-cell.pressed .ig-rim { background-color: @{color.brassGlow/.4}; }
+s-item-grid .ig-badge { position: absolute; right: -2dp; top: -2dp; width: 20dp; height: 20dp; border-radius: 10dp; display: flex; align-items: center; justify-content: center;
+    background-color: @{color.woodHead}; shadow: @{color.brassLine/.8} 0 0 0 1dp, @{color.black/.6} 0 1dp 3dp 1dp; }
+s-item-grid .ig-count { position: absolute; right: 4dp; bottom: 1dp; font-size: @{type.small}dp; line-height: 1.3; font-weight: bold; color: @{color.text}; font-effect: glow(2dp @{color.black/.9}); }
+@media (max-width: 720dp) { s-item-grid .ig-cell { width: 25%; } }
+@media (max-width: 620dp) { s-item-grid .ig-cell { width: 33.3%; } }
+@media (min-width: 880dp) { s-item-grid .ig-cell { width: 16.6%; } }
+@media (min-width: 1000dp) { s-item-grid .ig-cell { width: 14.2%; } }
+@media (min-height: @{spec.tall}dp) {
+    s-item-grid { padding: 6dp; }
+    s-item-grid .ig-cell { height: 84dp; }
+    s-item-grid .ig-item { width: 74dp; height: 74dp; }
+}

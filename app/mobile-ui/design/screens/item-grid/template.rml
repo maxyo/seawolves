@@ -1,7 +1,5 @@
-<t-if test="len(rows) == 0"><div class="ig-empty">{{empty}}</div></t-if>
-<t-for each="rows" as="r" key="or(r.id, r_i)"><div data-reveal?="{{ r.selected ? str(or(r.id, r_i)) : '' }}" class="ig-row{{ r.selected ? ' sel' : '' }}" data-action="row" data-value="{{ or(r.id, r_i) }}">
-<div class="ig-pic"><c-row-image image="{{ json(r.cells[0].image) }}" size="{{spec.picture}}" icon-size="22" tone="brass" label="{{r.cells[0].text}}"/></div>
-<ui-clamp class="ig-name" lines="2" min-size="@{type.min}" text="{{r.cells[0].text}}"/>
-<t-if test="opt(r.cells[0].badge)"><c-icon icon="{{ opt(r.cells[0].badge) == 'check' ? 'check' : 'quest' }}" size="14" tone="{{ opt(r.cells[0].badge) == 'check' ? 'green' : 'gold' }}"/></t-if>
-<t-if test="r.cells[1]"><div class="ig-count">{{r.cells[1]}}</div></t-if>
+<t-for each="rows" as="r" key="r.id"><div data-reveal?="{{ r.selected ? r.id : '' }}" class="ig-cell{{ r.selected ? ' sel' : '' }}" data-action="row" data-value="{{r.id}}" data-tip="{{r.label}}">
+<div class="ig-item"><div class="ig-pic"><ui-game-image texture="{{r.image.texture}}" fit="contain"/></div>
+<t-if test="r.badge"><div class="ig-badge"><c-icon icon="{{r.badge}}" size="14" tone="{{ r.badge == 'check' ? 'green' : 'gold' }}"/></div></t-if>
+<t-if test="r.count"><div class="ig-count">{{r.count}}</div></t-if><div class="ig-rim"></div></div>
 </div></t-for>

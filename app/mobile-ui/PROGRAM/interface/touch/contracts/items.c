@@ -6,9 +6,8 @@
 // taken off or used, and what that does, is the game's.
 //
 // State(ui, out), once a build:
-//   title; load (the weight carried as the game writes it, "" none); facts.f<n>.{icon (ours), value (as the game
-//     writes it)} (what else the window tells of the person shown: rank, money); sections.<id> (the hero sections the window opens
-//     from here, as in contracts/journal.c)
+//   title; load (the weight carried as the game writes it, "" none); over (it is past the limit written there);
+//   sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   people.p<k>.{key, label, meta (the slots' captions), image (picture, "" none)}; shown (k whose things the game
 //     shows); waiting (the game is still to show the person picked, k picked: this build is a step)
 //   tabs.t<n>.{id, label, selected, can} (none: the game has no categories)
@@ -18,16 +17,25 @@
 //   rows.r<k>.{id (the game's item), label, image (picture), count, weight (as the game writes it), selected, group
 //     ("" none), place (where the game wears it of its group's places, "" any), worn, quest}
 //   detail (absent: none selected).{row, title, image, slot (the caption of its slot, "" none), worn, kind, weight,
-//     text, term ("" none: the days of force), left ("" none: of them left), figures.f<n>.{key (string key), value
+//     text, against (the name of the worn item it is set against, "" none), term ("" none: the days of force),
+//     left ("" none: of them left), figures.f<n>.{key (string key), value
 //     (number), digits, better (1 more is better, -1 less, 0 neither), against (absent: nothing worn to set it
 //     against)}, stats.s<n>.{image (the game's picture of the figure), value (as the game's window writes it)} (the
 //     window's own figures, where it shows them), action.{label, can, reason, warn (it uses the item up)},
-//     more.m<n>.{id, label, can, reason} (the window's other buttons for it)}
+//     more.m<n>.{id, label, can, reason} (the window's other buttons for it), discard.{can, reason} (absent: the
+//     window throws nothing away)}
+//   discard (absent: the game's window of throwing the chosen item away is closed).{total (what may go), amount (what the
+//     window holds now; the whole of a single one), field (it takes an amount), ok.{can, reason}}
 //   map (absent: closed).{title, text, image}
 extern void TouchAdpItems_State(aref ui, aref out);
 extern void TouchAdpItems_Select(aref ui, int row);       // row k chosen: the game describes it
+// out.detail of row k while the game has not described it: without what its window would write, its action not possible yet
+extern void TouchAdpItems_Describe(aref ui, aref out, int row);
 extern void TouchAdpItems_Act(aref ui);                   // the game's action on the chosen row
 extern void TouchAdpItems_More(aref ui, string button);   // another button of out.detail.more
+extern void TouchAdpItems_Discard(aref ui, int row);      // the game's window of throwing row k away opened
+extern void TouchAdpItems_DiscardAmount(aref ui, int amount);
+extern void TouchAdpItems_DiscardEnd(aref ui, bool thrown); // that window answered: thrown away, or closed
 extern void TouchAdpItems_Tab(aref ui, int tab);          // the game's category n of out.tabs
 extern void TouchAdpItems_Person(aref ui, int person);    // another person's things
 extern void TouchAdpItems_CloseMap(aref ui);

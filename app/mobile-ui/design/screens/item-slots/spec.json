@@ -1,0 +1,12 @@
+{
+  "tag": "s-item-slots",
+  "doc": "Screen part of s-items: what is worn, a picture a slot in two columns (three on a short screen, smaller with more than ten slots); an empty slot is its faint glyph; `takes` lights the slots the open item goes to; a tap reports `slot` with the slot's id, a long press names it.",
+  "props": {
+    "slots": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "icon": "text", "image": "picture", "days": "text", "selected": "bool", "takes": "bool"}]}
+  },
+  "classes": {
+    "many": "len(slots) > 10"
+  },
+  "behaviors": ["press"],
+  "constants": {"pressRoot": false, "glyph": 30, "short": 330, "tall": 520}
+}

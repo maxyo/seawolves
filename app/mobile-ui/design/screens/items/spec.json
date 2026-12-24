@@ -1,21 +1,25 @@
 {
   "tag": "s-items",
-  "doc": "Hero section «Предметы» (interface items), filled by the script interface/touch/screens/hero/items.c through the shapes of its json props: all equipment slots at once (what is worn in each; a tap lists what fits), the items in compact columns under the game's tabs, the selected item on parchment with its figures against what is worn, the game's map window.",
+  "doc": "Hero section «Предметы» (interface items), filled by the script interface/touch/screens/hero/items.c through the shapes of its json props: what is worn (s-item-slots; a tap lists what fits), the things carried as pictures under the game's categories or the chosen slot's name (`filter`), the open item on parchment with its figures against what is worn, the game's map window, its window of throwing away (`discard`).",
   "props": {
     "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
     "headerSection": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "slots": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "icon": "text", "image": {"$of": "c-tile.image"}, "sub": "text", "empty": "bool", "selected": "bool"}]},
+    "slots": {"type": "json", "default": [], "shape": {"$of": "s-item-slots.slots"}},
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
+    "filter": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "icon": "text"}}},
     "rows": {"type": "json", "default": [], "shape": {"$of": "s-item-grid.rows"}},
-    "empty": {"type": "text", "default": ""},
-    "detail": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "text": "text", "facts": {"$of": "c-kv.items"}, "more": [{"id": "text", "label": "text", "disabled": "bool", "reason": "text", "busy": "bool"}], "action": {"$null": {"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}}}}},
+    "empty": {"type": "json", "default": {}, "shape": {"icon": "text", "text": "text"}},
+    "detail": {"type": "json", "default": null, "shape": {"$null": {"id": "text", "title": "text", "sub": "text", "image": "picture", "worn": "bool", "against": "text", "text": "text", "figures": [{"k": "text", "image": "picture", "v": "text", "d": "text", "dTone": "text"}], "more": [{"id": "text", "label": "text", "disabled": "bool", "reason": "text", "busy": "bool"}], "discard": {"$null": {"disabled": "bool", "reason": "text"}}, "action": {"$null": {"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}}}}},
+    "discard": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "q": {"$null": {"value": "int", "min": "int", "max": "int", "all": "bool"}}, "actions": {"$of": "c-dialog.actions"}}}},
     "map": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "text": "text", "image": {"$of": "c-row-image.image"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   },
   "constants": {
-    "narrowBelow": 720
+    "narrowBelow": 720,
+    "short": 330,
+    "tall": 520
   }
 }

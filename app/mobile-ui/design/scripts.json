@@ -1036,7 +1036,7 @@
           "capability": "items",
           "interface": "inventory",
           "nodes": [
-            ["STR_TITLE", "text"], ["TABLE_ITEMS", "choice", true], ["EQUIP_BUTTON", "button", true],
+            ["STR_TITLE", "text"], ["TABLE_ITEMS", "choice", true], ["EQUIP_BUTTON", "button"],
             ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["CHARACTERS_SCROLL", "choice"], ["UP_BUTTON", "button"],
             ["DOWN_BUTTON", "button"], ["HERO_NAME", "text"], ["SETUP_BIG_PICTURE", "image"], ["ITEM_1", "image"],
             ["ITEM_2", "image"], ["ITEM_3", "image"], ["ITEM_4", "image"], ["ITEM_5", "image"], ["ITEM_6", "image"],
@@ -1047,9 +1047,15 @@
             ["ITEM_WEIGHT_VALUE", "text"], ["DESCRIPTOR_*", "text"], ["WEIGHT", "text"], ["MONEY", "text"],
             ["Dublon", "text"], ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"], ["I_*", "button"],
             ["A_*", "image"], ["STR_BUTTONS", "text"], ["RANK", "text"], ["RANK2", "text"], ["RANK_PROGRESS", "text"],
-            ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"]
+            ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"],
+            ["QTY_*", "text|button|edit|image"], ["V_QTY_EDIT", "image"]
           ],
-          "data": {"more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON", 
+          "data": {
+            "more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON",
+            "discard": {
+              "free": "iCharQty", "quest": "bQuestItem", "wornWords": "DropErrore", "questWords": "DropErrorq",
+              "ok": "QTY_OK_BUTTON QTY_OK_BUTTON_S", "cancel": "QTY_CANCEL_BUTTON QTY_CANCEL_BUTTON_S"
+            },
             "slots": {
               "s0": {"node": "ITEM_1", "group": "blade", "label": "items.slot_blade", "icon": "sabre"},
               "s1": {"node": "ITEM_2", "group": "gun", "label": "items.slot_gun", "icon": "pistol"},
@@ -1068,7 +1074,7 @@
             "quest": {"QUESTITEMS": true, "QUESTITEM": true},
             "describe": {"node": "INFO_TEXT"},
             "stats": "TABLE_ITEM_STATS",
-            "facts": {"RANK": "rank", "LOYALITY_STR": "reputation", "MONEY": "money"},
+            "type": "ITEM_TYPE",
             "load": "WEIGHT"
           }
         }

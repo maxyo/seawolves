@@ -1,0 +1,32 @@
+/* s-item-slots: the pictures carry their own frames, so a slot is only the picture; an empty one is a sunk square with
+   the glyph of its kind. The rim is drawn over the picture: brass for the slot chosen, a softer one where the open item goes. */
+s-item-slots { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; box-sizing: border-box; width: 120dp; gap: 4dp; padding: 4dp; }
+s-item-slots .is-slot { position: relative; flex: 0 0 auto; width: 54dp; height: 54dp; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+s-item-slots .is-slot.empty { background-color: @{color.black/.26}; shadow: @{color.black/.5} 0 1dp 3dp 0 inset, @{color.brassLine/.22} 0 0 0 1dp inset; }
+s-item-slots .is-slot.empty c-icon { opacity: 0.75; }
+/* a glyph with colours of its own (a ruby, an amulet) is no brighter than the plain ones */
+s-item-slots .is-slot.empty.own c-icon { opacity: 0.35; }
+s-item-slots .is-pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; shadow: @{color.black/.55} 0 2dp 4dp 0; }
+s-item-slots .is-pic.image-missing { background-color: @{color.dangerFill/.4}; }
+s-item-slots .is-rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+s-item-slots .is-slot.takes .is-rim { shadow: @{color.brassLit/.9} 0 0 0 2dp, @{color.brassGlow/.7} 0 0 8dp 2dp; }
+s-item-slots .is-slot.sel .is-rim { background-color: @{color.brassGlow/.2}; shadow: @{color.brassLit} 0 0 0 2dp, @{color.brassLit} 0 -4dp 0 0 inset; }
+s-item-slots .is-slot.pressed .is-rim { background-color: @{color.brassGlow/.4}; }
+s-item-slots .is-days { position: absolute; right: 4dp; bottom: 2dp; font-size: @{type.min}dp; line-height: 1.2; font-weight: bold; color: @{color.text}; font-effect: glow(2dp @{color.black/.9}); }
+/* twelve slots: six rows in the height of a phone */
+s-item-slots.many { width: 108dp; gap: 0 4dp; padding: 3dp 4dp; }
+s-item-slots.many .is-slot { width: 48dp; height: 48dp; }
+@media (max-height: @{spec.short}dp) {
+    s-item-slots, s-item-slots.many { width: 160dp; gap: 4dp; padding: 4dp; }
+    s-item-slots .is-slot { width: 48dp; height: 48dp; }
+}
+@media (min-height: 400dp) and (max-height: @{spec.tall}dp) {
+    s-item-slots { width: 136dp; }
+    s-item-slots .is-slot { width: 62dp; height: 62dp; }
+    s-item-slots.many { width: 120dp; gap: 2dp 4dp; }
+    s-item-slots.many .is-slot { width: 54dp; height: 54dp; }
+}
+@media (min-height: @{spec.tall}dp) {
+    s-item-slots, s-item-slots.many { width: 180dp; gap: 4dp; padding: 4dp; }
+    s-item-slots .is-slot, s-item-slots.many .is-slot { width: 84dp; height: 84dp; }
+}
