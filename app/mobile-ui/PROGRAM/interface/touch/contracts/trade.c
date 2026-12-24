@@ -5,7 +5,7 @@
 // adapter offers it to the game's window and State says what the game answered; nothing of it is computed here.
 //
 // State(ui, out), once a build:
-//   title ("" none); headers.{own, other, name}: the game's column captions ("" where it names no side)
+//   title ("" none); waits: the answer to a move is still coming, nothing more is asked of the game before it
 //   rows.r<k>.{key, name, image.{kind, group, image}, own, other (amounts), ownText, otherText (as the game writes
 //     them), can (a deal can be opened), reason (why not), selected, pack (the pieces a price and weight are for),
 //     weight (one pack's or piece's, as written; "" none), buy, sell (a pack's prices; absent: not traded so),
@@ -20,16 +20,15 @@
 //   tabs.t<k>.{id, label, selected, can} (absent: the screen's own filters): the game's categories
 //   figures.f<k>.{kind ("carry": what we carry, during a deal the game's figure after it; "place": the place's load;
 //     "purse": our money), label ("" none), value (as written), currency (purse: the string key of what is paid, ""
-//     money)}; storage, info: the game's texts of the place's note and its description
+//     money)}
 //   buttons.b<k>.{label, can, reason}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
-//     nothing fits), can, reason}; place (absent: none).{title (the place's name), room (what we can still carry)}
+//     nothing fits), can, reason}
 extern void TouchAdpTrade_State(aref ui, aref out);
 // The moves; each takes as many of the game's frames as it needs while the screen waits (UiHold).
 extern void TouchAdpTrade_Deal(aref ui, int row);                  // a deal opened on row k
 extern void TouchAdpTrade_Offer(aref ui, int amount);              // `amount` (< 0 given) offered to the open deal
-extern void TouchAdpTrade_Close(aref ui);                          // the open deal closed with nothing moved
-extern void TouchAdpTrade_Commit(aref ui, int amount, bool stay);  // `amount` moved (< 0 given); stay: deal again
+extern void TouchAdpTrade_Commit(aref ui, int amount);             // `amount` moved (< 0 given), then the deal again
 extern void TouchAdpTrade_Take(aref ui, int row);                  // all of their stack of row k taken
 extern void TouchAdpTrade_Side(aref ui, int side);                 // another side (sides s<k>), the deal following
 extern void TouchAdpTrade_Category(aref ui, int tab);              // tabs t<k>

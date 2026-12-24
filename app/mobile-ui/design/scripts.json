@@ -3,7 +3,7 @@
   "nodeSets": {
     "goods-head": [
       ["TABLE_LIST", "choice|table", true], ["EXIT_BTN", "button"], ["STORECAPTION1", "text"],
-      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"]
+      ["TITLE", "heading|text"], ["CAPACITY", "text"]
     ],
     "goods-box": [
       ["TABBTN_*", "image|button"], ["TABSTR_*", "text"], ["GETALL_BUTTON", "button"], ["ANDROID_TAKE_ALL", "button"],
@@ -172,7 +172,7 @@
           "capability": "trade_loot",
           "interface": "colonycapture",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"], ["ANDROID_LOOT", "fact"],
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"], ["OUR_GOLD", "text"], ["ANDROID_LOOT", "fact"],
             "@qty-window"
           ],
           "data": {
@@ -1278,8 +1278,8 @@
           "capability": "trade_exchange",
           "component": "s-trade",
           "look": {
-            "title": "trade.exchange", "small": true, "quick": true, "carryIcon": "weight", "baseIcon": "chest",
-            "ownCaption": "", "ownIcon": "", "otherCaption": "", "otherIcon": ""
+            "title": "trade.exchange", "small": true, "quick": true, "carryIcon": "weight",
+            "own": "trade.yours", "ownHead": "trade.yours", "other": "trade.theirs", "otherHead": "trade.theirs"
           }
         }
       ]
@@ -1456,58 +1456,56 @@
           "capability": "trade_chest",
           "component": "s-trade",
           "look": {
-            "title": "trade.chest", "small": true, "quick": true, "carryIcon": "weight", "baseIcon": "chest",
-            "ownCaption": "", "ownIcon": "", "otherCaption": "", "otherIcon": ""
+            "title": "trade.chest", "small": true, "quick": true, "carryIcon": "weight",
+            "own": "trade.yours", "ownHead": "trade.yours", "other": "trade.theirs", "otherHead": "trade.theirs"
           }
         },
         {
           "capability": "trade_storage",
           "component": "s-trade",
           "look": {
-            "title": "trade.storage", "small": false, "quick": true, "carryIcon": "capacity", "baseIcon": "chest",
-            "ownCaption": "trade.in_hold", "ownIcon": "capacity", "otherCaption": "", "otherIcon": ""
+            "title": "trade.storage", "small": false, "quick": true, "carryIcon": "capacity",
+            "own": "trade.in_hold", "ownHead": "trade.head_hold", "other": "trade.in_storage", "otherHead": "trade.head_storage"
           }
         },
         {
           "capability": "trade_store",
           "component": "s-trade",
           "look": {
-            "title": "trade.store", "small": false, "quick": false, "carryIcon": "capacity", "baseIcon": "store",
-            "ownCaption": "trade.in_hold", "ownIcon": "capacity", "otherCaption": "trade.in_store",
-            "otherIcon": "store"
+            "title": "trade.store", "small": false, "quick": false, "carryIcon": "capacity",
+            "own": "trade.in_hold", "ownHead": "trade.head_hold", "other": "trade.in_store", "otherHead": "trade.head_store"
           }
         },
         {
           "capability": "trade_contraband",
           "component": "s-trade",
           "look": {
-            "title": "trade.contraband", "small": false, "quick": false, "carryIcon": "capacity", "baseIcon": "store",
-            "ownCaption": "trade.in_hold", "ownIcon": "capacity", "otherCaption": "", "otherIcon": ""
+            "title": "trade.contraband", "small": false, "quick": false, "carryIcon": "capacity",
+            "own": "trade.in_hold", "ownHead": "trade.head_hold", "other": "trade.theirs", "otherHead": "trade.theirs"
           }
         },
         {
           "capability": "trade_cannons",
           "component": "s-trade",
           "look": {
-            "title": "trade.cannons", "small": true, "quick": false, "carryIcon": "capacity", "baseIcon": "store",
-            "ownCaption": "trade.in_hold", "ownIcon": "capacity", "otherCaption": "trade.in_store",
-            "otherIcon": "store"
+            "title": "trade.cannons", "small": true, "quick": false, "carryIcon": "capacity",
+            "own": "trade.in_hold", "ownHead": "trade.head_hold", "other": "trade.in_store", "otherHead": "trade.head_store"
           }
         },
         {
           "capability": "trade_items",
           "component": "s-trade",
           "look": {
-            "title": "trade.items", "small": true, "quick": false, "carryIcon": "weight", "baseIcon": "store",
-            "ownCaption": "", "ownIcon": "", "otherCaption": "", "otherIcon": ""
+            "title": "trade.items", "small": true, "quick": false, "carryIcon": "weight",
+            "own": "trade.yours", "ownHead": "trade.yours", "other": "trade.theirs", "otherHead": "trade.theirs"
           }
         },
         {
           "capability": "trade_loot",
           "component": "s-trade",
           "look": {
-            "title": "trade.loot", "small": false, "quick": true, "carryIcon": "capacity", "baseIcon": "store",
-            "ownCaption": "trade.in_hold", "ownIcon": "capacity", "otherCaption": "trade.in_store", "otherIcon": "store"
+            "title": "trade.loot", "small": false, "quick": true, "carryIcon": "capacity",
+            "own": "trade.in_hold", "ownHead": "trade.head_hold", "other": "trade.in_store", "otherHead": "trade.head_store"
           }
         }
       ]

@@ -8,7 +8,7 @@
 //   title ("" none); ours, theirs: .{name, type, rank (as written, "" none), room (free cwt, -1 unknown)}; theirs.{image
 //     (a picture, absent none), captain (who commands it, "" none), vacant (no captain, and not ours to command)}
 //   figures.f<k>.{key (the game's row), label, ours, theirs (as written; theirs "" where it has no such row)}
-//   cargo: headers and rows as the trade contract's State gives them (TouchAdpTrade_State); move.{take, give} (the
+//   cargo: rows as the trade contract's State gives them (TouchAdpTrade_State); move.{take, give} (the
 //     selected row can be taken from them, given to them now)
 //   takeAll (absent: none).{can, reason}; buttons.b<k>.{label, can, reason}: the ship's own (captain, swap)
 //   crewTab (absent: the window has no crew).{can, reason}; crew (absent: closed).{ours, theirs (men), minOurs,

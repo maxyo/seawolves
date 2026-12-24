@@ -183,23 +183,7 @@ string TouchLegTrade_PieceWeight(aref data, aref columns, string node, aref row,
 void TouchLegTrade_Rows(aref data, aref model, aref out)
 {
 	DeleteAttribute(&TouchLegTrade_Lists, "");
-	aref headers;
-	makearef(headers, model.TABLE_LIST.headers);
 	bool second = CheckAttribute(data, "second");
-	// both sides named alike (or ours a part of theirs) is no name of a side
-	string own = TouchLegTrade_Header(headers, sti(data.own));
-	string other = TouchLegTrade_Header(headers, sti(data.other));
-	if (second)
-	{
-		aref theirs;
-		makearef(theirs, model.(data.second.node).headers);
-		other = TouchLegTrade_Header(theirs, sti(data.second.other));
-	}
-	if (own == "" || own == other) other = "";
-	if (other == "" || TouchLib_StartsWith(other, own)) own = "";
-	out.headers.own = own;
-	out.headers.other = other;
-	out.headers.name = TouchLegTrade_Header(headers, sti(data.name));
 	aref list;
 	makearef(list, out.rows);
 	object goods; // g<good>: k of its row
@@ -211,13 +195,6 @@ void TouchLegTrade_Rows(aref data, aref model, aref out)
 		makearef(columns, data.second);
 		if (CheckAttribute(model, columns.node + ".rows")) TouchLegTrade_List(data, columns, columns.node, model, list, &goods);
 	}
-}
-
-// A list's caption of a column, "" for a column it does not have.
-string TouchLegTrade_Header(aref headers, int column)
-{
-	if (column < 0) return "";
-	return UiOneLine(headers.("c" + column));
 }
 
 // The rows of list `node` by its `columns` (data's keys): a good a row already holds adds its figures to that row.
@@ -442,8 +419,7 @@ void TouchLegTrade_Answer(aref data, aref model, aref row, aref deal)
 // The order is ours (the ANDROID_LOOT cost of a pack by the game's pack weight); the amounts are the game's: of each
 // good what its GetGoodQuantityByWeight fits in the room left, weighing what its GetGoodWeightByType says, the room
 // being the hold's figures. The plan goes to the game's own amount window, good by good (ANDROID_LOOT, xinterface),
-// which clamps each. best.{label ("" ours), weight (what the plan fills), can, reason}; place.{title (the town: the
-// game's caption up to its colon), room}.
+// which clamps each. best.{label ("" ours), weight (what the plan fills), can, reason}.
 object TouchLegTrade_Best; // .plan: the last State's, "<tr>=<amount>,…"
 
 void TouchLegTrade_Loot(aref ui, aref model, aref out)
@@ -451,14 +427,6 @@ void TouchLegTrade_Loot(aref ui, aref model, aref out)
 	TouchLegTrade_Best.plan = "";
 	object best = {label = "", weight = "", can = false, reason = UiText("trade.no_room")};
 	int room = TouchLegTrade_Room(model);
-	if (room >= 0)
-	{
-		string title = out.title;
-		int colon = findSubStr(title, ":", 0);
-		if (colon >= 0) title = TouchLib_Cut(title, 0, colon);
-		out.place.title = title;
-		out.place.room = room;
-	}
 	object costs;
 	if (CheckAttribute(model, "ANDROID_LOOT.rows"))
 	{
@@ -555,12 +523,11 @@ void TouchAdpTrade_State(aref ui, aref out)
 	out.switch = open < 0;
 	if (open >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
-	out.storage = TouchLegLib_Label(model, "STORAGE_INFO");
-	out.info = TouchLegLib_Label(model, "INFO_TEXT");
 	TouchLegTrade_Figures(model, out);
 	TouchLegTrade_Places(model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
-	if (TouchLegTrade_Follow(ui, out)) UiAwait();
+	out.waits = TouchLegTrade_Follow(ui, out);
+	if (sti(out.waits)) UiAwait();
 }
 
 // The steps of the deal asked for, in this model; true while its answer needs another game frame.
@@ -639,13 +606,7 @@ void TouchAdpTrade_Deal(aref ui, int row)
 	TouchLegTrade_Activate(ui, row);
 }
 
-void TouchAdpTrade_Close(aref ui)
-{
-	TouchLegTrade_Step("", "", "", -1);
-	TouchLegTrade_Cancel(ui);
-}
-
-void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
+void TouchAdpTrade_Commit(aref ui, int amount)
 {
 	aref model = TouchLegLib_Model(ui);
 	int open = TouchLegTrade_Open(ui);
@@ -653,7 +614,7 @@ void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
 	aref row = TouchLegTrade_Row(ui, open);
 	string key = row.id;
 	TouchLegLib_Confirm(model, amount, key);
-	if (stay) TouchLegTrade_Step("again", key, "", -1);
+	TouchLegTrade_Step("again", key, "", -1);
 }
 
 // The game's window takes the amount and answers it clamped (State's deal.amount).
@@ -690,22 +651,22 @@ void TouchAdpTrade_Side(aref ui, int side)
 	TouchLegTrade_Switch(ui, side);
 }
 
-// The deal open, or a money trade's selected row, opens again on the new side.
+// The deal open, or the selected row, opens again on the new side.
 bool TouchLegTrade_Switch(aref ui, int side)
 {
 	string name = TouchLegTrade_Cancel(ui);
 	aref model = TouchLegLib_Model(ui);
-	aref data;
-	makearef(data, ui.data);
 	int k = TouchLegTrade_Selected();
-	if (name == "" && TouchLegTrade_Money(data) && k >= 0) name = TouchLegTrade_Name(ui, k);
+	if (name == "" && k >= 0) name = TouchLegTrade_Name(ui, k);
 	TouchLegLib_Choose(model, ui.data.owners, side);
 	TouchLegTrade_Step("side", "", name, side);
 	return true;
 }
 
+// The moves of a whole list close an open window first: the game leaves it armed with the figures from before them.
 void TouchAdpTrade_Category(aref ui, int tab)
 {
+	TouchLegTrade_Cancel(ui);
 	object state;
 	TouchLegLib_Tabs(TouchLegLib_Model(ui), TouchLegTrade_Words(ui), &state);
 	aref at = TouchLib_Item(&state, "tabs", tab);
@@ -723,6 +684,7 @@ void TouchAdpTrade_Press(aref ui, int button)
 
 void TouchAdpTrade_TakeAll(aref ui)
 {
+	TouchLegTrade_Cancel(ui);
 	object state;
 	aref model = TouchLegLib_Model(ui);
 	TouchLegTrade_Places(model, &state);
@@ -733,6 +695,7 @@ void TouchAdpTrade_TakeAll(aref ui)
 void TouchAdpTrade_TakeBest(aref ui)
 {
 	if (TouchLegTrade_Best.plan == "") UiError("trade: the most valuable is taken with no plan");
+	TouchLegTrade_Cancel(ui);
 	UiSend("ANDROID_LOOT", "take", TouchLegTrade_Best.plan);
 }
 

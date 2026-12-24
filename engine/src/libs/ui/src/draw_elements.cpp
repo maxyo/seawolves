@@ -698,6 +698,8 @@ std::vector<Rml::ObserverPtr<Rml::Element>> laid_out_fits;
 // the base of the next fit, and a new text starts from the style sheet again. natural="n"
 // sizes the element by its text on n lines at the base size (see Natural). whole="1": a text that says nothing once
 // cut («из 200» as «и…») is shown whole or not at all.
+// lines="fill": as many whole lines as the box holds, none in a lower one; the box has its height from the layout
+// around it, not from the text.
 class ClampElement final : public ShadowedElement, public FitsText
 {
   public:
@@ -715,14 +717,17 @@ class ClampElement final : public ShadowedElement, public FitsText
     bool Settle() override
     {
         const float laid = laid_width_;
+        const float height = Fills() ? laid_height_ : 0.0f;
         laid_width_ = -1.0f;
         FontKey font = laid_font_;
         if (applied_ == 0)
             base_ = font.size;
         font.size = base_;
-        if (laid <= 0.0f || (std::fabs(laid - width_) < 0.5f && font == font_))
+        if (laid <= 0.0f ||
+            (std::fabs(laid - width_) < 0.5f && std::fabs(height - height_) < 0.5f && font == font_))
             return false;
         width_ = laid;
+        height_ = height;
         font_ = font;
         // Children created during layout would be drawn before their styles (the font)
         // are resolved: refit in the next update instead.
@@ -752,6 +757,7 @@ class ClampElement final : public ShadowedElement, public FitsText
         if (laid_width_ < 0.0f) // not noted yet in this pass
             laid_out_fits.push_back(GetObserverPtr());
         laid_width_ = GetBox().GetSize(Rml::BoxArea::Content).x;
+        laid_height_ = GetBox().GetSize(Rml::BoxArea::Content).y;
         laid_font_ = Font();
     }
 
@@ -847,6 +853,11 @@ class ClampElement final : public ShadowedElement, public FitsText
         clamps_changed = true;
     }
 
+    bool Fills()
+    {
+        return GetAttribute<Rml::String>("lines", "") == "fill";
+    }
+
     // The width of `text` in the element's font at `size` px.
     float Width(const std::string &text, int size)
     {
@@ -937,7 +948,10 @@ class ClampElement final : public ShadowedElement, public FitsText
         cut_ = false;
         size = 0;
         breaks_.clear();
-        const int lines = std::clamp(GetAttribute<int>("lines", 1), 1, 6);
+        const int lines = Fills() ? static_cast<int>((height_ + 1.0f) / std::max(1.0f, LinesHeight(1, static_cast<int>(std::lround(base_)))))
+                                  : std::clamp(GetAttribute<int>("lines", 1), 1, 6);
+        if (lines < 1)
+            return {};
         const std::vector<Token> words = Words(text);
         const int base = static_cast<int>(std::lround(base_));
         const Rml::Context *context = GetContext();
@@ -1027,6 +1041,7 @@ class ClampElement final : public ShadowedElement, public FitsText
 
     float width_ = -1.0f;      // the width the shown text is fitted to
     float laid_width_ = -1.0f; // the newest width layout gave in this pass (Settle), -1 = not noted
+    float height_ = 0.0f, laid_height_ = 0.0f; // the same of the height, for lines="fill"
     FontKey font_, laid_font_;
     float base_ = 0.0f;    // the style sheet's font size (px)
     int applied_ = 0;      // the stepped-down size set inline (px), 0 = none

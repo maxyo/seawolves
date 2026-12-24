@@ -1,10 +1,10 @@
 /* C-TradeList: the one buy / sell / transfer list. Head line (column captions, or the filter chips in
    place of the name caption), rows of at least 52 dp (dense: 44): picture + name + meta + right-aligned
    numeric columns, an optional quick action at the row's end. The row line is the pressable part.
-   A row with `q` opens a C-Quantity under itself; with `dock` the list never moves instead: the open row
-   shows in the dock on the right (object, text, the stacked quantity; a row the game only marks, without
-   an open amount, shows as the object alone), over the component's own content
-   (the deal button, the place's actions), which stays at the dock's bottom. */
+   A row with `q` opens a C-Quantity under itself; with `dock` the list never moves instead: `chosen` shows in the
+   dock on the right (picture and name, the figures of the two sides, the description), which scrolls when the screen
+   is short; the amount and the component's own content (the deal button, the place's actions) keep their places
+   at the dock's bottom. */
 c-trade-list { display: flex; flex-direction: row; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; color: @{color.text}; font-size: @{spec.font.cell}dp; }
 
 c-trade-list .tl-main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background-color: @{color.woodInset}; }
@@ -19,6 +19,8 @@ c-trade-list .tl-hcol { flex: 0 0 auto; box-sizing: border-box; display: flex; f
 c-trade-list .tl-hrow { display: flex; flex-direction: row; align-items: center; gap: 3dp; }
 /* a caption never outgrows its numbers by much: the game's long ones («Товара в магазине») take two lines, the name column keeps the width */
 c-trade-list .tl-hrow > div { max-width: 76dp; max-height: 32dp; overflow: hidden; white-space: normal; text-align: right; line-height: 1.15; }
+c-trade-list .tl-hcol.tone-ok { color: @{color.ok}; }
+c-trade-list .tl-hcol.tone-danger { color: @{color.danger}; }
 c-trade-list .tl-hcol.sorted { color: @{color.brass}; }
 c-trade-list .tl-hcol.pressed { color: @{color.textSelected}; }
 c-trade-list .tl-hq { flex: 0 0 auto; width: @{spec.quickHit}dp; }
@@ -61,32 +63,54 @@ c-trade-list .tl-sub { font-size: @{spec.font.meta}dp; font-weight: normal; colo
 c-trade-list .tl-quick { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: @{spec.quickHit}dp; min-height: @{spec.quickHit}dp; }
 c-trade-list .tl-quick.pressed { background-color: @{color.brassGlow/.3}; }
 
-/* dense: 44 dp rows, the meta beside the name */
+/* dense: 44 dp rows; a name with a meta is one line over it, without one it may take two */
 c-trade-list.dense .tl-head { padding-left: 10dp; padding-right: 10dp; gap: 10dp; }
 c-trade-list.dense .tl-head > .tl-hq { margin-left: -10dp; }
 c-trade-list.dense .tl-h0 { width: @{spec.pictureDense}dp; }
 c-trade-list.dense .tl-line { min-height: @{spec.rowDense}dp; gap: 10dp; padding: 0 10dp; }
 c-trade-list.dense .tl-pic { width: @{spec.pictureDense}dp; height: @{spec.pictureDense}dp; }
-c-trade-list.dense .tl-who { flex-direction: row; align-items: baseline; gap: 6dp; }
 /* a long name («Пушки 12 фунтовые») takes a second line rather than losing its end: cut names look alike */
 c-trade-list.dense .tl-name { flex: 0 1 auto; min-width: 0; font-size: @{spec.font.cell}dp; line-height: 1.12; max-height: 2.24em; white-space: normal; }
-c-trade-list.dense .tl-meta { flex: 0 1000 auto; min-width: 0; }
+c-trade-list.dense .tl-who.two .tl-name { max-height: 1.12em; white-space: nowrap; }
 c-trade-list.dense .tl-cell.bold { font-size: @{spec.font.cell}dp; }
 
 /* dock */
 c-trade-list .tl-dock { flex: 0 0 auto; box-sizing: border-box; height: 100%; overflow: hidden; width: 36%; min-width: @{spec.dockMin}dp; max-width: @{spec.dockMax}dp; display: flex; flex-direction: column; gap: @{space.sm}dp;
     padding: @{space.panelPadV}dp 12dp; border-left: 1dp @{color.brassLine/.4}; }
-c-trade-list .tl-deal { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6dp; }
-c-trade-list .tl-deal.idle { opacity: 0.7; }
-c-trade-list .tl-text { font-size: @{type.small}dp; line-height: 1.3; color: @{color.textSecond}; }
-c-trade-list .tl-text.pressed { color: @{color.textSelected}; }
-/* the open row's facts under its name: the prices, the weight (an icon, no word), what they are for */
-c-trade-list .tl-facts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.md}dp; row-gap: 2dp; font-size: @{type.body}dp; line-height: 24dp; }
-c-trade-list .tl-fact { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 4dp; white-space: nowrap; color: @{color.text}; }
-c-trade-list .tl-fact.tone-gold { color: @{color.brass}; font-weight: bold; }
-c-trade-list .tl-fact.tone-dim { color: @{color.textMuted}; font-size: @{type.small}dp; }
-c-trade-list .tl-sep { height: 1dp; background-color: @{color.brassLine/.25}; }
+c-trade-list .tl-chosen { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+c-trade-list .tl-chosen > div { flex: 0 0 auto; }
+c-trade-list .tl-object { display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp; min-height: 48dp; }
+c-trade-list .tl-object-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+/* one line of the title size, or two smaller ones in the same height: the figures under it stand still from row to row */
+c-trade-list .tl-title { font-size: @{type.title}dp; font-weight: bold; line-height: 1.15; max-height: 35dp; color: @{color.text}; }
+c-trade-list .tl-facts { display: flex; flex-direction: row; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
+c-trade-list .tl-fact { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 3dp; white-space: nowrap; }
+c-trade-list .tl-fact.tone-gold { color: @{color.brass}; }
+c-trade-list .tl-fact.tone-ok { color: @{color.ok}; }
+c-trade-list .tl-fact.tone-danger { color: @{color.danger}; }
+/* the two sides: what a deal each way costs and what it can draw on; the side the deal leaves steps back */
+c-trade-list .tl-sides { display: flex; flex-direction: row; }
+c-trade-list .tl-side { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding-right: @{space.md}dp; }
+c-trade-list .tl-side + .tl-side { padding-left: @{space.md}dp; padding-right: 0; border-left: 1dp @{color.brassLine/.3}; }
+c-trade-list .tl-side.off { opacity: 0.5; }
+c-trade-list .tl-price { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; line-height: 24dp; white-space: nowrap; color: @{color.text}; }
+c-trade-list .tl-word { font-size: @{type.body}dp; }
+c-trade-list .tl-figure { font-size: @{type.title}dp; font-weight: bold; }
+c-trade-list .tl-price.tone-ok { color: @{color.ok}; }
+c-trade-list .tl-price.tone-danger { color: @{color.danger}; }
+c-trade-list .tl-price.tone-dim { color: @{color.textMuted}; }
+c-trade-list .tl-stock { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
+c-trade-list .tl-place { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+c-trade-list .tl-amount { flex: 0 0 auto; font-size: @{type.body}dp; color: @{color.text}; }
+c-trade-list .tl-about { font-size: @{type.caption}dp; line-height: 18dp; color: @{color.text}; }
+/* the description takes the room that is left, in whole lines (ui-clamp fill); a tap on it or on the head reads it whole */
+c-trade-list .tl-chosen > .tl-text { flex: 1 1 0; min-height: 0; overflow: hidden; font-size: @{type.small}dp; line-height: 1.3; color: @{color.textSecond}; }
+c-trade-list .tl-text > ui-clamp { display: block; height: 100%; }
+
+c-trade-list .tl-text.pressed, c-trade-list .tl-object.pressed { color: @{color.textSelected}; }
+c-trade-list .tl-deal { flex: 0 0 auto; border-top: 1dp @{color.brassLine/.25}; padding-top: 6dp; }
 c-trade-list .tl-slot { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+c-trade-list .tl-dock.dealing .tl-slot { flex: 0 0 auto; }
 
 /* a phone of 780 dp: the chips of the name column keep their words («В трюме», «Выгодно»): closer chips, closer columns */
 @media (max-width: @{spec.compactBelow}dp) {
@@ -97,9 +121,8 @@ c-trade-list .tl-slot { flex: 1 1 0; min-height: 0; display: flex; flex-directio
 
 /* a short screen (360 dp): the dock's open row keeps the deal and the place's buttons in view with its facts line */
 @media (max-height: @{spec.shortBelow}dp) {
-    c-trade-list .tl-dock { gap: @{space.xs}dp; padding-top: @{space.sm}dp; padding-bottom: @{space.sm}dp; }
-    c-trade-list .tl-deal { gap: 2dp; }
-    c-trade-list .tl-facts { line-height: 20dp; }
+    c-trade-list .tl-dock { gap: 6dp; padding-top: @{space.sm}dp; padding-bottom: @{space.sm}dp; }
+    c-trade-list .tl-chosen { gap: 6dp; }
 }
 
 /* a narrow phone (640 dp): the dock gives the list what it can, and a list with both prices drops the other

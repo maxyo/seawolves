@@ -125,7 +125,7 @@ void TouchTransfer_Cargo(aref game, aref view)
 {
 	aref list;
 	makearef(list, view.list);
-	list.label = game.cargo.headers.name;
+	list.label = UiText("transfer.cargo");
 	aref sorting;
 	makearef(sorting, TouchTransfer.sort);
 	TouchLib_Column(list, game.ours.name, "capacity", "brass", sorting);
@@ -133,6 +133,7 @@ void TouchTransfer_Cargo(aref game, aref view)
 	list.quick = "hand";
 	aref rows;
 	makearef(rows, list.rows);
+	view.chosen = "";
 	view.deal = "";
 	view.dealing = false;
 	string key = "";
@@ -159,7 +160,7 @@ void TouchTransfer_Cargo(aref game, aref view)
 		at.reason = row.reason;
 		at.quick = sti(row.other) > 0 && sti(row.can);
 		if (selected) at.quick = sti(row.other) > 0 && sti(game.cargo.move.take);
-		if (selected) TouchTransfer_Deal(game, row, at, view);
+		if (selected) TouchTransfer_Deal(game, row, view);
 	}
 	if (GetAttributesNum(rows) == 0) list.rows = "";
 	UiOn("goods", "sort");
@@ -171,7 +172,7 @@ void TouchTransfer_Cargo(aref game, aref view)
 
 // The selected row's amount: ours, from none (the arrow giving shown) to both holds (the arrow taking shown), in the
 // game's packs; what a pack weighs and how many pieces it is under its name.
-void TouchTransfer_Deal(aref game, aref row, aref at, aref view)
+void TouchTransfer_Deal(aref game, aref row, aref view)
 {
 	view.dealing = true;
 	int own = sti(row.own);
@@ -188,11 +189,25 @@ void TouchTransfer_Deal(aref game, aref row, aref at, aref view)
 	aref to;
 	makearef(to, view.deal);
 	CopyAttributes(to, &deal);
-	aref facts;
-	makearef(facts, at.facts);
+	aref chosen;
+	makearef(chosen, view.chosen);
+	chosen.id = row.key;
+	chosen.name = row.name;
+	TouchLib_Copy(chosen, "image", row, "image");
+	chosen.about = "";
+	chosen.text = "";
+	chosen.sides.s0.place = game.ours.name;
+	chosen.sides.s0.amount = TouchLib_Thousands(own);
+	chosen.sides.s0.off = sti(deal.value) > own;
+	chosen.sides.s1.place = game.theirs.name;
+	chosen.sides.s1.amount = TouchLib_Thousands(sti(row.other));
+	chosen.sides.s1.off = sti(deal.value) < own;
+	chosen.facts = "";
 	if (row.weight == "") return;
+	aref facts;
+	makearef(facts, chosen.facts);
 	TouchLib_Fact(facts, "weight", row.weight, "");
-	if (pack > 1) TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "dim");
+	if (pack > 1) TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
 }
 
 // The two ships row by row; the other's figure toned where a larger last number is plainly better.

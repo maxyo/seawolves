@@ -10,7 +10,7 @@
 </div></div></t-if>
 <t-if test="crew && !ships"><div class="tr-crew"><div class="tr-crew-row"><c-trade-list id="crew" label-icon="crew" label="{{crew.label}}" cols="{{ json(crew.cols) }}" rows="{{ json(crew.rows) }}" style="height: auto"/></div>
 <div class="tr-sides"><t-for each="crew.sides" as="s"><div class="tr-side"><div class="tr-side-head"><div class="tr-side-name">{{s.name}}</div><div class="tr-side-morale">{{s.morale}}</div></div><c-kv items="{{ json(s.facts) }}" size="15" style="width: 100%"/></div></t-for></div></div>
-</t-if><t-if test="!crew && !ships"><c-trade-list id="goods" dense="1" dock="1" label="{{list.label}}" cols="{{ json(list.cols) }}" rows="{{ json(list.rows) }}" deal="{{ json(deal) }}" quick="{{list.quick}}">
+</t-if><t-if test="!crew && !ships"><c-trade-list id="goods" dense="1" dock="1" label="{{list.label}}" cols="{{ json(list.cols) }}" rows="{{ json(list.rows) }}" chosen="{{ json(chosen) }}" deal="{{ json(deal) }}" quick="{{list.quick}}">
 <t-if test="prize && !dealing"><div class="tr-prize"><c-object-header image="{{ json(prize.image) }}" icon="ship" title="{{prize.title}}" sub="{{prize.sub}}" size="40" title-size="@{type.name}" style="width: 100%"/><c-kv items="{{ json(prize.facts) }}" size="13" style="width: 100%"/></div></t-if>
 <t-if test="extras.note && !dealing"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
 <div class="tr-grow"></div>

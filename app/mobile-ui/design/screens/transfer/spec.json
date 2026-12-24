@@ -11,6 +11,7 @@
     "ships": {"type": "json", "default": null,
              "shape": {"$null": {"ours": {"title": "text", "sub": "text"}, "theirs": {"title": "text", "sub": "text"}, "rows": [{"k": "text", "a": "text", "b": "text", "icon": "text", "tone": "text"}]}}},
     "prize": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "facts": {"$of": "c-kv.items"}}}},
+    "chosen": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.chosen"}},
     "deal": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.deal"}},
     "dealing": {"type": "bool", "default": false, "class": false},
     "primary": {"type": "json", "default": null,
