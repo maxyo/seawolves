@@ -112,6 +112,14 @@
 - Экран персонажа переработан: слева большой портрет с именем, рангом и должностями, справа сразу все характеристики и
   навыки с накопленным опытом, без прокрутки. Свободные очки стоят крупно внизу, рядом с большими «−» и «+»: коснитесь
   навыка и вкладывайте. Касание названия навыка внизу открывает, из чего складывается его значение.
+- Экран предметов переработан: вещи лежат сеткой картинок самой игры — на виду около двадцати вместо пяти названий, — с
+  количеством и отметкой на надетом; рядом надетое, по картинке на место, и нажатие на место показывает всё, что туда
+  подходит.
+- Предметы: одна вещь всегда открыта. Её картинка и числа крупные, у каждого числа — разница с надетым. После выпитого
+  зелья открытым остаётся оно же, место, куда идёт вещь, подсвечено. Вес сверх предела — красный.
+- Caribbean Legend, предметы: вещь снова можно выбросить; выбор пуль при надетых пистоле и мушкете больше не подменяет
+  экран простым списком.
+- Кости в таверне: стакан похож на стакан.
 - В окне нового героя видно, сколько очков осталось.
 - Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
   над кнопкой «Изучить».
@@ -229,6 +237,14 @@
 - The character screen is redone: a large portrait with the name, rank and posts at the left, every attribute and skill
   with its experience at once at the right, nothing to scroll. The free points stand large at the bottom beside a big
   − and +: tap a skill and spend. A tap on the skill's name there opens what its value is made of.
+- The items screen is redone: what is carried is a grid of the game's own pictures, about twenty in sight instead of five
+  names, with the count and a mark on what is worn; what is worn stands beside it, a picture a slot, and a tap on a
+  slot shows all that fits it.
+- Items: a thing is always open. Its picture is large, its figures too, each with the difference from what is worn. After
+  a potion is drunk it stays open for the next one, and the slot a thing goes to is lit. A load over the limit is red.
+- Caribbean Legend, items: a thing can be thrown away again; choosing bullets with a pistol and a musket worn no
+  longer replaces the screen with a plain list.
+- Tavern dice: the cup looks like a cup.
 - The window of a new hero shows how many points are left.
 - Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the
   experience to the next one stand above "Learn".
