@@ -263,12 +263,21 @@ std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool strea
     auto r = std::make_shared<Resource>();
     r->path = path;
     r->lastUse = ++useClock;
-    // Header-only probe: fails here, synchronously, for missing or unsupported files.
+    // Header-only probe: fails here, synchronously, for missing or unsupported files. The built-in decoders try the
+    // file first, then FFmpeg (the same backend the resource manager has).
     ma_decoder decoder{};
+    FfmpegRefusal refusal;
+    ma_decoding_backend_vtable *custom[] = {ffmpegDecodingBackend()};
     auto config = ma_decoder_config_init(ma_format_f32, 0, 48000);
+    config.ppCustomBackendVTables = custom;
+    config.customBackendCount = 1;
+    config.pCustomBackendUserData = &refusal;
     const ma_result opened = ma_decoder_init_file(path.c_str(), &config, &decoder);
     if (opened == MA_DOES_NOT_EXIST)
         throw MissingFile(ma_result_description(opened));
+    if (opened != MA_SUCCESS && !refusal.reason.empty())
+        throw std::runtime_error("no decoder opens the file (miniaudio: " + std::string(ma_result_description(opened)) +
+                                 "; " + refusal.reason + ")");
     check(opened);
     r->rate = decoder.outputSampleRate;
     r->channels = decoder.outputChannels;

@@ -24,7 +24,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | fast_float | 3.4.0, pin `fast_float` | MIT OR Apache-2.0 | fetched: `cmake/engine_dependencies.cmake` | `fast_float-LICENSE-MIT`, `fast_float-LICENSE-APACHE` |
 | portable-snippets debug-trap | — | CC0-1.0 | vendored: `src/libs/util/include/debug-trap.h` (licence in its header) | none needed |
 | FFmpeg (libavcodec, libavformat, libavutil, libswresample, libswscale; shared, unmodified) | n8.1.3, pin `ffmpeg` | LGPL-2.1-or-later | fetched: `cmake/ffmpeg.cmake`, built by `tools/ffmpeg` | `FFmpeg-LGPL-2.1.txt`, `FFmpeg-configure.txt` |
-| miniaudio, with this port's patch | 0.11.23, pin `miniaudio` | Unlicense OR MIT-0 | fetched: `cmake/engine_dependencies.cmake`; patch `tools/android/patches/miniaudio-0.11.23-error-cleanup.patch` | `miniaudio.txt`, `miniaudio-storm-patch.txt` |
+| miniaudio, with this port's patches | 0.11.23, pin `miniaudio` | Unlicense OR MIT-0 | fetched: `cmake/engine_dependencies.cmake`; patches `tools/android/patches/miniaudio-0.11.23-*.patch` | `miniaudio.txt`, `miniaudio-storm-patch.txt` |
 | stb_vorbis | the copy in miniaudio's `extras/` | MIT OR Unlicense | fetched with miniaudio | `stb_vorbis.txt` |
 | GLM | 1.0.3, pin `glm` | MIT | fetched: `cmake/glm.cmake` | `GLM-MIT.txt` |
 | bgfx | pin `bgfx`, with the patches in `src/libs/renderer_bgfx/patches` | BSD-2-Clause | fetched: `src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake`; `libbgfx.so` | `bgfx-BSD-2-Clause.txt` |

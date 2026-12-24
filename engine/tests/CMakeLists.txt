@@ -49,9 +49,12 @@ foreach(name fmt spdlog fast_float mimalloc catch2 ffmpeg)
     file(CREATE_LINK "${storm_${name}_SOURCE_DIR}" "${STORM_TEST_SOURCES}/${name}" SYMBOLIC)
 endforeach()
 # The audio library's miniaudio, patched as the engine builds it (cmake/engine_dependencies.cmake).
-set(miniaudio_patch "${STORM_ROOT}/tools/android/patches/miniaudio-0.11.23-error-cleanup.patch")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${miniaudio_patch}")
-storm_fetch_pin(storm_miniaudio miniaudio STORM_POPULATE_ONLY STORM_PATCHES . "${miniaudio_patch}")
+set(miniaudio_patches "")
+foreach(name error-cleanup custom-decoders-last)
+    list(APPEND miniaudio_patches "${STORM_ROOT}/tools/android/patches/miniaudio-0.11.23-${name}.patch")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${miniaudio_patches})
+storm_fetch_pin(storm_miniaudio miniaudio STORM_POPULATE_ONLY STORM_PATCHES . ${miniaudio_patches})
 FetchContent_MakeAvailable(storm_miniaudio)
 storm_fetch_pin(storm_sdl sdl STORM_POPULATE_ONLY)
 FetchContent_MakeAvailable(storm_sdl)
@@ -642,11 +645,12 @@ storm_host_check(sea_rangefinder SOURCES check.cpp ${src}/libs/sea_ai/src/aim_ra
     INCLUDES ${src}/libs/sea_ai/src ${glm_headers} OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sea_ai_relations INCLUDES ${src}/libs/sea_ai/src ${src}/libs/shared_headers/include
     OPTIONS ${warnings} ${asan_strict} CATCH2)
-# The audio library against synthetic clips made with the system ffmpeg, also under ASan and UBSan.
+# The audio library (with the engine's FFmpeg, as the engine links it) against synthetic clips made with the system ffmpeg,
+# also under ASan and UBSan.
 storm_script_check(audio audio/run.py --build-dir ${work}/audio --miniaudio ${storm_miniaudio_SOURCE_DIR}
-    INPUTS ${STORM_ROOT}/android/audio ${STORM_ROOT}/tools/android/patches)
+    --ffmpeg ${STORM_FFMPEG_PREFIX} INPUTS ${STORM_ROOT}/android/audio ${STORM_ROOT}/tools/android/patches)
 storm_script_check(audio.sanitize audio/run.py --build-dir ${work}/audio-sanitize --miniaudio ${storm_miniaudio_SOURCE_DIR}
-    --sanitize INPUTS ${STORM_ROOT}/android/audio ${STORM_ROOT}/tools/android/patches)
+    --ffmpeg ${STORM_FFMPEG_PREFIX} --sanitize INPUTS ${STORM_ROOT}/android/audio ${STORM_ROOT}/tools/android/patches)
 storm_script_check(video video/run.py ${dependency_sources} --build-dir ${work}/video
     LABELS game TIMEOUT 1800 INPUTS ${src}/libs/video ${STORM_ROOT}/tools/ffmpeg)
 storm_script_check(cmake_cross_compile cmake_cross_compile/run.py INPUTS ${STORM_ROOT}/cmake/StormSetup.cmake)

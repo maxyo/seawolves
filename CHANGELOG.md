@@ -82,6 +82,8 @@
 - Caribbean Legend: «Детализация моря» и «Отражения» действуют: на низкой волны проще, а кромка воды у берегов
   резкая, на высокой видны самые мелкие волны; без отражений в воде остаётся только небо. По умолчанию картинка прежняя.
 - Caribbean Legend: строка «Сглаживание» показывает выбранное TAA, а не «Выкл.». Рисует его по-прежнему MSAA 4x.
+- Caribbean Legend: в городах слышен уличный шум — гул рынка и толпы, которого раньше не было вовсе: игра хранит его в
+  формате WMA, и приложение теперь читает такие файлы.
 
 **English**
 
@@ -163,6 +165,8 @@
   water at the shores, high detail the finest waves; without reflections only the sky is left in the water. The default
   picture is as before.
 - Caribbean Legend: the anti-aliasing option shows the chosen TAA instead of "Off". MSAA 4x still draws it.
+- Caribbean Legend: towns have their street noise, the hum of the market and the crowd that was missing altogether: the
+  game keeps it in WMA, and the app now reads such files.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

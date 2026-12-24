@@ -1,8 +1,10 @@
-# FFmpeg (LGPL-2.1-or-later, shared libraries) for in-game video (src/libs/video).
+# FFmpeg (LGPL-2.1-or-later, shared libraries) for in-game video (src/libs/video) and for the sounds miniaudio cannot open
+# (android/audio/ffmpeg_decoder.cpp).
 # tools/ffmpeg/build.py configures and builds the pinned source (pin "ffmpeg" in engine/pins.json) once per source
 # revision, flag set and compiler, at configure time, into a cache shared by all build directories of the machine.
 # Flags and licence notes: tools/ffmpeg/README.md.
 #   STORM_FFMPEG_CACHE   build cache, default ${STORM_DEPS_CACHE}/ffmpeg-cache
+# The function sets STORM_FFMPEG_PREFIX (the installed prefix) in its caller's scope.
 function(storm_ffmpeg target)
     storm_fetch_pin(storm_ffmpeg ffmpeg STORM_POPULATE_ONLY)
     FetchContent_MakeAvailable(storm_ffmpeg)
@@ -23,6 +25,7 @@ function(storm_ffmpeg target)
         message(FATAL_ERROR "FFmpeg build failed (tools/ffmpeg/build.py)")
     endif()
     message(STATUS "FFmpeg: ${prefix}")
+    set(STORM_FFMPEG_PREFIX "${prefix}" PARENT_SCOPE) # for the checks that compile against it themselves
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/ffmpeg/build.py")
     add_library(storm_ffmpeg INTERFACE)
     target_include_directories(storm_ffmpeg SYSTEM INTERFACE "${prefix}/include")
