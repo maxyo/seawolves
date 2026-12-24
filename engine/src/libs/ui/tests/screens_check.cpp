@@ -1283,10 +1283,19 @@ struct CommerceRun
                    "take all: one request for the game's take-all, no stack by stack: " +
                        Json(chest_surface.commands).dump());
             AnswerAll(box, chest_surface, true);
+            // After a move the selected row is opened again; these models have no window for it, so the view waits it out.
+            const auto settle = [&] {
+                AnswerAll(box, chest_surface, true);
+                chest_surface.now += 3.1;
+                box.Tick();
+            };
             box.SetInterface(chest(2, empty, true));
+            settle();
             Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true,
-                   "all of it taken: no toast, nothing left to take");
+                   "all of it taken: no toast, nothing left to take: " + Json(chest_surface.toasts).dump() +
+                       chest_surface.props["primary"].dump());
             box.SetInterface(chest(3, {}, true));
+            settle();
             box.OnEvent({"primary", "click", ""});
             box.Tick();
             AnswerAll(box, chest_surface, true);
@@ -1307,7 +1316,9 @@ struct CommerceRun
                                    true));
             Expect(chest_surface.toasts.size() == 1, "… only for the answer to the press");
             box.SetInterface(chest(6, {}, false));
-            Expect(chest_surface.props["primary"].is_null(), "without the engine's take-all no button");
+            settle();
+            ExpectEqual(chest_surface.props["primary"]["label"], "<trade.take>",
+                        "without the engine's take-all the button is the row's own");
         }
         router.SetInterface(Load(models, "itemsbox-deal.json"));
         Expect(surface.props["deal"]["steps"].size() == 2 && surface.props["deal"]["max"] == 26,
@@ -1487,7 +1498,7 @@ struct CommerceRun
         // cannons.c: pieces of one; the window holds 6 bought («Деньги 1740, вес 36 ц»).
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
-        ExpectEqual(surface.props["chosen"]["facts"][1]["v"], "Дист. 450 · Урон x1.5 · Время 11",
+        ExpectEqual(surface.props["chosen"]["facts"][0]["v"], "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11",
                     "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
@@ -2730,9 +2741,11 @@ struct ShipRun
     {
         router.OnEvent({"header-tabs", "select", "cargo"});
         Json view = surface.props;
-        Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["sub"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
+        Expect(view["list"]["rows"].size() == 3 &&
+                   view["chosen"]["name"] == view["list"]["rows"][0]["name"] && view["deal"].is_null() &&
+                   view["list"]["rows"][0]["selected"] == true && view["cargoActions"].size() == 1 &&
                    view["load"]["text"] == "189" && view["load"]["rest"] == " <common.of> 700 <transfer.cwt>",
-               "the goods with their packs, the deadweight: " + view["list"].dump().substr(0, 300));
+               "the goods, the first of them in the dock, the deadweight: " + view["list"].dump().substr(0, 300));
         router.OnEvent({"goods", "row", Drawn(surface, "/list/rows", 1)});
         ExpectEqual(surface.Last(), prefix + "TABLE_LIST\t1\tactivate@7:ship:good:5:owner:31",
                     "a row opens the game's overboard window of its good");
@@ -2744,7 +2757,9 @@ struct ShipRun
         Find(model, "QTY_EDIT", "edit")->value = "0";
         Answer();
         view = surface.props;
-        Expect(view["list"]["rows"][1]["q"]["value"] == 220 && view["list"]["rows"][1]["q"]["max"] == 220 &&
+        Expect(view["deal"]["value"] == 220 && view["deal"]["max"] == 220 &&
+                   view["chosen"]["name"] == "Gunpowder" &&
+                   view["chosen"]["facts"][0]["v"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
                    view["cargoActions"].size() == 2 && view["cargoActions"][1]["disabled"] == true,
                "the open row: all of the hold's 220 stay, nothing to throw yet; the mine beside it");
         router.OnEvent({"goods", "change", "0"});
@@ -2758,8 +2773,10 @@ struct ShipRun
         Answer();
         view = surface.props;
         Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["name"] == "Gunpowder" &&
-                   view["list"]["rows"][1]["q"]["value"] == 0 && view["load"]["before"] == "189 \xE2\x80\xBA " &&
-                   view["load"]["text"] == "178" && view["cargoActions"][1]["label"] == "<ship.overboard> 220",
+                   view["deal"]["value"] == 0 &&
+                   view["chosen"]["facts"][1]["v"] == "189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
+                   view["load"]["before"] == "189 \xE2\x80\xBA " && view["load"]["text"] == "178" &&
+                   view["cargoActions"][1]["label"] == "<ship.overboard> 220",
                "the row stays in its place, the deadweight shows the drop: " + view["load"].dump());
         router.OnEvent({"goods-drop", "click", ""});
         ExpectEqual(surface.Last(), prefix + "QTY_OK_BUTTON\t-1\tpress", "overboard is the game's ok");

@@ -56,25 +56,26 @@ void TouchTrade_Build()
 	UiShow(view);
 }
 
-// The selected row's deal is open: asked for once a row, again after a move that closed it (TouchTrade_Moved). A window
-// may select its first row a frame after its list came. The engine's take-all says what was too heavy once answered.
+// The engine's take-all says what was too heavy once answered. The selected row's deal is open: asked for once a row,
+// again after a move that closed it (TouchTrade_Moved); a window may select its first row a frame after its list came.
 void TouchTrade_Opening(aref ui, aref game)
 {
-	int k = TouchLib_Selected(game, "rows");
-	if (k >= 0 && CheckAttribute(game, "deal")) TouchTrade.opened = game.rows.("r" + k).key;
-	if (k >= 0 && !CheckAttribute(game, "deal") && !sti(game.waits) && UiAnswer() != "waiting")
+	if (UiAnswer() == "waiting") return;
+	if (sti(TouchTrade.takeAll))
 	{
-		aref row = TouchLib_Item(game, "rows", k);
-		if (sti(row.can) && TouchTrade.opened != row.key)
-		{
-			TouchTrade.opened = row.key;
-			TouchAdpTrade_Deal(ui, k);
-			UiHold();
-		}
+		TouchTrade.takeAll = false;
+		if (UiAnswer() == "applied" && TouchTrade_AnyThere(game)) UiToast(UiText("trade.too_heavy"));
 	}
-	if (!sti(TouchTrade.takeAll) || UiAnswer() == "waiting") return;
-	TouchTrade.takeAll = false;
-	if (UiAnswer() == "applied" && TouchTrade_AnyThere(game)) UiToast(UiText("trade.too_heavy"));
+	int k = TouchLib_Selected(game, "rows");
+	if (k < 0) return;
+	aref row = TouchLib_Item(game, "rows", k);
+	if (!CheckAttribute(game, "deal"))
+	{
+		if (sti(game.waits) || !sti(row.can) || TouchTrade.opened == row.key) return;
+		TouchAdpTrade_Deal(ui, k);
+		UiHold();
+	}
+	TouchTrade.opened = row.key;
 }
 
 // Goods were moved: the game closed its window, the row it selects then opens again.
@@ -259,11 +260,15 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	aref facts;
 	makearef(facts, at.facts);
 	if (CheckAttribute(row, "type")) TouchLib_Fact(facts, "", row.type.word, row.type.tone);
-	if (row.weight != "") TouchLib_Fact(facts, "weight", UiDecimal(row.weight), "");
+	string weight = "";
+	if (row.weight != "") weight = UiDecimal(row.weight);
+	string about = row.about;
+	if (weight != "" && about != "") weight += " · " + about; // the cannons' range, damage and reload
+	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
 	// goods sold by the piece have their figures for a pack
 	if (sti(row.pack) > 1 && (row.weight != "" || sti(game.money)))
 		TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
-	if (row.about != "") TouchLib_Fact(facts, "", row.about, "");
+	if (weight == "" && about != "") TouchLib_Fact(facts, "", about, "");
 	if (GetAttributesNum(facts) == 0) at.facts = "";
 	int change = 0;
 	if (CheckAttribute(deal, "change")) change = sti(deal.change);
@@ -496,7 +501,12 @@ void TouchTrade_Tap()
 	}
 	if (TouchLib_Action(id) >= 0) { TouchAdpTrade_Press(ui, TouchLib_Action(id)); return; }
 	if (id != "goods") UiError("trade: no tap of " + id);
-	if (verb == "info") { UiRead(game.deal.title, game.deal.text); return; }
+	if (verb == "info")
+	{
+		// the text is the open deal's, which the game may have closed since the frame the player tapped
+		if (CheckAttribute(game, "deal")) UiRead(game.deal.title, game.deal.text);
+		return;
+	}
 	if (verb == "change" || verb == "commit") return; // the deal is not open yet
 	if (verb == "sort")
 	{
