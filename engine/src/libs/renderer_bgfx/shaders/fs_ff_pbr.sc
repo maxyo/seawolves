@@ -40,6 +40,9 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #ifdef FX_FF_TERRAIN
 #include "ff_terrain.sh"
 #endif
+#ifdef FX_FF_RIVER
+#include "ff_river.sh"
+#endif
 #ifndef FX_FF_INTERIOR
 // The outdoor surface data (Lighting::bind_surface_data): the shore's wetness history (darkening in layers 0-3, film
 // in 4-7) at sixteen heights above the still level, one per channel.
@@ -103,6 +106,7 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [3], [4] a tree (EffectsSurfaceMaterial::foliage; [4].w 1, else all 0): [3] x brightness, y saturation, z contrast
 //     of the albedo, w the power of the ambient's occlusion; [4] x the roughness's scale over the normal map's 1 -
 //     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
+//     Running water (FX_FF_RIVER): [3] x the seconds
 // [5] the albedo's coordinates (an atlas region, EffectsSurfaceMaterial::albedo_uv): uv * xy + zw; the other maps keep
 //     the model's
 // [6], [7] the sea's wetness on a shore material (render::EffectsShoreWetness; [7].z 1, else all 0): [6] x the water's
@@ -310,6 +314,24 @@ void main()
     metal *= 1.0 - groundShare;
     occlusion = mix(occlusion, groundOcclusion, groundShare);
     N = normalize(mix(N, Ng, groundShare));
+#endif
+#ifdef FX_FF_RIVER
+    RiverStrip strip = ffRiverStrip(v_texcoord1.xy);
+    vec3 paint = clamp(v_matDiffuse.rgb, 0.0, 1.0);
+    vec2 dux = dFdx(frameUv);
+    vec2 duy = dFdy(frameUv);
+    RiverLook river = ffRiverLook(strip, frameUv, abs(dux) + abs(duy), paint,
+                                  mul(u_fxLampView, vec4(Ng, 0.0)).y, u_fxPbr[3].x);
+    vec3 across;
+    vec3 along;
+    fxReliefFrame(Ng, P, dux, duy, across, along);
+    N = normalize(Ng - river.slope.x * across / max(length(across), 1e-6) -
+                  river.slope.y * along / max(length(along), 1e-6));
+    // Clear water is dark: little of the light it takes comes back out. A game's colour for it is that light's.
+    base = mix(mix(vec3(0.012, 0.028, 0.024), 0.18 * strip.tint, strip.tinted), vec3(0.62, 0.65, 0.64), river.foam);
+    roughness = mix(0.075 + 0.24 * river.fall, 0.8, river.foam);
+    float glancing = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+    albedo.a = river.cover * mix(paint.b, 1.0, max(glancing, river.foam));
 #endif
 #ifdef FF_PLAIN
     // A tree's own occlusion: the subsurface map's alpha (times the mesh's) to the look's power.

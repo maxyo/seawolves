@@ -266,6 +266,7 @@ struct FfDraw
     // An object that blends into the ground (the pbr_terrain families): the ground's clip at fx::kTerrainClipStage and
     // u_fxTerrain (fs_ff_pbr.sc, ff_terrain.sh).
     bool terrain = false;
+    bool river = false; // running water (the pbr_river family, ff_river.sh)
     bgfx::TextureHandle terrain_clip = BGFX_INVALID_HANDLE;
     std::array<float, 12> terrain_uniform{};
 };
@@ -661,7 +662,7 @@ class Lighting
     bgfx::UniformHandle u_sway_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_puddle_mask_ = BGFX_INVALID_HANDLE, s_puddle_normal_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_emission_ = BGFX_INVALID_HANDLE;
-    static bool mask_coordinates(const DrawPrep &p);
+    static bool second_coordinates(const DrawPrep &p);
     void prepare_layers(DrawPrep &p, bool normal);
     void prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceMaterial &surface);
     void bind_layers(const FfDraw &draw);
@@ -719,6 +720,8 @@ class Lighting
     TerrainClip terrain_clip_;     // published with the shadow volumes when an object that blends asks for it
     bgfx::UniformHandle u_terrain_ = BGFX_INVALID_HANDLE, s_terrain_ = BGFX_INVALID_HANDLE;
     void prepare_terrain(DrawPrep &p, const render::EffectsSurfaceMaterial &surface);
+    void prepare_river(DrawPrep &p, const render::EffectsSurfaceMaterial &surface);
+    bool river_reported_ = false;
     void bind_terrain(const FfDraw &draw);
     bool shadow_volumes_prepared_ = false; // shadow_volumes() asked the lights this frame
     bool cube_reported_ = false;

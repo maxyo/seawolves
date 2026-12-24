@@ -4,7 +4,7 @@
 
 # The product blocks of include/ff_fragment.sh. A family's programs compile FX_FF_<block> for each block it names and
 # nothing else, so the lamps' code is only in the programs of the draws the lamps light.
-set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT)
+set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT RIVER)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
@@ -25,6 +25,7 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT)
 #   pbr_paint    a painted ground (PAINT: its slots and roads, ff_painted.sh, drawn with vs_ff_lit_painted; its maps
 #                hold its occlusion, so no AO volume); pbr_paint_lamps lit by the lamps outdoors, pbr_paint_interior in
 #                an interior
+#   pbr_river    a game's running water (RIVER: ff_river.sh), outdoors
 # An interior place draws its lit draws and materials through the interior families whatever the options. Every
 # other family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
 # at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
@@ -48,7 +49,8 @@ set(ff_families
     "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS"
     "pbr_paint|pbr|PAINT,WET,CAUSTICS"
     "pbr_paint_lamps|pbr|LAMPS,PAINT,WET,CAUSTICS"
-    "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT")
+    "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT"
+    "pbr_river|pbr|LAMPS,AO,WET,CAUSTICS,RIVER")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are
@@ -68,6 +70,8 @@ set(ff_family_axis_shadow_lit_interior "|")
 set(ff_family_axis_shadow_pbr_interior "|")
 set(ff_family_axis_shadow_pbr_layer_interior "|")
 set(ff_family_axis_shadow_pbr_paint_interior "|")
+# Running water makes its own relief.
+set(ff_family_axis_relief_pbr_river "|")
 
 # The plain entries (shaders/<name>.sc) whose opaque twins are compiled; the families' programs all have one.
 set(ff_plain_twins fs_ff fs_ff_dyn fs_ff_cube0 fs_ff_cube1 fs_ff_cube2)

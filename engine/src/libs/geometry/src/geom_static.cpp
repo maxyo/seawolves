@@ -663,6 +663,11 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
                                                                       ? storm::render::EffectsSway::Kind::Plant
                                                                       : storm::render::EffectsSway::Kind::Tent};
         }
+        if (entry.animation == "river")
+        {
+            surface.river = surface.blended = surface.two_sided = true;
+            surface.terrain_source = false; // what stands in it does not blend into it
+        }
         if (entry.fonar)
         {
             const scene::Fonar &f = *entry.fonar;

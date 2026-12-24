@@ -27,7 +27,7 @@ bool holds(const FfBlocks &has, const FfBlocks &needs)
 {
     return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
            (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
-           (has.terrain || !needs.terrain) && has.paint == needs.paint;
+           (has.terrain || !needs.terrain) && has.paint == needs.paint && has.river == needs.river;
 }
 
 const effects::FfProgramRow *row_of(const effects::FfProgram &program)
@@ -53,7 +53,7 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
     // A game's own material, layered or not, blending into the ground or not (outdoors, plain materials only:
     // Lighting::prepare_terrain), or a painted ground (its maps hold its occlusion: never the AO volume): the pbr
     // entry's narrowest family, with the highlights, the normal map or none, the sun shadow or none.
-    for (int bits = 0; bits < 64; ++bits)
+    for (int bits = 0; bits < 128; ++bits)
         for (uint8_t relief = 0; relief <= 1; ++relief)
             for (const bool shadow : {false, true})
             {
@@ -62,8 +62,12 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                      .layer = (bits & 4) != 0,
                                      .interior = (bits & 8) != 0,
                                      .terrain = (bits & 16) != 0,
-                                     .paint = (bits & 32) != 0};
+                                     .paint = (bits & 32) != 0,
+                                     .river = (bits & 64) != 0};
                 if (needs.terrain && (needs.ao || needs.layer || needs.interior))
+                    continue;
+                // Running water: outdoors, a plain material with a relief of its own (Lighting::prepare_river).
+                if (needs.river && (needs.terrain || needs.layer || needs.interior || needs.paint || relief > 0))
                     continue;
                 if (needs.paint && (needs.ao || needs.layer || needs.terrain))
                     continue;

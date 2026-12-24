@@ -337,10 +337,11 @@ std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelM
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
 {
     std::vector<std::string> keys;
-    for (const auto &[present, key] :
-         {std::pair{material.reflection, "reflection"},
-          {material.point_light, "PointLight"},
-          {!material.animation.empty() && material.animation != "plant" && material.animation != "tent", "animation"}})
+    for (const auto &[present, key] : {std::pair{material.reflection, "reflection"},
+                                       {material.point_light, "PointLight"},
+                                       {!material.animation.empty() && material.animation != "plant" &&
+                                            material.animation != "tent" && material.animation != "river",
+                                        "animation"}})
         if (present)
             keys.emplace_back(key);
     return keys;

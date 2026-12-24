@@ -160,7 +160,9 @@ TEST_CASE("model material textures and the keys the renderer does not draw")
     CHECK(UndrawnMaterialKeys(material).empty());
     material.animation = "plant"; // drawn: the wind bends it
     CHECK(UndrawnMaterialKeys(material).empty());
-    material.animation = "river";
+    material.animation = "river"; // drawn: running water
+    CHECK(UndrawnMaterialKeys(material).empty());
+    material.animation = "flag";
     material.layer_material = true;
     material.reflection = true;
     const std::vector<std::string> undrawn = UndrawnMaterialKeys(material);

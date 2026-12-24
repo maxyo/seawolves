@@ -288,10 +288,7 @@ vec3 fxEnvSpecular(vec3 F0, float roughness, float nv)
 }
 #endif
 
-#ifdef FX_LIGHT_NORMALMAP
-// Sampler stage 14 (fx::kNormalMapStage) is reserved for the derived normal map (RG8: x, y of the tangent-space normal).
-SAMPLER2D(s_fxNormalMap, 14);
-
+#if defined(FX_LIGHT_NORMALMAP) || defined(FX_FF_RIVER)
 // The relief's frame at a pixel: gu, gv are the surface gradients of the map's coordinates u and v (view space, per
 // metre: the direction in which u grows, as fast as it grows), from screen-space derivatives of the position P and of
 // uv (dux = dFdx(uv), duy = dFdy(uv)) around the unit normal N: a cotangent frame (Schüler, "Followup: Normal Mapping
@@ -308,6 +305,11 @@ void fxReliefFrame(vec3 N, vec3 P, vec2 dux, vec2 duy, out vec3 gu, out vec3 gv)
     gu = (px * dux.x + py * duy.x) * inv;
     gv = (px * dux.y + py * duy.y) * inv;
 }
+#endif
+
+#ifdef FX_LIGHT_NORMALMAP
+// Sampler stage 14 (fx::kNormalMapStage) is reserved for the derived normal map (RG8: x, y of the tangent-space normal).
+SAMPLER2D(s_fxNormalMap, 14);
 
 // N: unit interpolated normal, gu, gv: its relief frame (fxReliefFrame), rg: the normal map's texel.
 vec3 fxPerturbNormal(vec3 N, vec3 gu, vec3 gv, vec2 rg)

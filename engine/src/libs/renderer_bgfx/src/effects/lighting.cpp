@@ -275,11 +275,12 @@ FfChoice ChooseProgram(const DrawFacts &facts)
         return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
                (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
                (has.terrain || !needs.terrain) &&
-               has.paint == needs.paint; // a painted ground's vertices and maps are its own
+               has.paint == needs.paint && // a painted ground's vertices and maps are its own
+               has.river == needs.river;   // so are a water strip's coordinates
     };
     const auto holds = [&](const FfBlocks &has) { return contains(has, facts.needs); };
     const auto width = [](const FfBlocks &b) {
-        return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain + b.paint;
+        return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain + b.paint + b.river;
     };
     std::optional<size_t> narrowest, widest;
     for (size_t f = 0; f < kFfFamilyRows.size(); ++f)
@@ -553,7 +554,7 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
                 (blocks.terrain && !settings.terrain_blending))
                 continue;
             const uint8_t shadow = FamilyShadow(f, v.shadow != 0);
-            for (int n = 0; n <= (settings.material_maps ? 1 : 0); ++n)
+            for (int n = 0; n <= (settings.material_maps && !blocks.river ? 1 : 0); ++n)
                 if (blocks.paint)
                 {
                     if (!device.prepare_program(vs_lit_painted_, fs_[f][1][n][shadow], budget))
@@ -561,7 +562,7 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
                 }
                 else
                     for (const uint32_t vs : {vs_lit_, vs_lit_skin_})
-                        if ((vs == vs_lit_ || !blocks.terrain) &&
+                        if ((vs == vs_lit_ || !(blocks.terrain || blocks.river)) &&
                             !device.prepare_program(vs, fs_[f][1][n][shadow], budget))
                             return false;
         }
@@ -1515,7 +1516,8 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
                                  .layer = draw.layer,
                                  .interior = lamps_.interior(),
                                  .terrain = draw.terrain,
-                                 .paint = draw.painted},
+                                 .paint = draw.painted,
+                                 .river = draw.river},
                        .specular = specular,
                        .relief = static_cast<uint8_t>(relief),
                        .shadow = draw.shadow_variant});
@@ -1579,7 +1581,8 @@ void Lighting::prepare_material(DrawPrep &p)
     u[2][3] = u[3][3] = 0.0f;
     u[5] = {1.0f, 0.0f, 0.0f, 1.0f};
     draw.ff = {};
-    const bool normal = settings_.material_maps && (surface.normal || surface.painted);
+    prepare_river(p, surface);
+    const bool normal = settings_.material_maps && (surface.normal || surface.painted) && !draw.river;
     draw.pbr = true;
     const bool puddle = surface.puddle_mask && surface.puddle_normal && !surface.layers;
     const bool foliage = surface.foliage && surface.subsurface;
@@ -1627,6 +1630,8 @@ void Lighting::prepare_material(DrawPrep &p)
         std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.begin() + 20, 0.0f);
         std::fill(draw.pbr_uniform.begin() + 36, draw.pbr_uniform.end(), 0.0f);
     }
+    if (draw.river)
+        draw.pbr_uniform[12] = sway_time_;
     std::copy(surface.albedo_uv.begin(), surface.albedo_uv.end(), draw.pbr_uniform.begin() + 20);
     // The sea's wetness on a shore material: the level and look of the game's numbers (fs_ff_pbr.sc u_fxPbr[6..7]).
     const bool shore_wet = surface.shore_wetness && shore_wetness_ &&
@@ -1663,16 +1668,26 @@ void Lighting::prepare_material(DrawPrep &p)
     }
     else if (surface.layers && surface.layer_mask)
     {
-        if (mask_coordinates(p))
+        if (second_coordinates(p))
             prepare_layers(p, normal);
         else if (render::Once(layer_coordinates_reported_))
             render::Log().error("materials: a layered material's draw has no plain second texture coordinates for "
                                 "its mask: drawn as its base");
     }
-    prepare_terrain(p, surface);
+    if (!draw.river)
+        prepare_terrain(p, surface);
     finish_lit(p, lights, normal ? 1 : 0, std::max(budget_, kMaterialPointLights));
     if (draw.layer)
         draw.light.u_fxLight[5][0] = surface.normal_strength;
+}
+
+// Running water (EffectsSurfaceMaterial::river): outdoors, with its strip's numbers on the second texture coordinates.
+void Lighting::prepare_river(DrawPrep &p, const render::EffectsSurfaceMaterial &surface)
+{
+    p.draw.river = surface.river && !lamps_.interior() && !p.layout.skinned && second_coordinates(p);
+    if (surface.river && !p.draw.river && render::Once(river_reported_))
+        render::Log().error("materials: running water indoors, skinned or without plain second texture coordinates: "
+                            "drawn as a still surface");
 }
 
 // An object that blends into the ground (Caribbean Legend's terrain blending, «Высокая»): outdoors, a plain static
@@ -1753,7 +1768,7 @@ void Lighting::prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceM
 
 // The mask of a layered material spans the place on the models' second texture coordinates (Caribbean Legend's layered
 // program reads it there), which the vertex program passes as stage 1's: they must be the vertices' own second set.
-bool Lighting::mask_coordinates(const DrawPrep &p)
+bool Lighting::second_coordinates(const DrawPrep &p)
 {
     const DWORD index = p.device.s.tss[1][D3DTSS_TEXCOORDINDEX];
     return p.layout.texcoord_count >= 2 && index == 1 && (p.device.s.tss[1][D3DTSS_TEXTURETRANSFORMFLAGS] & 0xFF) == 0;

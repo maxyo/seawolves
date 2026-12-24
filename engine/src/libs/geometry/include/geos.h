@@ -167,6 +167,7 @@ class GEOS
         float emission_strength = 0.0f;
         bool occlusion_uv1 = false; // the material's second texture is the occlusion on the second uv set
         bool blended = false;       // drawn alpha-blended, without depth writes
+        bool river = false;         // running water, its flow in the vertices (renderer_bgfx README, "Rivers")
         bool two_sided = false;     // drawn from both sides, a back face lit as the side it shows (an animated object)
         bool reversed_cull = false; // the faces the model's winding calls back are drawn, the front ones culled
         bool shore_wetness = false; // wetted by the sea where it reaches

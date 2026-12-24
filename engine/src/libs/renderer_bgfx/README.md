@@ -242,7 +242,7 @@ geometry sets it before the object's draws (`GEOM_SERVICE::SetSurface`) and clea
 material programs do not draw are named once a session (`materials: <key> is not drawn`), maps that cannot be loaded
 once each.
 
-- Programs: the families `pbr`, `pbr_lamps` and `pbr_interior` of `shaders/ff_programs.cmake`, on every preset (their own
+- Programs: the families `pbr`, `pbr_lamps`, `pbr_interior` (and those named below) of `shaders/ff_programs.cmake`, on every preset (their own
   entry, never chosen for another draw). They take the lit programs' light: the sun with its shadow, the point lights
   per pixel (at least four on «Низкая», where no vertex sum keeps the others), the place's lamps with theirs, the
   hemisphere (flat on «Низкая») and the AO and visibility volumes. Lambert diffuse and Cook-Torrance highlights (GGX,
@@ -292,6 +292,13 @@ once each.
   ground under another one (a roof over a rock's foot), the ground's normal maps (coarser than a clip texel). Families
   `pbr_terrain`, `pbr_terrain_lamps` (block TERRAIN, the clip at unit 13): plain static materials only; a layered or
   skinned blending material is named once at load and keeps its foot.
+- Rivers (`EffectsSurfaceMaterial::river`; a material file's `"animation": "river"`; family `pbr_river`, block RIVER,
+  `ff_river.sh`; every preset, outdoors): a strip of water without textures, drawn blended from both sides. Its vertices
+  carry the flow: the first texture coordinates run across it and downstream, the second hold its kind (river, fall,
+  pond), its speed and optionally its own colour, the vertex colour the foam, the ripples and the opacity. Ripples and a
+  fall's strands are value noise carried downstream (it repeats every 64 cells, so the clock wraps without a jump) and
+  fade where they are finer than a pixel. The light is the materials' own. Not drawn: the bottom bent by the water, its
+  caustics and the foam where the banks touch it (they need the scene's depth behind the surface).
 - An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
   stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
   the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.

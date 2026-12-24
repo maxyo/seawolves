@@ -31,6 +31,8 @@
   самой игре: днём они не темнее, чем должны быть, а ночью без серой пелены. Во всех сборках игры.
 - Caribbean Legend: набегающая на берег пена считается только у самого берега, а пена за кораблями — только когда
   корабли рядом; на «Низкой» графике прибойной пены на берегу нет.
+- Caribbean Legend: в новой сборке реки и водопады в городах (Картахена, Порт-оф-Спейн, Сан-Андрес, Исла-Мона) и в
+  джунглях — это вода: она течёт, покрыта рябью, пенится на перепадах, и сквозь неё видно дно.
 - Острова с моря: листья пальм и доски домов больше не стянуты между собой лишними полосками.
 - ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
   море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
@@ -89,6 +91,8 @@
   build of the game.
 - Caribbean Legend: the foam that runs up the shore is worked out only near a shore, and the ships' foam only with ships
   near; on Low graphics the shore has no such foam.
+- Caribbean Legend: in the new build the rivers and falls in towns (Cartagena, Port of Spain, San Andres, Isla Mona) and
+  in the jungle are water: it flows, ripples, foams down the drops and lets the bottom show through.
 - Islands from the sea: palm leaves and the boards of houses are no longer tied together by stray strips.
 - PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
   menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's

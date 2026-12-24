@@ -25,7 +25,9 @@
 //   albedo by its brightness;
 //   a painted ground (render::EffectsPaintedGround) blends its slots by the vertices' weights, the higher slot over the
 //   lower, each in its projection; a road covers it but for its edge and its mask's holes; a map that cannot be read
-//   leaves the model's own material; the objects blending into it take its colour.
+//   leaves the model's own material; the objects blending into it take its colour;
+//   running water (EffectsSurfaceMaterial::river) shows what is behind it by its vertices' opacity, takes its strip's
+//   own colour and foams under a fall.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/effects.hpp"
@@ -198,6 +200,7 @@ class Harness
     float wind = 0.0f; // the environment's wind speed, blowing along the picture's x
     // The quad's corners as a painted ground's vertices, from the corner's 0..1 over it (none: a plain quad).
     std::function<void(glm::vec2, render::PaintedVertex &)> paint;
+    std::optional<std::array<float, 2>> uv1; // the second texture coordinates of every vertex, instead of 0..1
     float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
     std::array<uint32_t, 2> rows{kSize / 4, 3 * kSize / 4};
@@ -287,7 +290,7 @@ class Harness
                             {normal.x, normal.y, normal.z},
                             color,
                             {c[0] + uv0_shift, c[1]},
-                            {c[0], c[1]}});
+                            {uv1 ? (*uv1)[0] : c[0], uv1 ? (*uv1)[1] : c[1]}});
         device_->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
         render::SetEffectsTechnique(technique);
         render::SetEffectsGameRelief(game_relief);
@@ -1824,6 +1827,39 @@ TEST_CASE("an interior's probes light a surface only from in front of it and whe
     CHECK(right.luma() == Approx(expected).epsilon(0.1));
     // On the left the bright probe is blind: only the dim one's thin share there, faded.
     CHECK(left.luma() < right.luma());
+}
+
+TEST_CASE("running water: its strip's opacity, own colour and foam")
+{
+    Harness &h = harness();
+    h.to_sun = {0.0f, 1.0f, -1.0f};
+    h.normal = {0.0f, 0.95f, -0.31f}; // nearly level
+    h.clear = 0xFFFF0000;
+    h.blended = true;
+    h.Settle(2);
+    const render::EffectsSurfaceMaterial water{.river = true};
+    const auto strip = [&](uint32_t color, float number, float speed) {
+        h.color = color;
+        h.uv1 = {number, speed};
+        return h.Render(&water);
+    };
+    // A river (4101) with no foam: the red behind it shows as far as the vertices' blue leaves it.
+    const Mean clear = strip(0xFF004000, -4101.0f, 0.35f), opaque = strip(0xFF0040FF, -4101.0f, 0.35f);
+    // Under the foot of a fall (3/8 further down) it foams.
+    const Mean calm = strip(0xFFFF40FF, -4101.0f, 0.35f), churned = strip(0xFFFF40FF, -4101.375f, 0.35f);
+    // A colour of its own (0xFF2020) with the kind and the speed 0.5 in the number.
+    const Mean tinted = strip(0xFF0040FF, -(8192.0f + 1.0f + 4.0f * 10500.0f), float(0xFF2020));
+    h.color = 0xFFFFFFFF;
+    h.uv1.reset();
+    h.normal = {0.0f, 0.0f, -1.0f};
+    h.clear = 0xFF000000;
+    h.blended = false;
+    INFO("clear r " << clear.r << ", opaque r " << opaque.r << " g " << opaque.g << ", calm " << calm.luma()
+                    << ", churned " << churned.luma() << ", tinted r " << tinted.r << " g " << tinted.g);
+    CHECK(clear.r > opaque.r + 60.0f);
+    CHECK(churned.luma() > calm.luma() + 30.0f);
+    CHECK(tinted.r > opaque.r + 20.0f);
+    CHECK(tinted.r > tinted.g + 20.0f);
 }
 
 TEST_CASE("an object that blends into the ground takes the ground's colour at its foot and keeps its own above")
