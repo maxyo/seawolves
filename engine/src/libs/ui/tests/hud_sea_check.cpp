@@ -795,8 +795,8 @@ static void CheckOrders()
     Expect(mount.visible && mount.shown.layout == "sea-battle" && mount.shown.sheet == "s-hud-orders" &&
                mount.shown.modal,
            "the orders panel is a modal sheet over the sea");
-    Expect(!mount.Has("fleet") && !mount.Has("helm") &&
-               !mount.Has("fire") && mount.Has("minimap") && mount.shown.elements["minimap"]["readout"] == false,
+    Expect(!mount.Has("fleet") && !mount.Has("helm") && !mount.Has("fire") && mount.Has("minimap") &&
+               mount.shown.elements["minimap"]["readout"] == false,
            "under the panel only the radar stays: the squadron is the panel's list");
     {
         // … with no words round it, whatever the engine captions

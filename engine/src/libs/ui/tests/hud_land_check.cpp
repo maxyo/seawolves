@@ -232,8 +232,7 @@ struct ExploreRun
         talk = State("combat-explore-talk");
         talk["interactName"] = "Хуан Перес";
         bench.Set("combat", talk);
-        Expect(Hint("", "Хуан Перес", false),
-               "the talk target named: " + mount.shown.elements["hint"].dump());
+        Expect(Hint("", "Хуан Перес", false), "the talk target named: " + mount.shown.elements["hint"].dump());
         bench.Set("combat", State("combat-explore"));
         Expect(Hint("", "Хуан Перес", false), "the target lost: the hint holds");
         bench.Frame(0.3);
@@ -267,8 +266,7 @@ struct ExploreRun
             talk["interactName"] = "Жан";
             talk["interactDialog"] = dialog;
             bench.Set("combat", talk);
-            Expect(Hint(icon, "Жан", false),
-                   std::string("talk to '") + dialog + "': the icon '" + icon + "'");
+            Expect(Hint(icon, "Жан", false), std::string("talk to '") + dialog + "': the icon '" + icon + "'");
         }
         talk.erase("interactDialog");
         talk.erase("interactName");
@@ -298,8 +296,7 @@ struct ExploreRun
         // The hint says what the button does at every moment; a talk hint never holds over the door button.
         talk["interactName"] = "Эдмон Симон";
         bench.Set("combat", talk);
-        Expect(mount.shown.elements["context"]["icon"] == "talk" &&
-                   Hint("", "Эдмон Симон", false),
+        Expect(mount.shown.elements["context"]["icon"] == "talk" && Hint("", "Эдмон Симон", false),
                "the guard in front: the talk button and its hint");
         bench.Set("combat", State("combat-explore"));
         Expect(mount.shown.elements["context"]["icon"] == "door" && !mount.Has("hint"),
@@ -1127,7 +1124,8 @@ struct LandTouches
         for (int tile = 0; tile < 4; ++tile)
         {
             // three columns of tiles 171 × 52 from 253, 72, a step of 175 across and 56 down
-            const float x = 338.0f + 175.0f * static_cast<float>(tile % 3), y = 98.0f + 56.0f * static_cast<float>(tile / 3);
+            const float x = 338.0f + 175.0f * static_cast<float>(tile % 3),
+                        y = 98.0f + 56.0f * static_cast<float>(tile / 3);
             host.Touch(TouchPhase::Down, 1, x, y);
             host.Touch(TouchPhase::Up, 1, x, y);
             run.Frame();
