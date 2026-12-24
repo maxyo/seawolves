@@ -3,6 +3,8 @@
 #include "host_impl.h"
 #include "screens/script_screen.h"
 
+#include <charconv>
+
 namespace storm::ui
 {
 
@@ -151,7 +153,33 @@ void HostImpl::SetDialogue(const Dialogue &dialogue)
 void HostImpl::SubmitText(const std::string &token, const std::string &text, bool accepted)
 {
     changed_ = true;
-    router_->SubmitText(token, text, accepted);
+    if (number_asked_.token.empty() || token != number_asked_.token)
+    {
+        router_->SubmitText(token, text, accepted);
+        return;
+    }
+    const NumberAsked asked = std::exchange(number_asked_, {});
+    auto *component = static_cast<ComponentElement *>(asked.component.get());
+    int64_t number = 0;
+    const char *end = text.data() + text.size();
+    if (accepted && component && std::from_chars(text.data(), end, number) == std::from_chars_result{end, {}})
+        asked.accepted(*component, double(number));
+}
+
+bool HostImpl::Answering() const
+{
+    return router_->Answering();
+}
+
+void HostImpl::AskNumber(ComponentElement &component, Rml::Element &part, const std::string &text,
+                         std::function<void(ComponentElement &, double)> accepted)
+{
+    TextRequest request;
+    request.token = "number-" + std::to_string(++numbers_asked_);
+    request.text = text;
+    request.numeric = true;
+    number_asked_ = {request.token, component.GetObserverPtr(), std::move(accepted)};
+    OpenEditor(std::move(request), &part);
 }
 
 bool HostImpl::Mirrored() const
@@ -273,10 +301,19 @@ void HostImpl::RequestText(TextRequest request, const std::string &anchor)
     {
         // A field marks the box the text sits in (c-field: data-action="focus"); the
         // editor goes exactly over it, not over the label and error lines.
-        if (Rml::Element *box = element->QuerySelector("[data-action=focus]"))
-            element = box;
-        const Rml::Vector2f origin = element->GetAbsoluteOffset(Rml::BoxArea::Border);
-        const Rml::Vector2f size = element->GetBox().GetSize(Rml::BoxArea::Border);
+        Rml::Element *box = element->QuerySelector("[data-action=focus]");
+        OpenEditor(std::move(request), box ? box : element);
+        return;
+    }
+    OpenEditor(std::move(request), nullptr);
+}
+
+void HostImpl::OpenEditor(TextRequest request, Rml::Element *box)
+{
+    if (box)
+    {
+        const Rml::Vector2f origin = box->GetAbsoluteOffset(Rml::BoxArea::Border);
+        const Rml::Vector2f size = box->GetBox().GetSize(Rml::BoxArea::Border);
         request.x = origin.x;
         request.y = origin.y;
         request.width = size.x;
@@ -285,7 +322,7 @@ void HostImpl::RequestText(TextRequest request, const std::string &anchor)
     if (config_.on_text_request)
         config_.on_text_request(request);
     else
-        router_->SubmitText(request.token, {}, false);
+        SubmitText(request.token, {}, false);
 }
 
 // A modal of the screen refused a tap beside it or the back key (Bindings::Modal without a

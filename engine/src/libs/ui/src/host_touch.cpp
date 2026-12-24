@@ -213,6 +213,15 @@ void HostImpl::MoveTo(Capture &capture, int pointer, Rml::Vector2f at, double ti
             scroll_.Move(at, time, sampled);
         return;
     }
+    if (!capture.exclusive && component && component->PointerKept(capture.pointer))
+    {
+        capture.exclusive = true;
+        if (pointer == scroll_pointer_)
+        {
+            scroll_.Up(time, true);
+            scroll_pointer_ = -1;
+        }
+    }
     if (capture.exclusive)
     {
         if (component)

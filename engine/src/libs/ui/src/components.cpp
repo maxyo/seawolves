@@ -1192,6 +1192,12 @@ bool ComponentElement::PointerExclusive(const Pointer &pointer) const
     return false;
 }
 
+bool ComponentElement::PointerKept(const Pointer &pointer) const
+{
+    return std::any_of(behaviors_.begin(), behaviors_.end(),
+                       [&](const auto &behavior) { return behavior->Keeps(pointer); });
+}
+
 bool ComponentElement::PointerDown(const Pointer &pointer)
 {
     bool taken = false;

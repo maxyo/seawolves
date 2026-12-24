@@ -15,10 +15,7 @@ c-setting .set-grow { flex: 1 1 0; }
 c-setting .set-head { width: 100%; display: flex; flex-direction: row; align-items: center; gap: 6dp; font-size: @{spec.labelFont}dp; }
 c-setting .set-display { flex: 0 0 auto; margin-left: 6dp; white-space: nowrap; color: @{color.textSelected}; }
 c-setting .set-ctl { width: 100%; margin-top: 6dp; display: flex; flex-direction: row; align-items: center; gap: 8dp; }
-c-setting .set-step { flex: 0 0 auto; width: @{spec.stepButton}dp; height: @{spec.stepButton}dp; margin: -6dp 0; text-align: center; font-size: 26dp; line-height: @{spec.stepButton}dp;
-    box-sizing: border-box; border: 1dp @{color.brass/.5}; border-radius: 3dp; decorator: linear-gradient(@{color.black/.14}, @{color.black/.36});
-    color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
-c-setting .set-step.pressed { color: @{color.textSelected}; border-color: @{color.brassLit}; decorator: linear-gradient(@{color.brass/.16}, @{color.brass/.34}); }
+c-setting .set-step { margin: -8dp 0; }
 c-setting .set-slide { position: relative; flex: 1 1 0; height: @{spec.thumb}dp; }
 c-setting .set-hit { position: absolute; left: 0; right: 0; top: -32dp; bottom: -8dp; }
 c-setting .set-track { position: absolute; left: 0; right: 0; top: 11dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.5}; }

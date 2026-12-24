@@ -3,7 +3,7 @@
 //
 //   press   data-action="verb" [data-value] [data-disabled data-reason] [data-hold]
 //           [data-step="±n" | data-set="n" | data-toggle="prop" | data-select="arrayProp"
-//            data-index="i"] [data-prop="value"]
+//            data-index="i"] [data-prop="value"] [data-repeat="s,s,…"] [data-ask]
 //           Without a marked part the whole component is the button (verb "click") unless
 //           the spec sets constants.pressRoot to false, or the prop `inert` is set (a row that only shows
 //           something: its marked parts and slotted controls still take taps). On a game interface a press start asks
@@ -11,6 +11,14 @@
 //           A hold (prop hold / data-hold) fills a <ui-ring> or the width of a [data-hold-fill] part; a
 //           release before it is full, and a tap on a disabled control without a reason, put the class
 //           "shake" on the part (or the component) for a moment; that tap also reports `refused`.
+//           data-repeat: the part goes on acting while it is held (repeatDelayMs, then every repeatMs). With data-step
+//           the first step is made when the finger lands, the list holds the strides a hold grows through (one each
+//           repeatGrowMs, in the direction of data-step) and the value stops exactly at its limits; a finger that
+//           leaves for a scroll before the hold began takes the first step back. Without data-step the part's tap is
+//           sent on release as any other, or every repeatEachMs while held. A repeat waits while the game has not
+//           answered the last one, and ends when the finger slides off the part.
+//           data-ask="n": a tap asks the platform's keypad for a number, written over the part (data-value: what it
+//           shows now); the answer sets the prop to n + answer × data-ask-sign (1 or -1) within its limits.
 //   range   data-range="prop" on the track (props min, max, step)
 //   stick   data-stick="x|xy" on the travel area, data-knob on the knob; prop `floating`:
 //           the component's box is the zone, the travel area goes under the finger (atX, atY);
@@ -172,9 +180,34 @@ bool PressesRoot(const ComponentElement &self)
     return Truthy(self.Spec().constants.value("pressRoot", Json(true))) && !self.Flag("inert");
 }
 
+// Sets `prop` to `next` as far as it goes and reports it; false when it is there already.
+bool SetWithin(ComponentElement &self, const std::string &prop, double next, const std::string &verb, bool always)
+{
+    const auto [low, high] = Reach(self, Number(self.Prop("min"), 0.0), Number(self.Prop("max"), 100.0));
+    next = std::clamp(next, low, high);
+    if (!always && Number(self.Prop(prop)) == next)
+        return false;
+    self.SetProps(Json{{prop, next}});
+    self.Emit(verb, ToText(Json(next)));
+    return true;
+}
+
 class PressBehavior final : public Behavior
 {
   public:
+    // A part that repeats keeps its finger: a thumb that rolls on it neither ends the run nor scrolls the list.
+    bool Keeps(const Pointer &pointer) const override
+    {
+        return part_ && pointer.id == pointer_ && repeats_ > 0;
+    }
+
+    void Move(ComponentElement &self, const Pointer &pointer) override
+    {
+        if (part_ && pointer.id == pointer_ && repeats_ > 0 &&
+            !Inside(part_, pointer.position, 12.0f * self.Host().Density()))
+            Release(self);
+    }
+
     bool Down(ComponentElement &self, const Pointer &pointer) override
     {
         if (part_ || done_until_ > 0.0)
@@ -199,8 +232,16 @@ class PressBehavior final : public Behavior
         holding_ = !disabled && HoldMode(self) == Hold::Confirm;
         tooltip_pending_ = HoldMode(self) == Hold::Tooltip;
         tooltip_open_ = false;
-        if (holding_ || tooltip_pending_)
+        repeating_ = !disabled && !holding_ && !tooltip_pending_ && part != &self && part->HasAttribute("data-repeat");
+        repeat_at_ = down_at_ + self.Host().Seconds("repeatDelayMs");
+        if (holding_ || tooltip_pending_ || repeating_)
             self.RequestTicks(*this, true);
+        if (repeating_ && part->HasAttribute("data-step"))
+        {
+            stepped_ = true;
+            stepped_from_ = Number(self.Prop(Attr(part, "data-prop", "value")));
+            Activate(self, part);
+        }
         return true;
     }
 
@@ -211,7 +252,17 @@ class PressBehavior final : public Behavior
         Rml::Element *part = part_;
         const bool was_holding = holding_;
         const bool tooltip_was_open = tooltip_open_;
+        const bool repeated = repeats_ > 0, stepped = stepped_;
         Release(self);
+        if (repeated)
+            return;
+        if (stepped)
+        {
+            if (cancelled)
+                SetWithin(self, Attr(part, "data-prop", "value"), stepped_from_, Attr(part, "data-action", "click"),
+                          false);
+            return;
+        }
         if (cancelled || self.Flag("busy") || tooltip_was_open)
             return;
         if (!Inside(part, pointer.position, 12.0f * self.Host().Density()))
@@ -298,6 +349,8 @@ class PressBehavior final : public Behavior
                 Activate(self, part);
             }
         }
+        else if (repeating_)
+            Repeat(self, now);
         else if (tooltip_pending_ && now - down_at_ >= TooltipSeconds(self))
         {
             tooltip_pending_ = false;
@@ -391,6 +444,28 @@ class PressBehavior final : public Behavior
         return part_ == &self ? self.Flag("disabled") : part_->HasAttribute("data-disabled");
     }
 
+    void Repeat(ComponentElement &self, double now)
+    {
+        if (now < repeat_at_ || Disabled(self) || self.Flag("busy") || self.Host().Answering())
+            return;
+        if (repeats_++ == 0)
+            repeating_since_ = now;
+        const double step = part_->GetAttribute<float>("data-step", 0.0f);
+        repeat_at_ = now + self.Host().Seconds(step != 0.0 ? "repeatMs" : "repeatEachMs");
+        if (step == 0.0)
+        {
+            Activate(self, part_);
+            return;
+        }
+        const std::vector<std::string> strides = Split(Attr(part_, "data-repeat"));
+        const size_t stage = std::min(
+            strides.size() - 1, static_cast<size_t>((now - repeating_since_) / self.Host().Seconds("repeatGrowMs")));
+        const double stride = std::max(std::abs(step), std::atof(strides[stage].c_str()));
+        const std::string prop = Attr(part_, "data-prop", "value");
+        SetWithin(self, prop, Number(self.Prop(prop)) + std::copysign(stride, step),
+                  Attr(part_, "data-action", "click"), false);
+    }
+
     void SetPressed(ComponentElement &self, bool on)
     {
         if (!part_)
@@ -440,6 +515,9 @@ class PressBehavior final : public Behavior
         holding_ = false;
         tooltip_pending_ = false;
         tooltip_open_ = false;
+        repeating_ = false;
+        stepped_ = false;
+        repeats_ = 0;
         StopTicksWhenIdle(self);
     }
 
@@ -464,17 +542,23 @@ class PressBehavior final : public Behavior
         const std::string prop = Attr(part, "data-prop", "value");
         if (part->HasAttribute("data-step") || part->HasAttribute("data-set"))
         {
-            const double low = Number(self.Prop("min"), 0.0);
-            const double high = Number(self.Prop("max"), 100.0);
-            double next = part->HasAttribute("data-set")
-                              ? part->GetAttribute<float>("data-set", 0.0f)
-                              : Number(self.Prop(prop)) + part->GetAttribute<float>("data-step", 0.0f);
-            const auto [reach_low, reach_high] = Reach(self, low, high);
-            next = std::clamp(next, reach_low, reach_high);
-            value = ToText(Json(next));
-            self.SetProps(Json{{prop, next}});
+            SetWithin(self, prop,
+                      part->HasAttribute("data-set")
+                          ? part->GetAttribute<float>("data-set", 0.0f)
+                          : Number(self.Prop(prop)) + part->GetAttribute<float>("data-step", 0.0f),
+                      verb, true);
+            return;
         }
-        else if (part->HasAttribute("data-toggle"))
+        if (part->HasAttribute("data-ask"))
+        {
+            const double from = part->GetAttribute<float>("data-ask", 0.0f);
+            const double sign = part->GetAttribute<float>("data-ask-sign", 1.0f);
+            self.Host().AskNumber(self, *part, value, [prop, verb, from, sign](ComponentElement &asked, double typed) {
+                SetWithin(asked, prop, from + sign * typed, verb, true);
+            });
+            return;
+        }
+        if (part->HasAttribute("data-toggle"))
         {
             const std::string flag = Attr(part, "data-toggle");
             const bool next = !self.Flag(flag);
@@ -510,6 +594,12 @@ class PressBehavior final : public Behavior
     bool holding_ = false;
     bool tooltip_pending_ = false;
     bool tooltip_open_ = false;
+    bool repeating_ = false; // the part goes on acting while held (data-repeat)
+    bool stepped_ = false;   // … and made its first step when the finger landed, from
+    double stepped_from_ = 0.0;
+    int repeats_ = 0; // made since then
+    double repeating_since_ = 0.0;
+    double repeat_at_ = 0.0; // when the next one is due
 };
 
 // Horizontal slider: the finger position maps straight to the value, and the knob (the element

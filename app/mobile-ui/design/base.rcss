@@ -24,6 +24,24 @@ i, em { font-style: italic; }
 .screen-bar c-button { flex-shrink: 0; }
 .script { font-family: "@{font.script}"; font-weight: normal; }
 
+/* The cast brass key: the − and + of an amount (C-Quantity) and of a value the game counts (C-Stepper). A finger's target
+   with the coin drawn 2 dp smaller: a turned rim in its own shadow, a domed boss lit from the upper left, the sign cut
+   into it. Pressed it sinks and loses its light; dim is an empty seat. */
+.brass-key { position: relative; flex: 0 0 auto; width: @{size.brassKey}dp; height: @{size.brassKey}dp; }
+.brass-key .rim { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; box-sizing: border-box; border-radius: 24dp; border: 1dp @{color.inkAged};
+    decorator: linear-gradient(150deg, @{color.brassRim}, @{color.brassMid} 40%, @{color.brassDeep}); shadow: @{color.black/.55} 0 2dp 4dp 0; pointer-events: none; }
+.brass-key .boss { position: absolute; left: 6dp; top: 6dp; right: 6dp; bottom: 6dp; box-sizing: border-box; border-radius: 20dp; border: 1dp @{color.brassDeep/.8};
+    decorator: radial-gradient(circle farthest-corner at 36% 26%, @{color.brassTop}, @{color.brassMid} 55%, @{color.brassLow}); pointer-events: none; }
+.brass-key ui-icon { position: absolute; left: 14dp; top: 14dp; color: @{color.onBrass}; icon-shadow: @{color.brassRim/.75} 0dp 1dp 0dp; pointer-events: none; }
+.brass-key.pressed .rim { decorator: linear-gradient(150deg, @{color.brassDeep}, @{color.brassLow}); shadow: none; }
+.brass-key.pressed .boss { transform: translateY(1dp); decorator: linear-gradient(@{color.brassDeep}, @{color.brassFoot}); }
+.brass-key.pressed ui-icon { transform: translateY(1dp); icon-shadow-color: transparent; color: @{color.inkDeep}; }
+.brass-key.dim .rim { border-color: @{color.brass/.2}; decorator: none; background-color: @{color.black/.24}; shadow: none; }
+.brass-key.dim .boss { display: none; }
+.brass-key.dim ui-icon { color: @{color.brass/.34}; icon-shadow-color: transparent; }
+.surface-parchment .brass-key.dim .rim { border-color: @{color.inkMuted/.3}; background-color: @{color.paperShade/.12}; }
+.surface-parchment .brass-key.dim ui-icon { color: @{color.inkMuted/.4}; }
+
 /* Scrollbars: a thin brass line. */
 scrollbarvertical { width: 3dp; margin-right: 1dp; }
 scrollbarvertical sliderbar { width: 3dp; min-height: 24dp; border-radius: 2dp; background-color: @{color.brassLine/.45}; }

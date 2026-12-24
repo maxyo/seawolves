@@ -215,6 +215,9 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void Tooltip(Rml::Element *anchor, const std::string &text, bool below) override;
     void RequestTicks(ComponentElement &component, bool enable) override;
     void PressStarted(ComponentElement &component) override;
+    bool Answering() const override;
+    void AskNumber(ComponentElement &component, Rml::Element &part, const std::string &text,
+                   std::function<void(ComponentElement &, double)> accepted) override;
     void ComponentError(ComponentElement &component, const std::string &what) override;
     // A component error of the screen or the HUD since the last call (ComponentError) goes to the router's or the
     // HUD's failure path; true when one did (what they mount instead is laid out next).
@@ -230,6 +233,9 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
         bool back = false;
         std::vector<Rml::Rectanglef> regions; // physical pixels
     };
+
+    // Hands a request for the platform's editor on, laid over `box`.
+    void OpenEditor(TextRequest request, Rml::Element *box);
 
     // --- HUD mount ---
 
@@ -264,6 +270,16 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
         double leaving = -1.0; // when it started to animate out (c-notice leaving), -1 = shown
         double held = -1.0;    // the seconds it had left when a finger stopped it (-1 = running)
     };
+
+    // The number a component waits for (AskNumber); no token: none.
+    struct NumberAsked
+    {
+        std::string token;
+        Rml::ObserverPtr<Rml::Element> component;
+        std::function<void(ComponentElement &, double)> accepted;
+    };
+    NumberAsked number_asked_;
+    int numbers_asked_ = 0;
 
     double ToastLeaveSeconds() const;
     void Leave(Toast_ &toast, double now);

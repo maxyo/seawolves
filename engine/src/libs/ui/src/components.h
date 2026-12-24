@@ -9,6 +9,7 @@
 #include "storm_ui/ui.h"
 
 #include <RmlUi/Core.h>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -50,6 +51,12 @@ class Services
     virtual void Forget(ComponentElement &component) = 0;
     // The counters of the frame being made (rebuilds, layout).
     virtual FrameStats &Counters() = 0;
+    // The game still works on what an action asked (Router::Answering): a repeating press waits for it.
+    virtual bool Answering() const = 0;
+    // Asks the platform's keypad for a whole number, written over `part`, which shows `text` now. `accepted` gets it
+    // when the player confirms one and `component` is still there.
+    virtual void AskNumber(ComponentElement &component, Rml::Element &part, const std::string &text,
+                           std::function<void(ComponentElement &, double)> accepted) = 0;
     // A press started on an interactive element: the gesture's one interface click (a game
     // interface's sound; the actions the press sends later are silent in the engine).
     virtual void PressStarted(ComponentElement &component) = 0;
@@ -81,6 +88,12 @@ class Behavior
     // True when the behaviour keeps the pointer for itself (drags): such a pointer never
     // scrolls a list and never reaches other elements.
     virtual bool Exclusive(const Pointer &) const
+    {
+        return false;
+    }
+    // True once a gesture that began as a tap is the behaviour's until the finger lifts (a press that repeats): it no
+    // longer scrolls a list, and moving it does not withdraw the press.
+    virtual bool Keeps(const Pointer &) const
     {
         return false;
     }
@@ -178,6 +191,7 @@ class ComponentElement final : public ShadowedElement
 
     // Pointer routing (called by the host).
     bool PointerExclusive(const Pointer &pointer) const;
+    bool PointerKept(const Pointer &pointer) const;
     bool PointerDown(const Pointer &pointer);
     void PointerMove(const Pointer &pointer);
     void PointerUp(const Pointer &pointer, bool cancelled);

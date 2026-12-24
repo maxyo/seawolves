@@ -499,7 +499,7 @@ void TouchShip_Sheet(aref game, aref view)
 		string named = UiText("yard." + side.key);
 		if (side.text != "") named = side.text; // the game's words of a side name it
 		at.name = named;
-		object q = {value = now, min = 0, max = ports, all = false, dense = true,
+		object q = {value = now, min = 0, max = ports, all = false,
 		            disabled = most <= 0 || !sti(side.can)};
 		q.steps.s0 = 1;
 		aref to;

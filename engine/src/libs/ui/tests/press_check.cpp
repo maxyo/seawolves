@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <unistd.h>
 
 using namespace storm::ui;
@@ -218,6 +219,18 @@ static void AddSliders(const fs::path &pack, Json &components)
     Write(pack / "slide-fine.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                                    "height: 400dp; }</style></head><body>"
                                    "<c-slide id=\"fine\" max=\"4000\"/></body></rml>");
+    // The two ends of an amount (press, data-repeat): − and + with the strides of a hold, a + without an amount of its
+    // own, and the number, which asks the keypad (data-ask).
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-ends", "behaviors": ["press"], "constants": {"pressRoot": false},
+        "props": {"value": {"type": "int", "default": 0}, "min": {"type": "int", "default": 0}, "max": {"type": "int", "default": 100},
+                  "ceiling": {"type": "json", "default": null, "shape": {"$null": "int"}}},
+        "template": "<div data-action=\"change\" data-step=\"-1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value <= min }}\" data-reason=\"least\" style=\"position: absolute; left: 0; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"change\" data-ask=\"100\" data-ask-sign=\"-1\" data-value=\"{{ 100 - value }}\" style=\"position: absolute; left: 60dp; top: 0; width: 80dp; height: 60dp;\">{{value}}</div><div id=\"ends-plus\" data-action=\"change\" data-step=\"1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value >= or(ceiling, max) }}\" data-reason=\"most\" style=\"position: absolute; left: 140dp; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"inc\" data-repeat=\"\" style=\"position: absolute; left: 240dp; top: 0; width: 60dp; height: 60dp;\"></div>"})"));
+    Write(pack / "ends.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: "
+                             "400dp; }</style></head><body><div id=\"ends-page\" style=\"display: block; position: "
+                             "absolute; left: 0; top: 0; width: 800dp; height: 300dp; overflow-y: auto;\"><div "
+                             "style=\"display: block; position: relative; height: 1000dp;\"><c-ends id=\"ends\" "
+                             "value=\"5\" max=\"2000\" ceiling=\"1234\"/></div></div></body></rml>");
     // A list whose open row shows its amount under itself (C-TradeList): behaviour reveal.
     components["components"].push_back(Json::parse(R"({
         "tag": "c-open-list", "behaviors": ["reveal"],
@@ -1210,6 +1223,112 @@ struct PressRun
         }
     }
 
+    // An amount's − and + (data-repeat): the first unit with the finger, then faster and faster to the limit, not past
+    // it; what a swipe, a finger that slides off and a tap on the number do.
+    void HeldSteps()
+    {
+        std::optional<TextRequest> asked;
+        config.on_text_request = [&](const TextRequest &request) { asked = request; };
+        host.reset();
+        host = Host::Create(config, &error);
+        Expect(host && host->LoadDocument("ends.rml"), "the amount's ends load: " + error);
+        if (!host)
+            return;
+        Frames(0.1);
+        const auto down = [&](float x) {
+            clicks.clear();
+            host->Touch(TouchPhase::Down, 1, x, 30);
+        };
+        const auto up = [&](float x) {
+            host->Touch(TouchPhase::Up, 1, x, 30);
+            Frames(0.05);
+        };
+        const auto value = [&] { return clicks.empty() ? -1 : std::atoi(clicks.back().substr(12).c_str()); };
+        down(170);
+        Expect(clicks == std::vector<std::string>{"ends change 6"}, "the first unit is there before the next frame");
+        Frames(0.3);
+        up(170);
+        Expect(clicks.size() == 1, "a tap is one unit, also a slow one (" + std::to_string(clicks.size()) + ")");
+
+        down(170);
+        Frames(1.4); // 0.4 s of waiting, 1.0 s of units, one every 80 ms
+        const int units = value() - 6;
+        Expect(units == int(clicks.size()) && units >= 11 && units <= 15,
+               "a hold counts in units first (" + std::to_string(units) + " in 1.4 s)");
+        Frames(1.2);
+        const int tens = value() - 6 - units;
+        Expect(tens >= 90 && tens <= 160, "then in tens (" + std::to_string(tens) + " more)");
+        host->Touch(TouchPhase::Move, 1, 185, 45); // the thumb rolls on the button, further than a press may
+        Frames(1.2);
+        Expect(value() - 6 - units - tens >= 900,
+               "then in hundreds, under a thumb that rolls (" + std::to_string(value()) + ")");
+        Frames(1.0);
+        const size_t reached = clicks.size();
+        Expect(value() == 1234, "it stops exactly at the ceiling (" + std::to_string(value()) + ")");
+        Frames(1.0);
+        Expect(clicks.size() == reached, "and reports nothing more there");
+        up(185);
+        Expect(clicks.size() == reached && !WasLogged(LogLevel::Info, "UI text toast: most"),
+               "lifting the finger there is no refused tap");
+
+        down(30);
+        Frames(1.0);
+        const int before = value();
+        host->Touch(TouchPhase::Move, 1, 30, 150);
+        Frames(1.0);
+        Expect(before < 1230 && value() == before, "a finger that slides off the button ends the run (" +
+                                                       std::to_string(before) + ", then " + std::to_string(value()) +
+                                                       ")");
+        up(30);
+        Expect(value() == before, "and the amount stays where it was");
+
+        down(170);
+        for (int i = 1; i <= 10; ++i)
+        {
+            host->Touch(TouchPhase::Move, 1, 170, 30.0f - 3.0f * float(i));
+            Frames(1.0 / 60.0);
+        }
+        Expect(clicks.size() == 2 && value() == before,
+               "a swipe that scrolls the list from the button takes its first unit back (" + std::to_string(value()) +
+                   ")");
+        up(170);
+        Frames(1.0);
+
+        // The page scrolled back: a − or + without an amount of its own.
+        Expect(host->LoadDocument("ends.rml"), "the amount's ends load again");
+        Frames(0.1);
+        down(270);
+        Expect(clicks.empty(), "a step that is the game's waits for the finger to lift");
+        up(270);
+        Expect(clicks == std::vector<std::string>{"ends inc"}, "its tap is one");
+        down(270);
+        Frames(1.4);
+        const size_t each = clicks.size();
+        up(270);
+        Expect(each >= 6 && each <= 8 && clicks.size() == each,
+               "held, it repeats at one pace, and lifting adds none (" + std::to_string(each) + ")");
+
+        Tap(100, 30);
+        Expect(asked && asked->numeric && asked->text == "95" && asked->width == 80 && clicks.empty(),
+               "a tap on the number asks the keypad, over it, with what it shows");
+        if (!asked)
+            return;
+        host->SubmitText(asked->token, "40", true);
+        Frames(0.05);
+        Expect(clicks == std::vector<std::string>{"ends change 60"}, "the number typed replaces the one shown");
+        for (const auto &[text, accepted] : {std::pair{"7", false}, {"", true}, {"1x", true}})
+        {
+            Tap(100, 30);
+            host->SubmitText(asked->token, text, accepted);
+        }
+        host->SubmitText(asked->token, "8", true);
+        Expect(clicks.empty(), "a keypad put away, an answer that is no number and a second one change nothing");
+        Tap(100, 30);
+        host->SubmitText(asked->token, "-5000", true);
+        Expect(clicks == std::vector<std::string>{"ends change 1234"}, "a number too large is the most there is");
+        config.on_text_request = nullptr;
+    }
+
     void ScrollDirection()
     {
         // On a page that scrolls vertically the first movement decides: up or down scrolls the page
@@ -1552,6 +1671,7 @@ int main(int argc, char **argv)
     run.PassedOnValue();
     run.SliderKnob();
     run.SliderSteps();
+    run.HeldSteps();
     run.ScrollDirection();
     run.FrameSamples();
     run.ScrollIntoView();

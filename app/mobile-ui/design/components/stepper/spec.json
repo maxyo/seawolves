@@ -1,0 +1,15 @@
+{
+  "tag": "c-stepper",
+  "props": {
+    "lessDisabled": {"type": "bool", "default": false, "class": false},
+    "moreDisabled": {"type": "bool", "default": false, "class": false},
+    "lessReason": {"type": "text", "default": "", "doc": "why the value cannot go down: a tap on the dim − says it"},
+    "moreReason": {"type": "text", "default": "", "doc": "why the value cannot go up: a tap on the dim + says it"},
+    "surface": {"type": "enum", "options": ["wood", "parchment"], "default": "wood"}
+  },
+  "behaviors": ["press"],
+  "constants": {
+    "layoutBoundary": false,
+    "pressRoot": false
+  }
+}

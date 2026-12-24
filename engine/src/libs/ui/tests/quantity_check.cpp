@@ -1,4 +1,4 @@
-// Host check: the quantity control's steps («−−− −− − + ++ +++») stay inside the control and beside each other on
+// Host check: the quantity control's targets (−, + and «Все») stay inside the control and beside each other on
 // every screen that draws one, at the widths of common phones. The whole runtime lays the application's pack out for
 // each recorded model that shows an amount; no GL context, no game data.
 #include "../tools/script_game.h"
@@ -36,7 +36,7 @@ std::string Text(const Box &box)
     return text;
 }
 
-// The controls `model` draws at `width` dp, their steps checked; `narrowest`: the least width of a step so far.
+// The controls `model` draws at `width` dp, their targets checked; `narrowest`: the least width of one so far.
 size_t Check(Host &host, const std::string &model, int width, float &narrowest)
 {
     Rml::ElementList controls;
@@ -45,20 +45,26 @@ size_t Check(Host &host, const std::string &model, int width, float &narrowest)
     {
         const std::string where = model + " at " + std::to_string(width) + " dp, " + control->GetId();
         const Box place = BoxOf(control, Rml::BoxArea::Content);
-        Rml::ElementList steps;
-        control->QuerySelectorAll(steps, ".step");
-        Expect(!steps.empty(), where + ": the control has steps");
-        float end = place.left;
-        for (Rml::Element *step : steps)
+        Rml::ElementList targets;
+        control->QuerySelectorAll(targets, ".brass-key, .all");
+        Expect(targets.size() >= 2, where + ": the control has its − and +");
+        std::vector<Box> boxes;
+        for (Rml::Element *target : targets)
         {
-            const Box box = BoxOf(step, Rml::BoxArea::Border);
+            const Box box = BoxOf(target, Rml::BoxArea::Border);
+            const std::string what = where + ": '" + target->GetClassNames() + "' " + Text(box);
+            const float least = target->IsClassSet("brass-key") ? 52.0f : 48.0f;
             narrowest = std::min(narrowest, box.right - box.left);
-            Expect(box.left >= end - kRounding && box.right <= place.right + kRounding,
-                   where + ": step '" + step->GetInnerRML() + "' " + Text(box) + " leaves its place " + Text(place) +
-                       " or lies on the step before it (ends at " + std::to_string(end) + ")");
-            Expect(box.bottom - box.top >= 48.0f - kRounding && box.right - box.left >= 48.0f - kRounding,
-                   where + ": a step is a finger's target, 48 dp both ways: " + Text(box));
-            end = box.right;
+            Expect(box.left >= place.left - kRounding && box.right <= place.right + kRounding &&
+                       box.top >= place.top - kRounding && box.bottom <= place.bottom + kRounding,
+                   what + " leaves its place " + Text(place));
+            Expect(box.bottom - box.top >= least - kRounding && box.right - box.left >= least - kRounding,
+                   what + " is a finger's target, " + std::to_string(int(least)) + " dp both ways");
+            for (const Box &other : boxes)
+                Expect(box.left >= other.right - kRounding || box.right <= other.left + kRounding ||
+                           box.top >= other.bottom - kRounding || box.bottom <= other.top + kRounding,
+                       what + " lies on " + Text(other));
+            boxes.push_back(box);
         }
         // The control itself inside every box that clips it.
         for (Rml::Element *parent = control->GetParentNode(); parent; parent = parent->GetParentNode())
@@ -129,6 +135,6 @@ int main(int argc, char **argv)
         std::fprintf(stderr, "%d quantity check(s) failed\n", failures);
         return 1;
     }
-    std::printf("quantity: the steps fit their place on every screen; the narrowest is %.1f dp\n", narrowest);
+    std::printf("quantity: the keys fit their place on every screen; the narrowest is %.1f dp\n", narrowest);
     return 0;
 }

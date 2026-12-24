@@ -10,12 +10,12 @@
   <div style="width: 520dp"><c-quantity id="q-main" value="120" max="600" unit="ц" all="1"/></div>
 </div>
 <div class="g-row g-wood">
-  <div style="width: 520dp"><c-quantity id="q-signed" value="-60" min="-200" max="140" unit="шт." summary="+300 песо" pressed="-10"/></div>
-  <div style="width: 330dp"><c-quantity id="q-signed-pos" value="40" min="-200" max="140" unit="шт." summary="−200 песо" dense="1"/></div>
+  <div style="width: 520dp"><c-quantity id="q-signed" value="-60" min="-200" max="140" unit="шт." summary="+300 песо" pressed="-"/></div>
+  <div style="width: 330dp"><c-quantity id="q-signed-pos" value="40" min="-200" max="140" unit="шт." summary="−200 песо"/></div>
 </div>
 <div class="g-row g-wood">
   <div style="width: 440dp"><c-quantity id="q-small" value="7" max="12" unit="чел." steps="[1, 10]" active="1" label="Нанять"/></div>
-  <div style="width: 400dp"><c-quantity id="q-disabled" value="0" max="0" summary="-" dense="1" disabled="1" reason="Трюм полон"/></div>
+  <div style="width: 400dp"><c-quantity id="q-disabled" value="0" max="0" summary="-" disabled="1" reason="Трюм полон"/></div>
 </div>
 <div class="g-note">marks: пороги на шкале (минимум команды каждого корабля)</div>
 <div class="g-row g-wood">
@@ -23,20 +23,26 @@
 </div>
 <div class="g-row g-wood">
   <div style="width: 440dp"><c-quantity id="q-max" value="600" max="600" unit="ц" all="1"/></div>
-  <div style="width: 400dp"><c-quantity id="q-min" value="0" max="320" unit="ц" pressed="+10" dense="1" all="1" all-label="Макс"/></div>
+  <div style="width: 400dp"><c-quantity id="q-min" value="0" max="320" unit="ц" pressed="+" all="1" all-label="Макс"/></div>
 </div>
 <div class="g-row g-paper">
   <div style="width: 520dp"><c-quantity id="q-paper" surface="parchment" value="250" max="1000" unit="песо" all="1" all-label="Макс"/></div>
-  <div style="width: 330dp"><c-quantity surface="parchment" value="-30" min="-100" max="100" summary="-" dense="1" pressed="+1" active="1"/></div>
+  <div style="width: 330dp"><c-quantity surface="parchment" value="-30" min="-100" max="100" summary="-" pressed="+" active="1"/></div>
 </div>
 <div class="g-row g-scene">
-  <div style="width: 520dp"><c-quantity id="q-glass" surface="glass" value="40" max="320" unit="ц" pressed="+100"/></div>
-  <div style="width: 330dp"><c-quantity surface="glass" value="80" min="-100" max="100" summary="-" dense="1"/></div>
+  <div style="width: 520dp"><c-quantity id="q-glass" surface="glass" value="40" max="320" unit="ц" pressed="+"/></div>
+  <div style="width: 330dp"><c-quantity surface="glass" value="80" min="-100" max="100" summary="-"/></div>
 </div>
 <div class="g-row g-wood">
   <div style="width: 262dp"><c-quantity id="q-stack" stack="1" value="20" max="100" unit="шт." all="1" summary="−2 ц"/></div>
   <div style="width: 262dp"><c-quantity stack="1" value="35" max="100" unit="шт." label="Продать"/></div>
+  <div style="width: 270dp"><c-quantity stack="1" props='{"value":160,"min":0,"max":4200,"zones":true,"origin":120,"lessLabel":"Продать","moreLabel":"Купить","label":"В трюме","unit":"шт.","summary":"-","all":true}'/></div>
   <c-quantity id="q-width" width="300" value="5" max="40" unit="чел." all="1"/>
+</div>
+<div class="g-title">C-Stepper</div>
+<div class="g-row g-wood">
+  <c-stepper id="s-main" style="width: 200dp"><div>12</div></c-stepper>
+  <c-stepper id="s-least" less-disabled="1" style="width: 200dp"><div>0</div></c-stepper>
 </div>
 </div>
 </body>

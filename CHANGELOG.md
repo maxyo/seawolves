@@ -72,9 +72,7 @@
 - Caribbean Legend: палубу кораблей больше не закрывает белый лист.
 - Если игре не хватило памяти видеокарты и она закрылась, приложение при следующем открытии говорит об этом и советует
   снизить качество текстур (Android 11 и новее).
-- Магазин, склад и обмен между кораблями: кнопки шага количества больше не выходят за край панели — все шесть, от «−−−»
-  до «+++», видны и нажимаются на обычном телефоне. При обмене между кораблями у количества появились «Все» с обеих
-  сторон.
+- При обмене между кораблями у количества появились «Все» с обеих сторон.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -94,8 +92,11 @@
   выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
 - Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
   месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
-- Количество выбирается крупнее: кнопки «−−− −− − + ++ +++» и «Все» во всех сделках не меньше 48 точек, у каждой своя
-  пластина; ползунки толще, включённый переключатель виден по золоту, а не только по положению.
+- Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — две большие латунные,
+  «−» и «+». Нажатие меняет на единицу (или на пачку), удержание считает всё быстрее и останавливается точно на пределе.
+  Само количество стоит крупно между ними; нажмите на него, чтобы набрать число на клавиатуре.
+- Ползунки толще, у ползунков настроек такие же «−» и «+»; включённый переключатель виден по золоту, а не только по
+  положению.
 - Листы приказов, действий и переходов больше не просвечивают: портреты и надписи под ними не мешают читать. Кнопки и
   значки поверх игры заметнее на ярком небе и воде.
 - В списках сделок длинное название («Пушки 12 фунтовые») переносится, а не обрезается; имя корабля в шапке больше не
@@ -179,9 +180,7 @@
 - Caribbean Legend: a white sheet no longer covers the ships' decks.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower
   texture quality (Android 11 and later).
-- Shop, storehouse and exchange between ships: the steps of the amount no longer run past the panel's edge; all six, from
-  «−−−» to «+++», are seen and can be tapped on an ordinary phone. The exchange between ships has «All» on both sides of
-  the amount.
+- The exchange between ships has «All» on both sides of the amount.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
@@ -201,8 +200,11 @@
   selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
 - The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
   at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
-- Amounts are easier to pick: the steps «−−− −− − + ++ +++» and «All» are at least 48 points in every deal, each on
-  its own plate; sliders are thicker, and a switch that is on shows it by its gold, not only by its position.
+- Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there are
+  two large brass ones, − and +. A tap changes it by one (or by a pack), holding counts faster and faster and stops
+  exactly at the limit. The amount itself stands large between them; tap it to type a number.
+- Sliders are thicker, and those of the settings have the same − and +; a switch that is on shows it by its gold, not
+  only by its position.
 - The sheets of orders, actions and places no longer let the portraits and texts under them show through. Buttons and
   icons over the game are easier to see against a bright sky and water.
 - In deal lists a long name wraps instead of being cut; a ship's name in the header is no longer squeezed to five

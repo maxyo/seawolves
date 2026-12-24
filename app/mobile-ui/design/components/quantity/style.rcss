@@ -1,40 +1,35 @@
-/* C-Quantity: THE quantity control. One 48 dp line [«Все»] «−−− −− −» [number + slider] «+ ++ +++» [«Все»]; trade zones: sell left, buy right. */
+/* C-Quantity: THE amount control. A brass − and + at the ends, between them the amount with its word in a sunken window
+   (a tap on it: the keypad) over the slider. A tap is one unit, a held key counts on, faster and faster. «Все» stands
+   outside the keys; a deal's slider is one for both directions, what we hold in it the origin. In a dock (stack) two
+   lines: − amount +, then «Все» slider «Все». */
 c-quantity { display: block; width: 100%; color: @{color.text}; }
-c-quantity.disabled { opacity: 0.55; }
-c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
-c-quantity .grp { display: flex; flex-direction: row; flex: 0 1 auto; min-width: 0; }
-
-/* steps and «Все»: targets of 48x48 dp that lie edge to edge, each with its plate drawn a little smaller, so six fit a narrow
-   dock and still stand apart. In a place too narrow even for that they share its width: a step never leaves the control */
-c-quantity .step { position: relative; display: block; flex: 0 1 auto; min-width: 0; box-sizing: border-box; width: @{spec.step}dp; height: @{spec.height}dp;
-    text-align: center; white-space: nowrap; font-weight: bold; font-size: @{spec.glyphFont}dp; line-height: 42dp; letter-spacing: 1dp;
-    color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
-c-quantity.dense .step { font-size: @{spec.glyphFontDense}dp; }
-c-quantity .plate { position: absolute; left: 2dp; right: 2dp; top: 2dp; bottom: 2dp; box-sizing: border-box; border: 1dp @{color.brass/.5}; border-radius: 3dp;
-    decorator: linear-gradient(@{color.black/.14}, @{color.black/.36}); pointer-events: none; }
-c-quantity .step.pressed, c-quantity .all.pressed { color: @{color.textSelected}; }
-c-quantity .pressed .plate { border-color: @{color.brassLit}; decorator: linear-gradient(@{color.brass/.16}, @{color.brass/.34}); }
-c-quantity .step.dim { color: @{color.brass/.32}; font-effect: none; }
-c-quantity .dim .plate { border-color: @{color.brass/.16}; decorator: none; }
-
-/* middle: number line + slider; the whole middle drags, the number opens the keypad */
-c-quantity .mid { position: relative; flex: 1 1 0; min-width: 96dp; height: @{spec.height}dp; box-sizing: border-box; padding: 0 10dp; }
+c-quantity.disabled { opacity: 0.6; }
+c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
+c-quantity .mid { position: relative; flex: 1 1 0; min-width: 96dp; height: @{spec.height}dp; }
 c-quantity .drag { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-c-quantity .rail { position: absolute; left: 10dp; right: 10dp; top: 24dp; height: 24dp; }
-c-quantity .line { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: flex-end; gap: 5dp; height: 22dp; white-space: nowrap; pointer-events: none; }
-c-quantity .cap { flex: 0 0 auto; font-size: @{spec.captionFont}dp; line-height: 22dp; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
-c-quantity .num { flex: 0 0 auto; margin-right: -2dp; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 22dp; color: @{color.text}; font-effect: shadow(0dp 1dp @{color.black}); }
+c-quantity .rail { position: absolute; left: @{spec.railInset}dp; right: @{spec.railInset}dp; top: 28dp; height: 24dp; }
+
+/* the amount: a window sunk into the wood, the number the largest thing in it */
+c-quantity .line { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: center; padding: 0 @{spec.railInset}dp; height: 28dp; pointer-events: none; }
+c-quantity .beside { flex: 1 1 0; min-width: 0; }
+c-quantity .face { flex: 0 1 auto; min-width: 0; box-sizing: border-box; display: flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 0 6dp; height: 28dp; padding: 0 10dp;
+    white-space: nowrap; border-radius: 4dp; background-color: @{color.black/.32}; pointer-events: auto; }
+c-quantity .face.pressed { background-color: @{color.brass/.24}; }
+c-quantity .cap { flex: 0 1 auto; min-width: 0; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
+c-quantity .num { flex: 0 0 auto; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 28dp; text-align: center; color: @{color.text}; }
+c-quantity .unit { flex: 0 0 auto; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
+c-quantity .sum { font-size: @{type.caption}dp; line-height: 28dp; white-space: nowrap; text-align: right; color: @{color.textSecond}; }
 c-quantity .num.pos { color: @{color.ok}; }
 c-quantity .num.neg { color: @{color.danger}; }
-/* a deal's line keeps its places while the amount changes: the caption («В трюме», «Купить», «Продать») is right-aligned in
-   one slot and the number (tabular digits) has the width of the largest amount, so nothing shifts between samples */
-c-quantity.zoned .line > .cap { box-sizing: border-box; min-width: @{spec.captionSlot}dp; text-align: right; }
-c-quantity .num.slot { text-align: left; }
-c-quantity.zoned .line > .cap.unit { min-width: 0; text-align: left; } /* the unit follows its number */
-c-quantity .gap { flex: 1 1 0; }
-/* the price line steps down to the smallest type size before it is cut (ui-clamp min-size) */
-c-quantity .sum { flex: 1 1 0; min-width: 0; white-space: nowrap; text-align: right; } /* takes the line's rest: a clamp sized by its own text would only ever shrink */
+/* the unit follows its number */
+c-quantity .num.before { text-align: right; }
+/* a deal's words («В трюме», «Купить», «Продать») share one place, so the number does not shift between them */
+c-quantity.zoned .cap { min-width: @{spec.captionSlot}dp; text-align: right; }
+c-quantity .cap.op { font-weight: bold; }
+c-quantity .face.less .cap, c-quantity .face.less .num { color: @{color.danger}; }
+c-quantity .face.more .cap, c-quantity .face.more .num { color: @{color.ok}; }
 
+/* the slider */
 c-quantity .track { position: absolute; left: 0; right: 0; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.45}; }
 c-quantity .fill { position: absolute; top: 8dp; height: 6dp; border-radius: 3dp; decorator: linear-gradient(90deg, @{color.sliderFill}, @{color.ringEnd}); }
 c-quantity.signed .fill { decorator: none; background-color: @{color.danger}; }
@@ -45,71 +40,13 @@ c-quantity .zero { position: absolute; top: 4dp; height: 14dp; width: 2dp; margi
 c-quantity .bound { position: absolute; top: 5dp; height: 12dp; width: 2dp; margin-left: -1dp; background-color: @{color.textSecond}; }
 c-quantity .bound.limit { background-color: @{color.gold}; }
 c-quantity .beyond { position: absolute; top: 8dp; height: 6dp; border-radius: 0 3dp 3dp 0; background-color: @{color.danger/.5}; }
-c-quantity.surface-parchment .bound { background-color: @{color.inkMuted}; }
-c-quantity.surface-parchment .bound.limit { background-color: @{color.wax}; }
-c-quantity.surface-parchment .beyond { background-color: @{color.wax/.45}; }
 c-quantity .at { position: absolute; top: 1dp; width: 0; height: 0; }
 c-quantity .knob { position: absolute; left: -10dp; top: 0; width: @{spec.knob}dp; height: @{spec.knob}dp; border-radius: 10dp; box-sizing: border-box;
     border: 1.5dp @{color.brass}; decorator: radial-gradient(circle farthest-corner at 40% 35%, @{color.brassTop/.98}, @{color.brassLow/.98});
     shadow: @{color.black/.5} 0 1dp 3dp 0; }
 c-quantity.active .knob { left: -12dp; top: -2dp; width: @{spec.knobActive}dp; height: @{spec.knobActive}dp; border-radius: 12dp;
     shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.brass/.26} 0 0 0 6dp; }
-
-/* marks: a threshold on the scale (the least crew a ship sails with): a notch under the track, its label below */
-c-quantity .mark { position: absolute; top: 13dp; width: 0; height: 0; pointer-events: none; }
-c-quantity .mark-notch { position: absolute; left: -1dp; top: 0; width: 2dp; height: 5dp; background-color: @{color.brass}; }
-c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp; text-align: center; white-space: nowrap; font-size: @{type.min}dp; line-height: 14dp; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
-/* a mark near an end of the scale: its label runs inwards, off the steps */
-c-quantity .mark-label.first { left: -1dp; text-align: left; }
-c-quantity .mark-label.end { left: -79dp; text-align: right; }
-
-/* «Все» */
-c-quantity .all { position: relative; display: block; flex: 0 0 auto; box-sizing: border-box; min-width: @{spec.step}dp; width: @{spec.all}dp; height: @{spec.height}dp; font-size: @{spec.allFont}dp; line-height: 42dp; text-align: center; white-space: nowrap;
-    color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
-c-quantity .all.dim { color: @{color.brass/.32}; font-effect: none; }
-
-/* stack: «Все» · number + slider · «Все» on top, «−−− −− −   + ++ +++» below (a narrow dock holds both ends of the deal within the thumb's reach) */
-c-quantity.stack .wrap { height: 96dp; padding-top: @{spec.height}dp; }
-c-quantity.stack .mid { position: absolute; left: 0; right: 0; top: 0; padding: 0 12dp; }
-c-quantity.stack .rail { left: 12dp; right: 12dp; }
-c-quantity.stack .all { position: absolute; top: 0; right: 0; }
-c-quantity.stack .all.less { left: 0; right: auto; }
-c-quantity.stack .mid { right: @{spec.all}dp; }
-c-quantity.stack.zoned .mid { left: @{spec.all}dp; }
-
-/* parchment: ink */
-c-quantity.surface-parchment { color: @{color.ink}; }
-c-quantity.surface-parchment .step, c-quantity.surface-parchment .all { color: @{color.inkMuted}; font-effect: none; }
-c-quantity.surface-parchment .plate { border-color: @{color.inkMuted/.5}; decorator: linear-gradient(@{color.paperShade/.08}, @{color.paperShade/.24}); }
-c-quantity.surface-parchment .step.pressed { color: @{color.ink}; }
-c-quantity.surface-parchment .pressed .plate { border-color: @{color.ink}; decorator: linear-gradient(@{color.paperShade/.3}, @{color.paperShade/.44}); }
-c-quantity.surface-parchment .dim .plate { border-color: @{color.inkMuted/.2}; decorator: none; }
-c-quantity.surface-parchment .all.pressed { color: @{color.ink}; }
-c-quantity.surface-parchment .step.dim, c-quantity.surface-parchment .all.dim { color: @{color.inkMuted/.35}; }
-c-quantity.surface-parchment .cap { color: @{color.inkMuted}; font-effect: none; }
-c-quantity.surface-parchment .num { color: @{color.ink}; font-effect: none; }
-c-quantity.surface-parchment .num.pos { color: @{color.leaf}; }
-c-quantity.surface-parchment .num.neg { color: @{color.wax}; }
-c-quantity.surface-parchment .track { background-color: @{color.sepiaTrack/.2}; }
-c-quantity.surface-parchment .fill { decorator: linear-gradient(90deg, @{color.sliderPaperTop}, @{color.sliderPaperLow}); }
-c-quantity.surface-parchment.signed .fill { decorator: none; background-color: @{color.wax}; }
-c-quantity.surface-parchment.signed .fill.pos { background-color: @{color.leaf}; }
-c-quantity.surface-parchment .zero { background-color: @{color.inkMuted}; }
-c-quantity.surface-parchment .knob { border-color: @{color.paperGlyph}; decorator: radial-gradient(circle farthest-corner at 40% 35%, @{color.knobPaperTop}, @{color.knobPaperLow}); }
-c-quantity.surface-parchment.active .knob { shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.paperShade/.22} 0 0 0 6dp; }
-
-/* glass (HUD): light glyphs with a dark outline */
-c-quantity.surface-glass .step, c-quantity.surface-glass .all { color: @{color.iconDuo}; font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
-c-quantity.surface-glass .plate { border-color: @{color.iconDuo/.45}; }
-c-quantity.surface-glass .step.pressed, c-quantity.surface-glass .all.pressed { color: @{color.textSelected}; }
-c-quantity.surface-glass .step.dim, c-quantity.surface-glass .all.dim { color: @{color.iconDuo/.35}; font-effect: none; }
-c-quantity.surface-glass .cap { color: @{color.textSecond}; font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
-c-quantity.surface-glass .num { font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
-c-quantity.surface-glass .track { background-color: @{color.glassTrack/.549}; shadow: @{color.black/.35} 0 0 0 1dp; }
-c-quantity.surface-glass .zero { background-color: @{color.textSecond}; }
-
-/* zones (trade): one slider for both directions. What we hold is the origin (the mark);
-   left of it the amount we give / sell (danger), right of it what we take / buy (ok). */
+/* a deal: left of the origin what we give or sell (danger), right of it what we take or buy (ok) */
 c-quantity .zone { position: absolute; top: 8dp; height: 6dp; }
 c-quantity .zone.less { border-radius: 3dp 0 0 3dp; background-color: @{color.danger/.35}; }
 c-quantity .zone.more { border-radius: 0 3dp 3dp 0; background-color: @{color.ok/.35}; }
@@ -117,20 +54,77 @@ c-quantity .fill.zoned { decorator: none; }
 c-quantity .fill.zoned.less { background-color: @{color.danger}; }
 c-quantity .fill.zoned.more { background-color: @{color.ok}; }
 c-quantity.zoned .zero { background-color: @{color.text}; }
-c-quantity .grp.less .step, c-quantity .all.less { color: @{color.danger}; }
-c-quantity .grp.more .step, c-quantity.zoned .all { color: @{color.ok}; }
+
+/* marks: a threshold on the scale (the least crew a ship sails with): a notch under the track, its label below */
+c-quantity .mark { position: absolute; top: 13dp; width: 0; height: 0; pointer-events: none; }
+c-quantity .mark-notch { position: absolute; left: -1dp; top: 0; width: 2dp; height: 5dp; background-color: @{color.brass}; }
+c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp; text-align: center; white-space: nowrap; font-size: @{type.min}dp; line-height: 14dp; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
+/* a mark near an end of the scale: its label runs inwards, off the keys */
+c-quantity .mark-label.first { left: -1dp; text-align: left; }
+c-quantity .mark-label.end { left: -79dp; text-align: right; }
+
+/* «Все»: a low plate in the line of the slider, a finger's target of the control's whole height */
+c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.height}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; color: @{color.brass}; }
+c-quantity .plate { position: absolute; left: 2dp; right: 2dp; top: 9dp; bottom: 9dp; box-sizing: border-box; line-height: 32dp; border: 1dp @{color.brass/.5}; border-radius: 4dp;
+    decorator: linear-gradient(@{color.black/.14}, @{color.black/.36}); pointer-events: none; }
 c-quantity.zoned .all.less { color: @{color.danger}; }
-c-quantity .grp.less .step.dim, c-quantity .grp.more .step.dim, c-quantity.zoned .all.dim { color: @{color.brass/.32}; }
-c-quantity .grp.less .step.pressed, c-quantity .grp.more .step.pressed { color: @{color.textSelected}; }
-c-quantity .cap.op { font-weight: bold; }
-c-quantity .cap.op.less, c-quantity .num.less { color: @{color.danger}; }
-c-quantity .cap.op.more, c-quantity .num.more { color: @{color.ok}; }
+c-quantity.zoned .all.more { color: @{color.ok}; }
+c-quantity .all.pressed, c-quantity.zoned .all.pressed { color: @{color.textSelected}; }
+c-quantity .all.pressed .plate { border-color: @{color.brassLit}; decorator: linear-gradient(@{color.brass/.16}, @{color.brass/.34}); }
+c-quantity .all.dim, c-quantity.zoned .all.dim { color: @{color.brass/.32}; }
+c-quantity .all.dim .plate { border-color: @{color.brass/.16}; decorator: none; }
+
+/* stack: − [the amount under its word] +, then «Все» slider «Все» */
+c-quantity.stack .wrap { display: block; height: @{spec.stackHeight}dp; }
+c-quantity.stack .mid { position: static; }
+c-quantity.stack .brass-key { position: absolute; top: 0; }
+c-quantity.stack .brass-key.less { left: 0; }
+c-quantity.stack .brass-key.more { right: 0; }
+c-quantity.stack .line { position: absolute; left: @{spec.keyGap}dp; right: @{spec.keyGap}dp; top: 0; height: @{spec.height}dp; padding: 0; }
+c-quantity.stack .beside { position: absolute; right: 8dp; bottom: 2dp; max-width: 35%; }
+c-quantity.stack .face { flex: 1 1 0; flex-wrap: wrap; align-content: center; height: @{spec.height}dp; padding: 0 6dp; }
+c-quantity.stack .cap { flex: 0 0 100%; min-width: 0; font-size: @{type.caption}dp; line-height: 16dp; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+c-quantity.stack .num { font-size: @{spec.numberFontStack}dp; line-height: 32dp; }
+c-quantity.stack .unit { line-height: 32dp; }
+c-quantity.stack .drag { top: @{spec.height}dp; }
+c-quantity.stack .rail { top: 13dp; }
+c-quantity.stack .all { position: absolute; bottom: 0; height: @{spec.railHeight}dp; }
+c-quantity.stack .plate { top: 7dp; bottom: 7dp; }
+c-quantity.stack .all.less { left: 0; }
+c-quantity.stack .all.more { right: 0; }
+c-quantity.stack.ends .drag { right: @{spec.all}dp; }
+c-quantity.stack.ends-less .drag { left: @{spec.all}dp; }
+
+/* parchment: ink */
+c-quantity.surface-parchment { color: @{color.ink}; }
+c-quantity.surface-parchment .face { background-color: @{color.paperShade/.18}; }
+c-quantity.surface-parchment .face.pressed { background-color: @{color.paperShade/.36}; }
+c-quantity.surface-parchment .cap, c-quantity.surface-parchment .unit, c-quantity.surface-parchment .sum { color: @{color.inkMuted}; }
+c-quantity.surface-parchment .num { color: @{color.ink}; }
+c-quantity.surface-parchment .num.pos, c-quantity.surface-parchment .face.more .cap, c-quantity.surface-parchment .face.more .num { color: @{color.leaf}; }
+c-quantity.surface-parchment .num.neg, c-quantity.surface-parchment .face.less .cap, c-quantity.surface-parchment .face.less .num { color: @{color.wax}; }
+c-quantity.surface-parchment .track { background-color: @{color.sepiaTrack/.2}; }
+c-quantity.surface-parchment .fill { decorator: linear-gradient(90deg, @{color.sliderPaperTop}, @{color.sliderPaperLow}); }
+c-quantity.surface-parchment.signed .fill { decorator: none; background-color: @{color.wax}; }
+c-quantity.surface-parchment.signed .fill.pos { background-color: @{color.leaf}; }
+c-quantity.surface-parchment .zero, c-quantity.surface-parchment .bound { background-color: @{color.inkMuted}; }
+c-quantity.surface-parchment .bound.limit { background-color: @{color.wax}; }
+c-quantity.surface-parchment .beyond { background-color: @{color.wax/.45}; }
+c-quantity.surface-parchment .knob { border-color: @{color.paperGlyph}; decorator: radial-gradient(circle farthest-corner at 40% 35%, @{color.knobPaperTop}, @{color.knobPaperLow}); }
+c-quantity.surface-parchment.active .knob { shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.paperShade/.22} 0 0 0 6dp; }
 c-quantity.surface-parchment .zone.less { background-color: @{color.wax/.3}; }
 c-quantity.surface-parchment .zone.more { background-color: @{color.leaf/.3}; }
 c-quantity.surface-parchment .fill.zoned.less { background-color: @{color.wax}; }
-c-quantity.surface-parchment .cap.op.less, c-quantity.surface-parchment .num.less { color: @{color.wax}; }
-c-quantity.surface-parchment .cap.op.more, c-quantity.surface-parchment .num.more { color: @{color.leaf}; }
 c-quantity.surface-parchment .fill.zoned.more { background-color: @{color.leaf}; }
+c-quantity.surface-parchment .all { color: @{color.inkMuted}; }
+c-quantity.surface-parchment .plate { border-color: @{color.inkMuted/.5}; decorator: linear-gradient(@{color.paperShade/.08}, @{color.paperShade/.24}); }
+c-quantity.surface-parchment .all.pressed { color: @{color.ink}; }
+c-quantity.surface-parchment .all.pressed .plate { border-color: @{color.ink}; decorator: linear-gradient(@{color.paperShade/.3}, @{color.paperShade/.44}); }
+c-quantity.surface-parchment .all.dim { color: @{color.inkMuted/.35}; }
+c-quantity.surface-parchment .all.dim .plate { border-color: @{color.inkMuted/.2}; decorator: none; }
 
-/* a narrow phone (640 dp), where the steps share less than their 48 dp: smaller glyphs stay inside their plates */
-@media (max-width: 700dp) { c-quantity.stack .step { font-size: @{type.body}dp; } }
+/* glass (HUD): the window and the words keep a dark ground of their own */
+c-quantity.surface-glass .face { background-color: @{color.glass/.6}; }
+c-quantity.surface-glass .sum { font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
+c-quantity.surface-glass .plate { border-color: @{color.iconDuo/.45}; background-color: @{color.glass/.5}; }
+c-quantity.surface-glass .track { background-color: @{color.glassTrack/.549}; shadow: @{color.black/.35} 0 0 0 1dp; }

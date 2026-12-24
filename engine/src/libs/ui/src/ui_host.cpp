@@ -32,7 +32,8 @@ namespace
 
 // The design tokens' times (tokens.json "time") the runtime reads through Seconds: a pack without one does not start.
 constexpr const char *kTimes[] = {"holdConfirmMs", "holdFlashMs", "tooltipMs",    "refuseMs",
-                                  "toastLeave",    "alertMs",     "pickerFoldMs", "hintHoldMs"};
+                                  "toastLeave",    "alertMs",     "pickerFoldMs", "hintHoldMs",
+                                  "repeatDelayMs", "repeatMs",    "repeatGrowMs", "repeatEachMs"};
 
 class DirectorySource final : public FileSource
 {
