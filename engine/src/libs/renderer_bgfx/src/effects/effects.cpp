@@ -728,8 +728,8 @@ uint16_t Host::submit_post(const PostTargets &targets)
     if (env_.grade)
     {
         const environment::CameraGrade &c = *env_.grade;
-        frame.aces =
-            fx::AcesCamera{c.contrast, c.saturation, c.temperature, c.tint, c.color_filter, c.lift, c.gamma, c.gain};
+        frame.aces = fx::AcesCamera{c.by_luminance, c.contrast, c.saturation, c.temperature, c.tint,
+                                    c.color_filter, c.lift,     c.gamma,      c.gain};
         if (env_.bloom_intensity > 0.0f)
             frame.game_bloom =
                 fx::PostChain::Frame::GameBloom{env_.bloom_intensity, env_.bloom_threshold, env_.bloom_soft};

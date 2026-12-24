@@ -66,8 +66,11 @@ ColorGrade SceneGrade(const SkyState &sky, float overcast, float interior);
 // A game's ACES camera (its data's camera of "type": "aces", Caribbean Legend's per period): the tone curve and grade
 // of its own engine, on the scene's light after the exposure. White balance, contrast in ACEScc around mid grey, the
 // colour filter, lift / gamma / gain and saturation in AP1, then the ACES 1 RRT and SDR ODT (Stephen Hill's fit).
+// `by_luminance`: a camera whose data is made for a grade and tone curve on the luminance, which keep a colour's hue
+// (contrast, tone curve and saturation there; AcesCameraTransform).
 struct AcesCamera
 {
+    bool by_luminance = false;
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f, tint = 0.0f;
     glm::vec3 color_filter{1.0f}, lift{0.0f}, gamma{1.0f}, gain{1.0f};
     bool operator==(const AcesCamera &) const = default;

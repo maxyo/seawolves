@@ -268,6 +268,7 @@ void WEATHER::UpdateEnvironment()
     storm::environment::Inputs in{data_->time_of_day};
     in.atmosphere = data_->atmosphere ? &*data_->atmosphere : nullptr;
     in.camera = data_->camera ? &*data_->camera : nullptr;
+    in.shading = data_->shading;
     in.table = table_ ? &*table_ : nullptr;
     in.weather = day_ ? &*day_ : nullptr;
     const storm::environment::RainNow rain = scripts_rows_ ? storm::environment::RainNow{} : RainFallingNow();

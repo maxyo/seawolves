@@ -134,6 +134,25 @@ void LoadPresets(const Files &files, EnvironmentData &data, const std::string &f
 constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
 constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
 
+// The formulas the game's own engine reads its environment data with, by its camera's shader source
+// (CameraGradesLuminance). A game that ships none grades in ACEScc.
+environment::ShadingModel FindShading(const Files &files)
+{
+    constexpr const char *kCameraSource = "resource\\shaders\\defines\\aces_tonemapping.h";
+    environment::ShadingModel shading;
+    if (!files.exists(kCameraSource))
+        return shading;
+    const std::optional<std::string> source = files.read(kCameraSource);
+    if (!source || source->empty())
+    {
+        spdlog::error("environment: {} cannot be read: the camera grades in ACEScc", kCameraSource);
+        return shading;
+    }
+    shading.camera_by_luminance = scene_data::CameraGradesLuminance(*source);
+    spdlog::info("environment: the game's camera grades {}", shading.camera_by_luminance ? "the luminance" : "in ACEScc");
+    return shading;
+}
+
 // The environment of `files`; nullptr when their time of day is not usable.
 std::unique_ptr<EnvironmentData> Load(const Files &files)
 {
@@ -155,6 +174,7 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
     }
     else
         spdlog::error("environment: {} cannot be read: no horizon haze, height fog or cloud look", kAtmosphere);
+    data->shading = FindShading(files);
     // The camera grades where the time of day does not; a time of day that is not enabled has none.
     if (files.exists(kCamera))
     {

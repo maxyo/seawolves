@@ -360,11 +360,12 @@ CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data
     return look;
 }
 
-std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera)
+std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera, const ShadingModel &shading)
 {
     if (camera.type != "aces")
         return std::nullopt;
     CameraGrade g;
+    g.by_luminance = shading.camera_by_luminance;
     g.contrast = camera.contrast;
     g.saturation = camera.saturation;
     g.temperature = camera.temperature;
@@ -632,7 +633,7 @@ State Evaluate(const Inputs &in)
         s.sky_tint = Vec(p.diffuse_sky_tint);
         s.ground_fill = Vec(p.ground_color) * p.ground_intensity;
         s.exposure = p.base_exposure * std::exp2(p.camera.exposure_ev);
-        s.grade = Grade(p.camera);
+        s.grade = Grade(p.camera, in.shading);
         s.light_color = s.sun_light + s.moon_light;
     }
     else
@@ -661,7 +662,7 @@ State Evaluate(const Inputs &in)
             period && !period->interior_camera.type.empty() ? &period->interior_camera : in.camera;
         s.exposure = hour_exposure * (camera ? camera->base_exposure * std::exp2(camera->exposure_ev) : 1.0f);
         if (camera)
-            s.grade = Grade(*camera);
+            s.grade = Grade(*camera, in.shading);
     }
     // The sea's glare (State::water_light): a game lit by its places' hours takes the sun and moon of the periods'
     // sky its water mirrors, at the periods' exposure, the moon at the light the glare was made for.

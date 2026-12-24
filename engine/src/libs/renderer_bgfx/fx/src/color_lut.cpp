@@ -221,14 +221,47 @@ glm::vec3 SdrTransform(glm::vec3 ap0)
 }
 } // namespace aces
 
+namespace
+{
+// Contrast on the luminance: its distance from mid grey in stops, d, moves by (contrast - 1) d / (1 + |d|), so by less
+// than contrast - 1 stops however dark or bright the light is; the colour's ratios stay.
+glm::vec3 LuminanceContrast(glm::vec3 ap1, float contrast)
+{
+    const float stops = std::log2(std::max(glm::dot(ap1, aces::kAp1Y), 1e-10f) / 0.18f);
+    return ap1 * std::exp2((contrast - 1.0f) * stops / (1.0f + std::fabs(stops)));
+}
+
+// The display's light of a camera that tones the luminance: a rational curve gives the display's luminance, and the
+// colour keeps its difference from grey in proportion (times `saturation`). Where that difference would leave the
+// display's gamut it is held back smoothly from three quarters of the way to the gamut's edge on.
+glm::vec3 LuminanceDisplay(glm::vec3 ap1, float saturation)
+{
+    const float y = glm::dot(ap1, aces::kAp1Y);
+    if (y <= 0.0f)
+        return glm::vec3(0.0f);
+    const float shown = y * (0.92f * y + 0.113f) / (y * (y + 0.68f) + 0.182f);
+    const glm::vec3 chroma = (aces::kAp1ToDisplay * ap1 - y) * (saturation * shown / y);
+    // How far the difference reaches towards white or black, 1 at the gamut's edge.
+    const float reach = std::max(std::max({chroma.r, chroma.g, chroma.b}) / std::max(1.0f - shown, 1e-6f),
+                                 -std::min({chroma.r, chroma.g, chroma.b}) / std::max(shown, 1e-6f));
+    constexpr float kKnee = 0.75f;
+    const float over = std::max(reach - kKnee, 0.0f);
+    const float keep = 1.0f - over * over / std::max(reach * (1.0f - kKnee + over), 1e-12f);
+    return glm::clamp(shown + keep * chroma, 0.0f, 1.0f);
+}
+} // namespace
+
 // The game's camera grade (AcesCamera) in ACEScg, in the order its data was made for: white balance, contrast about
-// mid grey in ACEScc, the colour filter, lift / gamma / gain, saturation; then the reference rendering.
+// mid grey (in ACEScc, or on the luminance), the colour filter, lift / gamma / gain, saturation; then the reference
+// rendering, or the luminance's own display curve, which takes the saturation.
 glm::vec3 AcesCameraTransform(glm::vec3 scene, const AcesCamera &camera)
 {
     using namespace aces;
     glm::vec3 ap1 =
         glm::max(kRec709ToAp1 * BalanceWhite(glm::clamp(scene, 0.0f, 65504.0f), camera.temperature, camera.tint), 0.0f);
-    if (camera.contrast != 1.0f)
+    if (camera.contrast != 1.0f && camera.by_luminance)
+        ap1 = LuminanceContrast(ap1, camera.contrast);
+    else if (camera.contrast != 1.0f)
         for (int c = 0; c < 3; ++c)
             ap1[c] = FromAcesCc(kCcGrey + camera.contrast * (ToAcesCc(ap1[c]) - kCcGrey));
     const glm::vec3 raised = glm::max(ap1 * (kRec709ToAp1 * camera.color_filter) + camera.lift, 0.0f);
@@ -236,6 +269,8 @@ glm::vec3 AcesCameraTransform(glm::vec3 scene, const AcesCamera &camera)
         ap1[c] = raised[c] > 0.0f
                      ? camera.gain[c] * std::min(std::pow(raised[c], 1.0f / std::max(camera.gamma[c], 0.1f)), 65536.0f)
                      : 0.0f;
+    if (camera.by_luminance)
+        return LuminanceDisplay(ap1, camera.saturation);
     return SdrTransform(kAp1ToAp0 * glm::max(Desaturate(ap1, camera.saturation), 0.0f));
 }
 

@@ -238,6 +238,9 @@ TEST_CASE("tone mapping")
     CHECK((tone.type == "aces" && tone.version == 1 && tone.exposure_ev == -0.5f && tone.contrast == 1.1f));
     CHECK((tone.lift[2] == 0.1f && tone.gain[0] == 1.0f));
     CHECK(contains(report.unknown_keys, "$.vignette"));
+    // Which formulas the camera's data is for, by its shader's source.
+    CHECK(!CameraGradesLuminance("float c = (log2(x) + 9.72) / 17.52;"));
+    CHECK(CameraGradesLuminance("float d = log2(dot(c, w) / 0.18);"));
 }
 
 namespace

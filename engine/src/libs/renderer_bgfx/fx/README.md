@@ -65,7 +65,11 @@ data gives its camera as `"type": "aces"` (Caribbean Legend's per period, `AcesC
 baked into the table indexed by the log2 of the scene's light (2^-12..2^4): the camera's grade in the order its data
 was made for (white balance, contrast in ACEScc around mid grey, colour filter, lift / gamma / gain and saturation in
 AP1), then the ACES 1 reference rendering (the RRT's sweeteners as aces-dev has them, the tone scales as Stephen Hill's
-fit, the SDR ODT's surround and desaturation), sRGB.
+fit, the SDR ODT's surround and desaturation), sRGB. A camera whose data is made for the luminance
+(`AcesCamera::by_luminance`, found by the game's own camera shader: `scene_data::CameraGradesLuminance`) moves its
+contrast there by at most contrast - 1 stops and takes the display's luminance from one rational curve; the colour keeps
+its difference from grey in proportion, held back smoothly near the display's gamut. The same contrast in ACEScc would
+crush the shadows and push the colours apart.
 
 Everything before EASU runs at the scene's internal size; EASU runs when the scene is smaller than the target
 (`Settings::render_height`), RCAS and the lens flare at the target size. With `Settings::PostIsIdentity()` the chain is

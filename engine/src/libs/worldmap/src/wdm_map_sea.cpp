@@ -133,6 +133,7 @@ std::optional<MapLight> EvaluateMapLight(int season)
     environment::Inputs in{time_of_day};
     in.atmosphere = data->atmosphere ? &*data->atmosphere : nullptr;
     in.camera = data->camera ? &*data->camera : nullptr;
+    in.shading = data->shading;
     in.table = &table;
     in.hour = kMapHour;
     // Lit by the preset's own sun, fill and exposure, as a place without the time of day's sky: no sky is drawn over
@@ -145,7 +146,7 @@ std::optional<MapLight> EvaluateMapLight(int season)
         // presets' hours on the map, not the time of day's period camera.
         const scene_data::ToneMapping camera = data->camera.value_or(scene_data::ToneMapping{});
         light.state.exposure = seasonal->exposure * camera.base_exposure * std::exp2(camera.exposure_ev);
-        light.state.grade = data->camera ? environment::Grade(*data->camera) : std::nullopt;
+        light.state.grade = data->camera ? environment::Grade(*data->camera, data->shading) : std::nullopt;
         // The fill: the season's image, as that engine's irradiance of it, times the season's ambient.
         if (const std::optional<fx::ImageLight> image = MapImageLight(seasonal->hdr_texture))
         {

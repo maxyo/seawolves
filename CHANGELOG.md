@@ -14,6 +14,8 @@
   них, не сбиваясь с места.
 - Caribbean Legend: в новой сборке за кораблями снова остаётся пена — пятнами у носа и за кормой, которые расходятся,
   растягиваются и тают на воде, как в самой игре (кроме «Низкой» графики).
+- Caribbean Legend: картинка сборки 2.0.3 больше не жёсткая и не перенасыщенная, тени не проваливаются в черноту:
+  контраст и тональная кривая камеры считаются по яркости, как задумано в данных этой сборки.
 - ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
   море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
   сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
@@ -33,6 +35,8 @@
   stand up without being pushed off their seats.
 - Caribbean Legend: in the new build ships leave foam again: patches at the bow and behind the stern that spread,
   stretch and melt away on the water as in the game itself (not on Low graphics).
+- Caribbean Legend: build 2.0.3 is no longer harsh and oversaturated, and its shadows no longer sink into black: the
+  camera's contrast and tone curve work on the luminance, as that build's data means them.
 - PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
   menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's
   language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;

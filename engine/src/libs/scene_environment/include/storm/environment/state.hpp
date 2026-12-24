@@ -32,6 +32,7 @@ struct CloudLook
 // exposure is in State::exposure.
 struct CameraGrade
 {
+    bool by_luminance = false; // its contrast and tone curve work on the luminance (fx::AcesCamera)
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f, tint = 0.0f;
     glm::vec3 color_filter{1.0f}, lift{0.0f}, gamma{1.0f}, gain{1.0f};
 };

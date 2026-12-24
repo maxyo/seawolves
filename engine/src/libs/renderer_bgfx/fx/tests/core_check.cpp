@@ -2328,6 +2328,34 @@ void CheckCheapUpgrades()
     const glm::vec3 teal{0.05f, 0.2f, 0.25f};
     const glm::vec3 a = AcesCameraTransform(teal, neutral), b = AcesCameraTransform(teal, vivid);
     CHECK(b.b - b.r > a.b - a.r);
+    // A camera that grades and tones the luminance: grey rises the same way; its contrast pivots on mid grey too but
+    // moves no light by more than contrast - 1 stops, so a deep shadow stays far lighter than in ACEScc; a colour keeps
+    // the luminance of the grey as bright as it, its saturation about that luminance; nothing leaves the display.
+    {
+        const glm::vec3 luma{0.2126f, 0.7152f, 0.0722f};
+        AcesCamera toned;
+        toned.by_luminance = true;
+        CHECK(AcesCameraTransform(glm::vec3(0.0f), toned) == glm::vec3(0.0f));
+        // The curve at mid grey: 0.18 (0.92 x 0.18 + 0.113) / (0.18 (0.18 + 0.68) + 0.182).
+        CHECK(Near(AcesCameraTransform(glm::vec3(0.18f), toned).g, 0.14891f, 1e-3f));
+        AcesCamera hard = toned, hard_channels;
+        hard.contrast = hard_channels.contrast = 1.25f;
+        CHECK(
+            Near(AcesCameraTransform(glm::vec3(0.18f), hard).g, AcesCameraTransform(glm::vec3(0.18f), toned).g, 1e-3f));
+        const float shadow = AcesCameraTransform(glm::vec3(0.002f), hard).g;
+        CHECK(shadow > AcesCameraTransform(glm::vec3(0.002f * std::exp2(-0.25f)), toned).g);
+        CHECK(shadow > 2.0f * AcesCameraTransform(glm::vec3(0.002f), hard_channels).g);
+        const float dim = glm::dot(teal, luma);
+        const glm::vec3 kept = AcesCameraTransform(teal, toned);
+        CHECK(Near(glm::dot(kept, luma), AcesCameraTransform(glm::vec3(dim), toned).g, 4e-3f));
+        AcesCamera rich = toned;
+        rich.saturation = 1.2f;
+        const glm::vec3 richer = AcesCameraTransform(teal, rich);
+        CHECK(richer.b - richer.r > kept.b - kept.r);
+        CHECK(Near(glm::dot(richer, luma), glm::dot(kept, luma), 1e-3f));
+        const glm::vec3 fire = AcesCameraTransform({40.0f, 2.0f, 0.0f}, rich);
+        CHECK(fire.r <= 1.0f && fire.b >= 0.0f && fire.r > fire.g && fire.g > fire.b);
+    }
     // Its table maps the log of the light: the texel of 0.18 holds the sRGB of the camera's output there.
     SceneLook look;
     look.aces = neutral;

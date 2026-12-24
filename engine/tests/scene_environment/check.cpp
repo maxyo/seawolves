@@ -289,6 +289,9 @@ TEST_CASE("a frame's state")
     const State bright = Evaluate(camera);
     CHECK(bright.exposure == Approx(4.0f));
     CHECK((bright.grade && bright.grade->saturation == Approx(1.2f)));
+    CHECK(!bright.grade->by_luminance);
+    camera.shading.camera_by_luminance = true; // a game whose camera works on the luminance
+    CHECK(Evaluate(camera).grade->by_luminance);
 
     // While an hour rains its preset keeps the light.
     table.rain[13] = table.rain[14] = true;

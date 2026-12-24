@@ -55,4 +55,9 @@ ToneMapping ParseToneMapping(std::string_view json, Report &report)
     return out;
 }
 
+bool CameraGradesLuminance(std::string_view shader_source)
+{
+    return shader_source.find("17.52") == std::string_view::npos;
+}
+
 } // namespace storm::scene_data

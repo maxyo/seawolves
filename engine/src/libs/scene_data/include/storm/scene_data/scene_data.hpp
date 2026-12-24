@@ -328,6 +328,11 @@ struct ToneMapping
 
 ToneMapping ParseToneMapping(std::string_view json, Report &report);
 
+// Whether the camera of a game's own engine grades and tones the luminance, by the source of its camera shader, which
+// the game ships beside its data (the data keeps its keys and its version when that engine's formulas change). A
+// camera with its contrast in ACEScc holds that encoding's range, 17.52 stops (S-2014-003).
+bool CameraGradesLuminance(std::string_view shader_source);
+
 // ---- time of day and atmosphere ---------------------------------------------------------------
 
 // The four periods of a day, in the order every file's period table is kept here.

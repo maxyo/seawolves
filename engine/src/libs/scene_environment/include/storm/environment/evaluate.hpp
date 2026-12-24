@@ -132,9 +132,17 @@ class RainWetness
     float hour_ = -1.0f; // the previous update's (< 0: none yet)
 };
 
-// Everything a frame's state comes from. The other pointers may be null when the game has no such data.
+// How a game's own engine shades with its data: the same keys of its files stand for other formulas in one build of a
+// game than in another (WEATHER finds it by the game's files, environment_data).
+struct ShadingModel
+{
+    bool camera_by_luminance = false; // CameraGrade::by_luminance
+};
+
 // A game camera's ACES grade; none for a tone mapping the renderer does not know (scene_data reports its type).
-std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera);
+std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera, const ShadingModel &shading);
+
+// Everything a frame's state comes from. The other pointers may be null when the game has no such data.
 
 struct Inputs
 {
@@ -144,6 +152,7 @@ struct Inputs
     const HourTable *table = nullptr;
     const WeatherDay *weather = nullptr;
     const RainNow *rain_now = nullptr; // where `weather` is null
+    ShadingModel shading{};
     float hour = 12.0f;
     float wind_speed = 0.0f;        // drifts the generated cloud layers (WindCloudDrift)
     glm::vec2 wind_dir{0.0f, 1.0f}; // where the wind blows to (x, z)
