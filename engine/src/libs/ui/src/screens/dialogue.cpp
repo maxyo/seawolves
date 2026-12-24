@@ -1,10 +1,10 @@
 // The dialogue's state channel: the game's dialogue (Host::SetDialogue, storm_ui/dialogue_state.h; the "dialogue"
 // state channel in fixtures) becomes the interface model "dialogue" the dialogue's script screen draws
-// (app/mobile-ui touch/screens/dialogue.c). The model: SPEAKER, TEXT, the REPLY rows (index: the reply's link in the
-// node, offering "reply", or "edit" for the one the player types), INPUT (that reply as an edit field, its text the
-// proposal) and EDIT_ERROR (the engine's refusal of a typed answer: too_long, invalid_text, unavailable). The opening
-// is the dialogue's generation: a reply goes back as a widget action of it, answered by the engine (libs/dialog
-// takeDialogueChoice).
+// (app/mobile-ui touch/screens/dialogue.c). The model: SPEAKER, ROLE (when the game says it), TEXT, the REPLY rows
+// (index: the reply's link in the node, offering "reply", or "edit" for the one the player types), INPUT (that reply
+// as an edit field, its text the proposal) and EDIT_ERROR (the engine's refusal of a typed answer: too_long,
+// invalid_text, unavailable). The opening is the dialogue's generation: a reply goes back as a widget action of it,
+// answered by the engine (libs/dialog takeDialogueChoice).
 #include "../format.h"
 #include "screen.h"
 
@@ -51,6 +51,7 @@ Dialogue ReadDialogue(const Json &state, Router &router)
     dialogue.generation = state.value("generation", uint64_t{0});
     dialogue.language = text(state, "language");
     dialogue.speaker = text(state, "speaker");
+    dialogue.role = text(state, "role");
     dialogue.text = text(state, "text");
     const auto choices = state.find("choices");
     if (choices != state.end() && choices->is_array())
@@ -110,6 +111,14 @@ class DialogueScreenConsumer final : public DialogueConsumer
         speaker.type = "heading";
         speaker.label = GameText(dialogue.speaker);
         model.widgets.push_back(speaker);
+        if (!dialogue.role.empty())
+        {
+            Widget role;
+            role.node = "ROLE";
+            role.type = "text";
+            role.label = GameText(dialogue.role);
+            model.widgets.push_back(std::move(role));
+        }
         Widget body;
         body.node = "TEXT";
         body.type = "text";
@@ -183,6 +192,8 @@ std::string DialogueJson(const Dialogue &dialogue)
     Json state = {{"active", dialogue.active},     {"generation", dialogue.generation},
                   {"language", dialogue.language}, {"speaker", dialogue.speaker},
                   {"text", dialogue.text},         {"choices", Json::array()}};
+    if (!dialogue.role.empty())
+        state["role"] = dialogue.role;
     for (const Dialogue::Choice &choice : dialogue.choices)
     {
         Json reply = {{"index", choice.index}, {"text", choice.text}};

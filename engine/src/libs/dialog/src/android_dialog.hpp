@@ -86,6 +86,8 @@ inline bool publishDialogue(const void *owner, ATTRIBUTES *attrs, const char *sp
     body.language = language ? language : "";
     body.speaker = speaker ? speaker : "";
     body.text = text ? text : "";
+    const char *role = attrs->GetAttribute("role"); // Caribbean Legend's plate over the speaker's name
+    body.role = role ? role : "";
     if (links)
         for (size_t i = 0; i < links->GetAttributesNum(); ++i)
         {

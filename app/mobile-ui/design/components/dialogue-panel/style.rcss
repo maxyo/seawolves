@@ -1,32 +1,31 @@
-/* C-DialoguePanel: the dialogue window on aged parchment. Speaker in the script font (the
-   one exception to the header-only rule), the NPC line in ink read a page at a time
-   (<ui-pages>: mode paged), then the replies with its final page: two lines each, a longer one cut;
-   a long press on any reply shows its full text and never answers (an explicit tip, not only on a cut
-   one); in two columns, a lone reply across the whole width (C-ListRow, ids <key>-reply-<i>); replies
-   taller than their share of the panel scroll; «Дальше ›» (id <key>-next) while pages remain: text
-   only, in the speech's ink, bottom right under the speech (as in the original game), a 48 dp hit
-   area, pressed = darker ink and an underline (no fill, no frame).
-   speech / replies show one of the two states. The host gives position and size. */
-c-dialogue-panel { display: block; position: relative; box-sizing: border-box; width: 100%; height: 100%; }
-c-dialogue-panel .dp-head { flex: 0 0 auto; display: flex; flex-direction: column; gap: 1dp; }
-c-dialogue-panel .dp-speaker { font-family: "@{font.script}"; font-size: @{type.speaker}dp; font-weight: normal; line-height: 1.05;
-    color: @{color.inkAged}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-c-dialogue-panel .dp-flourish { width: 150dp; height: 4dp; border-bottom: 1.3dp @{color.penStroke/.549}; border-bottom-right-radius: 150dp 4dp; }
+/* C-DialoguePanel: a page of an old book over the scene. The speaker in the script font with a pen line running out (and
+   who that is, when the game says it), the speech in ink read a page at a time (<ui-pages>: mode paged), then, under an
+   ornament, the replies with its final page (C-DialogueReply, ids <key>-reply-<i>): two in a row, a long one across.
+   While pages remain the whole sheet is the button that turns the page («Дальше ›» at its foot, verb next); on a later
+   page «again» goes back to the first. Many replies scroll in what the speech leaves of the sheet, at least half. speech / replies show one of the two states. The host gives
+   position and size: on a data-grow ancestor the sheet is as tall as its page. */
+c-dialogue-panel { display: block; position: relative; box-sizing: border-box; width: 100%; height: 100%; color: @{color.inkAged}; }
+c-dialogue-panel > .dp-page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; z-index: 3; padding: 10dp 12dp 10dp 12dp; }
+c-dialogue-panel .dp-head { position: relative; z-index: 1; pointer-events: none; flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 10dp; height: 38dp; padding: 0 10dp; }
+c-dialogue-panel .dp-speaker { flex: 0 1 auto; min-width: 0; font-family: "@{font.script}"; font-size: @{type.speaker}dp; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+c-dialogue-panel .dp-role { flex: 0 0 auto; margin-top: 7dp; font-size: @{type.body}dp; font-style: italic; white-space: nowrap; color: @{color.inkMuted}; }
+c-dialogue-panel .dp-line { flex: 1 1 0; min-width: 24dp; height: 1dp; margin-top: 7dp; decorator: linear-gradient(90deg, @{color.penStroke/.6}, @{color.penStroke/0}); }
+c-dialogue-panel .dp-again { pointer-events: auto; flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 4dp; height: @{size.touch}dp; margin: -5dp -6dp -5dp 0; padding: 0 8dp; font-size: @{type.body}dp; white-space: nowrap; color: @{color.inkLink}; }
 c-dialogue-panel .dp-body { position: relative; flex: 1 1 0; min-height: 0; }
 /* The page: every line exactly as <ui-pages> measured it. */
-c-dialogue-panel .dp-text { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; white-space: nowrap;
-    font-size: @{type.name}dp; line-height: 26dp; color: @{color.inkAged}; }
-c-dialogue-panel .dp-text.with-next { bottom: @{spec.next.reserve}dp; }
-c-dialogue-panel .dp-replies { position: absolute; left: 0; right: 0; bottom: 0; max-height: 60%; overflow-y: auto;
-    display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-end; padding-top: 4dp; border-top: 1dp @{color.paperRule/.4}; }
-c-dialogue-panel .dp-cell { flex: 0 0 auto; width: 50%; box-sizing: border-box; }
-c-dialogue-panel .dp-cell.left { padding-right: 14dp; }
-c-dialogue-panel .dp-cell.right { padding-left: 14dp; }
-c-dialogue-panel .dp-cell.whole { width: 100%; }
-c-dialogue-panel .dp-next { position: absolute; right: 0; bottom: 0; }
-c-dialogue-panel c-button.dp-next-button.variant-ghost { height: @{spec.next.height}dp; min-width: @{spec.next.height}dp; padding: 0 2dp 0 16dp;
-    font-size: @{type.name}dp; color: @{color.inkAged}; }
-c-dialogue-panel c-button.dp-next-button.variant-ghost.pressed { color: @{color.inkLinkPressed}; text-decoration: underline; transform: none; }
+c-dialogue-panel .dp-text { position: absolute; left: 10dp; top: 0; right: 10dp; bottom: @{spec.next}dp; overflow: hidden; white-space: nowrap; font-size: @{type.name}dp; line-height: 26dp; }
+c-dialogue-panel .dp-turn { position: absolute; left: -12dp; top: -48dp; right: -12dp; bottom: -10dp; padding: 0 12dp 10dp 0; display: flex; flex-direction: row; justify-content: flex-end; align-items: flex-end; }
+c-dialogue-panel .dp-next { height: @{spec.next}dp; line-height: @{spec.next}dp; padding: 0 10dp; font-size: @{type.name}dp; color: @{color.inkLink}; }
+c-dialogue-panel .dp-turn.pressed .dp-next, c-dialogue-panel .dp-again.pressed { color: @{color.inkLinkPressed}; text-decoration: underline; }
+c-dialogue-panel .dp-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; box-sizing: border-box; padding-top: 6dp; }
+c-dialogue-panel .dp-rule { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 8dp; height: 9dp; margin: 0 10dp 3dp 10dp; }
+c-dialogue-panel .dp-stroke { flex: 1 1 0; height: 1dp; }
+c-dialogue-panel .dp-stroke.left { decorator: linear-gradient(90deg, @{color.penStroke/0}, @{color.penStroke/.55}); }
+c-dialogue-panel .dp-stroke.right { decorator: linear-gradient(90deg, @{color.penStroke/.55}, @{color.penStroke/0}); }
+c-dialogue-panel .dp-lozenge { width: 5dp; height: 5dp; background-color: @{color.wax}; transform: rotate(45deg); }
+c-dialogue-panel .dp-replies { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: row; flex-wrap: wrap; }
+/* the fade ends inside the stain of the sheet's edge: its foot is a little darker than the paper */
+c-dialogue-panel .dp-replies > .scroll-fade { left: 10dp; right: 10dp; decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom} 75%, @{color.paperBottom/.9}); }
 /* Pages remain: the replies wait (still laid out, so the pager can measure them). */
-c-dialogue-panel ui-pages.more ~ .dp-replies { visibility: hidden; pointer-events: none; }
-c-dialogue-panel ui-pages.last ~ .dp-next { display: none; }
+c-dialogue-panel ui-pages.more ~ .dp-foot { visibility: hidden; pointer-events: none; }
+c-dialogue-panel ui-pages.last ~ .dp-turn { display: none; }

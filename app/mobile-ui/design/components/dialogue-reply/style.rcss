@@ -1,0 +1,24 @@
+/* C-DialogueReply: one reply of the dialogue, a line of a printed conversation: the red dash hangs before the words. The
+   whole box is the button. As a flex item of C-DialoguePanel's replies it takes half the row while its words fit there
+   in halfLines lines (<ui-clamp natural>), else the whole row, and there it is cut after `lines`; a long press shows all
+   of it (tip). typed: the answer the player writes, a line of lighter paper with the quill. */
+c-dialogue-reply {
+    position: relative; z-index: 0; display: flex; flex-direction: row; align-items: center; box-sizing: border-box;
+    flex: 1 1 auto; min-width: 50%; max-width: 100%; min-height: @{size.touch}dp; padding: 4dp 10dp 4dp 32dp;
+    font-size: @{type.body}dp; line-height: 1.3; color: @{color.ink}; border-radius: @{radius.sm}dp;
+}
+c-dialogue-reply .dr-words { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; }
+c-dialogue-reply .dr-dash { position: absolute; left: -22dp; top: 9dp; width: 13dp; height: 2dp; background-color: @{color.wax}; }
+c-dialogue-reply .dr-text { flex: 1 1 auto; min-width: 0; }
+c-dialogue-reply.pressed { background-color: @{color.inkMuted/.2}; }
+
+c-dialogue-reply.typed { gap: 10dp; min-height: 52dp; padding: 6dp 22dp; }
+c-dialogue-reply .dr-field { position: absolute; z-index: -1; left: 10dp; top: 2dp; right: 10dp; bottom: 2dp; border-radius: @{radius.sm}dp; background-color: @{color.paperLight/.34}; shadow: @{color.inkMuted/.5} 0 0 0 1dp inset, @{color.inkMuted/.28} 0 1dp 3dp 0 inset; }
+c-dialogue-reply .dr-value { flex: 1 1 0; min-width: 0; font-size: @{type.name}dp; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+c-dialogue-reply .dr-note { flex: 0 1 auto; font-size: @{type.small}dp; line-height: 1.2; text-align: right; color: @{color.inkMuted}; }
+c-dialogue-reply .dr-note.alone { font-size: @{type.body}dp; font-style: italic; }
+/* refused: the answer is there to be mended, all of it beside the reason */
+c-dialogue-reply.refused { min-width: 100%; }
+c-dialogue-reply.refused .dr-note { color: @{color.wax}; }
+c-dialogue-reply.typed.pressed { background-color: transparent; }
+c-dialogue-reply.typed.pressed .dr-field { background-color: @{color.inkMuted/.24}; }

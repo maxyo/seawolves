@@ -67,6 +67,7 @@
   "colony.assistant": "Assistente",
   "colony.city": "Città",
   "dialogue.next": "Avanti",
+  "dialogue.again": "Dall’inizio",
   "dialogue.input": "Inserisci la risposta",
   "dialogue.continue": "Continua",
   "dialogue.too_long": "La risposta non entra. Prova ad accorciarla.",

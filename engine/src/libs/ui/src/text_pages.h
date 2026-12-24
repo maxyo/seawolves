@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace storm::ui
@@ -17,11 +18,47 @@ struct PageBreak
     bool more = false;  // another page follows; the reserved part (replies) stays hidden
 };
 
+// Whether a sentence ends right before `at` (a space or a newline stands there or just before it): a full stop, a
+// question or exclamation mark or an ellipsis, with the closing quotes or brackets after it, and what follows does not
+// go on in lower case («Ну... и что»).
+inline bool SentenceEnds(const std::string &text, size_t at)
+{
+    size_t end = at;
+    while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\n'))
+        --end;
+    if (end == at || end == 0)
+        return false;
+    const auto closes = [&](std::string_view mark) {
+        return end >= mark.size() && std::string_view(text).substr(end - mark.size(), mark.size()) == mark;
+    };
+    for (bool again = true; again;)
+    {
+        again = false;
+        for (const std::string_view mark : {"\xC2\xBB", "\xE2\x80\x9C", "\xE2\x80\x9D", "\"", "'", ")"})
+            if (closes(mark))
+            {
+                end -= mark.size();
+                again = true;
+            }
+    }
+    if (!closes(".") && !closes("!") && !closes("?") && !closes("\xE2\x80\xA6"))
+        return false;
+    if (at >= text.size())
+        return true;
+    const auto first = static_cast<unsigned char>(text[at]);
+    const auto second = static_cast<unsigned char>(at + 1 < text.size() ? text[at + 1] : 0);
+    const bool latin = first >= 'a' && first <= 'z';
+    const bool latin1 = first == 0xC3 && second >= 0x9F && second != 0xB7;                      // ß à … ÿ
+    const bool cyrillic = (first == 0xD0 && second >= 0xB0) || (first == 0xD1 && second <= 0x9F); // а … я, ё
+    return !latin && !latin1 && !cyrillic;
+}
+
 // `starts[i]` is the start of line i relative to `offset` (one entry more than there are
 // lines: the end of the text), `bottoms[i]` the bottom of line i; `total` the height of
 // the rest of the text. An intermediate page may fill `intermediate`; the final page has
 // only `last` (the rest is reserved for the replies). The last line always goes to the
-// final page, and a page ending on a newline does not show an empty line for it.
+// final page, and a page ending on a newline does not show an empty line for it. A page ends with a sentence when one
+// ends in its last three lines, so the next page does not begin in the middle of a thought.
 inline PageBreak ChoosePage(const std::string &text, size_t offset, const std::vector<size_t> &starts,
                             const std::vector<float> &bottoms, float total, float intermediate, float last)
 {
@@ -31,7 +68,14 @@ inline PageBreak ChoosePage(const std::string &text, size_t offset, const std::v
     while (lines < bottoms.size() && bottoms[lines] <= intermediate)
         ++lines;
     lines = std::max<size_t>(1, std::min(lines, bottoms.size() - 1));
-    const size_t end = std::min(text.size(), offset + starts[lines]);
+    size_t end = std::min(text.size(), offset + starts[lines]);
+    if (lines > 3) // a shorter page has no line to give
+        for (size_t at = end; at > offset + starts[lines - 3]; --at)
+            if (SentenceEnds(text, at))
+            {
+                end = at;
+                break;
+            }
     size_t display = end;
     if (display > offset && text[display - 1] == '\n')
         --display;

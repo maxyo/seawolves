@@ -31,6 +31,7 @@ struct Dialogue
     bool active = false; // false: no dialogue now (the other fields are empty)
     uint64_t generation = 0;
     std::string language, speaker, text; // the game's texts as its scripts hold them
+    std::string role;                    // who the speaker is («Трактирщик»), of games whose dialogue says it, else empty
     std::vector<Choice> choices;
     std::optional<Refusal> refusal;
     bool operator==(const Dialogue &) const = default;

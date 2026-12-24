@@ -2,7 +2,7 @@
  "$comment": "The dialogue's script on the engine's models of the game's dialogue (screens/dialogue.cpp makes them of the Dialogue struct): the props its view gives s-dialogue, the modals it binds and what its events send.",
  "cases": [
   {
-   "name": "a tavern keeper's greeting: a reply chosen goes to the engine by its link and waits for its answer; «next» turns the page",
+   "name": "a tavern keeper's greeting: a reply chosen goes to the engine by its link and waits for its answer; a tap on the speech turns the page, «again» goes back to the first",
    "capability": "dialogue",
    "model": {
     "schemaVersion": 2,
@@ -75,7 +75,8 @@
      }
     ],
     "speaker": "Жак Бернар, хозяин таверны",
-    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx."
+    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx.",
+    "role": ""
    },
    "modals": [],
    "events": [
@@ -85,18 +86,24 @@
      ""
     ],
     [
-     "dialogue-next",
-     "click",
+     "dialogue-speech",
+     "next",
+     ""
+    ],
+    [
+     "dialogue-speech",
+     "again",
      ""
     ]
    ],
    "calls": [
     "send REPLY#1 reply ",
     "hold",
+    "rebuild",
     "rebuild"
    ],
    "after": {
-    "page": 1,
+    "page": 0,
     "replies": [
      {
       "id": "reply-0",
@@ -115,7 +122,8 @@
      }
     ],
     "speaker": "Жак Бернар, хозяин таверны",
-    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx."
+    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx.",
+    "role": ""
    }
   },
   {
@@ -195,7 +203,8 @@
      }
     ],
     "speaker": "Жак Бернар, хозяин таверны",
-    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx."
+    "text": "xxx xxxx xxxxxxx, xxxxxxx? xxx xxxxxx, xxxxxxx — xxxx.",
+    "role": ""
    },
    "modals": [],
    "events": [],
@@ -262,9 +271,8 @@
       "id": "reply-0",
       "pressed": false,
       "title": "Аделина",
-      "icon": "quill",
-      "meta": "<dialogue.input>",
-      "metaTone": "dim"
+      "typed": true,
+      "note": "<dialogue.input>"
      },
      {
       "id": "reply-1",
@@ -273,7 +281,8 @@
      }
     ],
     "speaker": "Хозяин верфи",
-    "text": "Как назовёте корабль?"
+    "text": "Как назовёте корабль?",
+    "role": ""
    },
    "modals": [],
    "events": [
@@ -364,9 +373,9 @@
       "id": "reply-0",
       "pressed": false,
       "title": "Аделина",
-      "meta": "<dialogue.too_long>",
-      "metaTone": "danger",
-      "icon": "quill"
+      "typed": true,
+      "note": "<dialogue.too_long>",
+      "refused": true
      },
      {
       "id": "reply-1",
@@ -375,7 +384,8 @@
      }
     ],
     "speaker": "Хозяин верфи",
-    "text": "Как назовёте корабль?"
+    "text": "Как назовёте корабль?",
+    "role": ""
    },
    "modals": [],
    "events": [],
@@ -442,9 +452,8 @@
       "id": "reply-0",
       "pressed": false,
       "title": "100",
-      "icon": "quill",
-      "meta": "<dialogue.input>",
-      "metaTone": "dim"
+      "typed": true,
+      "note": "<dialogue.input>"
      },
      {
       "id": "reply-2",
@@ -453,7 +462,8 @@
      }
     ],
     "speaker": "Завсегдатай таверны",
-    "text": "xx, xxxxxx, xxxxxxx xxxxxxx? (xxxxxxx xxxxx xxxxxx)."
+    "text": "xx, xxxxxx, xxxxxxx xxxxxxx? (xxxxxxx xxxxx xxxxxx).",
+    "role": ""
    },
    "modals": [],
    "events": [
@@ -526,7 +536,8 @@
      }
     ],
     "speaker": "A",
-    "text": "one\ntwo"
+    "text": "one\ntwo",
+    "role": ""
    },
    "modals": [],
    "events": [],

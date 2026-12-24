@@ -1,8 +1,9 @@
 {
   "tag": "s-dialogue",
-  "doc": "Dialogue over the game (the engine's model of the game's dialogue), filled by the script interface/touch/screens/dialogue.c: speaker, the speech a page at a time, replies in two columns with its final page, the menu button; a reply the player types opens the phone's text editor.",
+  "doc": "Dialogue over the game (the engine's model of the game's dialogue), filled by the script interface/touch/screens/dialogue.c: speaker and who that is, the speech a page at a time, the replies with its final page; a reply the player types opens the phone's text editor.",
   "props": {
     "speaker": {"type": "text", "default": ""},
+    "role": {"type": "text", "default": ""},
     "text": {"type": "text", "default": ""},
     "page": {"type": "int", "default": 0},
     "replies": {"type": "json", "default": [], "shape": {"$of": "c-dialogue-panel.replies"}},

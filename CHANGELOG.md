@@ -125,6 +125,12 @@
   над кнопкой «Изучить».
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
   пассажира открывает его умения.
+- Разговор — страница старой книги над сценой: лист ровно такой высоты, сколько занимают слова, и не шире удобной
+  строки. Длинные реплики видны во всю ширину, а не обрезаны в полстроки; каждая начинается с красного тире.
+- Длинная речь листается касанием в любом месте листа, страницы кончаются концом предложения, «Сначала» возвращает к
+  первой.
+- Ответ, который вы вводите сами (ставка, имя корабля), — поле для письма.
+- Caribbean Legend: рядом с именем собеседника видно, кто он; у реплик нет номеров клавиш.
 
 **English**
 
@@ -250,6 +256,12 @@
   experience to the next one stand above "Learn".
 - Officers: all nine posts in one grid, each officer with the skill the post is for; a tap on a passenger opens their
   skills.
+- A conversation is a page of an old book over the scene: the sheet is just as tall as its words and no wider than a
+  comfortable line. Long replies show across the sheet instead of being cut in half of it; each starts with a red dash.
+- A long speech turns its page by a tap anywhere on the sheet, pages end with a sentence, "From the start" goes back to
+  the first one.
+- An answer you type yourself (a bet, a ship's name) is a line to write on.
+- Caribbean Legend: who the speaker is stands beside the name; the replies have no key numbers.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

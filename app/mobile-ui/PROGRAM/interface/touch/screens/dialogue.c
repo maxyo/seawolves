@@ -8,7 +8,7 @@
 
 object TouchDialogue;
 object TouchDialogue_Game; // the adapter's state of the last build
-int TouchDialogue_Page;    // the «next» presses on this node
+int TouchDialogue_Page;    // the pages of this node's speech turned
 
 // The string key of the engine's code of a refused answer; the engine reports a code it has no word for.
 string TouchDialogue_Refusal(string code)
@@ -28,6 +28,7 @@ void TouchDialogue_Build()
 	TouchAdpDialogue_State(ui, game);
 	DeleteAttribute(&TouchDialogue, "");
 	TouchDialogue.speaker = game.speaker;
+	TouchDialogue.role = game.role;
 	TouchDialogue.text = game.text;
 	TouchDialogue.page = TouchDialogue_Page;
 	aref replies;
@@ -43,15 +44,8 @@ void TouchDialogue_Build()
 		bool proposed = TouchLib_Trim(reply.text) != "";
 		if (sti(reply.typed))
 		{
-			// A field, not a reply: the quill marks it, the game's proposal is its text, «enter» says it is typed.
-			at.icon = "quill";
-			at.meta = UiText("dialogue.input");
-			at.metaTone = "dim";
-			if (!proposed)
-			{
-				at.title = UiText("dialogue.input");
-				at.meta = "";
-			}
+			at.typed = true;
+			at.note = UiText("dialogue.input");
 		}
 		else
 		{
@@ -60,12 +54,13 @@ void TouchDialogue_Build()
 		at.pressed = UiPending(id);
 		if (reply.refused != "")
 		{
-			at.meta = UiText(TouchDialogue_Refusal(reply.refused));
-			at.metaTone = "danger";
+			at.note = UiText(TouchDialogue_Refusal(reply.refused));
+			at.refused = true;
 		}
 		UiOn(id, "click");
 	}
-	UiOn("dialogue-next", "click");
+	UiOn("dialogue-speech", "next");
+	UiOn("dialogue-speech", "again");
 	UiShow(&TouchDialogue);
 }
 
@@ -74,9 +69,10 @@ void TouchDialogue_Tap()
 	aref ui = GetEventData();
 	if (ui.screen != "dialogue") return;
 	string id = GetEventData(), verb = GetEventData(), value = GetEventData();
-	if (id == "dialogue-next")
+	if (id == "dialogue-speech")
 	{
-		TouchDialogue_Page++; // the pager stops at the speech's last page
+		if (verb == "again") TouchDialogue_Page = 0;
+		else TouchDialogue_Page++; // the pager stops at the speech's last page
 		UiRebuild();
 		return;
 	}

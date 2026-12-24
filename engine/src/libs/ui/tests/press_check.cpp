@@ -313,6 +313,15 @@ static void WriteDialogueDocuments(const fs::path &pack)
     for (int i = 0; i < 8; ++i)
         story += greeting + " ";
     Write(pack / "grow-long.rml", with(story));
+    // Ten replies that may take half of the sheet, or what the speech leaves of it, and scroll in that.
+    std::string many = with("Welcome aboard, captain!");
+    std::string rows;
+    for (int i = 0; i < 10; ++i)
+        rows += "<c-row title=\"Reply\"/>";
+    const std::string open = "<div class=\"replies\" data-reserve=\"1\">";
+    many.replace(many.find(open), open.size(), "<div class=\"replies\" id=\"replies\" data-reserve=\"0.5\">" + rows);
+    many.replace(many.find("bottom: 0; } .replies c-row"), 11, "bottom: 0; overflow-y: auto; }");
+    Write(pack / "grow-many.rml", many);
 }
 
 // The test pack with one more component: a row like C-ListRow (title cut to two lines,
@@ -803,6 +812,21 @@ struct PressRun
                "a speech beyond the tallest sheet pages: «Дальше» is there");
         Tap(40, 330);
         Expect(clicks.empty(), "… and the replies wait");
+        const auto height = [](const char *query) {
+            Rml::Context *context = Rml::GetContext("storm-ui");
+            for (int i = 0; context && i < context->GetNumDocuments(); ++i)
+                if (Rml::Element *found = context->GetDocument(i)->QuerySelector(query))
+                    return found->GetBox().GetSize(Rml::BoxArea::Border).y;
+            return -1.0f;
+        };
+        const float page = height(".sheet"); // 88 % of 400 dp holds eleven lines of 26 dp over the 44 dp of «Дальше»
+        Expect(page > 200.0f && page < 331.0f && std::fabs(std::remainder(page - 44.0f, 26.0f)) < 1.0f,
+               "a page is as tall as its lines, no taller: " + std::to_string(page));
+        Expect(host->LoadDocument("grow-many.rml"), "a speech with many replies loads");
+        Frames(0.3);
+        Expect(std::fabs(height("#replies") - 326.0f) < 1.5f && std::fabs(height(".sheet") - 352.0f) < 1.5f,
+               "ten replies take what one line of speech leaves of the tallest sheet, and scroll in it: " +
+                   std::to_string(height("#replies")) + " of " + std::to_string(height(".sheet")));
     }
 
     // A second runtime: taps while the game is between scenes, then one trembling tap.

@@ -695,8 +695,8 @@ std::vector<Rml::ObserverPtr<Rml::Element>> laid_out_fits;
 // text is wrapped here with the same font metrics RmlUi uses, after each layout that changed
 // the width or the font. A stepped-down size is the element's own inline font-size (so the
 // line boxes shrink with it); the style sheet's size, noted while no step-down applies, stays
-// the base of the next fit, and a new text starts from the style sheet again. natural="1"
-// sizes the element by its text on one line at the base size (see Natural).
+// the base of the next fit, and a new text starts from the style sheet again. natural="n"
+// sizes the element by its text on n lines at the base size (see Natural).
 class ClampElement final : public ShadowedElement, public FitsText
 {
   public:
@@ -762,8 +762,8 @@ class ClampElement final : public ShadowedElement, public FitsText
         refit_ = false;
         int size = 0;
         const std::string whole = BindShortWords(GetAttribute<Rml::String>("text", ""));
-        if (GetAttribute<int>("natural", 0) != 0)
-            Natural(whole);
+        if (const int lines = GetAttribute<int>("natural", 0); lines > 0)
+            Natural(whole, lines);
         const std::string text = Fit(whole, width_, size);
         Show(text, size);
     }
@@ -794,15 +794,28 @@ class ClampElement final : public ShadowedElement, public FitsText
     // natural="1": the element asks for the width of its text on one line at the style sheet's
     // size (and no more than its container). Sized by its own content it would ask for the
     // width of what it shows, so once stepped down or cut it never got its room back.
-    void Natural(const std::string &text)
+    // natural="2" or more: the least width at which the text takes no more lines than that, as the basis of an item
+    // its row may grow or shrink.
+    void Natural(const std::string &text, int lines)
     {
         const int base = static_cast<int>(std::lround(base_));
-        const float width = base > 0 ? std::ceil(Width(text, base)) + 1.0f : 0.0f;
+        float width = base > 0 ? std::ceil(Width(text, base)) + 1.0f : 0.0f;
+        if (base > 0 && lines > 1)
+        {
+            const std::vector<Token> words = Words(text);
+            float low = width / static_cast<float>(lines + 1); // too narrow, or it fits there too
+            while (width - low > 2.0f)
+            {
+                const float middle = std::floor((low + width) * 0.5f);
+                (Fits(words, middle, base, lines, FLT_MAX) ? width : low) = middle;
+            }
+        }
         if (std::fabs(width - natural_) < 0.5f)
             return;
         natural_ = width;
         SetProperty(Rml::PropertyId::Width, Rml::Property(width, Rml::Unit::PX));
-        SetProperty(Rml::PropertyId::MaxWidth, Rml::Property(100.0f, Rml::Unit::PERCENT));
+        if (lines == 1)
+            SetProperty(Rml::PropertyId::MaxWidth, Rml::Property(100.0f, Rml::Unit::PERCENT));
         clamps_changed = true;
     }
 
@@ -1033,14 +1046,13 @@ class ClampElement final : public ShadowedElement, public FitsText
 // its height holds) at a time. `page` counts how often the player asked for the next page;
 // the element advances from where the shown page starts, so a new width or height reflows
 // the rest of the text without skipping any. The final page must leave room for the
-// sibling marked data-reserve (the replies): the part of this box that sibling covers. The element gets
+// sibling marked data-reserve (the replies): the part of this box that sibling covers (bounded: see Bound). The element gets
 // the class `more` while pages remain and `last` on the final page; the template shows
 // the «next» control or the replies with sibling selectors (`ui-pages.more ~ …`). `mode`
 // speech / replies forces one of the two states.
-// An ancestor marked data-grow (the dialogue sheet) grows first, up to its max-height, so a
-// text that would fit beside the reserved part in a taller box needs no extra page; paging
-// starts only when even that is not enough. The ancestor's own min-height must come from its
-// classes: the element sets it inline (and drops it for a new text).
+// An ancestor marked data-grow (the dialogue sheet) is as tall as the page shown needs, between its style's own height
+// and its max-height; a text pages only when even the tallest sheet has no room for it beside the reserved part. The
+// element sets the ancestor's min-height inline.
 class PagesElement final : public ShadowedElement, public FitsText
 {
   public:
@@ -1074,8 +1086,6 @@ class PagesElement final : public ShadowedElement, public FitsText
                 text_ = text;
                 offset_ = 0;
                 applied_ = GetAttribute<int>("page", 0);
-                if (Rml::Element *grow = Grower())
-                    grow->RemoveProperty(Rml::PropertyId::MinHeight); // a new text starts from the designed height
             }
             dirty_ = true;
         }
@@ -1114,26 +1124,48 @@ class PagesElement final : public ShadowedElement, public FitsText
     }
 
   private:
+    // The sibling marked data-reserve, or null.
+    Rml::Element *Reserved()
+    {
+        Rml::Element *parent = GetParentNode();
+        for (int i = 0; parent && i < parent->GetNumChildren(); ++i)
+            if (Rml::Element *child = parent->GetChild(i);
+                child != this && child->HasAttribute("data-reserve") && child->GetNumChildren() > 0)
+                return child;
+        return nullptr;
+    }
+
     // How much of this box's height the reserved part covers: from the reserved part's top
     // (with its top margin) down to this box's content bottom. The two need not end together:
     // the text box may stop short of the bottom (the dialogue's «Дальше ›» line under it),
     // while the replies, which take that line's place on the final page, reach it.
     float Reserve()
     {
-        Rml::Element *parent = GetParentNode();
-        for (int i = 0; parent && i < parent->GetNumChildren(); ++i)
-        {
-            Rml::Element *child = parent->GetChild(i);
-            if (child != this && child->HasAttribute("data-reserve") && child->GetNumChildren() > 0)
-            {
-                const float reserve_top = child->GetAbsoluteOffset(Rml::BoxArea::Border).y -
-                                          child->GetBox().GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Top);
-                const float content_bottom =
-                    GetAbsoluteOffset(Rml::BoxArea::Content).y + GetBox().GetSize(Rml::BoxArea::Content).y;
-                return std::max(0.0f, content_bottom - reserve_top);
-            }
-        }
-        return 0.0f;
+        Rml::Element *reserved = Reserved();
+        if (!reserved)
+            return 0.0f;
+        const float top = reserved->GetAbsoluteOffset(Rml::BoxArea::Border).y -
+                          reserved->GetBox().GetEdge(Rml::BoxArea::Margin, Rml::BoxEdge::Top);
+        const float bottom = GetAbsoluteOffset(Rml::BoxArea::Content).y + GetBox().GetSize(Rml::BoxArea::Content).y;
+        return std::max(0.0f, bottom - top);
+    }
+
+    // The reserved part may take what the rest of the text (`text` px high) leaves of the tallest box, and at least
+    // its share of it, the number data-reserve gives (a fraction; 1 and more: never bounded). A part that holds more
+    // scrolls by its style.
+    void Bound(float text, float room)
+    {
+        Rml::Element *reserved = Reserved();
+        const float share = reserved ? reserved->GetAttribute<float>("data-reserve", 1.0f) : 1.0f;
+        if (share >= 1.0f)
+            return;
+        const float whole = GetParentNode()->GetBox().GetSize(Rml::BoxArea::Content).y + room;
+        const float bound = std::floor(std::max(whole - text, whole * share));
+        if (std::fabs(bound - bound_) < 0.5f)
+            return;
+        bound_ = bound;
+        reserved->SetProperty(Rml::PropertyId::MaxHeight, Rml::Property(bound, Rml::Unit::PX));
+        clamps_changed = true;
     }
 
     float LineHeight()
@@ -1150,26 +1182,31 @@ class PagesElement final : public ShadowedElement, public FitsText
         return nullptr;
     }
 
-    // The whole text does not fit beside the reserved part by `missing` px: the grower takes
-    // as much of it as its max-height allows. True when it grew (the layout runs again).
-    bool Grow(float missing)
+    // How much taller than now the grower may still become (px).
+    float Room(Rml::Element *grow)
     {
-        Rml::Element *grow = Grower();
-        if (!grow || missing <= 0.0f)
-            return false;
-        const float height = grow->GetBox().GetSize(Rml::BoxArea::Border).y;
+        if (!grow)
+            return 0.0f;
         Rml::Element *holder = grow->GetOffsetParent();
         const float base = holder ? holder->GetBox().GetSize(Rml::BoxArea::Padding).y : 0.0f;
         const auto max = grow->GetComputedValues().max_height();
         const float cap = max.type == Rml::Style::LengthPercentage::Percentage ? max.value * base / 100.0f : max.value;
-        const float wanted = std::min(cap, height + missing);
-        if (wanted <= height + 0.5f)
-            return false;
-        grow->SetProperty(Rml::PropertyId::MinHeight, Rml::Property(wanted, Rml::Unit::PX));
-        return true;
+        return std::max(0.0f, cap - grow->GetBox().GetSize(Rml::BoxArea::Border).y);
     }
 
-    PageBreak Page(size_t offset, std::vector<size_t> &starts)
+    // The grower as tall as the page shown needs: `by` px more (or less) than now.
+    void Grow(Rml::Element *grow, float by)
+    {
+        const float wanted = std::max(0.0f, grow->GetBox().GetSize(Rml::BoxArea::Border).y + by);
+        if (std::fabs(wanted - grown_) < 0.5f)
+            return;
+        grown_ = wanted;
+        grow->SetProperty(Rml::PropertyId::MinHeight, Rml::Property(wanted, Rml::Unit::PX));
+        clamps_changed = true;
+    }
+
+    // `room`: how much taller the box can become.
+    PageBreak Page(size_t offset, float room, std::vector<size_t> &starts)
     {
         const std::string rest = text_.substr(std::min(offset, text_.size()));
         starts = WrapLines(rest, width_, [this](const std::string &line) {
@@ -1181,9 +1218,15 @@ class PagesElement final : public ShadowedElement, public FitsText
             bottoms.push_back(line * static_cast<float>(i + 1));
         const float total = bottoms.empty() ? 0.0f : bottoms.back();
         // Rounding of the box must not cost a line that fits.
-        const float slack = 0.5f;
-        last_missing_ = total - (height_ - reserve_ + slack);
-        return ChoosePage(text_, offset, starts, bottoms, total, height_ + slack, height_ - reserve_ + slack);
+        const float height = height_ + room + 0.5f;
+        const PageBreak page = ChoosePage(text_, offset, starts, bottoms, total, height, height - reserve_);
+        size_t lines = 0;
+        while (lines < bottoms.size() && offset + starts[lines] < page.display)
+            ++lines;
+        rest_height_ = total;
+        page_missing_ = line * static_cast<float>(lines) - height_;
+        rest_missing_ = total - (height_ - reserve_);
+        return page;
     }
 
     void Refit()
@@ -1191,27 +1234,27 @@ class PagesElement final : public ShadowedElement, public FitsText
         const std::string mode = GetAttribute<Rml::String>("mode", "paged");
         const int page = GetAttribute<int>("page", 0);
         std::vector<size_t> starts;
-        PageBreak shown = Page(offset_, starts);
-        // The first page of a text that needs more room: the grower takes it if it can.
-        if (mode == "paged" && offset_ == 0 && applied_ == 0 && page == 0 && shown.more && Grow(last_missing_))
-        {
-            clamps_changed = true;
-            return;
-        }
+        Rml::Element *grow = mode == "paged" ? Grower() : nullptr;
+        const float room = Room(grow);
+        PageBreak shown = Page(offset_, room, starts);
         while (mode == "paged" && applied_ < page && shown.more)
         {
             offset_ = shown.next;
             ++applied_;
-            shown = Page(offset_, starts);
+            shown = Page(offset_, room, starts);
         }
         applied_ = std::max(applied_, page);
+        Bound(rest_height_, room);
+        if (grow)
+            Grow(grow, std::min(room, shown.more ? page_missing_ : rest_missing_));
         more_ = mode == "speech" || (mode == "paged" && shown.more);
         // Lines of this page, each exactly as measured (the element does not wrap again).
         std::string rml;
         const size_t end = mode == "replies" ? text_.size() : shown.display;
         for (size_t i = 0; i + 1 < starts.size() && offset_ + starts[i] < end; ++i)
         {
-            std::string line = text_.substr(offset_ + starts[i], starts[i + 1] - starts[i]);
+            const size_t from = offset_ + starts[i];
+            std::string line = text_.substr(from, std::min(end, offset_ + starts[i + 1]) - from);
             while (!line.empty() && (line.back() == '\n' || line.back() == ' '))
                 line.pop_back();
             rml += (i ? "<br/>" : "") + Rml::StringUtilities::EncodeRml(line);
@@ -1236,7 +1279,12 @@ class PagesElement final : public ShadowedElement, public FitsText
     size_t offset_ = 0; // start of the page shown
     int applied_ = 0;   // `page` requests already turned into offsets
     float width_ = -1.0f, height_ = -1.0f, reserve_ = -1.0f;
-    float last_missing_ = 0.0f; // how much the last measured text lacked beside the reserved part
+    // How much taller the box must be (negative: how much it has to spare) for the lines of the page last measured,
+    // and for all the rest of the text beside the reserved part.
+    float page_missing_ = 0.0f, rest_missing_ = 0.0f;
+    float rest_height_ = 0.0f; // the text from the page shown to its end
+    float bound_ = -1.0f;      // the reserved part's max-height set (px)
+    float grown_ = -1.0f;       // the grower's height asked for (px)
     bool dirty_ = true;
     bool more_ = false;
     bool noted_ = false;              // in laid_out_fits for this pass

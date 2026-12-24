@@ -1997,8 +1997,11 @@ static void DialogueChannel(const std::string &models)
     router.SetState("dialogue", next);
     Expect(surface.props["replies"][2]["pressed"] == false && surface.errors.empty(),
            "the next node is a new opening: nothing pressed");
-    router.OnEvent({"dialogue-next", "click", ""});
-    Expect(surface.props["page"] == 1, "«next» turns the page (the pager clamps at the last one)");
+    router.OnEvent({"dialogue-speech", "next", ""});
+    router.OnEvent({"dialogue-speech", "next", ""});
+    Expect(surface.props["page"] == 2, "a tap on the speech turns the page (the pager clamps at the last one)");
+    router.OnEvent({"dialogue-speech", "again", ""});
+    Expect(surface.props["page"] == 0, "«from the start» goes back to the first page");
     Expect(!router.WantsBack(), "without an editor the back key stays the host's");
     router.Back();
     Expect(surface.Last().empty(), "the dialogue's back goes nowhere: only a reply ends it");
@@ -2014,6 +2017,7 @@ static void DialogueChannel(const std::string &models)
                     Json{{"active", true},
                          {"generation", 6},
                          {"speaker", "A"},
+                         {"role", "B"},
                          {"text", "one\\ntwo\\r"},
                          {"choices", Json::array({Json{{"index", 0}, {"text", " "}}, Json{{"index", 2}, {"text", "x"}},
                                                   Json{{"text", "no index"}}})}});
@@ -2030,9 +2034,11 @@ static void DialogueChannel(const std::string &models)
     typed.generation = 6;
     typed.speaker = "A";
     typed.text = "one\\ntwo\\r";
+    typed.role = "B";
     typed.choices = {{0, " "}, {2, "x"}};
     router.SetDialogue(typed);
     Expect(surface.props == shown && surface.errors.size() == 2, "the engine's struct shows as its fixture does");
+    ExpectEqual(surface.props["role"].get<std::string>(), "B", "who the speaker is, when the game says it");
     router.SetDialogue(storm::ui::Dialogue());
     Expect(surface.tag.empty(), "an inactive struct unmounts");
 }
@@ -2096,15 +2102,15 @@ static void DialogueText(const std::string &models)
     refused["editError"] = "too_long";
     router.SetState("dialogue", refused);
     AnswerAll(router, surface, false, "typed answer refused: too_long");
-    Expect(surface.props["replies"][0]["meta"] == "<dialogue.too_long>" &&
-               surface.props["replies"][0]["metaTone"] == "danger",
+    Expect(surface.props["replies"][0]["note"] == "<dialogue.too_long>" &&
+               surface.props["replies"][0]["refused"] == true,
            "an answer the engine refuses says why on its reply");
     router.OnEvent({"reply-0", "click", ""});
     router.SubmitText(surface.text.token, "Мария", true);
     Expect(Replied(surface, 9, "INPUT", 0, "edit", "Мария") && surface.actions.size() == 2,
            "the answer can be sent again");
     router.SetState("dialogue", refused);
-    Expect(surface.props["replies"][0]["meta"] == "<dialogue.too_long>", "a repeated refusal is shown again");
+    Expect(surface.props["replies"][0]["note"] == "<dialogue.too_long>", "a repeated refusal is shown again");
     router.OnEvent({"reply-0", "click", ""});
     router.SubmitText(surface.text.token, "ignored", false);
     Expect(surface.actions.size() == 2, "a cancelled keyboard sends nothing");
@@ -2114,7 +2120,7 @@ static void DialogueText(const std::string &models)
     unknown["editError"] = "strange";
     const size_t errors = surface.errors.size();
     router.SetState("dialogue", unknown);
-    Expect(surface.errors.size() == errors + 1 && surface.props["replies"][0]["meta"] == "<dialogue.unavailable>",
+    Expect(surface.errors.size() == errors + 1 && surface.props["replies"][0]["note"] == "<dialogue.unavailable>",
            "an unknown refusal code is reported");
 }
 

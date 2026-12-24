@@ -717,6 +717,10 @@ bool HostImpl::Prepare(double &delay)
     const bool relaid = clamps || measured || header;
     if (relaid)
         UpdateContext();
+    // A fitted text can move the box of another (the dialogue's replies bound its speech, the speech its sheet): the
+    // frame shows the last of them.
+    for (int pass = 0; clamps && pass < 4 && TextClampsChanged(); ++pass)
+        UpdateContext();
     // A measurement is drawn with the layout it makes. Measuring settles in one more pass
     // (a scrollbar it adds: two); one that keeps changing is an error of the component.
     for (int pass = 1; measured && pass <= 2; ++pass)

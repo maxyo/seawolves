@@ -63,6 +63,16 @@ static void Pages()
     check("1111222233334444", 4, {0, 6, 12}, {10, 20}, 20, 30, 10, 10, 10, true,
           "pages: wide reflow from the page start");
 
+    check("aaaa bbbb. Cccc dddd eeee ffff gggg", 0, {0, 5, 11, 16, 21, 26, 31, 35}, {10, 20, 30, 40, 50, 60, 70}, 70, 40,
+          10, 11, 11, true, "pages: a page ends with a sentence that ends in its last three lines");
+    check("aaaa bbbb Cccc dddd eeee ffff gggg", 0, {0, 5, 10, 15, 20, 25, 30, 34}, {10, 20, 30, 40, 50, 60, 70}, 70, 40,
+          10, 20, 20, true, "pages: without the end of a sentence a page is full");
+    using storm::ui::SentenceEnds;
+    const std::string quote = "«Да!» Ну... и что? Нет";
+    Expect(SentenceEnds(quote, quote.find("Ну")) && SentenceEnds(quote, quote.find("Нет")) &&
+               !SentenceEnds(quote, quote.find("и что")) && !SentenceEnds(quote, quote.find("что")),
+           "a sentence ends after its closing quote, not at dots a lower case goes on after");
+
     const auto width = [](const std::string &line) { return static_cast<float>(line.size()); };
     const auto starts = storm::ui::WrapLines("aaa bb cccc\ndd", 6.0f, width);
     Expect(starts == std::vector<size_t>({0, 7, 12, 14}), "wrap: at spaces up to the width and at newlines");

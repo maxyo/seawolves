@@ -67,6 +67,7 @@
   "colony.assistant": "Помощник",
   "colony.city": "Город",
   "dialogue.next": "Дальше",
+  "dialogue.again": "Сначала",
   "dialogue.input": "Введите ответ",
   "dialogue.continue": "Продолжить",
   "dialogue.too_long": "Ответ не помещается. Попробуйте короче.",

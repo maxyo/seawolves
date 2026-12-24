@@ -1,0 +1,20 @@
+{
+ "active": true,
+ "generation": 9,
+ "language": "russian",
+ "speaker": "Хозяин верфи",
+ "text": "Как назовёте корабль?",
+ "choices": [
+  {
+   "index": 0,
+   "text": "Святая Екатерина",
+   "editable": true
+  },
+  {
+   "index": 1,
+   "text": "Пожалуй, позже."
+  }
+ ],
+ "editIndex": 0,
+ "editError": "too_long"
+}

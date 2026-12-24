@@ -81,6 +81,7 @@
     {"file": "interface/touch/contracts/hud.c"},
     {"file": "interface/touch/contracts/map_facts.c"},
     {"file": "interface/touch/contracts/dialogue.c"},
+    {"file": "interface/touch/contracts/dialogue_reply.c"},
     {"file": "interface/touch/contracts/goods_order.c"},
     {"file": "interface/android_ui_bootstrap.c"},
     {
@@ -1337,14 +1338,21 @@
         }
       ]
     },
+    {"file": "interface/touch/lineages/legacy/dialogue_reply.c", "provides": ["adapter:dialogue_reply"]},
+    {
+      "file": "interface/touch/lineages/cl/dialogue_reply.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/dialogue_reply.c", "provides": ["adapter:dialogue_reply"]
+    },
     {
       "file": "interface/touch/lineages/legacy/dialogue.c",
       "provides": ["adapter:dialogue"],
+      "uses": ["adapter:dialogue_reply"],
       "binds": [
         {
           "capability": "dialogue", "interface": "dialogue", "engine": true,
           "nodes": [
-            ["SPEAKER", "heading"], ["TEXT", "text"], ["REPLY", "choice"], ["INPUT", "edit"], ["EDIT_ERROR", "text"]
+            ["SPEAKER", "heading"], ["ROLE", "text"], ["TEXT", "text"], ["REPLY", "choice"], ["INPUT", "edit"],
+            ["EDIT_ERROR", "text"]
           ]
         }
       ]

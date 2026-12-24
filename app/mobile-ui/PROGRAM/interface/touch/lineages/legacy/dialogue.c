@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The dialogue of this engine's games: the model the engine makes of the game's dialogue (engine screens/dialogue.cpp:
-// SPEAKER, TEXT, the REPLY rows by their link, INPUT the typed reply's field, EDIT_ERROR). Implements
+// SPEAKER, ROLE, TEXT, the REPLY rows by their link, INPUT the typed reply's field, EDIT_ERROR). Implements
 // contracts/dialogue.c, which it does not include: a segment cannot define what it declares extern.
 
 void TouchAdpDialogue_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
 	out.speaker = "";
+	out.role = "";
 	out.text = "";
 	if (CheckAttribute(model, "SPEAKER")) out.speaker = model.SPEAKER.label;
+	if (CheckAttribute(model, "ROLE")) out.role = model.ROLE.label;
 	if (CheckAttribute(model, "TEXT")) out.text = model.TEXT.label;
 	string refused = "";
 	int refusedLink = -1;
@@ -26,7 +28,7 @@ void TouchAdpDialogue_State(aref ui, aref out)
 		aref row = TouchLib_Item(model, "REPLY.rows", k);
 		aref at = TouchLib_Add(replies, "r");
 		at.link = sti(row.index);
-		at.text = row.label;
+		at.text = TouchAdpDialogueReply_Text(row.label, sti(row.index));
 		at.typed = CheckAttribute(row, "offers.edit");
 		at.refused = "";
 		if (sti(at.typed) && refusedLink == sti(at.link)) at.refused = refused;

@@ -1,1 +1,1 @@
-<div class="sd-sheet replies-{{ len(replies) > 4 ? 'many' : len(replies) > 2 ? 'some' : 'few' }}" data-grow="1"><c-dialogue-panel key="dialogue" mode="paged" page="{{page}}" seed="23" speaker="{{speaker}}" text="{{text}}" replies="{{ json(replies) }}"/></div>
+<div class="sd-sheet" data-grow="1"><c-dialogue-panel id="dialogue-speech" key="dialogue" mode="paged" page="{{page}}" seed="23" speaker="{{speaker}}" role="{{role}}" text="{{text}}" replies="{{ json(replies) }}"/></div>

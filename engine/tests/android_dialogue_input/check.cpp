@@ -49,7 +49,8 @@ TEST_CASE("android_dialogue_input")
     {
         const storm::ui::Dialogue &shown = publications.back();
         REQUIRE((shown.active && shown.generation == dialogueGeneration && shown.language == "russian" &&
-                 shown.speaker == "Fixture speaker" && shown.text == "Fixture question" && !shown.refusal));
+                 shown.speaker == "Fixture speaker" && shown.text == "Fixture question" && shown.role.empty() &&
+                 !shown.refusal));
         REQUIRE(shown.choices == std::vector<storm::ui::Dialogue::Choice>{{0, "initial", true}});
     }
     {
@@ -59,8 +60,10 @@ TEST_CASE("android_dialogue_input")
         REQUIRE((publishDialogue(owner, &attrs, "Fixture speaker") && publications.size() == count &&
                  dialogueGeneration == shown));
         attrs.values["Text"] = "Fixture question, asked again";
+        attrs.values["role"] = "Fixture role"; // a game that says who the speaker is
         REQUIRE((publishDialogue(owner, &attrs, "Fixture speaker") && publications.size() == count + 1 &&
-                 dialogueGeneration == shown + 1 && publications.back().text == "Fixture question, asked again"));
+                 dialogueGeneration == shown + 1 && publications.back().text == "Fixture question, asked again" &&
+                 publications.back().role == "Fixture role"));
     }
     // The UI's reply as it sends it: a widget action of the dialogue's model, its opening the generation.
     uint64_t requests = 0;

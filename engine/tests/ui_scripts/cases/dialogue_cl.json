@@ -1,0 +1,102 @@
+{
+ "$comment": "The dialogue's script on Caribbean Legend's dialogue: who the speaker is, and the replies without the number key its dialog.c writes before them.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the numbers before the replies go, a number of the words stays",
+   "capability": "dialogue",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "opening": 3,
+    "screen": "dialogue",
+    "widgets": [
+     {
+      "node": "SPEAKER",
+      "type": "heading",
+      "label": "Арно Готье",
+      "index": -1
+     },
+     {
+      "node": "ROLE",
+      "type": "text",
+      "label": "Трактирщик",
+      "index": -1
+     },
+     {
+      "node": "TEXT",
+      "type": "text",
+      "label": "Чего желаете?",
+      "index": -1
+     },
+     {
+      "node": "REPLY",
+      "type": "choice",
+      "label": "1. Рому.",
+      "index": 0,
+      "rowId": "0",
+      "actions": [
+       "reply"
+      ]
+     },
+     {
+      "node": "REPLY",
+      "type": "choice",
+      "label": "2. 3. и 4. бочки твои?",
+      "index": 1,
+      "rowId": "1",
+      "actions": [
+       "reply"
+      ]
+     },
+     {
+      "node": "REPLY",
+      "type": "choice",
+      "label": "...",
+      "index": 2,
+      "rowId": "2",
+      "actions": [
+       "reply"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "page": 0,
+    "replies": [
+     {
+      "id": "reply-0",
+      "pressed": false,
+      "title": "Рому."
+     },
+     {
+      "id": "reply-1",
+      "pressed": false,
+      "title": "3. и 4. бочки твои?"
+     },
+     {
+      "id": "reply-2",
+      "pressed": false,
+      "title": "..."
+     }
+    ],
+    "role": "Трактирщик",
+    "speaker": "Арно Готье",
+    "text": "Чего желаете?"
+   },
+   "modals": [],
+   "events": [
+    [
+     "reply-0",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send REPLY#0 reply ",
+    "hold"
+   ]
+  }
+ ]
+}
