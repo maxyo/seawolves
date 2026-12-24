@@ -1,7 +1,7 @@
 $input a_position, a_texcoord0
 $output v_misc
-// A lamp's corona (fx::Halos): a_position clip xyz, a_texcoord0 the offset from its centre in coronas' radii and the
-// clip w.
+// A lamp's corona (fx::Halos): a_position clip xyz, a_texcoord0 the offset from its centre in shares of its reach and
+// the clip w.
 #include "fx_common.sh"
 
 void main()

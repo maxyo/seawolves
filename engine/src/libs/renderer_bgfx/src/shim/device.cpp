@@ -661,8 +661,19 @@ void Device::scene_complete()
         return;
     }
     auto &host = effects::Host::instance();
+    if (rt == back_color)
+        host.lighting().ask_halos(*this);
     host.temporal().scene_complete(*this); // the camera's motion vectors, from the scene's depth
     scene_done = true;
+    process_scene();
+    if (rt == back_color)
+        host.lighting().draw_halos(*this);
+}
+
+// The post chain over the finished scene, or the scene as it is where there is none.
+void Device::process_scene()
+{
+    auto &host = effects::Host::instance();
     // A scaled scene is upscaled straight onto the parked display-size picture; a display-size one ping-pongs.
     const bool scaled = held_color != nullptr;
     if (!(host.post_active() || scaled) || !Context::instance().ready())

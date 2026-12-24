@@ -415,6 +415,7 @@ void Lights::DrawHalos(const glm::vec3 &camera)
         const float shown = h.intensity * std::max(1.0f + ls.flicker.i, 0.0f);
         halos.push_back({.centre = {centre.x, centre.y, centre.z},
                          .size = h.size,
+                         .body = std::clamp(0.1f * h.size, 0.01f, 0.15f), // the flame, by that engine's rule
                          .color = {h.color.r * shown, h.color.g * shown, h.color.b * shown},
                          .max_distance = h.distance,
                          .group = {}}); // its light is lit: the schedule was asked above

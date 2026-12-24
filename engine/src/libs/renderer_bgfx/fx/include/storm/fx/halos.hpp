@@ -1,6 +1,5 @@
-// A lamp's glow (Caribbean Legend's "fonar" corona, render::EffectsHalo): a camera-facing quad drawn right after the
-// lamp's object into the same view, added over the picture where its point is not hidden. Design: fx/README.md,
-// "Lamp halos".
+// The glows of a frame's lamps (Caribbean Legend's "fonar" corona, render::EffectsHalo): camera-facing quads added to
+// the finished picture, each whole in the share its lamp is seen. Design: fx/README.md, "Lamp halos".
 #pragma once
 
 #include "storm/fx/halo_shape.hpp"
@@ -8,9 +7,23 @@
 #include <bgfx/bgfx.h>
 
 #include <array>
+#include <chrono>
+#include <cstdint>
+#include <span>
+#include <vector>
 
 namespace storm::fx
 {
+
+struct Halo
+{
+    std::array<float, 3> place;  // world: the lamp is known by it from frame to frame
+    std::array<float, 3> centre; // view space, D3D's: +z ahead
+    float body;                  // the lamp's own half size, which does not hide it
+    HaloShape shape;
+    std::array<float, 3> color;       // of the picture as it is shown, 0..1
+    std::array<float, 16> projection; // the backend's, row vectors
+};
 
 class Halos
 {
@@ -18,23 +31,35 @@ class Halos
     ~Halos();
     // Loads the program within the frame's budget of program links; true once loaded.
     bool Prepare(int &budget);
-    // The corona of `shape` round `centre` (view space, D3D's: +z ahead) in light `color` (linear, at the
-    // scene's exposure), projected by `projection` (the backend's, row vectors). False when it is not drawn (at the
-    // eye, no program or buffer), into the picture as `scene_out` asks (fx_scene_out.sh, shim::Device::scene_out).
-    bool Draw(bgfx::ViewId view, const std::array<float, 3> &centre, const HaloShape &shape,
-              const std::array<float, 3> &color, const std::array<float, 16> &projection,
-              const std::array<float, 4> &scene_out);
+    // Once a frame, both with its glows: Ask into `view` over the scene's depth when the world is complete, Draw into
+    // `view` over the picture the post chain made of it (its depth is used where the backend cannot answer Ask).
+    void Ask(bgfx::ViewId view, std::span<const Halo> halos);
+    void Draw(bgfx::ViewId view, std::span<const Halo> halos);
     void Shutdown();
 
-    // The quad's half side in deviations of the wide lobe, which is 1/457 of its middle there.
-    static constexpr float kExtent = 3.5f;
-
   private:
+    // What is known of a lamp's visibility: an occlusion query of a small quad at the lamp, answered some frames later.
+    struct Lamp
+    {
+        std::array<float, 3> place{};
+        bgfx::OcclusionQueryHandle query = BGFX_INVALID_HANDLE;
+        uint32_t asked = 0;  // frames since the first question
+        bool known = false;  // answered at least once
+        float shown = 0.0f;  // 0..1, follows the answer over kFadeSeconds
+        bool claimed = true; // drawn this frame
+    };
+    Lamp *Find(const Halo &halo);
+    bool Quad(const Halo &halo, float half, float z, float extent);
+    void Glow(bgfx::ViewId view, const Halo &halo, float shown, uint64_t depth_test);
+
     bgfx::ProgramHandle program_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_halo_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_halo_shape_ = BGFX_INVALID_HANDLE;
-    bgfx::UniformHandle u_scene_out_ = BGFX_INVALID_HANDLE;
+    std::vector<Lamp> lamps_;
+    std::chrono::steady_clock::time_point drawn_{};
+    uint32_t next_asked_ = 0; // whose turn it is when there are more lamps than questions a frame
     uint32_t unbuffered_ = 0;
+    bool unanswered_logged_ = false;
 };
 
 } // namespace storm::fx

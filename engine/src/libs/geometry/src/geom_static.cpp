@@ -688,26 +688,29 @@ void GEOM::LoadSurfaces(const char *fname)
             surface.terrain_source = false; // what stands in it does not blend into it
         }
         // A lamp with an emission map glows by what of it shines (none of it: not at all), one without as a point.
-        std::optional<storm::fx::HaloEmitter> emitter;
+        std::optional<std::vector<storm::fx::HaloEmitter>> emitters;
         if (entry.fonar && !entry.emission_texture.empty() && !labels_only_)
         {
-            emitter = srv.MeasureHaloEmitter(surface.emission, HaloTriangles(o), surface.emission_strength);
-            if (!emitter)
+            // Pieces further apart than the glow's size have each their own (the lanterns of one post).
+            emitters = srv.MeasureHaloEmitters(surface.emission, HaloTriangles(o), surface.emission_strength,
+                                               entry.fonar->halo_size);
+            if (!emitters)
                 spdlog::error("materials: {} {}: its emission map cannot be read: drawn without its glow", fname,
                               object[o].name);
         }
-        if (entry.fonar && (entry.emission_texture.empty() || emitter))
+        if (entry.fonar && (entry.emission_texture.empty() || emitters))
         {
             const scene::Fonar &f = *entry.fonar;
             const auto &c = object[o].center;
             surface.halo = std::make_shared<const storm::render::EffectsHalo>(storm::render::EffectsHalo{
                 .centre = {c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]},
                 .size = f.halo_size,
+                .body = std::min(object[o].radius, f.halo_size),
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,
                 .group = light_group_,
-                .emitter = emitter});
+                .emitters = std::move(emitters)});
         }
         if (entry.layer_material)
             LoadLayers(entry, surface, texture, fname);

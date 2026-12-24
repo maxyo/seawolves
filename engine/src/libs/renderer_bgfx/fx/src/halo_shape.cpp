@@ -2,27 +2,37 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 #include <glm/gtc/constants.hpp>
 
 namespace storm::fx
 {
 
-HaloEmitter MeasureHaloEmitter(std::span<const HaloTriangle> triangles, const TexturePixels &emission, float strength)
+std::vector<HaloEmitter> MeasureHaloEmitters(std::span<const HaloTriangle> triangles, const TexturePixels &emission,
+                                             float strength, float apart)
 {
-    if (emission.Empty())
+    if (emission.Empty() || !(apart > 0.0f))
         return {};
+    // A darker texel does not shine: a map's black is rarely exactly 0, and would join the pieces into one.
+    constexpr float kDark = 0.01f;
     const auto light = [&](glm::vec2 uv) {
         const glm::vec2 at = (uv - glm::floor(uv)) * glm::vec2(float(emission.width), float(emission.height));
         const int x = std::min(int(at.x), emission.width - 1), y = std::min(int(at.y), emission.height - 1);
         const uint8_t *texel = &emission.srgb[size_t(y * emission.width + x) * 3];
         const float brightest = float(std::max({texel[0], texel[1], texel[2]})) / 255.0f;
-        return brightest * brightest * strength;
+        return brightest * brightest > kDark ? brightest * brightest * strength : 0.0f;
     };
+    struct Sums
+    {
+        double area = 0.0;
+        glm::dvec3 sum{0.0}, squares{0.0};
+    };
+    // The light by cells of half that distance; lit cells that touch are one piece.
+    std::map<std::array<int, 3>, Sums> cells;
+    const float cell = apart / 2.0f;
     // Every triangle is read at the middles of kSide^2 equal parts of it.
     constexpr int kSide = 8;
-    double area = 0.0;
-    glm::dvec3 sum(0.0), squares(0.0);
     for (const HaloTriangle &t : triangles)
     {
         const glm::vec3 &a = t.corners[0];
@@ -30,10 +40,14 @@ HaloEmitter MeasureHaloEmitter(std::span<const HaloTriangle> triangles, const Te
         const double part = 0.5 * double(glm::length(glm::cross(u, v))) / double(kSide * kSide);
         const auto add = [&](float s, float r) {
             const double e = part * double(light(t.uv[0] + s * (t.uv[1] - t.uv[0]) + r * (t.uv[2] - t.uv[0])));
+            if (!(e > 0.0))
+                return;
             const glm::dvec3 p(a + s * u + r * v);
-            area += e;
-            sum += e * p;
-            squares += e * p * p;
+            const glm::ivec3 at(glm::floor(p / double(cell)));
+            Sums &c = cells[{at.x, at.y, at.z}];
+            c.area += e;
+            c.sum += e * p;
+            c.squares += e * p * p;
         };
         for (int i = 0; i < kSide; ++i)
             for (int j = 0; i + j < kSide; ++j)
@@ -43,10 +57,37 @@ HaloEmitter MeasureHaloEmitter(std::span<const HaloTriangle> triangles, const Te
                     add((float(i) + 2.0f / 3.0f) / kSide, (float(j) + 2.0f / 3.0f) / kSide);
             }
     }
-    if (!(area > 0.0))
-        return {};
-    const glm::dvec3 middle = sum / area, variance = squares / area - middle * middle;
-    return {float(area), float(std::max((variance.x + variance.y + variance.z) / 3.0, 0.0))};
+    std::vector<HaloEmitter> emitters;
+    while (!cells.empty())
+    {
+        Sums piece;
+        std::vector<std::array<int, 3>> open{cells.begin()->first};
+        while (!open.empty())
+        {
+            const std::array<int, 3> at = open.back();
+            open.pop_back();
+            const auto found = cells.find(at);
+            if (found == cells.end())
+                continue;
+            piece.area += found->second.area;
+            piece.sum += found->second.sum;
+            piece.squares += found->second.squares;
+            cells.erase(found);
+            for (int x = -1; x <= 1; ++x)
+                for (int y = -1; y <= 1; ++y)
+                    for (int z = -1; z <= 1; ++z)
+                        open.push_back({at[0] + x, at[1] + y, at[2] + z});
+        }
+        const glm::dvec3 middle = piece.sum / piece.area, variance = piece.squares / piece.area - middle * middle;
+        emitters.push_back(
+            {glm::vec3(middle), float(piece.area), float(std::max((variance.x + variance.y + variance.z) / 3.0, 0.0))});
+    }
+    return emitters;
+}
+
+float HaloReach(const HaloShape &shape)
+{
+    return 3.5f * std::sqrt(0.5f / shape.wide_rate); // deviations: that lobe is 1/457 of its middle
 }
 
 HaloShape MakeHaloShape(float size, const std::optional<HaloEmitter> &emitter)

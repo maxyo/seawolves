@@ -719,6 +719,8 @@ struct Device final : Object
     // Graphics effects (src/effects): the 3D scene of this frame is complete; runs the post chain on it and
     // makes its output the game picture the interface is drawn on. Once per presented frame.
     void scene_complete();
+    // The post chain alone, over the finished scene.
+    void process_scene();
     void end_world();
     // After the post chain: the processed picture (the parked display-size one when `scaled`, else post_color) becomes
     // the game picture the interface is drawn on.

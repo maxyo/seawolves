@@ -766,11 +766,10 @@ static float HaloFade(const float *eye, float max_distance)
     return 1.0f - glm::smoothstep(0.75f * max_distance, max_distance, d);
 }
 
-// A game's lamp object drawn into the game picture: its glow follows its draw (submit_halo), in the same view, so the
-// scene's depth up to it hides the corona where something stands before the lamp's point.
+// A game's lamp object drawn into the game picture: its glows join the frame's when it is drawn (submit_halo).
 void Lighting::note_halo(const DrawPrep &p)
 {
-    halo_pending_.reset();
+    halo_pending_.clear();
     if (!surface_ || !surface_->halo || !settings_.lamp_halos || !environment_set_ || !p.target ||
         p.target != p.picture)
         return;
@@ -779,23 +778,48 @@ void Lighting::note_halo(const DrawPrep &p)
         std::ranges::any_of(unlit_groups_, [&](const std::string &g) { return storm::iEquals(g, h.group); }))
         return;
     const D3DMATRIX &w = p.device.s.world, &v = p.device.s.view;
-    float world[3], eye[3];
-    for (int c = 0; c < 3; ++c)
-        world[c] = h.centre[0] * w.m[0][c] + h.centre[1] * w.m[1][c] + h.centre[2] * w.m[2][c] + w.m[3][c];
-    for (int c = 0; c < 3; ++c)
-        eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
-    // A glow of the lamp's shining surface follows that surface's brightness of the hour.
-    const float shown =
-        environment_.exposure * HaloFade(eye, h.max_distance) * (h.emitter ? environment_.emission : 1.0f);
-    if (shown <= 0.0f || (h.emitter && h.emitter->area <= 0.0f))
+    // The object's own scale scales its glow.
+    const float scale = std::cbrt(std::fabs(glm::determinant(
+        glm::mat3(w.m[0][0], w.m[0][1], w.m[0][2], w.m[1][0], w.m[1][1], w.m[1][2], w.m[2][0], w.m[2][1], w.m[2][2]))));
+    const std::array<float, 16> projection = BackendProjection(p.device, p.device.s.proj);
+    const auto add = [&](const std::array<float, 3> &at, float body, float strength, const fx::HaloShape &shape) {
+        float world[3], eye[3];
+        for (int c = 0; c < 3; ++c)
+            world[c] = at[0] * w.m[0][c] + at[1] * w.m[1][c] + at[2] * w.m[2][c] + w.m[3][c];
+        for (int c = 0; c < 3; ++c)
+            eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
+        const float shown = strength * HaloFade(eye, h.max_distance);
+        if (shown > 0.0f)
+            halo_pending_.push_back({{world[0] + origin_.x, world[1] + origin_.y, world[2] + origin_.z},
+                                     {eye[0], eye[1], eye[2]},
+                                     body,
+                                     shape,
+                                     {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
+                                     projection});
+    };
+    const float size = h.size * scale;
+    if (!h.emitters)
+    {
+        add(h.centre, h.body * scale, 1.0f, fx::MakeHaloShape(size, std::nullopt));
         return;
-    halo_pending_ = PendingHalo{{eye[0], eye[1], eye[2]},
-                                fx::MakeHaloShape(h.size, h.emitter),
-                                {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
-                                BackendProjection(p.device, p.device.s.proj)};
+    }
+    for (fx::HaloEmitter e : *h.emitters)
+    {
+        const std::array<float, 3> at{e.middle.x, e.middle.y, e.middle.z};
+        e.area *= scale * scale;
+        e.variance *= scale * scale;
+        // A glow of the lamp's shining surface follows that surface's brightness of the hour.
+        add(at, 2.0f * std::sqrt(e.variance), environment_.emission, fx::MakeHaloShape(size, e));
+    }
 }
 
-void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsHalo> halos)
+void Lighting::submit_halo()
+{
+    frame_halos_.insert(frame_halos_.end(), halo_pending_.begin(), halo_pending_.end());
+    halo_pending_.clear();
+}
+
+void Lighting::add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos)
 {
     const shim::TexStore *picture = device.back_color ? device.back_color->store.get() : nullptr;
     if (halos.empty() || !settings_.lamp_halos || !environment_set_ || !picture || !device.rt ||
@@ -806,27 +830,33 @@ void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsH
     memcpy(v.data(), &device.s.view.m[0][0], sizeof(float) * 16);
     v = AbsoluteView(v, origin_);
     const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
-    const std::array<float, 4> scene_out = device.scene_out();
-    const uint16_t view = device.ensure_view();
     for (const render::EffectsHalo &h : halos)
     {
         std::array<float, 3> eye;
         for (int c = 0; c < 3; ++c)
             eye[c] = h.centre[0] * v[c] + h.centre[1] * v[4 + c] + h.centre[2] * v[8 + c] + v[12 + c];
-        const float shown = environment_.exposure * HaloFade(eye.data(), h.max_distance);
+        const float shown = HaloFade(eye.data(), h.max_distance);
         if (shown > 0.0f)
-            halos_.Draw(view, eye, fx::MakeHaloShape(h.size, h.emitter),
-                        {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}, projection, scene_out);
+            frame_halos_.push_back({h.centre,
+                                    eye,
+                                    h.body,
+                                    fx::MakeHaloShape(h.size, std::nullopt),
+                                    {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
+                                    projection});
     }
 }
 
-void Lighting::submit_halo(uint16_t view, const std::array<float, 4> &scene_out)
+void Lighting::ask_halos(shim::Device &device)
 {
-    if (!halo_pending_)
-        return;
-    const PendingHalo &h = *halo_pending_;
-    halos_.Draw(view, h.centre, h.shape, h.color, h.projection, scene_out);
-    halo_pending_.reset();
+    // Asked without glows too: a lamp gone out of the picture is forgotten.
+    halos_.Ask(frame_halos_.empty() ? bgfx::ViewId(0) : device.effects_view(false), frame_halos_);
+}
+
+void Lighting::draw_halos(shim::Device &device)
+{
+    if (!frame_halos_.empty())
+        halos_.Draw(device.effects_view(false), frame_halos_);
+    frame_halos_.clear();
 }
 
 // Alpha to coverage, the lighting and the room's lamps.
