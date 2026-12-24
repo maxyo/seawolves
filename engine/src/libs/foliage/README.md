@@ -58,7 +58,9 @@ asset's billboard textures go through the renderer's texture service (`TextureCr
 BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh distance are drawn as mesh levels (read and
 put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
 and material, the trees whose sphere is outside the view left out), the rest as impostors, an instanced draw per asset
-(renderer_bgfx README, "Instances"). Their material takes `foliage.json`'s land or island look (`Settings::Look`, as
+(renderer_bgfx README, "Instances"). Textures come without
+the mip levels finer than the screen (`UnseenLevels`: a mesh is seen from a metre at the nearest, an impostor on land
+from where the lowest preset's meshes end). Their material takes `foliage.json`'s land or island look (`Settings::Look`, as
 Caribbean Legend's foliage shaders: the albedo's brightness, saturation and contrast, the SubsurfaceAo map's alpha to
 the power `ao_strength` as the ambient's occlusion, the NormalGloss alpha's roughness and slope, the sun through the
 leaves by the SubsurfaceAo colour; render::EffectsFoliageLook). A file with `shade_ao_strength` was tuned by later
