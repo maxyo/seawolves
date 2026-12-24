@@ -609,13 +609,12 @@ void Sharks::Execute(uint32_t delta_time)
         if (!sb)
             return;
     }
+    // None in the open sea, where the sharks swim all the same.
     auto *ib = static_cast<ISLAND_BASE *>(core.GetEntityPointer(island));
     if (!ib)
     {
         island = core.GetEntityId("island");
         ib = static_cast<ISLAND_BASE *>(core.GetEntityPointer(island));
-        if (!ib)
-            return;
     }
     // Calculating new positions
     for (int32_t i = 0; i < num; i++)
