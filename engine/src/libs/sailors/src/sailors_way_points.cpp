@@ -22,86 +22,36 @@ bool Point::IsCannon() const
             pointType == PT_TYPE_CANNON_B);
 };
 
-;
-
-Path SailorsPoints::getPath(int src, int dst, int l)
+bool Point::IsNest() const
 {
-    Path mPath;
-    Path x;
+    return pointType >= PT_TYPE_NEST_1 && pointType <= PT_TYPE_NEST_5;
+}
 
-    mPath.min = -1;
-    mPath.point[l] = src;
-
-    if (src == dst)
-    {
-        mPath.length = l;
-        mPath.min = 0;
-        return mPath;
-    }
-
-    if (PointsPassed[src] == 1)
-        return mPath;
-    PointsPassed[src] = true;
-
-    for (auto i = 0; i < points.count; i++)
-    {
-        if (matrix[src][i] == 0)
-            continue;
-
-        x = getPath(i, dst, l + 1);
-
-        if (x.min == -1)
-            continue;
-
-        x.min += matrix[src][i];
-
-        x.point[l] = src;
-
-        if (mPath.min == -1 || x.min < mPath.min)
-            mPath = x;
-    }
-
-    PointsPassed[src] = false;
-
-    return mPath;
-};
-
-Path SailorsPoints::findPath(Path &path, int from, int to)
+bool Point::IsOnMast(int mast) const
 {
-    path = getPath(from, to, 0);
+    return pointType == PT_TYPE_MAST_1 + mast - 1 || (IsNest() && pointType == PT_TYPE_NEST_1 + mast - 1);
+}
 
-    if (path.min == -1)
-    {
-        path.length = 0;
-    }
-    else
-    {
-        path.length++;
-        path.point[path.length - 1] = to;
-    }
+glm::vec3 Point::Position() const
+{
+    return {x, y, z};
+}
 
-    return path;
-};
+Path SailorsPoints::FindPath(int from, int to) const
+{
+    return {.point = FindDeckWay(steps, from, to).points};
+}
 
 void SailorsPoints::UpdateLinks()
 {
-    for (auto m = 0; m < points.count; m++)
-        for (auto i = 0; i < points.count; i++)
-            matrix[i][m] = false;
-
-    for (auto m = 0; m < points.count; m++)
-        for (auto i = 0; i < points.count; i++)
-
-            for (auto _l = 0; _l < links.count; _l++)
-                if ( //! links.link[_l].disabled &&
-                    ((links.link[_l].first == m && links.link[_l].next == i) ||
-                     (links.link[_l].first == i && links.link[_l].next == m)))
-                {
-                    matrix[i][m] = Dest(glm::vec3(points.point[i].x, points.point[i].y, points.point[i].z),
-                                        glm::vec3(points.point[m].x, points.point[m].y, points.point[m].z));
-                    break;
-                }
-};
+    steps.assign(points.point.size(), {});
+    for (const auto &link : links.link)
+    {
+        const float length = Dest(points.point[link.first].Position(), points.point[link.next].Position());
+        steps[link.first].push_back({link.next, length});
+        steps[link.next].push_back({link.first, length});
+    }
+}
 
 int SailorsPoints::WriteToFile(std::string fileName)
 {
@@ -165,17 +115,20 @@ int SailorsPoints::ReadFromFile(std::string fileName)
     float x, y, z;
     uint32_t type;
 
-    // Caribbean Legend's files give some points types that are no point type (11, 13, 14, 17): such a point is kept as
-    // a step of the way that no sailor heads for, as the comparisons with the named types leave it.
+    // A point of an unknown type is kept as a step of the way that no sailor heads for.
     std::set<uint32_t> unknown;
+    std::vector<int> untyped;
     points.point.resize(points.count);
     for (auto i = 0; i < points.count; i++)
     {
         sprintf_s(str, sizeof(str), "%s%d", "point ", i);
         pIni->ReadString("POINT_DATA", str, param, sizeof(param) - 1);
 
-        sscanf(param, "%f,%f,%f,%u", &x, &y, &z, &type);
-        if (type > PT_TYPE_NOT_TARGETPOINT)
+        x = y = z = 0.0f;
+        type = PT_TYPE_NORMAL;
+        if (sscanf(param, "%f,%f,%f,%u", &x, &y, &z, &type) < 4)
+            untyped.push_back(i);
+        if (type > PT_TYPE_NEST_5 || type == 12)
         {
             unknown.insert(type);
             type = PT_TYPE_NOT_TARGETPOINT;
@@ -190,23 +143,29 @@ int SailorsPoints::ReadFromFile(std::string fileName)
         spdlog::error("Sailors: {}: point types {} are not point types; no sailor heads for those points", fileName,
                       fmt::join(unknown, ", "));
 
+    if (!untyped.empty())
+        spdlog::error("Sailors: {}: points {} have no type; they are plain points", fileName, fmt::join(untyped, ", "));
+
     pIni->ReadString("SIZE", "links", param, sizeof(param) - 1);
     sscanf(param, "%d", &links.count);
 
     int first, next;
 
-    links.link.resize(links.count);
+    links.link.clear();
     for (auto i = 0; i < links.count; i++)
     {
-
         sprintf_s(str, sizeof(str), "%s%d", "link ", i);
         pIni->ReadString("LINK_DATA", str, param, sizeof(param) - 1);
 
-        sscanf(param, "%d,%d", &first, &next);
-
-        links.link[i].first = first;
-        links.link[i].next = next;
+        if (sscanf(param, "%d,%d", &first, &next) != 2 || first < 0 || first >= points.count || next < 0 ||
+            next >= points.count)
+        {
+            spdlog::error("Sailors: {}: link {} = '{}' joins no two points; left out", fileName, i, param);
+            continue;
+        }
+        links.link.push_back({first, next});
     }
+    links.count = static_cast<int>(links.link.size());
 
     UpdateLinks();
 

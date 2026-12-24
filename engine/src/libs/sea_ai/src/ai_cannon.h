@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ai_helper.h"
+#include "shared/sea_ai/ship_guns.hpp"
 #include "vai_objbase.h"
 
 #include <string>
@@ -73,6 +74,8 @@ class AICannon
         if (bFired && !bAutomatic)
             vEnemyPos = vFirePos;
     }
+    // The gun as the crew on deck sees it; its side is the board's to say.
+    [[nodiscard]] ShipGun CrewView() const;
     // Position relative to the parent.
     [[nodiscard]] const glm::vec3 &GetLocalPos() const
     {

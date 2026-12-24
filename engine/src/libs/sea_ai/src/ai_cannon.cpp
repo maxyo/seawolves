@@ -179,6 +179,20 @@ void AICannon::RealFire()
     Recharge();
 }
 
+ShipGun AICannon::CrewView() const
+{
+    ShipGun gun{.position = vPos};
+    if (isDamaged())
+        gun.state = ShipGun::State::Broken;
+    else if (isFired())
+        gun.state = ShipGun::State::Firing;
+    else if (isRecharged() && bCanRecharge && !isEmpty())
+        gun.state = ShipGun::State::Loading;
+    if (gun.state == ShipGun::State::Firing || gun.state == ShipGun::State::Loading)
+        gun.seconds = std::max(fTime2Action, 0.0f);
+    return gun;
+}
+
 bool AICannon::CanAimAt(const glm::vec3 &vFirePos) const
 {
     if (isFired() || isRecharged() || isDamaged() || isEmpty())

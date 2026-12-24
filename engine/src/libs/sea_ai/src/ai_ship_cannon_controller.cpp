@@ -1,3 +1,4 @@
+#include <array>
 #include <thread>
 
 #include "ai_balls.h"
@@ -919,6 +920,27 @@ uint32_t AIShipCannonController::GetCannonsNum() const
     for (const auto &bort : aShipBorts)
         dwCannonsNum += GetBortIntactCannonsNum(bort);
     return dwCannonsNum;
+}
+
+void AIShipCannonController::ListGuns(ShipGuns &guns) const
+{
+    constexpr std::array<std::pair<std::string_view, ShipGun::Side>, 4> sides{{{"cannonl", ShipGun::Side::Left},
+                                                                               {"cannonr", ShipGun::Side::Right},
+                                                                               {"cannonf", ShipGun::Side::Front},
+                                                                               {"cannonb", ShipGun::Side::Back}}};
+    guns.clear();
+    for (const auto &bort : aShipBorts)
+    {
+        const auto side =
+            std::ranges::find_if(sides, [&](const auto &known) { return storm::iEquals(bort.sName, known.first); });
+        if (side == sides.end())
+            continue; // a board the crew has no places for
+        for (const auto &cannon : bort.aCannons)
+        {
+            guns.push_back(cannon.CrewView());
+            guns.back().side = side->second;
+        }
+    }
 }
 
 uint32_t AIShipCannonController::GetBortIntactCannonsNum(const AISHIP_BORT& bort) const

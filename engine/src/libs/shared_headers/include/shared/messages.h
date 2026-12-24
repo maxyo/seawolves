@@ -368,6 +368,7 @@
 // Peoples on ship
 #define MSG_PEOPLES_ON_SHIP_MASTFALL 77500 //"ll"        characterIndex, mastNumber
 #define MSG_PEOPLES_ON_SHIP_HULLHIT 77600  //"lafff"
+#define MSG_PEOPLES_ON_SHIP_GUNS 77610     //"lap" to sea_ai: character, ShipGuns* to fill; 0 if it knows no such ship
 
 // Camera on ship
 #define MSG_DECK_CAMERA_SET_VIEWPOINT 41800 //"fff"        point.x, point.y, point.z

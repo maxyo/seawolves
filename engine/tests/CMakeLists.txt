@@ -442,6 +442,9 @@ storm_host_check(sea_ship_wake SOURCES check.cpp ${src}/libs/sea/src/ship_wake.c
 storm_host_check(ship_physics SOURCES check.cpp ${src}/libs/ship/src/ship_physics.cpp
     INCLUDES ${src}/libs/ship/src ${fmt_headers} ${storm_json_SOURCE_DIR}/include
     DEFINES FMT_HEADER_ONLY OPTIONS -O1 -g ${warnings} ${asan_strict} CATCH2)
+storm_host_check(ship_crew SOURCES check.cpp ${src}/libs/sailors/src/deck_way.cpp ${src}/libs/sailors/src/gun_crew.cpp
+    INCLUDES ${glm_headers} ${src}/libs/math/include ${src}/libs/sailors/src ${src}/libs/shared_headers/include
+    OPTIONS -O1 -g ${warnings} ${asan_strict} CATCH2)
 storm_host_check(ship_script_protocol SOURCES ${src}/libs/core/src/message.cpp check.cpp
     INCLUDES ${glm_headers} ${src}/libs/core/include ${util_include}
              ${src}/libs/shared_headers/include ${src}/libs/ship/src ${STORM_TEST_SOURCES}/fmt/include

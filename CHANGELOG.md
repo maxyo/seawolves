@@ -28,6 +28,10 @@
 - Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
   бабочки, пока растение не сорвано.
 - Caribbean Legend: в новой сборке корабли снова кренятся от ветра, волн и на поворотах так, как настроено в игре.
+- Caribbean Legend: матросы на палубе заняты делом: один дозорный стоит в «вороньем гнезде», другие работают у снастей;
+  на корабле игрока в бою канониры сидят у своих пушек, укрываются перед выстрелом и перезаряжают, а на свободные
+  места поднимаются люди из трюма (в сборке 2.0-beta). Одежда матросов — та, что задаёт игра. При взгляде в
+  подзорную трубу матрос, стоящий на месте камеры, не заслоняет вид.
 
 **English**
 
@@ -54,6 +58,10 @@
 - Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
   flowers again until the plant is picked.
 - Caribbean Legend: in the new build ships heel to the wind, the waves and in turns as the game sets it.
+- Caribbean Legend: the men on deck have work: a lookout stands in the crow's nest and others handle the rigging; on
+  the player's ship in battle the gunners sit by their guns, take cover before the shot and load again, and men come up
+  from below to the guns left empty (in the 2.0-beta build). They wear the clothes the game chooses. A man standing
+  where the spyglass camera is no longer blocks the view.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

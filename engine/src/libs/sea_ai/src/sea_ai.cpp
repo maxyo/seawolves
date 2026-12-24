@@ -337,6 +337,14 @@ uint64_t SEA_AI::ProcessMessage(MESSAGE &message)
         pAIShip->GetCannonController()->SetBortRecharge(board, progress);
     }
     break;
+    case MSG_PEOPLES_ON_SHIP_GUNS: {
+        const auto *pAIShip = AIShip::FindShip(message.AttributePointer());
+        auto *guns = reinterpret_cast<ShipGuns *>(message.Pointer());
+        if (!pAIShip)
+            return 0;
+        pAIShip->GetCannonController()->ListGuns(*guns);
+        return 1;
+    }
     case AI_MESSAGE_CANNONS_RANGE: {
         auto &range = AIShipCannonController::cannonsRange;
         for (auto &gate : range.gate)

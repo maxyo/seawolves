@@ -103,6 +103,8 @@ class AIShipCannonController
 
   public:
     [[nodiscard]] uint32_t GetCannonsNum() const;
+    // Every gun of the ship, for its crew.
+    void ListGuns(ShipGuns &guns) const;
 
     [[nodiscard]] float GetFireDistance(bool bMaxFireDistance) const;
 

@@ -3,11 +3,10 @@
 #include "storm_glm.h"
 #include "renderer.h"
 #include "math_inlines.h"
+#include "deck_way.hpp"
 
 #include <string>
 #include <vector>
-
-const int MAX_POINTS = 100;
 
 enum PointType
 {
@@ -22,7 +21,14 @@ enum PointType
     PT_TYPE_MAST_3,
     PT_TYPE_MAST_4,
     PT_TYPE_MAST_5,
-    PT_TYPE_NOT_TARGETPOINT
+    PT_TYPE_NOT_TARGETPOINT,
+
+    // Places of a crew whose animation has clips for them (CrewClips)
+    PT_TYPE_ROPE = 11,
+    PT_TYPE_DECK = 13,
+    PT_TYPE_HATCH = 14, // where hands come up from below and go back
+    PT_TYPE_NEST_1 = 15, // the crow's nest of mast 1, and so on
+    PT_TYPE_NEST_5 = 19
 };
 
 #define COLOR_SHADOW D3DCOLOR_ARGB(150, 0, 0, 0);
@@ -33,17 +39,17 @@ enum PointType
 
 struct Path
 {
-    uint8_t length;            // path length (number of elements)
-    float min;                 // Path value
-    uint8_t point[MAX_POINTS]; // Walking sequence
-    int currentPointPosition;  // Current position on the way
+    std::vector<int> point;        // Walking sequence; empty: no way
+    int currentPointPosition = -1; // Current position on the way
 
-    Path()
+    [[nodiscard]] int Length() const
     {
-        length = 0;
-        min = -1;
-        currentPointPosition = -1;
-    };
+        return static_cast<int>(point.size());
+    }
+    [[nodiscard]] bool AtEnd() const
+    {
+        return currentPointPosition == Length() - 1;
+    }
 };
 
 struct Link
@@ -75,6 +81,8 @@ struct Point
     bool disabled;
     bool cannonReloaded;
 
+    int gun = -1; // the ship's gun this place belongs to, an index into ShipState::guns
+
     int climbPosition; // If there is more than one person on the mast
 
     Point()
@@ -91,6 +99,10 @@ struct Point
 
     bool IsMast() const;
     bool IsCannon() const;
+    bool IsNest() const;
+    // The point is on mast `mast` (1..5): the shroud's top or the crow's nest
+    bool IsOnMast(int mast) const;
+    glm::vec3 Position() const;
 };
 
 struct Points
@@ -111,18 +123,15 @@ struct Points
 class SailorsPoints
 {
   private:
-    bool PointsPassed[MAX_POINTS];        // tmp mark of passed points (for finding a path)
-    float matrix[MAX_POINTS][MAX_POINTS]; // Matrix for fast path finding
-
-    Path getPath(int src, int dst, int l); // Finding a way
+    DeckSteps steps; // what the links make of the points
 
   public:
     Points points;
     Links links;
 
-    Path findPath(Path &path, int from, int to); // Calculate the path
+    [[nodiscard]] Path FindPath(int from, int to) const;
 
-    void UpdateLinks(); // Refresh pathfinder matrix
+    void UpdateLinks(); // Refresh the steps from the links
 
     int WriteToFile(std::string fileName);
     int ReadFromFile(std::string fileName);

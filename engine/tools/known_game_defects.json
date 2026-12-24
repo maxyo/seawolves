@@ -1706,8 +1706,8 @@
       "game": "caribbean_legend",
       "scene": "*",
       "file": "Resource/Models/Ships/SAILORSPOINTS (the ships' sailor way points)",
-      "error": "are not point types; no sailor heads for those points",
-      "reason": "Twelve of the game's way point files give points the types 11, 13, 14 or 17; its sailor editor names only the types 0..10 (walk, the four gun sides, five masts, not a target). The engine keeps those points as steps of the way that no sailor heads for, which is what comparisons with the named types make of them."
+      "error": "have no type; they are plain points",
+      "reason": "Five of the game's way point files (Battleship1, Ecliaton1, Manowar1, Manowar_e1, Warship1) give points 0 and 1 no type. The engine takes them for plain points of the way."
     },
     {
       "game": "caribbean_legend",

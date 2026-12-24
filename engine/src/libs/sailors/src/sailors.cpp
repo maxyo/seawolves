@@ -42,7 +42,13 @@ ShipMan::ShipMan(ShipMan &&other) noexcept: modelID{other.modelID},
                                             lastTargetPoint{other.lastTargetPoint},
                                             moveTo{other.moveTo},
                                             manSpeed{other.manSpeed},
-                                            rotSpeed{other.rotSpeed}
+                                            rotSpeed{other.rotSpeed},
+                                            role{other.role},
+                                            fromHatch{other.fromHatch},
+                                            gone{other.gone},
+                                            gunStage{other.gunStage},
+                                            gunTask{other.gunTask},
+                                            gunClips{other.gunClips}
 {
     other.modelID = invalid_entity;
 }
@@ -73,6 +79,12 @@ ShipMan & ShipMan::operator=(ShipMan &&other) noexcept
     moveTo = other.moveTo;
     manSpeed = other.manSpeed;
     rotSpeed = other.rotSpeed;
+    role = other.role;
+    fromHatch = other.fromHatch;
+    gone = other.gone;
+    gunStage = other.gunStage;
+    gunTask = other.gunTask;
+    gunClips = other.gunClips;
 
     other.modelID = invalid_entity;
     return *this;
@@ -193,8 +205,8 @@ bool ShipMan::RotateToAngle(uint32_t &dltTime, SailorsPoints &sailorsPoints)
 
 int ShipMan::FindRandomPoint(SailorsPoints &sailorsPoints, ShipState &shipState)
 {
-    // If combat mode or reload, then look for free guns
-    for (auto m = 0; m < sailorsPoints.points.count; m++)
+    // If combat mode or reload, then look for free guns; guns with gunners of their own need no other hands
+    for (auto m = 0; !shipState.clips.gunCrew && m < sailorsPoints.points.count; m++)
     {
         for (auto i = 0; i < sailorsPoints.points.count; i++)
         {
@@ -238,6 +250,27 @@ int ShipMan::FindRandomPoint(SailorsPoints &sailorsPoints, ShipState &shipState)
         }
     }
 
+    // Now and then some work at a rope or on the deck
+    if (!shipState.dead && shipState.mode != SHIP_WAR && rand() % 20 == 0)
+    {
+        std::vector<int> places;
+        for (auto i = 0; i < sailorsPoints.points.count; i++)
+        {
+            const auto &point = sailorsPoints.points.point[i];
+            if (i != targetWayPoint && !point.buisy &&
+                ((point.pointType == PT_TYPE_ROPE && !shipState.clips.rope.empty()) ||
+                 (point.pointType == PT_TYPE_DECK && !shipState.clips.deck.empty())))
+                places.push_back(i);
+        }
+        if (!places.empty())
+        {
+            const int place = places[rand() % places.size()];
+            sailorsPoints.points.point[place].buisy = true;
+            moveTo = MOVE_TO_ACTION;
+            return place;
+        }
+    }
+
     // Looking for simple unoccupied points
     for (auto m = 0; m < sailorsPoints.points.count; m++)
     {
@@ -275,21 +308,18 @@ int ShipMan::FindRandomPointWithoutType(const SailorsPoints &sailorsPoints) cons
 void ShipMan::FindNextPoint(SailorsPoints &sailorsPoints, ShipState &shipState)
 {
     // Find the nearest unloaded cannon
-    if (moveTo != MOVE_TO_CANNON)
+    if (moveTo != MOVE_TO_CANNON && !shipState.clips.gunCrew)
     {
         const auto cannon = GetNearestEmptyCannon(sailorsPoints);
         if (cannon >= 0)
         {
-            path.length = 0;
-            path.min = -1;
-
             targetWayPoint = cannon;
             sailorsPoints.points.point[targetWayPoint].buisy = true;
             moveTo = MOVE_TO_CANNON;
             mode = MAN_RUN;
-            path = sailorsPoints.findPath(path, newWayPoint, targetWayPoint);
+            path = sailorsPoints.FindPath(newWayPoint, targetWayPoint);
 
-            if (path.min != -1)
+            if (path.Length())
             {
                 path.currentPointPosition = 0;
                 newWayPoint = path.point[path.currentPointPosition];
@@ -300,23 +330,20 @@ void ShipMan::FindNextPoint(SailorsPoints &sailorsPoints, ShipState &shipState)
     }
 
     // If the path has been passed or if no path, then find a new one
-    if (!path.length || path.currentPointPosition == path.length - 1 || path.min == -1)
+    if (!path.Length() || path.AtEnd())
     {
-        path.length = 0;
-        path.min = -1;
-
         lastTargetPoint = targetWayPoint;
 
         targetWayPoint = FindRandomPoint(sailorsPoints, shipState);
 
-        path = sailorsPoints.findPath(path, newWayPoint, targetWayPoint);
+        path = sailorsPoints.FindPath(newWayPoint, targetWayPoint);
 
-        if (path.min != -1)
+        if (path.Length())
         {
             path.currentPointPosition = 0;
             lastWayPoint = newWayPoint;
 
-            if (path.length > 1)
+            if (path.Length() > 1)
                 newWayPoint = path.point[path.currentPointPosition + 1];
             else
                 newWayPoint = path.point[path.currentPointPosition];
@@ -338,13 +365,13 @@ void ShipMan::FindNextPoint(SailorsPoints &sailorsPoints, ShipState &shipState)
 
         if (sailorsPoints.points.point[targetWayPoint].disabled)
         {
-            path.length = 0;
+            path = {};
             FindNextPoint(sailorsPoints, shipState);
             return;
         }
 
         // If a fight / reload has started, then start running
-        if ((shipState.mode == SHIP_WAR || moveTo == MOVE_TO_CANNON) && mode == MAN_WALK)
+        if ((shipState.mode == SHIP_WAR || (moveTo == MOVE_TO_CANNON && role != CrewRole::Gunner)) && mode == MAN_WALK)
             mode = MAN_RUN;
 
         ApplyTargetPoint(glm::vec3(sailorsPoints.points.point[newWayPoint].x, sailorsPoints.points.point[newWayPoint].y,
@@ -492,7 +519,7 @@ bool ShipMan::Jump(uint32_t &dltTime, SailorsPoints &sailorsPoints, ShipState &s
     return false;
 }
 
-void ShipMan::SetAnimation(uint32_t dltTime, ShipState &shipState)
+void ShipMan::SetAnimation(uint32_t dltTime, ShipState &shipState, const SailorsPoints &sailorsPoints)
 {
     if (const auto model = Model())
     {
@@ -583,6 +610,16 @@ void ShipMan::SetAnimation(uint32_t dltTime, ShipState &shipState)
             model->GetAnimation()->Player(0).SetPosition(0);
             model->GetAnimation()->Player(0).Play();
             break;
+        case MAN_ACTION: {
+            const auto &clips = role == CrewRole::Lookout ? shipState.clips.nest
+                                : sailorsPoints.points.point[targetWayPoint].pointType == PT_TYPE_ROPE
+                                    ? shipState.clips.rope
+                                    : shipState.clips.deck;
+            model->GetAnimation()->Player(0).SetAction(clips[rand() % clips.size()].c_str());
+            model->GetAnimation()->Player(0).SetPosition(0);
+            model->GetAnimation()->Player(0).Play();
+            break;
+        }
         }
 
         lastMode = mode;
@@ -594,8 +631,30 @@ void ShipMan::NewAction(SailorsPoints &sailorsPoints, ShipState &shipState, uint
     if (!sailorsPoints.links.count)
         return;
 
+    const bool arrived =
+        (mode == MAN_WALK || mode == MAN_RUN) && path.AtEnd() && targetWayPoint == newWayPoint && !shipState.dead;
+    if (arrived && role == CrewRole::Leaving)
+    {
+        gone = true;
+        return;
+    }
+    if (arrived && (role == CrewRole::Gunner || moveTo == MOVE_TO_ACTION))
+    {
+        mode = role == CrewRole::Gunner ? MAN_AT_GUN : MAN_ACTION;
+        if (lastWayPoint != targetWayPoint)
+            ang.y = angTo.y = Vector2Angle(sailorsPoints.points.point[targetWayPoint].Position() -
+                                           sailorsPoints.points.point[lastWayPoint].Position());
+        return;
+    }
+    if (mode == MAN_ACTION)
+    {
+        sailorsPoints.points.point[targetWayPoint].buisy = false;
+        moveTo = MOVE_TO_POINT;
+        mode = MAN_STAY;
+    }
+
     // If the path is completed, choose a new action
-    if (mode != MAN_CLIMB_UP && path.currentPointPosition == path.length - 1 || mode == MAN_STAY)
+    if (mode != MAN_CLIMB_UP && path.AtEnd() || mode == MAN_STAY)
     {
         if (mode == MAN_CANNONRELOAD &&
             (shipState.mode == SHIP_SAIL || shipState.mode == SHIP_STORM || shipState.mode == SHIP_WAR))
@@ -691,6 +750,12 @@ void ShipMan::UpdatePos(uint32_t &dltTime, SailorsPoints &sailorsPoints, ShipSta
         break;
 
     case MAN_STAY:
+    case MAN_ACTION:
+        if (role == CrewRole::Lookout && shipState.dead)
+            role = CrewRole::Deckhand; // no watch to keep on a sinking ship
+        if (role == CrewRole::Lookout)
+            break; // SetAnimation goes from clip to clip
+        [[fallthrough]];
     case MAN_CANNONRELOAD:
         if (Stay(dltTime, sailorsPoints))
             NewAction(sailorsPoints, shipState, dltTime);
@@ -703,6 +768,10 @@ void ShipMan::UpdatePos(uint32_t &dltTime, SailorsPoints &sailorsPoints, ShipSta
             NewAction(sailorsPoints, shipState, dltTime);
         break;
 
+    case MAN_AT_GUN:
+        WorkAtGun(sailorsPoints, shipState);
+        break;
+
     case MAN_SWIM:
         Swim(dltTime, sailorsPoints, shipState);
         break;
@@ -711,7 +780,7 @@ void ShipMan::UpdatePos(uint32_t &dltTime, SailorsPoints &sailorsPoints, ShipSta
         break;
     }
 
-    SetAnimation(dltTime, shipState);
+    SetAnimation(dltTime, shipState, sailorsPoints);
 }
 
 void ShipWalk::ReloadCannons(int bort)
@@ -727,13 +796,18 @@ void ShipWalk::ReloadCannons(int bort)
 
 void ShipWalk::CreateNewMan(SailorsPoints &sailorsPoints)
 {
-    if (std::size(shipMan) >= 50 || !sailorsPoints.points.count)
+    if (std::size(shipMan) >= kMaxCrew || !sailorsPoints.points.count)
     {
         return;
     }
 
     auto &man = shipMan.emplace_back(shipManModels_[rand() % std::size(shipManModels_)]);
-    man.SetAnimation(0, shipState);
+    if (shipMan.size() == 1)
+    {
+        if (const auto model = man.Model())
+            shipState.clips = CrewClips(*model->GetAnimation());
+    }
+    man.SetAnimation(0, shipState, sailorsPoints);
 
     if (sailorsPoints.points.count > 0)
     {
@@ -748,9 +822,11 @@ void ShipWalk::CreateNewMan(SailorsPoints &sailorsPoints)
     }
 }
 
-bool ShipWalk::Init(entid_t _shipID, int editorMode, const char *shipType, std::vector<std::string> &&shipManModels)
+bool ShipWalk::Init(entid_t _shipID, int editorMode, const char *shipType, std::vector<std::string> &&shipManModels,
+                    bool seaActive)
 {
     bHide = false;
+    seaActive_ = seaActive;
     shipID = _shipID;
 
     const auto seaID = core.GetEntityId("sea");
@@ -810,8 +886,13 @@ bool ShipWalk::Init(entid_t _shipID, int editorMode, const char *shipType, std::
         if (peopleCount < 0)
             peopleCount = 0;
 
+        constexpr int kCrewSeenFromShore = 3;
+        if (!seaActive)
+            peopleCount = std::min(peopleCount, kCrewSeenFromShore);
+
         for (auto i = 0; i < peopleCount; i++)
             CreateNewMan(sailorsPoints);
+        PostCrew();
     }
     else // Editor mode
     {
@@ -823,22 +904,10 @@ bool ShipWalk::Init(entid_t _shipID, int editorMode, const char *shipType, std::
 
 void ShipWalk::SetMastBroken(int iMastIndex)
 {
-    for (auto i = 0; i < sailorsPoints.points.count; i++)
+    for (auto &point : sailorsPoints.points.point)
     {
-        if (sailorsPoints.points.point[i].pointType == PT_TYPE_MAST_1 && iMastIndex == 1)
-            sailorsPoints.points.point[i].disabled = true;
-
-        if (sailorsPoints.points.point[i].pointType == PT_TYPE_MAST_2 && iMastIndex == 2)
-            sailorsPoints.points.point[i].disabled = true;
-
-        if (sailorsPoints.points.point[i].pointType == PT_TYPE_MAST_3 && iMastIndex == 3)
-            sailorsPoints.points.point[i].disabled = true;
-
-        if (sailorsPoints.points.point[i].pointType == PT_TYPE_MAST_4 && iMastIndex == 4)
-            sailorsPoints.points.point[i].disabled = true;
-
-        if (sailorsPoints.points.point[i].pointType == PT_TYPE_MAST_5 && iMastIndex == 5)
-            sailorsPoints.points.point[i].disabled = true;
+        if (point.IsOnMast(iMastIndex))
+            point.disabled = true;
     }
 
     for (auto &man : shipMan)
@@ -901,8 +970,8 @@ void ShipWalk::CheckPosition(const uint32_t &dltTime)
             if (&man1 != &man2 && Dest(man1.pos, man2.pos, 1) &&
                 (man1.mode == MAN_WALK || man1.mode == MAN_RUN) &&
                 man1.path.currentPointPosition >= 0 &&
-                man1.path.currentPointPosition < man1.path.length && man2.path.currentPointPosition >= 0 &&
-                man2.path.currentPointPosition < man2.path.length)
+                man1.path.currentPointPosition < man1.path.Length() && man2.path.currentPointPosition >= 0 &&
+                man2.path.currentPointPosition < man2.path.Length())
             {
                 const float d = Dest(man1.pos, man2.pos);
 
@@ -983,6 +1052,10 @@ void Sailors::Realize(uint32_t dltTime)
     }
 #endif
 
+    glm::vec3 camera, cameraAngle;
+    float perspective;
+    rs->GetCamera(camera, cameraAngle, perspective);
+
     for (auto walk = std::begin(shipWalk); walk != std::end(shipWalk); ++walk)
     {
         // If the ship and all people are dead then delete the object
@@ -993,13 +1066,15 @@ void Sailors::Realize(uint32_t dltTime)
             return;
         }
 
+        walk->UpdateGuns(dltTime);
+
         // Updating and drawing
         for (auto &man : walk->shipMan)
         {
             man.UpdatePos(dltTime, walk->sailorsPoints, walk->shipState);
             man.SetPos(walk->shipModel, walk->ship, dltTime, walk->shipState);
 
-            if (!walk->bHide)
+            if (!walk->bHide && !(telescope_ && walk->IsAtCamera(man, camera)))
             {
                 if (const auto model = man.Model())
                 {
@@ -1011,7 +1086,7 @@ void Sailors::Realize(uint32_t dltTime)
         for (auto man = std::begin(walk->shipMan); man != std::end(walk->shipMan); ++man)
         {
             // If died then delete
-            if (man->dieTime > 10 || man->pos.y < -100)
+            if (man->gone || man->dieTime > 10 || man->pos.y < -100)
             {
                 walk->shipMan.erase(man);
                 rs->SetRenderState(D3DRS_LIGHTING, false);
@@ -1052,7 +1127,9 @@ uint64_t Sailors::ProcessMessage(MESSAGE &message)
         const std::string &c = message.String();
         std::vector<std::string> shipManModels;
 
-        if (message.GetFormat() == "lise")
+        // The crew's models and whether the player is at sea are both optional.
+        const auto &format = message.GetFormat();
+        if (format.starts_with("lise"))
         {
             auto* pvd = message.ScriptVariablePointer();
 
@@ -1070,8 +1147,10 @@ uint64_t Sailors::ProcessMessage(MESSAGE &message)
             }
         }
 
+        const bool seaActive = !format.ends_with('l') || message.Long() != 0;
+
         auto & walk = shipWalk.emplace_back();
-        if (!walk.Init(shipID, editorMode, c.c_str(), std::move(shipManModels)))
+        if (!walk.Init(shipID, editorMode, c.c_str(), std::move(shipManModels), seaActive))
         {
             shipWalk.pop_back();   
             core.Trace("Sailors: cannot init %s", c.c_str());
@@ -1194,6 +1273,9 @@ uint32_t Sailors::AttributeChanged(ATTRIBUTES *attr)
         }
         return 0;
     }
+
+    if (*attr == "TelescopeActive")
+        telescope_ = attr->GetAttributeAsDword() != 0;
 
     return 0;
 };
