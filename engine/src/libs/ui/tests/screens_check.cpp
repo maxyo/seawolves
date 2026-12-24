@@ -574,7 +574,8 @@ struct StoreRun
         router.SetInterface(Load(models, "store.json"));
         ExpectEqual(router.Using(), "store", "store is a ported screen");
         ExpectEqual(surface.tag, "s-trade", "store screen mounted");
-        Expect(surface.props["list"]["rows"].size() == 8 && surface.props["chosen"]["id"] == surface.props["list"]["rows"][0]["id"] &&
+        Expect(surface.props["list"]["rows"].size() == 8 &&
+                   surface.props["chosen"]["id"] == surface.props["list"]["rows"][0]["id"] &&
                    surface.props["primary"]["disabled"] == true,
                "goods listed, the selected one in the dock with its button at rest");
         ExpectEqual(surface.props["extras"]["note"], "Провианта на корабле на 26 дней",
@@ -1300,7 +1301,8 @@ struct CommerceRun
                    "take all: one request for the game's take-all, no stack by stack: " +
                        Json(chest_surface.commands).dump());
             AnswerAll(box, chest_surface, true);
-            // After a move the selected row is opened again; these models have no window for it, so the view waits it out.
+            // After a move the selected row is opened again; these models have no window for it, so the view waits it
+            // out.
             const auto settle = [&] {
                 AnswerAll(box, chest_surface, true);
                 chest_surface.now += 3.1;
@@ -1310,8 +1312,8 @@ struct CommerceRun
             settle();
             Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true &&
                        chest_surface.props["primary"]["label"] == "<trade.give>",
-                   "all of it taken: no toast, nothing left to take, the button is for giving: " + Json(chest_surface.toasts).dump() +
-                       chest_surface.props["primary"].dump());
+                   "all of it taken: no toast, nothing left to take, the button is for giving: " +
+                       Json(chest_surface.toasts).dump() + chest_surface.props["primary"].dump());
             box.SetInterface(chest(3, {}, true));
             settle();
             box.OnEvent({"primary", "click", ""});
@@ -1516,7 +1518,8 @@ struct CommerceRun
         // cannons.c: pieces of one; the window holds 6 bought («Деньги 1740, вес 36 ц»).
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
-        ExpectEqual(surface.props["chosen"]["facts"][0]["v"], "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1.5 · Время\u00A011",
+        ExpectEqual(surface.props["chosen"]["facts"][0]["v"],
+                    "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1.5 · Время\u00A011",
                     "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
@@ -2772,10 +2775,10 @@ struct ShipRun
     {
         router.OnEvent({"header-tabs", "select", "cargo"});
         Json view = surface.props;
-        Expect(view["list"]["rows"].size() == 3 &&
-                   view["chosen"]["name"] == view["list"]["rows"][0]["name"] && view["deal"].is_null() &&
-                   view["list"]["rows"][0]["selected"] == true && view["cargoActions"].size() == 1 &&
-                   view["load"]["text"] == "189" && view["load"]["rest"] == " <common.of> 700 <transfer.cwt>",
+        Expect(view["list"]["rows"].size() == 3 && view["chosen"]["name"] == view["list"]["rows"][0]["name"] &&
+                   view["deal"].is_null() && view["list"]["rows"][0]["selected"] == true &&
+                   view["cargoActions"].size() == 1 && view["load"]["text"] == "189" &&
+                   view["load"]["rest"] == " <common.of> 700 <transfer.cwt>",
                "the goods, the first of them in the dock, the deadweight: " + view["list"].dump().substr(0, 300));
         router.OnEvent({"goods", "row", Drawn(surface, "/list/rows", 1)});
         ExpectEqual(surface.Last(), prefix + "TABLE_LIST\t1\tactivate@7:ship:good:5:owner:31",
@@ -2788,8 +2791,7 @@ struct ShipRun
         Find(model, "QTY_EDIT", "edit")->value = "0";
         Answer();
         view = surface.props;
-        Expect(view["deal"]["value"] == 220 && view["deal"]["max"] == 220 &&
-                   view["chosen"]["name"] == "Gunpowder" &&
+        Expect(view["deal"]["value"] == 220 && view["deal"]["max"] == 220 && view["chosen"]["name"] == "Gunpowder" &&
                    view["chosen"]["facts"][0]["v"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
                    view["cargoActions"].size() == 2 && view["cargoActions"][1]["disabled"] == true,
                "the open row: all of the hold's 220 stay, nothing to throw yet; the mine beside it");
@@ -4005,7 +4007,8 @@ static void Amounts(const std::string &models)
     Expect(!surface.errors.empty() && surface.errors[0].find("TAVERN_PRICE") != std::string::npos,
            "a price caption without its number is an error line: " + Json(surface.errors).dump());
 
-    Expect(ParseDecimal("5.3\u202F") == 5.3 && ParseDecimal("\u202F150") == 150.0 && ParseDecimal(" \u00A02.5\n") == 2.5,
+    Expect(ParseDecimal("5.3\u202F") == 5.3 && ParseDecimal("\u202F150") == 150.0 &&
+               ParseDecimal(" \u00A02.5\n") == 2.5,
            "a game's number stands between its spaces");
     Expect(!ParseDecimal("") && !ParseDecimal("\u202F") && !ParseDecimal("5 / 3") && !ParseDecimal("5 kg"),
            "a text that is more than a number is none");

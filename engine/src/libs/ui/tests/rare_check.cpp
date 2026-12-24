@@ -455,8 +455,7 @@ static void ColonyLoot(const std::string &models)
            "colony loot is the trade screen's script: " + Json(surface.errors).dump());
     ExpectEqual(surface.props["title"], "Город: Грабёж", "the game's caption is the title");
     Expect(surface.props["primary"]["label"] == "<trade.take_best>" &&
-               surface.props["primary"]["sub"] == "39 <transfer.cwt>" &&
-               surface.props["primary"]["disabled"] == false,
+               surface.props["primary"]["sub"] == "39 <transfer.cwt>" && surface.props["primary"]["disabled"] == false,
            "town loot: one button that fills the 39 cwt of room: " + surface.props["primary"].dump());
     surface.commands.clear();
     router.OnEvent({"primary", "click", ""});
