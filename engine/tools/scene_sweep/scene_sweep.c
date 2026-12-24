@@ -454,6 +454,8 @@ void SceneSweep_Frame()
 		break;
 	case SS_LOAD:
 		if(ssKind == "newgame") SceneSweep_SkipVideo();	// the new game's opening video
+		// A tutorial's window stops the game's time: the battle would never come to its first shot.
+		if((ssKind == "battle" || ssKind == "boarding") && SceneSweep_AtSea()) SceneSweep_CloseWindow();
 		if(SceneSweep_Loaded())
 		{
 			SceneSweepEvent("loaded " + ssScene);
@@ -477,10 +479,11 @@ void SceneSweep_Frame()
 		// At sea the game raises windows of its own: a new game's tutorials one after another, the first aimed volley's
 		// tutorial, the crew's pay when a month turns. A window stops the game's time (the settle would never end):
 		// each is closed as it opens, until the capture.
-		// Caribbean Legend raises its tutorials in locations too, and the world map's encounter card is one as well.
+		// Caribbean Legend raises its tutorials in locations and in a boarding too, and the world map's encounter card is
+		// one as well.
 		// One the game does not let the player skip stays, with the game's time stopped under it: said, instead of a
 		// wait that cannot end.
-		if(SceneSweep_AtSea() || SceneSweep_OnMap() || ssKind == "loc")
+		if(SceneSweep_AtSea() || SceneSweep_OnMap() || ssKind == "loc" || ssKind == "boarding")
 		{
 			if(SceneSweep_CloseWindow())
 			{
@@ -713,9 +716,13 @@ void SceneSweep_Resume(string scene)
 // The save's hero on land is where the sea scenes return to; he does not die in the sweep's fights.
 void SceneSweep_PrepareSavedPlayer()
 {
-	ssHome = pchar.location;
-	ssHomeGroup = pchar.location.group;
-	ssHomeLocator = pchar.location.locator;
+	// A save made at sea gets its home from the first location the sweep enters (SceneSweep_Finish).
+	if(!bSeaActive)
+	{
+		ssHome = pchar.location;
+		ssHomeGroup = pchar.location.group;
+		ssHomeLocator = pchar.location.locator;
+	}
 	if (CheckAttribute(pchar, "ScenarioTest")) return;	// a scenario's hero is left as the game has him: its save shows him
 	chrDisableReloadToLocation = false;
 	LAi_SetImmortal(pchar, true);
@@ -817,6 +824,7 @@ void SceneSweep_Start()
 			SceneSweepEvent("begin home:" + ssHome);
 			chrDisableReloadToLocation = false;
 			sQuestNameAfterReload = "_";
+			SceneSweep_GiveOwnEnvironment(ssHome);
 			if(!DoQuestReloadToLocation(ssHome, ssHomeGroup, ssHomeLocator, "")) SceneSweep_Fail("the game refused the reload to land");
 			return;
 		}
@@ -932,8 +940,8 @@ bool SceneSweep_Loaded()
 	case "save":
 		if(SceneSweepLoads() < 2) return false;	// the game refused the save: the load timeout fails the boot
 		if(FindLoadedLocation() >= 0) return true;
-		// A scenario (run.py --scenario) may take the hero to sea as soon as the loaded town is on screen.
-		return CheckAttribute(pchar, "ScenarioTest") && SceneSweep_AtSea();
+		// A save made at sea, or a scenario (run.py --scenario) that takes the hero there as soon as the town is on screen.
+		return SceneSweep_AtSea();
 		break;
 	case "loc":		return SceneSweep_InLocationAtEntry();	break;
 	case "scenario":
@@ -1186,14 +1194,20 @@ void SceneSweep_StartLocation(int hour)
 		if(!DoQuestReloadToLocation(ssDoorFrom, "reload", ssDoor, "")) SceneSweep_Fail("the game refused the reload to " + ssDoorFrom + " " + ssDoor);
 		return;
 	}
-	// A boarding location (a cabin, a deck, a hold) keeps the sea and the weather of the sea the hero comes from. Entered
-	// from land it has neither, unless this attribute asks for them, as the game's quests do.
+	SceneSweep_GiveOwnEnvironment(ssId);
+	if(!DoQuestReloadToLocation(ssId, group, locator, "")) SceneSweep_Fail("the game refused the reload to " + group + ":" + locator);
+}
+
+// A boarding location (a cabin, a deck, a hold) keeps the sea and the weather of the sea the hero comes from. Entered
+// from land it has neither, unless this attribute asks for them, as the game's quests do.
+void SceneSweep_GiveOwnEnvironment(string id)
+{
+	int n = FindLocation(id);
 	if(CheckAttribute(&Locations[n], "boarding") && Locations[n].boarding == "true" && !CheckAttribute(&Locations[n], "boardingCreateEnvironment"))
 	{
 		Locations[n].boardingCreateEnvironment = true;
-		ssOwnEnvironment = ssId;
+		ssOwnEnvironment = id;
 	}
-	if(!DoQuestReloadToLocation(ssId, group, locator, "")) SceneSweep_Fail("the game refused the reload to " + group + ":" + locator);
 }
 
 // The boarding location's own sea and weather go before the hero leaves it: its unloading keeps them.
