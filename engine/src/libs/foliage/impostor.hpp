@@ -21,7 +21,7 @@ struct Impostor
     uint32_t material = 0;  // the billboard material
     float alpha_cutoff = 0; // its
 };
-// The asset's last level: one vertical plane per view, its texture coordinates linear in its position. The asset's
+// The asset's billboard level: one vertical plane per view, its texture coordinates linear in its position. The asset's
 // right-handed frame is mirrored into the engine's left-handed one (z negated).
 std::optional<Impostor> MakeImpostor(const Asset &asset, std::string &error);
 

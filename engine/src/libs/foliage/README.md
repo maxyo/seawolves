@@ -14,8 +14,9 @@ and decides which trees a density draws; it has no engine dependencies but GLM, 
 - `Models/Foliage/<name>.bmfoliage`, a zip: `manifest.json` (materials, the meshes of each level, the textures, the
   attribute channel names), `meshes/N.bin` (`BFLM0001`: vertex count, index count, stride 40; position, normal, uv,
   occlusion, RGBA8; u32 triangle indices) and `attributes/N.bin` (`BFLA0001`: vertex count, 36 floats per vertex, two
-  per channel), and the DDS textures. The last level is the billboard: an atlas of views drawn with billboard
-  materials, which no other level uses.
+  per channel), and the DDS textures. Levels may be skipped: a missing one is drawn as the nearest finer one. The last
+  level may be the billboard: an atlas of views drawn with billboard materials, which no other level uses; an asset
+  without it (climbing plants, potted plants) has meshes only, down to a single level.
 
 Each reader checks its whole input and refuses it with the first problem named. An asset's meshes are read level by
 level when asked for (`ReadLevel`): the islands draw only the billboard level on most presets.
@@ -27,6 +28,9 @@ same trees every time, and a larger share only adds trees. The trees are kept on
 rank order, so the trees a share draws in a cell are a prefix of it.
 
 ## Impostors
+
+An asset without billboards, or whose billboards are not the eight views (some small palms carry flattened outlines
+instead), is drawn as meshes until it takes a hundredth of the screen's height.
 
 `impostor.hpp`: the billboard level's eight vertical planes (one per 45° of azimuth) become the views an impostor
 draws: per view the quad's width and height range and the atlas coordinates at its edges (the file's v points up; the

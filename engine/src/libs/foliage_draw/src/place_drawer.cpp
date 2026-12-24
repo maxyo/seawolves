@@ -49,6 +49,8 @@ constexpr std::array<PresetBands, 3> kPresets{{
     {500.f, 3500.f, 1.f, 50.f, 150.f, 1, 0.5f},
     {700.f, 5000.f, 1.f, 70.f, 250.f, 0, 0.5f},
 }};
+// An asset without billboards ends where it takes this share of the screen's height (7 of 720 lines).
+constexpr float kLeastScreenHeight = 0.01f;
 // The cross-fades between levels and at the far end, a share of their distance.
 constexpr float kFadeShare = 0.1f;
 // The impostor's quad: corners in a_position.xy (render/instances.hpp).
@@ -111,18 +113,19 @@ struct AssetDraw
     std::string game_path;
     std::optional<zip::Archive> archive;
     Asset asset;
-    Impostor impostor;
+    std::optional<Impostor> impostor; // none: its last mesh level is drawn as far as it goes
+    float height = 0;
     int32_t color = -1, normal = -1, subsurface = -1; // the impostor's textures
     render::ImpostorViews views;
     std::shared_ptr<render::InstanceBuffer> buffer, mesh_buffer;
     std::vector<glm::vec4> records; // of the trees drawn now
     uint32_t count = 0;
-    std::vector<std::vector<MeshDraw>> levels; // per level: its meshes once read (the billboard level stays empty)
+    std::vector<std::vector<MeshDraw>> levels; // per Asset::levels: its meshes once read
     std::vector<MaterialDraw> materials;
-    std::vector<uint32_t> near_trees;                      // place instances within the mesh distance's cells
-    std::vector<std::vector<glm::vec4>> level_records;     // per level, this frame
+    std::vector<uint32_t> near_trees;                      // place instances in the cells its meshes reach
+    std::vector<std::vector<glm::vec4>> level_records;     // per Asset::levels, this frame
     std::vector<glm::vec4> mesh_records;                   // the levels' records one after another
-    std::vector<std::pair<uint32_t, uint32_t>> level_runs; // per level: first record, count
+    std::vector<std::pair<uint32_t, uint32_t>> level_runs; // per Asset::levels: first record, count
 };
 
 void ReleaseAsset(VRenderer &renderer, AssetDraw &asset)
@@ -185,6 +188,20 @@ struct PlaceDrawer::State
         return scene == Scene::Island ? bands.island_meshes
                                       : std::min(bands.land_meshes, GameSettings()->impostor_distance);
     }
+    // How far an asset's meshes are drawn: to where the impostors take over, or as far as the place's trees.
+    float mesh_distance(const AssetDraw &asset) const
+    {
+        return asset.impostor || mesh_distance() <= 0.f ? mesh_distance() : distance();
+    }
+    LodBands bands(const AssetDraw &asset, float projection_scale) const
+    {
+        LodBands made =
+            MakeLodBands(asset.asset, projection_scale, kPresets[preset].lod_scale * GameSettings()->lod_scale,
+                         kPresets[preset].first_level);
+        if (!asset.impostor)
+            made.edges.back() = projection_scale / (2.f * kLeastScreenHeight);
+        return made;
+    }
     float share() const
     {
         return scene == Scene::Island ? GameSettings()->island_density * PlayerDensity() * kPresets[preset].island_share
@@ -224,41 +241,53 @@ std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resou
     std::string error;
     draw.archive = zip::Archive::Open(ResourcePath(draw.game_path), error);
     std::optional<Asset> asset = draw.archive ? ReadAsset(*draw.archive, error) : std::nullopt;
-    std::optional<Impostor> impostor;
-    if (asset && ReadLevel(*draw.archive, *asset, asset->lods - 1, error))
-        impostor = MakeImpostor(*asset, error);
-    if (!impostor)
+    const uint32_t coarsest = asset ? asset->billboard.value_or(asset->levels.back().lod) : 0;
+    if (!asset || !ReadLevel(*draw.archive, *asset, coarsest, error))
     {
         spdlog::error("foliage: {}: {}: its trees are not drawn", draw.game_path, error);
         return std::nullopt;
     }
     draw.asset = std::move(*asset);
-    draw.impostor = *impostor;
-    const Material &material = draw.asset.materials[impostor->material];
-    draw.color = LoadTexture(renderer, draw, material.color, false);
-    draw.normal = LoadTexture(renderer, draw, material.normal_gloss, true);
-    draw.subsurface = LoadTexture(renderer, draw, material.subsurface_ao, false);
-    if (draw.color < 0 || draw.normal < 0 || draw.subsurface < 0)
+    if (draw.asset.billboard)
     {
-        renderer.TextureRelease(draw.color);
-        renderer.TextureRelease(draw.normal);
-        renderer.TextureRelease(draw.subsurface);
-        return std::nullopt;
+        draw.impostor = MakeImpostor(draw.asset, error);
+        if (!draw.impostor)
+            spdlog::info("foliage: {}: {}: it is drawn as meshes at every distance", draw.game_path, error);
     }
-    draw.views.extent = impostor->extent;
-    draw.views.uv = impostor->uv;
+    if (draw.impostor)
+    {
+        const Material &material = draw.asset.materials[draw.impostor->material];
+        draw.color = LoadTexture(renderer, draw, material.color, false);
+        draw.normal = LoadTexture(renderer, draw, material.normal_gloss, true);
+        draw.subsurface = LoadTexture(renderer, draw, material.subsurface_ao, false);
+        if (draw.color < 0 || draw.normal < 0 || draw.subsurface < 0)
+        {
+            renderer.TextureRelease(draw.color);
+            renderer.TextureRelease(draw.normal);
+            renderer.TextureRelease(draw.subsurface);
+            return std::nullopt;
+        }
+        draw.views.extent = draw.impostor->extent;
+        draw.views.uv = draw.impostor->uv;
+        draw.height = draw.impostor->height;
+    }
+    else
+        for (const Mesh &mesh : draw.asset.meshes)
+            for (const MeshVertex &vertex : mesh.vertices)
+                draw.height = std::max(draw.height, vertex.position[1]);
     draw.buffer = render::MakeInstanceBuffer(2);
     draw.mesh_buffer = render::MakeInstanceBuffer(2);
-    draw.levels.resize(draw.asset.lods);
+    draw.levels.resize(draw.asset.levels.size());
     draw.materials.resize(draw.asset.materials.size());
-    draw.level_records.resize(draw.asset.lods);
-    draw.level_runs.resize(draw.asset.lods);
+    draw.level_records.resize(draw.asset.levels.size());
+    draw.level_runs.resize(draw.asset.levels.size());
     return draw;
 }
 
-// Reads the asset's mesh level and makes its buffers; false when it cannot be read (logged).
-bool LoadLevel(VRenderer &renderer, AssetDraw &asset, uint32_t lod)
+// Reads the asset's mesh level Asset::levels[`level`] and makes its buffers; false when it cannot be read (logged).
+bool LoadLevel(VRenderer &renderer, AssetDraw &asset, size_t level)
 {
+    const uint32_t lod = asset.asset.levels[level].lod;
     std::string error;
     if (!ReadLevel(*asset.archive, asset.asset, lod, error))
     {
@@ -289,7 +318,7 @@ bool LoadLevel(VRenderer &renderer, AssetDraw &asset, uint32_t lod)
             std::memcpy(index_data, indices.data(), indices.size() * sizeof(uint16_t));
             renderer.UnLockIndexBuffer(draw.indices);
         }
-        asset.levels[lod].push_back(draw);
+        asset.levels[level].push_back(draw);
         // The GPU copy is all that is drawn from now on.
         mesh.vertices = {};
         mesh.indices = {};
@@ -318,7 +347,9 @@ void PlaceDrawer::State::pick(const glm::vec2 &camera, float reach, float drawn_
         }
     const uint64_t limit = RankLimit(drawn_share);
     // The camera moves up to a quarter of a cell before the next pick.
-    const float mesh_reach = mesh_distance() * (1.f + kFadeShare) + cells.size * 0.25f;
+    const auto mesh_reach = [this](const AssetDraw &asset) {
+        return mesh_distance(asset) * (1.f + kFadeShare) + cells.size * 0.25f;
+    };
     // A cell is taken when its nearest point is within the distance; the shader fades each tree by its own.
     for (uint32_t row = 0; row < cells.rows; ++row)
         for (uint32_t column = 0; column < cells.columns; ++column)
@@ -328,7 +359,6 @@ void PlaceDrawer::State::pick(const glm::vec2 &camera, float reach, float drawn_
             const float cell_distance = glm::distance(nearest, camera);
             if (cell_distance > reach)
                 continue;
-            const bool near = cell_distance <= mesh_reach;
             for (const uint32_t index : cells.drawn(place, row * cells.columns + column, limit))
             {
                 const Instance &instance = place.instances[index];
@@ -338,7 +368,7 @@ void PlaceDrawer::State::pick(const glm::vec2 &camera, float reach, float drawn_
                 const glm::mat4 &t = instance.transform;
                 asset->records.emplace_back(glm::vec3(t[3]), glm::length(glm::vec3(t[1])));
                 asset->records.emplace_back(t[0].x, t[0].z, t[2].x, t[2].z);
-                if (near)
+                if (cell_distance <= mesh_reach(*asset))
                     asset->near_trees.push_back(index);
             }
         }
@@ -372,7 +402,7 @@ void PlaceDrawer::State::cast_shadows(bool on)
         std::optional<AssetDraw> &asset = assets[a];
         if (!asset)
             continue;
-        const uint32_t lod = asset->asset.lods - 2;
+        const uint32_t lod = asset->asset.levels.back().lod;
         std::string error;
         if (!ReadLevel(*asset->archive, asset->asset, lod, error))
         {
@@ -427,9 +457,8 @@ void PlaceDrawer::State::load_levels()
         return;
     for (std::optional<AssetDraw> &asset : assets)
         if (asset)
-            for (uint32_t lod = std::min(kPresets[preset].first_level, asset->asset.lods - 2);
-                 lod + 1 < asset->asset.lods; ++lod)
-                if (asset->levels[lod].empty() && !LoadLevel(*renderer, *asset, lod))
+            for (size_t level = bands(*asset, 1.f).first; level < asset->levels.size(); ++level)
+                if (asset->levels[level].empty() && !LoadLevel(*renderer, *asset, level))
                     break;
 }
 
@@ -445,13 +474,12 @@ void PlaceDrawer::State::place_meshes(const glm::vec3 &camera, const glm::vec3 &
         const glm::vec4 plane = glm::row(view_projection, 3) + (i % 2 ? -row : row);
         planes[i] = plane / glm::length(glm::vec3(plane));
     }
-    const float cap = mesh_distance();
-    const float lod_scale = kPresets[preset].lod_scale * GameSettings()->lod_scale;
     for (std::optional<AssetDraw> &asset : assets)
     {
         if (!asset)
             continue;
-        const LodBands bands = MakeLodBands(asset->asset, projection_scale, lod_scale, kPresets[preset].first_level);
+        const float cap = mesh_distance(*asset);
+        const LodBands bands = this->bands(*asset, projection_scale);
         for (std::vector<glm::vec4> &records : asset->level_records)
             records.clear();
         for (const uint32_t index : asset->near_trees)
@@ -459,7 +487,7 @@ void PlaceDrawer::State::place_meshes(const glm::vec3 &camera, const glm::vec3 &
             const glm::mat4 &t = place.instances[index].transform;
             const float scale_y = glm::length(glm::vec3(t[1]));
             const float distance = glm::distance(glm::vec3(t[3]) + offset, camera);
-            const float height = asset->impostor.height * scale_y;
+            const float height = asset->height * scale_y;
             const glm::vec3 middle = glm::vec3(t[3]) + offset - camera + glm::vec3(0.f, height * 0.5f, 0.f);
             if (std::any_of(planes.begin(), planes.end(), [&](const glm::vec4 &plane) {
                     return glm::dot(glm::vec3(plane), middle) + plane.w < -height * 0.6f;
@@ -477,11 +505,11 @@ void PlaceDrawer::State::place_meshes(const glm::vec3 &camera, const glm::vec3 &
             }
         }
         asset->mesh_records.clear();
-        for (size_t lod = 0; lod < asset->level_records.size(); ++lod)
+        for (size_t level = 0; level < asset->level_records.size(); ++level)
         {
-            const std::vector<glm::vec4> &records = asset->level_records[lod];
-            asset->level_runs[lod] = {static_cast<uint32_t>(asset->mesh_records.size() / 2),
-                                      static_cast<uint32_t>(records.size() / 2)};
+            const std::vector<glm::vec4> &records = asset->level_records[level];
+            asset->level_runs[level] = {static_cast<uint32_t>(asset->mesh_records.size() / 2),
+                                        static_cast<uint32_t>(records.size() / 2)};
             asset->mesh_records.insert(asset->mesh_records.end(), records.begin(), records.end());
         }
         render::UpdateInstanceBuffer(*asset->mesh_buffer, asset->mesh_records);
@@ -535,7 +563,7 @@ std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_
         low = glm::min(low, glm::vec3(instance.transform[3]));
         high = glm::max(high, glm::vec3(instance.transform[3]));
         if (const std::optional<AssetDraw> &asset = state->assets[instance.asset])
-            tallest = std::max(tallest, asset->impostor.height * glm::length(glm::vec3(instance.transform[1])));
+            tallest = std::max(tallest, asset->height * glm::length(glm::vec3(instance.transform[1])));
     }
     state->preset = std::clamp(render::CurrentEffectsPreset(), 0, static_cast<int>(kPresets.size()) - 1);
     state->load_levels();
@@ -610,7 +638,6 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     D3DMATERIAL9 material{};
     material.Diffuse = material.Ambient = {1.f, 1.f, 1.f, 1.f};
     rs.SetMaterial(material);
-    const float lod_scale = kPresets[s.preset].lod_scale * GameSettings()->lod_scale;
     // The meshes move in the wind; the impostors stand still.
     const Settings::Wind &wind = s.scene == Scene::Island ? GameSettings()->island_wind : GameSettings()->land_wind;
     const Settings::Look &game_look =
@@ -634,16 +661,15 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     {
         if (!asset)
             continue;
-        const LodBands bands = MakeLodBands(asset->asset, projection._22, lod_scale, kPresets[s.preset].first_level);
+        const LodBands bands = s.bands(*asset, projection._22);
         render::EffectsInstances instances{.center = s.center + offset, .radius = s.radius};
-        instances.band.height = asset->impostor.height;
+        instances.band.height = asset->height;
         instances.band.share = kFadeShare;
-        instances.band.near_cap = instances.band.far_cap = mesh_distance;
+        instances.band.near_cap = instances.band.far_cap = s.mesh_distance(*asset);
         rs.SetFVF(kMeshFvf);
         for (size_t i = 0; mesh_distance > 0.f && i < bands.edges.size(); ++i)
         {
-            const uint32_t lod = bands.first + static_cast<uint32_t>(i);
-            const auto [first, count] = asset->level_runs[lod];
+            const auto [first, count] = asset->level_runs[bands.first + i];
             if (count == 0)
                 continue;
             instances.kind = render::EffectsInstances::Kind::Mesh;
@@ -652,7 +678,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
             instances.count = count;
             instances.band.near_heights = i == 0 ? 0.f : bands.edges[i - 1];
             instances.band.far_heights = bands.edges[i];
-            for (const MeshDraw &mesh : asset->levels[lod])
+            for (const MeshDraw &mesh : asset->levels[bands.first + i])
             {
                 const Material &m = asset->asset.materials[mesh.material];
                 MaterialDraw &textures = asset->materials[mesh.material];
@@ -690,7 +716,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                 render::SetEffectsSurfaceMaterial(nullptr);
             }
         }
-        if (asset->count == 0)
+        if (!asset->impostor || asset->count == 0)
             continue;
         // The impostor from where the last mesh level gives way (none drawn: from the camera) to the band's end.
         instances.kind = render::EffectsInstances::Kind::Impostor;
@@ -701,7 +727,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         instances.band.near_heights = mesh_distance > 0.f ? bands.edges.back() : 0.f;
         instances.band.far_heights = INFINITY;
         instances.band.far_cap = reach;
-        rs.SetRenderState(D3DRS_ALPHAREF, static_cast<uint32_t>(asset->impostor.alpha_cutoff * 255.f + 0.5f));
+        rs.SetRenderState(D3DRS_ALPHAREF, static_cast<uint32_t>(asset->impostor->alpha_cutoff * 255.f + 0.5f));
         rs.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
         rs.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
         render::EffectsSurfaceMaterial surface;

@@ -200,7 +200,12 @@ struct Tree
         const auto archive = storm::zip::Archive::Open(WriteZip("tree.bmfoliage", files), error);
         REQUIRE(archive);
         std::optional<Asset> asset = ReadAsset(*archive, error);
-        for (uint32_t level = 0; asset && level < asset->lods; ++level)
+        if (!asset)
+            return std::nullopt;
+        std::vector<uint32_t> levels(asset->billboard.has_value(), asset->billboard.value_or(0));
+        for (const MeshLevel &level : asset->levels)
+            levels.push_back(level.lod);
+        for (const uint32_t level : levels)
             if (!ReadLevel(*archive, *asset, level, error))
                 return std::nullopt;
         return asset;
@@ -246,7 +251,12 @@ TEST_CASE("an invented tree asset is read whole")
     INFO(error);
     REQUIRE(asset);
     CHECK(asset->name == "Invented_Fern");
-    CHECK(asset->lods == 2);
+    REQUIRE(asset->levels.size() == 1);
+    CHECK(asset->levels[0].lod == 0);
+    CHECK(asset->levels[0].until == 0.4f);
+    CHECK(asset->billboard == 1u);
+    CHECK(asset->materials[0].flip_back_normals);
+    CHECK(asset->materials[0].roughness_scale == 1.f);
     REQUIRE(asset->meshes.size() == 2);
     CHECK(asset->meshes[1].indices == std::vector<uint32_t>{0, 1, 2, 0, 2, 3});
     CHECK(asset->meshes[0].vertices[2].position[1] == 2.f);
@@ -254,6 +264,38 @@ TEST_CASE("an invented tree asset is read whole")
     CHECK(asset->meshes[1].attributes[5] == 1.25f);
     CHECK(asset->materials[1].billboard);
     CHECK(asset->materials[0].alpha_cutoff == 0.4f);
+}
+
+TEST_CASE("an asset may skip levels, have meshes only or a single level")
+{
+    std::string error;
+    Tree sparse;
+    sparse.manifest["Meshes"][1]["Lod"] = 2;
+    const auto skips = sparse.read(error);
+    INFO(error);
+    REQUIRE(skips);
+    REQUIRE(skips->levels.size() == 1);
+    CHECK(skips->levels[0].until == 0.1f); // level 1 is drawn as level 0: it gives way where level 2 is due
+    CHECK(skips->billboard == 2u);
+
+    Tree meshes;
+    meshes.manifest["Meshes"][1]["Material"] = 0;
+    const auto only_meshes = meshes.read(error);
+    REQUIRE(only_meshes);
+    REQUIRE(only_meshes->levels.size() == 2);
+    CHECK(only_meshes->levels[0].until == 0.4f);
+    CHECK(only_meshes->levels[1].until == 0.f); // the last one never gives way
+    CHECK_FALSE(only_meshes->billboard);
+    CHECK_FALSE(MakeImpostor(*only_meshes, error));
+
+    Tree single;
+    single.manifest["Meshes"].erase(1);
+    single.manifest["Materials"][0]["RoughnessScale"] = 0.5;
+    const auto one = single.read(error);
+    REQUIRE(one);
+    REQUIRE(one->levels.size() == 1);
+    CHECK(one->levels[0].until == 0.f);
+    CHECK(one->materials[0].roughness_scale == 0.5f);
 }
 
 TEST_CASE("a broken tree asset is refused with its reason")
@@ -297,12 +339,33 @@ TEST_CASE("a broken tree asset is refused with its reason")
     SECTION("a billboard material on a mesh level")
     {
         tree.manifest["Meshes"][0]["Material"] = 1;
-        CHECK_THAT(Refusal(tree), Catch::Contains("billboard"));
+        CHECK_THAT(Refusal(tree), Catch::Contains("no mesh level before its billboard level"));
     }
-    SECTION("a gap in the levels")
+    SECTION("a mesh level past the billboards")
     {
-        tree.manifest["Meshes"][1]["Lod"] = 2;
-        CHECK_THAT(Refusal(tree), Catch::Contains("levels"));
+        tree.manifest["Meshes"].push_back(tree.manifest["Meshes"][0]);
+        tree.manifest["Meshes"][2]["Lod"] = 2;
+        CHECK_THAT(Refusal(tree), Catch::Contains("level 2 past its billboard level"));
+    }
+    SECTION("a level of both kinds")
+    {
+        tree.manifest["Meshes"][1]["Lod"] = 0;
+        CHECK_THAT(Refusal(tree), Catch::Contains("mixes billboard and mesh materials on level 0"));
+    }
+    SECTION("a level without its screen height")
+    {
+        tree.manifest["Meshes"][1]["Lod"] = 3;
+        CHECK_THAT(Refusal(tree), Catch::Contains("level 3 but 2 LodScreenHeights"));
+    }
+    SECTION("no meshes at all")
+    {
+        tree.manifest["Meshes"] = json::array();
+        CHECK_THAT(Refusal(tree), Catch::Contains("no mesh level"));
+    }
+    SECTION("a roughness scale of nothing")
+    {
+        tree.manifest["Materials"][0]["RoughnessScale"] = 0;
+        CHECK_THAT(Refusal(tree), Catch::Contains("RoughnessScale"));
     }
     SECTION("vertex opacity")
     {
@@ -483,7 +546,8 @@ namespace
 Asset BillboardAsset(size_t planes = kViews, float tilt = 0)
 {
     Asset asset;
-    asset.lods = 2;
+    asset.levels = {{0, 0.5f}};
+    asset.billboard = 1;
     asset.materials.resize(2);
     asset.materials[1].billboard = true;
     asset.materials[1].alpha_cutoff = 0.35f;
@@ -564,8 +628,7 @@ TEST_CASE("a level's meshes are read only when that level is asked for")
 TEST_CASE("a level gives way where the tree takes its screen-height share")
 {
     Asset asset;
-    asset.lods = 4; // three mesh levels and the billboard
-    asset.lod_screen_heights = {0.5f, 0.2f, 0.08f, 0.03f};
+    asset.levels = {{0, 0.5f}, {1, 0.2f}, {2, 0.08f}};
     // A projection scale of 2 (90° field of view): a tree of height h at distance d takes h / d of the screen.
     const LodBands all = MakeLodBands(asset, 2.f, 1.f, 0);
     CHECK(all.first == 0);
@@ -578,6 +641,14 @@ TEST_CASE("a level gives way where the tree takes its screen-height share")
     REQUIRE(coarse.edges.size() == 1);
     CHECK(coarse.edges[0] == Approx(6.25f));
     CHECK(MakeLodBands(asset, 2.f, 1.f, 7).first == 2); // past the last mesh level: the last one
+    // Levels 0 and 3 of an asset without billboards: 1 and 2 are drawn as 0, and 3 never gives way.
+    asset.levels = {{0, 0.08f}, {3, 0.f}};
+    const LodBands sparse = MakeLodBands(asset, 2.f, 1.f, 2);
+    CHECK(sparse.first == 0);
+    REQUIRE(sparse.edges.size() == 2);
+    CHECK(sparse.edges[0] == Approx(12.5f));
+    CHECK(std::isinf(sparse.edges[1]));
+    CHECK(MakeLodBands(asset, 2.f, 1.f, 3).first == 1);
 }
 
 TEST_CASE("across a level's edge every pixel is drawn by exactly one of the two levels")

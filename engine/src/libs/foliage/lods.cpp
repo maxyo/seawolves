@@ -1,6 +1,7 @@
 #include "lods.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace storm::foliage
 {
@@ -8,10 +9,13 @@ namespace storm::foliage
 LodBands MakeLodBands(const Asset &asset, float projection_scale, float lod_scale, uint32_t first)
 {
     LodBands bands;
-    const uint32_t last = asset.lods - 2;
-    bands.first = std::min(first, last);
-    for (uint32_t level = bands.first; level <= last; ++level)
-        bands.edges.push_back(projection_scale * lod_scale / (2.f * asset.lod_screen_heights[level]));
+    while (bands.first + 1 < asset.levels.size() && asset.levels[bands.first + 1].lod <= first)
+        ++bands.first;
+    for (size_t level = bands.first; level < asset.levels.size(); ++level)
+    {
+        const float until = asset.levels[level].until;
+        bands.edges.push_back(until > 0.f ? projection_scale * lod_scale / (2.f * until) : INFINITY);
+    }
     return bands;
 }
 

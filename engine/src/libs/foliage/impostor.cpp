@@ -20,7 +20,7 @@ std::optional<Impostor> MakeImpostor(const Asset &asset, std::string &error)
     bool found = false;
     for (const Mesh &mesh : asset.meshes)
     {
-        if (mesh.lod + 1 != asset.lods)
+        if (mesh.lod != asset.billboard)
             continue;
         found = true;
         impostor.material = mesh.material;

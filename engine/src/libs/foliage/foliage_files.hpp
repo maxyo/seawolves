@@ -88,8 +88,10 @@ struct Material
 {
     std::string name;
     bool two_sided = false;
-    bool billboard = false; // the last level's atlas of views
+    bool flip_back_normals = false; // a back face is lit as the side the viewer sees
+    bool billboard = false;         // the last level's atlas of views
     float alpha_cutoff = 0;
+    float roughness_scale = 1;                      // times the look's
     std::string color, normal_gloss, subsurface_ao; // texture entries of the archive
 };
 struct Mesh
@@ -105,11 +107,18 @@ struct Texture
     std::string path, sha256;
     uint32_t bytes = 0;
 };
+// A level of detail drawn as a mesh, until the tree takes less than `until` of the screen's height (0: it never gives
+// way). An asset may skip level numbers: a missing level is drawn as the nearest finer one.
+struct MeshLevel
+{
+    uint32_t lod = 0;
+    float until = 0;
+};
 struct Asset
 {
     std::string name;
-    std::vector<float> lod_screen_heights; // decreasing: the screen-height share at which each level gives way
-    uint32_t lods = 0;                     // levels 0..lods-1; the last one is the billboard level
+    std::vector<MeshLevel> levels;     // finest first, at least one
+    std::optional<uint32_t> billboard; // the billboard level, coarser than every mesh level
     std::vector<Material> materials;
     std::vector<Mesh> meshes;
     std::vector<Texture> textures;

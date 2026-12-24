@@ -1,5 +1,5 @@
-// Every foliage file of the installed game ($STORM_GAME_DIR) through the readers: the settings, each place and each
-// asset a place names. Prints the counts; fails on the first refusal or on a missing asset that is not one of the
+// Every foliage file of the installed game ($STORM_GAME_DIR) through the readers: the settings, each asset with all its
+// levels, each place. Prints the counts; fails on the first refusal or on a missing asset that is not one of the
 // games' known defects (tools/known_game_defects.json: an "error" in the line the engine logs for it); 77 without a
 // game.
 #include <foliage_files.hpp>
@@ -71,6 +71,24 @@ int main()
 
     const std::vector<std::string> known = KnownErrors();
     std::map<std::string, Asset> assets;
+    size_t refused = 0;
+    for (const auto &[name, path] : asset_files)
+    {
+        const auto archive = storm::zip::Archive::Open(path, error);
+        auto asset = archive ? ReadAsset(*archive, error) : std::nullopt;
+        for (size_t i = 0; asset && i < asset->meshes.size(); ++i)
+            if (!ReadLevel(*archive, *asset, asset->meshes[i].lod, error))
+                asset.reset();
+        if (asset)
+            assets.emplace(name, std::move(*asset));
+        else
+        {
+            std::printf("FAIL %s %s\n", path.c_str(), error.c_str());
+            ++refused;
+        }
+    }
+    if (refused > 0)
+        return 1;
     std::map<std::string, size_t> known_missing; // asset -> its trees, which no engine draws
     size_t places = 0, trees = 0;
     for (const auto &entry : fs::recursive_directory_iterator(resource / "Models"))
@@ -88,31 +106,15 @@ int main()
         {
             if (!assets.contains(name) && !known_missing.contains(name))
             {
-                const auto file = asset_files.find(name);
-                if (file == asset_files.end())
+                const std::string logged = "foliage: " + AssetGamePath(name);
+                if (std::none_of(known.begin(), known.end(), [&logged](const std::string &error) {
+                        return logged.find(error) != std::string::npos;
+                    }))
                 {
-                    const std::string logged = "foliage: " + AssetGamePath(name);
-                    if (std::none_of(known.begin(), known.end(), [&logged](const std::string &error) {
-                            return logged.find(error) != std::string::npos;
-                        }))
-                    {
-                        std::printf("FAIL %s names %s, which the game lacks\n", entry.path().c_str(), name.c_str());
-                        return 1;
-                    }
-                    known_missing.emplace(name, 0);
-                    continue;
-                }
-                const auto archive = storm::zip::Archive::Open(file->second, error);
-                auto asset = archive ? ReadAsset(*archive, error) : std::nullopt;
-                for (uint32_t level = 0; asset && level < asset->lods; ++level)
-                    if (!ReadLevel(*archive, *asset, level, error))
-                        asset.reset();
-                if (!asset)
-                {
-                    std::printf("FAIL %s %s\n", file->second.c_str(), error.c_str());
+                    std::printf("FAIL %s names %s, which the game lacks\n", entry.path().c_str(), name.c_str());
                     return 1;
                 }
-                assets.emplace(name, std::move(*asset));
+                known_missing.emplace(name, 0);
             }
         }
         for (const Instance &instance : place->instances)
@@ -124,10 +126,10 @@ int main()
                 continue;
             }
             for (const Mesh &mesh : assets.at(name).meshes)
-                near_triangles += mesh.lod == 0 ? mesh.indices.size() / 3 : 0;
+                near_triangles += mesh.lod == assets.at(name).levels[0].lod ? mesh.indices.size() / 3 : 0;
         }
         const Cells cells = BuildCells(*place, 64.f);
-        std::printf("%-70s %7zu trees %2zu assets %6.2f M tris at level 0, %u cells of 64 m\n",
+        std::printf("%-70s %7zu trees %2zu assets %6.2f M tris at the finest level, %u cells of 64 m\n",
                     fs::relative(entry.path(), resource).c_str(), place->instances.size(), place->assets.size(),
                     near_triangles / 1e6, cells.columns * cells.rows);
         ++places;
@@ -135,14 +137,12 @@ int main()
     }
     for (const auto &[name, asset] : assets)
     {
-        std::printf("%-36s %u levels:", name.c_str(), asset.lods);
-        for (uint32_t lod = 0; lod < asset.lods; ++lod)
-        {
-            size_t triangles = 0;
-            for (const Mesh &mesh : asset.meshes)
-                triangles += mesh.lod == lod ? mesh.indices.size() / 3 : 0;
-            std::printf(" %zu", triangles);
-        }
+        std::printf("%-36s", name.c_str());
+        std::map<uint32_t, size_t> triangles;
+        for (const Mesh &mesh : asset.meshes)
+            triangles[mesh.lod] += mesh.indices.size() / 3;
+        for (const auto &[lod, count] : triangles)
+            std::printf(" %s %u: %zu", asset.billboard == lod ? "billboards" : "level", lod, count);
         std::printf(" triangles, %zu textures\n", asset.textures.size());
     }
     for (const auto &[name, count] : known_missing)

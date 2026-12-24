@@ -8,16 +8,16 @@
 namespace storm::foliage
 {
 
-// The levels drawn as meshes, `first` to the asset's last mesh level, each until its far edge: edges[i] is where
-// level first + i gives way, in heights of the tree (the last edge gives way to the impostor).
+// The levels drawn as meshes, Asset::levels[first] to the last, each until its far edge: edges[i] is where
+// levels[first + i] gives way, in heights of the tree (the last gives way to the impostor, or never: infinite).
 struct LodBands
 {
-    uint32_t first = 0;
+    size_t first = 0;
     std::vector<float> edges;
 };
-// The level changes where the tree takes the asset's LodScreenHeights of the screen's height, times `lod_scale`
-// (above 1: finer levels farther). `projection_scale`: the projection's vertical scale, 1 / tan(half the field of
-// view).
+// The level changes where the tree takes the level's share of the screen's height (MeshLevel::until), times
+// `lod_scale` (above 1: finer levels farther), from the level due at the number `first` on. `projection_scale`: the
+// projection's vertical scale, 1 / tan(half the field of view).
 LodBands MakeLodBands(const Asset &asset, float projection_scale, float lod_scale, uint32_t first);
 
 // A level drawn from `near` to `far` (metres; near 0: from the camera) fades in past its near edge and out past its far

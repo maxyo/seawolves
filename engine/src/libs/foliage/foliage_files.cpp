@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <set>
+#include <map>
 
 namespace storm::foliage
 {
@@ -343,17 +343,18 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
     const json *materials = fields.get("Materials", json::value_t::array);
     const json *meshes = fields.get("Meshes", json::value_t::array);
     const json *textures = fields.get("Textures", json::value_t::array);
+    std::vector<float> screen_heights; // [i]: the share of the screen's height below which level i + 1 is due
     if (fields.ok())
     {
         for (const json &h : *heights)
-            asset.lod_screen_heights.push_back(h.is_number() ? h.get<float>() : NAN);
-        for (size_t i = 0; i < asset.lod_screen_heights.size(); ++i)
+            screen_heights.push_back(h.is_number() ? h.get<float>() : NAN);
+        for (size_t i = 0; i < screen_heights.size(); ++i)
         {
-            const float h = asset.lod_screen_heights[i];
-            if (!(h > 0 && h <= 1) || (i > 0 && !(h < asset.lod_screen_heights[i - 1])))
+            const float h = screen_heights[i];
+            if (!(h > 0 && h <= 1) || (i > 0 && !(h < screen_heights[i - 1])))
                 fields.fail("has LodScreenHeights that do not decrease within (0, 1]");
         }
-        if (asset.lod_screen_heights.empty())
+        if (screen_heights.empty())
             fields.fail("has no LodScreenHeights");
     }
     if (fields.ok())
@@ -386,11 +387,15 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
         Material out;
         out.name = material.text("Name");
         out.two_sided = material.boolean("TwoSided");
+        out.flip_back_normals = material.boolean("FlipBackfaceNormals");
         out.billboard = material.boolean("Billboard");
         out.alpha_cutoff = material.number("AlphaCutoff");
         out.color = material.text("Color");
         out.normal_gloss = material.text("NormalGloss");
         out.subsurface_ao = material.text("SubsurfaceAo");
+        out.roughness_scale = material.number_or("RoughnessScale", 1.f);
+        if (material.ok() && out.roughness_scale <= 0)
+            material.fail("has a RoughnessScale that is not positive");
         if (material.ok() && material.boolean("VertexOpacity"))
             material.fail("uses vertex opacity, which this engine does not draw");
         for (const std::string *path : {&out.color, &out.normal_gloss, &out.subsurface_ao})
@@ -422,24 +427,28 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
             fields.fail(mesh.error());
         asset.meshes.push_back(std::move(out));
     }
-    // Levels 0..n-1 each with meshes; billboard materials on the last level only, and only there.
-    if (fields.ok())
+    // Each level is meshes or billboards; a billboard level comes after every mesh level.
+    std::map<uint32_t, bool> levels; // number -> billboard
+    for (const Mesh &mesh : asset.meshes)
     {
-        std::set<uint32_t> levels;
-        for (const Mesh &mesh : asset.meshes)
-            levels.insert(mesh.lod);
-        asset.lods = static_cast<uint32_t>(levels.size());
-        if (levels.empty() || *levels.rbegin() + 1 != asset.lods)
-            fields.fail("has levels that are not 0.." + std::to_string(asset.lods) + "-1");
-        else if (asset.lods < 2)
-            fields.fail("has no mesh level before its billboard level");
-        else if (asset.lod_screen_heights.size() + 1 < asset.lods)
-            fields.fail("has fewer LodScreenHeights than levels after the first");
-        for (const Mesh &mesh : asset.meshes)
-        {
-            if (fields.ok() && asset.materials[mesh.material].billboard != (mesh.lod + 1 == asset.lods))
-                fields.fail("has a billboard material off its last level, or another material on it");
-        }
+        const bool billboard = fields.ok() && asset.materials[mesh.material].billboard;
+        if (fields.ok() && levels.try_emplace(mesh.lod, billboard).first->second != billboard)
+            fields.fail("mixes billboard and mesh materials on level " + std::to_string(mesh.lod));
+    }
+    if (fields.ok() && (levels.empty() || levels.begin()->second))
+        fields.fail("has no mesh level before its billboard level");
+    if (fields.ok() && levels.rbegin()->first > screen_heights.size())
+        fields.fail("has level " + std::to_string(levels.rbegin()->first) + " but " +
+                    std::to_string(screen_heights.size()) + " LodScreenHeights");
+    for (auto level = levels.begin(); fields.ok() && level != levels.end(); ++level)
+    {
+        const auto next = std::next(level);
+        if (!level->second)
+            asset.levels.push_back({level->first, next == levels.end() ? 0.f : screen_heights[next->first - 1]});
+        else if (next == levels.end())
+            asset.billboard = level->first;
+        else
+            fields.fail("has level " + std::to_string(next->first) + " past its billboard level");
     }
     if (!fields.ok())
     {
