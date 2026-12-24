@@ -3,6 +3,7 @@
 #include "animals_defines.h"
 #include "animation.h"
 #include "iv_buffer_manager.h"
+#include "plant_butterflies.hpp"
 #include "storm_glm.h"
 #include "t_butterfly.h"
 #include "collide.h"
@@ -19,11 +20,14 @@ class TButterflies
 
     uint64_t ProcessMessage(int32_t _code, MESSAGE &message);
     void Init();
-    void Realize(uint32_t dTime);
+    // Butterflies of plants: the answer to a message about them, none for another message.
+    std::optional<uint64_t> ProcessPlantMessage(MESSAGE &message);
+    void Realize(uint32_t dTime, bool plantsByDay);
     void Execute(uint32_t dTime);
 
   private:
     void LoadSettings();
+    void DrawPlants(bool day);
 
     VRenderer *renderService;
     COLLIDE *collide;
@@ -33,6 +37,8 @@ class TButterflies
     int32_t butterfliesCount;
 
     float maxDistance;
+
+    storm::animals::PlantButterflies plants;
 
     bool enabled;
     int32_t yDefineTime;

@@ -447,6 +447,11 @@ storm_host_check(ship_script_protocol SOURCES ${src}/libs/core/src/message.cpp c
              ${src}/libs/shared_headers/include ${src}/libs/ship/src ${STORM_TEST_SOURCES}/fmt/include
              ${src}/libs/renderer_bgfx/include
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan} -fno-omit-frame-pointer -fno-sanitize-recover=all CATCH2)
+storm_host_check(plant_butterflies SOURCES ${src}/libs/core/src/message.cpp
+        ${src}/libs/animals/src/plant_butterflies.cpp check.cpp
+    INCLUDES ${glm_headers} ${src}/libs/core/include ${util_include} ${src}/libs/animals/src
+             ${STORM_TEST_SOURCES}/fmt/include ${src}/libs/renderer_bgfx/include
+    DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_host_check(process_memory INCLUDES ${util_include} OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(skinning INCLUDES ${src}/libs/model/src OPTIONS -O2 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(stall_watchdog SOURCES check.cpp ${src}/libs/diagnostics/src/stall_watchdog.cpp

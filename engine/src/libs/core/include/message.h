@@ -11,7 +11,8 @@
 
 class VDATA;
 
-/** A protocol mismatch remains fatal; delivery boundaries only add provenance. */
+/** The receiver reads another layout than the sender wrote. A script's SendMessage reports it as a script error and
+ *  returns 0; from engine code it stays fatal, delivery boundaries only add provenance. */
 class MessageFormatError final : public std::runtime_error
 {
     std::string diagnostic_;

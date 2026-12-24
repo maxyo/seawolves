@@ -19,6 +19,8 @@
   сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
   недоступные на этом компьютере значения и настройки, которых нет в этой игре, показаны серыми с причиной. Мышь и
   клавиатура; закрывается по F8 или Escape, время игры на это время стоит.
+- Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
+  бабочки, пока растение не сорвано.
 
 **English**
 
@@ -36,6 +38,8 @@
   language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;
   values this computer cannot draw and options this game does not have are greyed with the reason. Mouse and
   keyboard; F8 or Escape closes it, and the game's time stands still meanwhile.
+- Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
+  flowers again until the plant is picked.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

@@ -33,6 +33,8 @@ bool ANIMALS::Init()
 
 uint64_t ANIMALS::ProcessMessage(MESSAGE &message)
 {
+    if (const auto answer = butterflies->ProcessPlantMessage(message))
+        return *answer;
     const auto code = message.Long();
     uint64_t outValue = 0;
 
@@ -61,7 +63,8 @@ void ANIMALS::Realize(uint32_t _dTime)
 {
     seagulls->Realize(_dTime);
     fishSchools->Realize(_dTime);
-    butterflies->Realize(_dTime);
+    // Whether the plants' butterflies fly now; the scripts keep it.
+    butterflies->Realize(_dTime, AttributesPointer && AttributesPointer->GetAttributeAsDword("plantButterfliesDay", 0) != 0);
 }
 
 void ANIMALS::Execute(uint32_t _dTime)

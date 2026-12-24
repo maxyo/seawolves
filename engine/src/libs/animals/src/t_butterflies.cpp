@@ -42,7 +42,8 @@ void TButterflies::Init()
         throw std::runtime_error("!Butterflies: No service COLLIDE");
 
     ivManager =
-        new IVBufferManager(renderService, BUTTERFLY_VERTEX_TYPE, sizeof(tButterflyVertex), 3 * 4, 6, butterfliesCount);
+        new IVBufferManager(renderService, BUTTERFLY_VERTEX_TYPE, sizeof(tButterflyVertex), BUTTERFLY_INDICES,
+                            BUTTERFLY_VERTICES, butterfliesCount);
 
     for (auto i = 0; i < butterfliesCount; i++)
         butterflies[i].Initialize(glm::vec3(0.0f, 0.0f, 0.0f), maxDistance, ivManager->ReserveElement(), rand() % 4,
@@ -78,8 +79,19 @@ uint64_t TButterflies::ProcessMessage(int32_t _code, MESSAGE &message)
     return outValue;
 }
 
+std::optional<uint64_t> TButterflies::ProcessPlantMessage(MESSAGE &message)
+{
+    return plants.Receive(message);
+}
+
 void TButterflies::Execute(uint32_t _dTime)
 {
+    if (!plants.Empty())
+    {
+        plants.Forget([](entid_t model) { return core.GetEntityPointer(model) != nullptr; });
+        plants.Advance(static_cast<float>(_dTime) / 1000.0f);
+    }
+
     if (!enabled)
         return;
 
@@ -124,14 +136,42 @@ void TButterflies::Execute(uint32_t _dTime)
     ivManager->UnlockBuffers();
 }
 
-void TButterflies::Realize(uint32_t dTime)
+void TButterflies::Realize(uint32_t dTime, bool plantsByDay)
 {
-    if (!enabled)
+    if (!enabled && plants.Empty())
         return;
 
     const glm::mat4 wMatrix;
 
     renderService->SetTransform(D3DTS_WORLD, static_cast<D3DMATRIX *>(storm::math::d3dMatrix(wMatrix)));
     renderService->TextureSet(0, texture);
-    ivManager->DrawBuffers("Butterfly");
+    if (enabled)
+        ivManager->DrawBuffers("Butterfly");
+    DrawPlants(plantsByDay);
+}
+
+void TButterflies::DrawPlants(bool day)
+{
+    if (plants.Empty())
+        return;
+    glm::vec3 camera, angles;
+    float perspective;
+    renderService->GetCamera(camera, angles, perspective);
+    const auto poses = plants.Poses(camera, day);
+    if (poses.empty())
+        return;
+    std::vector<tButterflyVertex> triangles;
+    triangles.reserve(poses.size() * BUTTERFLY_INDICES);
+    for (const auto &pose : poses)
+    {
+        tButterflyVertex wings[BUTTERFLY_VERTICES];
+        MapButterflyWings(wings, static_cast<float>(pose.kind % 4) * SINGLE_SIZE,
+                          static_cast<float>(pose.kind / 4) * SINGLE_SIZE);
+        PlaceButterflyWings(wings, pose.position, pose.direction, pose.wing);
+        for (const uint16_t index : kButterflyIndices)
+            triangles.push_back(wings[index]);
+    }
+    renderService->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BUTTERFLY_VERTEX_TYPE,
+                                   static_cast<uint32_t>(triangles.size() / 3), triangles.data(),
+                                   sizeof(tButterflyVertex), "Butterfly");
 }

@@ -1624,15 +1624,21 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         {
             ms.Move2Start();
             const auto classCode = core.GetClassCode(ent);
+            const auto stackBefore = SStack.GetDataNum();
+            MESSAGE *const eventBefore = pEventMessage;
             try { mresult = pE->ProcessMessage(ms); }
             catch (MessageFormatError &error)
             {
                 FindErrorSource();
-                CollectCallStack();
                 auto *receiver = core_internal.FindVMA(classCode);
                 error.AppendContext(fmt::format("script SendMessage destination={} receiver={} classHash={} source={}:{}",
                     ent, receiver && receiver->GetName() ? receiver->GetName() : "<unknown>", classCode, DebugSourceFileName, DebugSourceLine + 1));
-                throw;
+                // Raised under a script the receiver ran in between: that script's frame has unwound, its values not.
+                SStack.InvalidateFrom(stackBefore);
+                pEventMessage = eventBefore;
+                mresult = 0;
+                SetError("SendMessage is not understood by its receiver (returns 0): %s", error.what());
+                CollectCallStack();
             }
         }
         for (n = 0; n < arguments; n++)

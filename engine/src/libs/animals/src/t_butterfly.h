@@ -31,6 +31,17 @@ struct tButterflyVertex
     float tu, tv;
 };
 #pragma pack(pop)
+
+// The model of a butterfly: two wings of two triangles.
+#define BUTTERFLY_VERTICES 6
+#define BUTTERFLY_INDICES 12
+inline constexpr uint16_t kButterflyIndices[BUTTERFLY_INDICES] = {0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4};
+
+// The wings of a butterfly at `position` flying along `direction` (a horizontal unit vector), turned by `wing` radians.
+void PlaceButterflyWings(tButterflyVertex *vertices, const glm::vec3 &position, const glm::vec3 &direction, float wing);
+// Their picture: the tile of the texture whose corner is (tu, tv).
+void MapButterflyWings(tButterflyVertex *vertices, float tu, float tv);
+
 class TButterfly
 {
   public:

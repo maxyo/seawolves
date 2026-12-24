@@ -163,6 +163,40 @@ void TButterfly::Effect(const glm::vec3 &_position)
     active = true;
 }
 
+void PlaceButterflyWings(tButterflyVertex *vertices, const glm::vec3 &position, const glm::vec3 &direction, float wing)
+{
+    static const glm::vec3 v0(-MODEL_SIDE, 0, -MODEL_SIDE);
+    static const glm::vec3 v1(-MODEL_SIDE, 0, MODEL_SIDE);
+    static const glm::vec3 v2(0, 0, -MODEL_SIDE);
+    static const glm::vec3 v3(0, 0, MODEL_SIDE);
+    static const glm::vec3 v4(MODEL_SIDE, 0, -MODEL_SIDE);
+    static const glm::vec3 v5(MODEL_SIDE, 0, MODEL_SIDE);
+
+    glm::mat4 rotateYm;
+    const glm::mat4 moveToPos = storm::math::translation(position.x, position.y, position.z);
+    const glm::mat4 rightWingRotate = storm::math::rotationZ(wing);
+    const glm::mat4 leftWingRotate = storm::math::rotationZ(-wing);
+    storm::math::vx(rotateYm) = glm::cross(direction, glm::vec3(0.0f, 1.0f, 0.0f));
+    storm::math::vy(rotateYm) = glm::vec3(0.0f, 1.0f, 0.0f);
+    storm::math::vz(rotateYm) = direction;
+
+    vertices[0].pos = storm::math::transformPoint(moveToPos * (rotateYm * leftWingRotate), v0);
+    vertices[1].pos = storm::math::transformPoint(moveToPos * (rotateYm * leftWingRotate), v1);
+    vertices[2].pos = storm::math::transformPoint(moveToPos * rotateYm, v2);
+    vertices[3].pos = storm::math::transformPoint(moveToPos * rotateYm, v3);
+    vertices[4].pos = storm::math::transformPoint(moveToPos * (rotateYm * rightWingRotate), v4);
+    vertices[5].pos = storm::math::transformPoint(moveToPos * (rotateYm * rightWingRotate), v5);
+}
+
+void MapButterflyWings(tButterflyVertex *vertices, float tu, float tv)
+{
+    for (int n = 0; n < BUTTERFLY_VERTICES; ++n)
+    {
+        vertices[n].tu = n == 2 || n == 3 ? tu + SINGLE_SIZE : tu;
+        vertices[n].tv = n % 2 == 0 ? tv + SINGLE_SIZE : tv;
+    }
+}
+
 void TButterfly::Draw(IVBufferManager *_ivManager)
 {
     uint16_t *iPointer;
@@ -177,61 +211,10 @@ void TButterfly::Draw(IVBufferManager *_ivManager)
         firstDraw = false;
         shortVOffset = static_cast<short>(vOffset);
 
-        iPointer[0] = 0 + shortVOffset;
-        iPointer[1] = 1 + shortVOffset;
-        iPointer[2] = 3 + shortVOffset;
-
-        iPointer[3] = 0 + shortVOffset;
-        iPointer[4] = 3 + shortVOffset;
-        iPointer[5] = 2 + shortVOffset;
-
-        iPointer[6] = 2 + shortVOffset;
-        iPointer[7] = 3 + shortVOffset;
-        iPointer[8] = 5 + shortVOffset;
-
-        iPointer[9] = 2 + shortVOffset;
-        iPointer[10] = 5 + shortVOffset;
-        iPointer[11] = 4 + shortVOffset;
-
-        vPointer[0].tu = tI;
-        vPointer[0].tv = tJ + SINGLE_SIZE;
-
-        vPointer[1].tu = tI;
-        vPointer[1].tv = tJ;
-
-        vPointer[2].tu = tI + SINGLE_SIZE;
-        vPointer[2].tv = tJ + SINGLE_SIZE;
-
-        vPointer[3].tu = tI + SINGLE_SIZE;
-        vPointer[3].tv = tJ;
-
-        vPointer[4].tu = tI;
-        vPointer[4].tv = tJ + SINGLE_SIZE;
-
-        vPointer[5].tu = tI;
-        vPointer[5].tv = tJ;
+        for (int n = 0; n < BUTTERFLY_INDICES; ++n)
+            iPointer[n] = kButterflyIndices[n] + shortVOffset;
+        MapButterflyWings(vPointer, tI, tJ);
     }
 
-    auto alpha = atan2f(centerVelocity.z, centerVelocity.x);
-    static glm::vec3 v0(-MODEL_SIDE, 0, -MODEL_SIDE);
-    static glm::vec3 v1(-MODEL_SIDE, 0, MODEL_SIDE);
-    static glm::vec3 v2(0, 0, -MODEL_SIDE);
-    static glm::vec3 v3(0, 0, MODEL_SIDE);
-    static glm::vec3 v4(MODEL_SIDE, 0, -MODEL_SIDE);
-    static glm::vec3 v5(MODEL_SIDE, 0, MODEL_SIDE);
-
-    glm::mat4 moveToPos, rightWingRotate, leftWingRotate, rotateYm;
-    moveToPos = storm::math::translation(centerPosition.x, centerPosition.y, centerPosition.z);
-    rightWingRotate = storm::math::rotationZ(time);
-    leftWingRotate = storm::math::rotationZ(-time);
-    storm::math::vx(rotateYm) = glm::cross(centerVelocity, glm::vec3(0.0f, 1.0f, 0.0f));
-    storm::math::vy(rotateYm) = glm::vec3(0.0f, 1.0f, 0.0f);
-    storm::math::vz(rotateYm) = centerVelocity;
-
-    vPointer[0].pos = storm::math::transformPoint(moveToPos * (rotateYm * leftWingRotate), v0);
-    vPointer[1].pos = storm::math::transformPoint(moveToPos * (rotateYm * leftWingRotate), v1);
-    vPointer[2].pos = storm::math::transformPoint(moveToPos * rotateYm, v2);
-    vPointer[3].pos = storm::math::transformPoint(moveToPos * rotateYm, v3);
-    vPointer[4].pos = storm::math::transformPoint(moveToPos * (rotateYm * rightWingRotate), v4);
-    vPointer[5].pos = storm::math::transformPoint(moveToPos * (rotateYm * rightWingRotate), v5);
+    PlaceButterflyWings(vPointer, centerPosition, centerVelocity, time);
 }
