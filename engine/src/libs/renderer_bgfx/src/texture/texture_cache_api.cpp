@@ -3,6 +3,7 @@
 #include "../shim/shim.hpp"
 #include "core/cache.hpp"
 #include "core/service.hpp"
+#include "storm/fx/cpu_admission.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -38,6 +39,10 @@ void ConfigureTextureCache(const TextureCacheConfig &config)
     core.mode = static_cast<texture::Mode>(config.mode);
     core.directory = config.cache_directory;
     core.max_bytes = config.max_bytes;
+    // The share of all the background work: every core under a loading picture, else what the device's heat allows.
+    fx::CpuAdmission &admission = fx::SharedCpuAdmission();
+    core.share = [&admission] { return admission.threads(); };
+    core.max_workers = admission.maximum_threads();
     texture::Service::instance().configure(core);
 }
 

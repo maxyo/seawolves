@@ -33,7 +33,11 @@ struct Config
 {
     Mode mode = Mode::Auto;
     std::filesystem::path directory; // empty: no disk cache (transcode only)
-    uint64_t max_bytes = 3ull << 30;
+    uint64_t max_bytes = 0; // LRU eviction above this total; 0: automatic_limit() of the cache's disk
+    // How many pieces of work may run at once now, asked again before each (a loading picture allows more than the
+    // played game), and the most it ever answers. Unset: worker_count().
+    std::function<unsigned()> share;
+    unsigned max_workers = 0;
 };
 
 struct Job
@@ -94,11 +98,15 @@ class Service
     // Drops the caller's hold and resets `job`; the job is cancelled when no holder is left.
     void release(std::shared_ptr<Job> &job);
     bool has_room() const;
-    // Main thread. Other CPU work for the workers (normal maps derived from height textures,
-    // src/effects/normal_maps.cpp): runs when no transcode is queued. Dropped unrun when the service stops or is
+    enum class Order
+    {
+        BeforeTranscodes, // a place is not shown without it (layer_arrays.cpp)
+        AfterTranscodes
+    };
+    // Main thread. Other CPU work for the workers. Dropped unrun when the service stops or is
     // configured again; `dropped` then runs instead, on the thread that drops it, so that a caller waiting for the
     // task learns it will not come. (The ray bakes have a thread of their own: fx::PostBake.)
-    void post(std::function<void()> task, std::function<void()> dropped = {});
+    void post(std::function<void()> task, std::function<void()> dropped = {}, Order order = Order::AfterTranscodes);
     // One bounded IO lane, independent of CPU transcodes. False: caller must retry.
     bool post_cache(std::shared_ptr<CacheTask> ticket, std::function<void()> task);
     enum class CacheBytes
@@ -118,17 +126,23 @@ class Service
     {
         return config_.directory;
     }
+    // The disk cache's size when the configuration names none: a tenth of what the disk could give it (`available`
+    // plus the cache's own `used`), from 3 to 16 GiB. Caribbean Legend has 31 GiB of textures and a town takes over
+    // 1 GiB of the cache: 3 GiB keep two or three towns, and every further one was made again on each visit.
+    static uint64_t automatic_limit(uint64_t available, uint64_t used);
     // Bytes of temporary (pre-ETC2) textures alive on the GPU.
     void add_fallback_bytes(int64_t delta)
     {
         fallback_bytes_ += delta;
     }
-    // Worker threads the service runs (a quarter of the cores, one or two).
+    // Pieces of work at once when the configuration has no share of its own (a quarter of the cores, one or two).
     static unsigned worker_count();
 
   private:
     void start_workers();
     void worker(unsigned index);
+    // Under mutex_: whether the queue's first transcode may start beside the running ones (kMaxRunningBytes).
+    bool transcode_fits() const;
     // Transcodes a job taken out of the queue (running_ counted by the caller); under no lock.
     void run(Job &job);
     // Under mutex_: a job run by run() leaves the in-flight table and its waiters are woken.
@@ -147,6 +161,7 @@ class Service
         std::shared_ptr<CacheTask> cache;
         std::function<void()> dropped; // post(): run instead of `work` when the task is dropped
     };
+    std::deque<Task> urgent_tasks_; // Order::BeforeTranscodes
     std::deque<Task> tasks_;
     std::deque<Task> cache_tasks_;
     std::thread cache_worker_;
@@ -157,6 +172,9 @@ class Service
     unsigned foreground_streak_ = 0;       // under mutex_; fairness across all workers
     std::unordered_map<uint64_t, std::weak_ptr<Job>> in_flight_;
     size_t queued_bytes_ = 0;
+    unsigned busy_workers_ = 0;       // workers at a piece of work now
+    unsigned running_transcodes_ = 0; // of them, those at a transcode
+    uint64_t running_bytes_ = 0;      // the texels those hold decoded
     std::vector<std::thread> workers_;
     bool stopping_ = false;
     std::atomic<bool> evict_requested_{true}; // set by transcodes outside mutex_
@@ -165,6 +183,7 @@ class Service
     std::atomic<uint64_t> hits_{0}, misses_{0}, transcoded_{0};
     std::atomic<uint64_t> encoded_pixels_{0}, encode_nanoseconds_{0};
     std::atomic<uint64_t> cache_bytes_{0};
+    std::atomic<uint64_t> cache_limit_{UINT64_MAX}; // known after the first scan, which configure() asks for
     std::atomic<uint32_t> writes_{0};
     std::atomic<int64_t> fallback_bytes_{0};
     std::atomic<int> running_{0};

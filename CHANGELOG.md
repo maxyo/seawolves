@@ -84,6 +84,9 @@
 - Caribbean Legend: строка «Сглаживание» показывает выбранное TAA, а не «Выкл.». Рисует его по-прежнему MSAA 4x.
 - Caribbean Legend: в городах слышен уличный шум — гул рынка и толпы, которого раньше не было вовсе: игра хранит его в
   формате WMA, и приложение теперь читает такие файлы.
+- Города и острова загружаются быстрее: под загрузочной картинкой текстуры готовят все ядра процессора, а не два, и то,
+  без чего место нельзя показать, делается первым. На компьютере готовые текстуры теперь хранятся в кэше до 16 ГБ
+  (десятая часть свободного места на диске, но не меньше 3 ГБ), и уже посещённые города не готовятся заново.
 
 **English**
 
@@ -167,6 +170,9 @@
 - Caribbean Legend: the anti-aliasing option shows the chosen TAA instead of "Off". MSAA 4x still draws it.
 - Caribbean Legend: towns have their street noise, the hum of the market and the crowd that was missing altogether: the
   game keeps it in WMA, and the app now reads such files.
+- Towns and islands load faster: under the loading picture textures are prepared on every processor core instead of two,
+  and what a place cannot be shown without is made first. On a computer the prepared textures are kept in a cache of up
+  to 16 GB (a tenth of the free disk space, at least 3 GB), so towns already visited are not prepared again.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

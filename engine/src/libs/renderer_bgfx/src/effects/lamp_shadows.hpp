@@ -128,6 +128,8 @@ class LampShadows
             return 2;
         if ((lamps_.empty() || positions_.empty()) && moving_.empty() && ship_lights_.empty() && room_.rgba.empty())
             return 0;
+        if (nothing_lit_)
+            return 1; // lamps that came after this frame's preparation: the next one takes them
         if (!active_ || !bgfx::isValid(static_map_) || !bgfx::isValid(dynamic_map_) || !bgfx::isValid(static_fb_) ||
             !bgfx::isValid(dynamic_fb_))
             return 2;
@@ -303,6 +305,7 @@ class LampShadows
     bool layout_dirty_ = true; // the lamps or the geometry changed: every slot is chosen and drawn again at once
     bool grid_dirty_ = true;
     bool prepared_ = false, active_ = false;
+    bool nothing_lit_ = false; // the last prepare() found no light and no room light
     bool geometry_dirty_ = false, room_dirty_ = false, room_ready_ = false;
     bool interior_ = false;
     std::vector<glm::vec3> positions_;

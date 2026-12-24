@@ -31,6 +31,15 @@ int main()
     assert(lamps.initial_state() == 0);
     lamps.dynamic_fb_ = BGFX_INVALID_HANDLE;
     assert(lamps.initial_state() == 2);
+    // A frame prepared while the place had no light, then its lamps arrive: due in the next frame, not failed.
+    lamps.room_.rgba.clear();
+    lamps.active_ = false;
+    lamps.lamps_.resize(1);
+    lamps.positions_.resize(3);
+    lamps.nothing_lit_ = true;
+    assert(lamps.initial_state() == 1);
+    lamps.nothing_lit_ = false;
+    assert(lamps.initial_state() == 2);
     lamps.slots_ = 0;
     assert(lamps.initial_state() == 0); // disabled resources are not mandatory
 

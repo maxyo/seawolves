@@ -29,7 +29,7 @@ struct TextureCacheConfig
 {
     TextureCompression mode = TextureCompression::Auto;
     std::filesystem::path cache_directory; // fs::GetCachePath() / "TextureCache", never the game resources
-    uint64_t max_bytes = 3ull << 30;       // LRU eviction above this total
+    uint64_t max_bytes = 0; // LRU eviction above this total; 0: a tenth of the disk's room, from 3 to 16 GiB
 };
 
 // Call before the first texture is created. Calling again restarts the service.
