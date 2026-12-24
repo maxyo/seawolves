@@ -172,7 +172,11 @@
     ]
    },
    "props": {
-    "appliedLabel": "<sails.applied>",
+    "chosen": {
+     "caption": "",
+     "label": "emblem_03",
+     "texture": "ships/gerald/emblem_03"
+    },
     "emblems": [
      {
       "applied": true,
@@ -231,8 +235,6 @@
       "texture": "ships/gerald/emblem_07"
      }
     ],
-    "next": true,
-    "prev": true,
     "primary": {
      "busy": false,
      "disabled": false,
@@ -261,16 +263,6 @@
      "emblem_06.tga.tx"
     ],
     [
-     "emblem-prev",
-     "click",
-     ""
-    ],
-    [
-     "emblem-next",
-     "click",
-     ""
-    ],
-    [
      "header-back",
      "click",
      ""
@@ -280,10 +272,6 @@
     "send B_OK press ",
     "hold",
     "send SCROLL_GERALD#5 select emblem_06.tga.tx",
-    "hold",
-    "send SCROLL_GERALD#1 select emblem_02.tga.tx",
-    "hold",
-    "send SCROLL_GERALD#3 select emblem_04.tga.tx",
     "hold",
     "back EXIT_BTN"
    ]
@@ -459,7 +447,11 @@
     ]
    },
    "props": {
-    "appliedLabel": "<sails.applied>",
+    "chosen": {
+     "caption": "<sails.applied>",
+     "label": "emblem_01",
+     "texture": "ships/gerald/emblem_01"
+    },
     "emblems": [
      {
       "applied": true,
@@ -518,8 +510,6 @@
       "texture": "ships/gerald/emblem_07"
      }
     ],
-    "next": true,
-    "prev": false,
     "primary": {
      "busy": false,
      "disabled": false,
@@ -539,11 +529,6 @@
    "events": [
     [
      "primary",
-     "click",
-     ""
-    ],
-    [
-     "emblem-prev",
      "click",
      ""
     ],

@@ -1156,298 +1156,180 @@
    ],
    "props": {
     "card": {
+     "about": false,
      "captain": "<ship.captain> Hero",
-     "crew": {
-      "text": "100",
-      "value": 66
-     },
-     "hull": {
-      "text": "75%",
-      "value": 75
-     },
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
      },
      "rename": true,
-     "sails": {
-      "text": "90%",
-      "value": 90
-     },
      "sub": "xxxxx · <yard.class> 3",
      "title": "xxxxx"
     },
     "empty": "",
-    "headerSection": "ship",
-    "headerSections": " ship hero journal tradebook nations items ",
-    "left": [
+    "gauges": [
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Sails"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "xxxxxx"
-       }
-      ]
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4000",
+      "text": "3000",
+      "value": 75
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Capacity"
-        },
-        "lines": 2,
-        "text": "xxxx"
-       },
-       {
-        "bold": true,
-        "text": "496 / 6780"
-       }
-      ]
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Speed"
-        },
-        "lines": 2,
-        "text": "xxxx. xxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "9.9 xxxx"
-       }
-      ]
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Speed"
-        },
-        "lines": 2,
-        "text": "xxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "8.2 xxxx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:GOODS/Balls"
-        },
-        "lines": 2,
-        "text": "Good Balls"
-       },
-       {
-        "bold": true,
-        "text": "x�xx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:GOODS/Bombs"
-        },
-        "lines": 2,
-        "text": "Good Bombs"
-       },
-       {
-        "bold": true,
-        "text": "x�xx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:GOODS/Grapes"
-        },
-        "lines": 2,
-        "text": "Good Grapes"
-       },
-       {
-        "bold": true,
-        "text": "x�xx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:GOODS/Knippels"
-        },
-        "lines": 2,
-        "text": "Good Knippels"
-       },
-       {
-        "bold": true,
-        "text": "x�xx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:GOODS/Powder"
-        },
-        "lines": 2,
-        "text": "Good Powder"
-       },
-       {
-        "bold": true,
-        "text": "x�xx"
-       }
-      ]
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6780 <transfer.cwt>",
+      "text": "496",
+      "value": 7
      }
     ],
-    "right": [
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Maneuver"
-        },
-        "lines": 2,
-        "text": "xxxxxxxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "xxxxxxxxxxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Sails"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Caliber"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "12 / 16 xxxxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9.9 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "money",
-        "image": null,
-        "lines": 2,
-        "text": "xxxxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "23  306 xxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8.2 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": null,
-        "lines": 2,
-        "text": "xxxx xxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "110 / 110"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Maneuver"
+      },
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "cannon",
-        "lines": 2,
-        "sub": "<ship.by_sides>",
-        "text": "xxxxx"
-       },
-       {
-        "bold": true,
-        "text": "20 xxxxxx  ›"
-       }
-      ],
-      "id": "guns"
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Caliber"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "12 / 16 xxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:PERKS_SHIPS/special0"
-        },
-        "lines": 2,
-        "text": "Trait heading SHIP_PERK1"
-       },
-       {
-        "bold": true,
-        "text": "Trait name  ›"
-       }
-      ],
-      "id": "trait-0"
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23  306 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:PERKS_SHIPS/trait02"
-        },
-        "lines": 2,
-        "text": "Trait heading SHIP_PERK2"
-       },
-       {
-        "bold": true,
-        "text": "Trait name  ›"
-       }
-      ],
-      "id": "trait-1"
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": "",
+      "value": "110 / 110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
      }
     ],
     "tab": "overview",
@@ -1468,7 +1350,27 @@
       "selected": false
      }
     ],
-    "title": "xxxxxxx"
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
    },
    "modals": [],
    "calls": [
@@ -2580,217 +2482,139 @@
      "header-tabs",
      "select",
      "cargo"
+    ],
+    [
+     "trait-1",
+     "",
+     ""
     ]
    ],
    "props": {
     "card": {
+     "about": false,
      "captain": "<ship.captain> Hero",
-     "crew": {
-      "text": "100",
-      "value": 66
-     },
-     "hull": {
-      "text": "75%",
-      "value": 75
-     },
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
      },
      "rename": true,
-     "sails": {
-      "text": "90%",
-      "value": 90
-     },
      "sub": "xxxxx · <yard.class> 3",
      "title": "xxxxx"
     },
     "empty": "",
-    "headerSection": "ship",
-    "headerSections": " ship hero journal tradebook nations items ",
-    "left": [
+    "gauges": [
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Sails"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "xxxxxx"
-       }
-      ]
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4000",
+      "text": "3000",
+      "value": 75
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Capacity"
-        },
-        "lines": 2,
-        "text": "xxxx"
-       },
-       {
-        "bold": true,
-        "text": "496 / 6780"
-       }
-      ]
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Speed"
-        },
-        "lines": 2,
-        "text": "xxxx. xxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "9.9 xxxx"
-       }
-      ]
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Speed"
-        },
-        "lines": 2,
-        "text": "xxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "8.2 xxxx"
-       }
-      ]
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6780 <transfer.cwt>",
+      "text": "496",
+      "value": 7
      }
     ],
-    "right": [
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Maneuver"
-        },
-        "lines": 2,
-        "text": "xxxxxxxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "xxxxxxxxxxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Sails"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Caliber"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "12 / 16 xxxxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9.9 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "money",
-        "image": null,
-        "lines": 2,
-        "text": "xxxxxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "23  306 xxxx"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8.2 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": null,
-        "lines": 2,
-        "text": "xxxx xxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "110 / 110"
-       }
-      ]
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Maneuver"
+      },
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "cannon",
-        "lines": 2,
-        "sub": "<ship.by_sides>",
-        "text": "xxxxx"
-       },
-       {
-        "bold": true,
-        "text": "20 xxxxxx  ›"
-       }
-      ],
-      "id": "guns"
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Caliber"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "12 / 16 xxxxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:PERKS_SHIPS/special0"
-        },
-        "lines": 2,
-        "text": "Trait heading SHIP_PERK1"
-       },
-       {
-        "bold": true,
-        "text": "Trait name  ›"
-       }
-      ],
-      "id": "trait-0"
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23  306 xxxx"
      },
      {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:PERKS_SHIPS/trait02"
-        },
-        "lines": 2,
-        "text": "Trait heading SHIP_PERK2"
-       },
-       {
-        "bold": true,
-        "text": "Trait name  ›"
-       }
-      ],
-      "id": "trait-1"
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": "",
+      "value": "110 / 110"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
      }
     ],
     "tab": "overview",
@@ -2811,11 +2635,32 @@
       "selected": false
      }
     ],
-    "title": "xxxxxxx"
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
    },
    "modals": [],
    "calls": [
-    "rebuild"
+    "rebuild",
+    "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it"
    ]
   }
  ]
