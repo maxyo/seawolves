@@ -20,6 +20,9 @@ inline constexpr float kSkirtBottom = -4.f;
 // Two open edges facing each other (opposite directions, both corners of one within kSeamGap of the other) are
 // joined: the islands' widest such slits are 0.55-0.84 m.
 inline constexpr float kSeamGap = 1.f;
+// ... when their pieces of the model are at least this wide seen from above: most open edges less than a metre apart
+// are the leaves of palms and the boards of houses (pieces under 5 m), which would be tied together by strips.
+inline constexpr float kSeamPiece = 10.f;
 
 // Whether the model is an island's: in the islands folder (`model` as far_lod::InFolder takes it).
 bool Wanted(std::string_view model);

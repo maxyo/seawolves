@@ -96,6 +96,62 @@ glm::vec3 opposite(Model &model, const OpenEdge &edge)
     return edge.pa;
 }
 
+// How far each open edge's piece reaches, the longer side of its box from above (metres). A piece: the triangles of the
+// model joined by the positions of their corners.
+std::vector<float> pieceSizes(Model &model, const std::vector<OpenEdge> &edges)
+{
+    struct Piece
+    {
+        uint32_t parent;
+        glm::vec2 low, high; // x, z
+    };
+    std::vector<Piece> pieces;
+    std::unordered_map<PositionKey, uint32_t, PositionHash> corners;
+    const auto root = [&](uint32_t i) {
+        while (pieces[i].parent != i)
+            i = pieces[i].parent = pieces[pieces[i].parent].parent;
+        return i;
+    };
+    std::vector<uint32_t> buffer_first(model.buffers.size() + 1, 0);
+    for (size_t b = 0; b < model.buffers.size(); ++b)
+        buffer_first[b + 1] = buffer_first[b] + uint32_t(model.buffers[b].vertices.size() / model.buffers[b].stride);
+    corners.reserve(buffer_first.back());
+    pieces.reserve(buffer_first.back());
+    constexpr uint32_t kNone = std::numeric_limits<uint32_t>::max();
+    std::vector<uint32_t> seen(buffer_first.back(), kNone); // each vertex's corner, so its position is looked up once
+    const auto corner = [&](const far_lod::MeshObject &object, uint32_t vertex) {
+        uint32_t &index = seen[buffer_first[object.vertex_buffer] + object.first_vertex + vertex];
+        if (index == kNone)
+        {
+            const glm::vec3 &p = position(model.buffers[object.vertex_buffer], object.first_vertex + vertex);
+            const auto [at, made] = corners.try_emplace(key(p), uint32_t(pieces.size()));
+            if (made)
+                pieces.push_back({uint32_t(pieces.size()), {p.x, p.z}, {p.x, p.z}});
+            index = at->second;
+        }
+        return root(index);
+    };
+    for (const auto &object : model.objects)
+        for (uint32_t t = object.first_triangle; t < object.first_triangle + object.triangle_count; ++t)
+        {
+            const uint32_t to = corner(object, model.triangles[3 * t]);
+            for (uint32_t k = 1; k < 3; ++k)
+                if (const uint32_t from = corner(object, model.triangles[3 * t + k]); from != to)
+                {
+                    pieces[from].parent = to;
+                    pieces[to].low = glm::min(pieces[to].low, pieces[from].low);
+                    pieces[to].high = glm::max(pieces[to].high, pieces[from].high);
+                }
+        }
+    std::vector<float> sizes;
+    for (const OpenEdge &e : edges)
+    {
+        const Piece &piece = pieces[corner(model.objects[e.a.object], e.a.vertex)];
+        sizes.push_back(std::max(piece.high.x - piece.low.x, piece.high.y - piece.low.y));
+    }
+    return sizes;
+}
+
 // Open edges facing each other across a slit narrower than kSeamGap: each pair once. Edges of triangles that turn
 // their backs to each other (a sheet drawn from both sides) leave no slit.
 std::vector<Flap> joins(const std::vector<OpenEdge> &edges)
@@ -182,6 +238,10 @@ Result Close(Model &model)
         else
             rest.push_back(e);
     }
+    // Only land leaves slits to join: palm leaves, fences and the like end in the air next to each other.
+    const std::vector<float> sizes = pieceSizes(model, rest);
+    size_t at = 0;
+    std::erase_if(rest, [&](const OpenEdge &) { return sizes[at++] < kSeamPiece; });
     Result result;
     result.skirted = uint32_t(flaps.size());
     for (const Flap &flap : joins(rest))

@@ -1,6 +1,6 @@
 // The island edge repair (src/libs/geometry/far_lod/open_edges.hpp) on small made-up meshes: a skirt under the foot
-// of a slope at the sea, a join across a narrow slit and none across a wide one, nothing for a lone flat triangle or a
-// sheet drawn from both sides, and an edge refused when its object has no 16-bit index left.
+// of a slope at the sea, a join across a narrow slit and none across a wide one or between small pieces, nothing for a
+// lone flat triangle or a sheet drawn from both sides, and an edge refused when its object has no 16-bit index left.
 #include "open_edges.hpp"
 
 #include <cstring>
@@ -106,6 +106,16 @@ TEST_CASE("open_edges")
         CHECK(r.joined == 1);
         CHECK(r.skirted == 0);
         CHECK(r.vertices == 2);
+    }
+    SECTION("small pieces next to each other (palm leaves, boards) are not joined, nor to the land")
+    {
+        Builder b;
+        b.quad(0, 0, 3, 3, 50.f, 50.f);
+        b.quad(0, 3.2f, 3, 6, 50.f, 50.f);
+        b.quad(0, 6.2f, 40, 40, 50.f, 50.f);
+        const auto r = oe::Close(b.model);
+        CHECK(r.joined == 0);
+        CHECK(r.vertices == 0);
     }
     SECTION("pieces apart by more than the gap stay apart")
     {
