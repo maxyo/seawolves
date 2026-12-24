@@ -7,7 +7,8 @@
 // pack's string table.
 //   launcher:  {phase: setup|ready|busy, starting, files, hasGame, installed (the game's copy as
 //               the choices describe one, absent until read), problem: ""|no_game|
-//               recovery_required|start_failed, result: {key, args}, exit: {reason, when},
+//               recovery_required|start_failed, result: {key, args}, exit: {reason, when,
+//               textureQuality (with reason gpu_memory: the stored texture level, 0…2)},
 //               belowMinimum (the phone misses the minimum requirements and the player has not closed the notice),
 //               import: {recovering, cancelling, canCancel, stage, bytes, total, files,
 //               choices: [{id, name, version, languages, defaultLanguage, bytes, files,
@@ -261,7 +262,7 @@ Json ResultNotice(Bindings &bindings, const Json &result, bool has_game)
         return i < args.size() && args[i].is_number() ? Decimal(bindings, args[i].get<double>()) : std::string("?");
     };
     Json notice = Json::object();
-    if (key == "import_finished" || key == "game_deleted")
+    if (key == "import_finished" || key == "game_deleted" || key == "textures_lowered")
         notice["tone"] = "ok";
     else if (key == "import_cancelled" || key == "picker_unavailable" || key == "exit_game_first")
         notice["tone"] = "info";
@@ -287,6 +288,17 @@ Json ResultNotice(Bindings &bindings, const Json &result, bool has_game)
                                     ? std::to_string(std::max(1LL, std::llround(args[0].get<double>())))
                                     : "?";
         notice["text"] = Fill(bindings.Text(StringKey("launcher.result.start_no_space")), {mib});
+    }
+    else if (key == "textures_lowered")
+    {
+        // The app stored the level under this one after the game ran out of GPU memory: the setting and its value now.
+        static const char *const kLevels[] = {StringKey("settings.texture_low"), StringKey("settings.texture_medium"),
+                                              StringKey("settings.texture_high")};
+        const int level = !args.empty() && args[0].is_number_integer() ? args[0].get<int>() : -1;
+        if (level < 0 || level >= static_cast<int>(std::size(kLevels)))
+            bindings.Error("launcher: textures_lowered without a level: " + args.dump());
+        else
+            notice["text"] = bindings.Text("settings.texture_quality") + ": " + bindings.Text(kLevels[level]);
     }
     else if (known != LauncherResults().end())
     {
@@ -381,8 +393,8 @@ std::string LanguageName(Bindings &bindings, const std::string &folder)
     return folder;
 }
 
-// Second line of a found game copy: languages (the game's own first) · size · patched · place.
-std::string RootDetail(Bindings &bindings, const Json &root)
+// What is told of a game copy: languages (the game's own first), size, patched, place; one line, or a line each.
+std::string RootDetail(Bindings &bindings, const Json &root, const char *between = " · ")
 {
     std::vector<std::string> parts;
     std::vector<std::string> languages;
@@ -408,7 +420,7 @@ std::string RootDetail(Bindings &bindings, const Json &root)
         parts.push_back(Fill(bindings.Text("launcher.root_place"), {Str(bindings, root, "place")}));
     std::string text;
     for (const std::string &part : parts)
-        text += (text.empty() ? "" : " · ") + part;
+        text += (text.empty() ? "" : between) + part;
     return text;
 }
 
@@ -456,6 +468,9 @@ class LauncherScreen final : public Screen
         view["back"] = false;
         view["notices"] = Json::array();
         view["password"] = nullptr;
+        view["question"] = nullptr;
+        if (phase != "setup")
+            deleting_ = false; // the question stands on the page of the game's files only
         if (!state.is_object() || (phase != "setup" && phase != "ready" && phase != "busy"))
         {
             bindings.Error("launcher: state without a known phase: " + state.dump());
@@ -488,8 +503,7 @@ class LauncherScreen final : public Screen
         const auto send = Sender(bindings);
         view["view"] = "busy";
         view["cancel"] = nullptr;
-        view["title"] = bindings.Text(Str(bindings, import, "stage") == "deleting" ? "launcher.title_setup"
-                                                                                   : "launcher.title_busy");
+        view["title"] = bindings.Text("launcher.app_name");
         std::string title, status;
         double percent = -1;
         if (!import.is_object())
@@ -513,9 +527,7 @@ class LauncherScreen final : public Screen
             if ((stage == "copying" || stage == "reading" || stage == "installing") && total > 0)
             {
                 percent = std::min(100.0, std::floor(bytes * 100 / total));
-                status =
-                    Fill(bindings.Text("launcher.progress_of"), {std::to_string(static_cast<int>(percent)),
-                                                                 Size(bindings, bytes, total), Size(bindings, total)});
+                status = SizeOf(bindings, bytes, total);
                 const std::string left = TimeLeft(bindings, rate_.SecondsLeft(stage, bindings.Now(), bytes, total));
                 if (!left.empty())
                     status += " · " + left;
@@ -566,12 +578,20 @@ class LauncherScreen final : public Screen
         const Json &exit = Obj(bindings, state, "exit");
         if (exit.is_object())
         {
-            // Out of GPU memory: the player can do something about this one, so it is said in full.
+            // Out of GPU memory: the player can do something about this one, and does it here: one level less of the
+            // game's texture quality, while there is a level under the stored one.
             const bool gpu_memory = Str(bindings, exit, "reason") == "gpu_memory";
             const std::string text = gpu_memory ? Fill(bindings.Text(StringKey("launcher.exit_gpu_memory")),
                                                        {NoBreak(Str(bindings, exit, "when"))})
                                                 : PreviousExit(exit, bindings);
-            view["notices"].push_back(bindings.Notice(Json{{"tone", "warn"}, {"text", text}}));
+            Json notice{{"tone", "warn"}, {"text", text}};
+            if (gpu_memory && Num(bindings, exit, "textureQuality") > 0)
+            {
+                notice["action"] =
+                    Json{{"id", "textures-lower"}, {"label", bindings.Text(StringKey("launcher.textures_lower"))}};
+                bindings.On("textures-lower", "", [send](const Event &) { send("textures-lower"); });
+            }
+            view["notices"].push_back(bindings.Notice(std::move(notice)));
         }
         if (!result.is_null())
             view["notices"].push_back(bindings.Notice(result));
@@ -593,7 +613,10 @@ class LauncherScreen final : public Screen
         view["title"] = bindings.Text("launcher.app_name");
         // `starting`: the app is checking the files and installing the UI layers before the game
         // starts (GameLauncherActivity.play): «Играть» stays busy until the game is there.
+        // The plate says which game it starts, once the app has read it.
+        const Json &installed = Obj(bindings, state, "installed");
         view["play"] = Json{{"label", bindings.Text("launcher.play")},
+                            {"sub", installed.is_object() ? RootName(bindings, installed) : std::string()},
                             {"busy", bindings.Pending("play") || Flag(bindings, state, "starting")}};
         view["files"] = bindings.Text("launcher.files");
         bindings.On("play", "", [send](const Event &) { send("play"); });
@@ -606,31 +629,39 @@ class LauncherScreen final : public Screen
     {
         const auto send = Sender(bindings);
         // Setup: no game yet, a storage problem, or the files of a ready game being changed.
-        view["view"] = "setup";
-        view["title"] = bindings.Text("launcher.title_setup");
+        const bool files = Flag(bindings, state, "files");
+        view["view"] = files ? "files" : "setup";
+        view["title"] = bindings.Text(files ? "launcher.title_setup" : "launcher.app_name");
         const std::string problem = Str(bindings, state, "problem");
         if (problem == "recovery_required" || problem == "start_failed")
             view["notices"].push_back(bindings.Notice(ResultNotice(bindings, Json{{"key", problem}}, false)));
         else if (!problem.empty() && problem != "no_game")
             bindings.Error("launcher: unknown storage problem " + problem);
         view["installed"] = nullptr;
-        if (Flag(bindings, state, "files"))
+        if (!files)
+            deleting_ = false;
+        else
         {
             view["back"] = true;
             bindings.On("header-back", "", [send](const Event &) { send("files-close"); });
-            // The game that is there; another copy replaces it, «Удалить» (held) removes it.
+            // The game that is there; another copy replaces it, «Удалить» asks and removes it.
             const Json &installed = Obj(bindings, state, "installed");
             const std::string untested = installed.is_object() ? UntestedVersions(bindings, installed) : std::string();
             view["installed"] = Json{
                 {"title", installed.is_object() ? RootName(bindings, installed) : bindings.Text("launcher.installed")},
-                {"meta", installed.is_object() ? RootDetail(bindings, installed) : std::string()},
+                {"meta", installed.is_object() ? RootDetail(bindings, installed, "\n") : std::string()},
                 {"untested",
                  untested.empty() ? std::string() : Fill(bindings.Text("launcher.root_untested"), {untested})},
                 {"delete", bindings.Text("launcher.delete_game")}};
-            bindings.On("delete-game", "", [send](const Event &) { send("delete-game"); });
+            bindings.On("delete-game", "", [this, &bindings](const Event &) {
+                deleting_ = true;
+                bindings.Rebuild();
+            });
+            if (deleting_)
+                view["question"] = DeleteQuestion(installed, bindings);
         }
         view["setup"] =
-            Json{{"prompt", bindings.Text(Flag(bindings, state, "files") ? "launcher.replace" : "launcher.need")},
+            Json{{"prompt", bindings.Text(files ? "launcher.replace" : "launcher.need")},
                  {"folder", bindings.Text("launcher.folder")},
                  {"archive", bindings.Text("launcher.archive")},
                  {"archiveMeta", bindings.Text("launcher.archive_meta")},
@@ -646,10 +677,36 @@ class LauncherScreen final : public Screen
         return view;
     }
 
-    // Several game copies found (the folder step as a picker of copies): a copy that lacks
-    // volumes says which and cannot be chosen; a copy that is not the tested version is marked
-    // and the notice above says what that means (it can still be chosen); «Установить» installs
-    // the chosen one.
+    // «Удалить игру?»: which one and how large, and that the saves stay (they are not among the game's files).
+    Json DeleteQuestion(const Json &installed, Bindings &bindings)
+    {
+        const auto close = [this, &bindings](const Event &) {
+            deleting_ = false;
+            bindings.Rebuild();
+        };
+        bindings.On("question-cancel", "", close);
+        bindings.On("question-confirm", "", [this, &bindings](const Event &) {
+            deleting_ = false;
+            bindings.Send(command_, "delete-game");
+            bindings.Rebuild();
+        });
+        bindings.Modal("question", close);
+        std::string game;
+        if (installed.is_object())
+        {
+            game = RootName(bindings, installed);
+            if (Num(bindings, installed, "bytes") > 0)
+                game += " · " + Size(bindings, Num(bindings, installed, "bytes"));
+        }
+        return Json{{"title", bindings.Text("launcher.delete_question")},
+                    {"game", game},
+                    {"text", bindings.Text("launcher.delete_keeps")},
+                    {"confirm", bindings.Text("launcher.delete_game")}};
+    }
+
+    // Several game copies found: a copy that lacks volumes says which and cannot be chosen; one that is not the
+    // tested version has a mark, and chosen the panel beside the list says what that means (it can still be
+    // installed); «Установить» installs the chosen one.
     Json Choose(Json &view, const Json &import, Bindings &bindings)
     {
         view["view"] = "choose";
@@ -669,35 +726,34 @@ class LauncherScreen final : public Screen
         }
         Json rows = Json::array();
         std::vector<std::string> ids;
-        std::string untested; // the tested versions, once a choosable copy is marked
+        view["choose"] = Json{{"chosen", nullptr}, {"use", bindings.Text("launcher.use")}};
         for (const Json &root : choices)
         {
             const bool ready = List(bindings, root, "missing").empty();
             const std::string id = Str(bindings, root, "id");
             const std::string versions = ready ? UntestedVersions(bindings, root) : std::string();
-            Json note = !ready ? Json{{"text", Fill(bindings.Text("launcher.root_missing"),
-                                                    {Join(List(bindings, root, "missing"), ", ")})},
-                                      {"tone", "dim"}}
-                        : !versions.empty()
-                            ? Json{{"text", bindings.Text("launcher.root_untested_mark")}, {"tone", "gold"}}
-                            : Json("");
+            Json mark = "";
             if (!versions.empty())
-                untested = versions;
-            rows.push_back(Json{{"cells", Json::array({Json{{"text", RootName(bindings, root)},
-                                                            {"icon", "load"},
-                                                            {"sub", RootDetail(bindings, root)}},
-                                                       note})},
-                                {"selected", id == chosen_},
-                                {"disabled", !ready}});
+                mark = Json{{"icon", "warning"}, {"iconOnly", true}, {"iconTone", "brass"}};
+            rows.push_back(
+                Json{{"cells", Json::array({Json{{"text", RootName(bindings, root)}, {"sub", RootDetail(bindings, root)}},
+                                            std::move(mark)})},
+                     {"selected", id == chosen_},
+                     {"disabled", !ready},
+                     {"reason", ready ? std::string()
+                                      : Fill(bindings.Text("launcher.root_missing"),
+                                             {Join(List(bindings, root, "missing"), ", ")})}});
+            if (id == chosen_)
+                view["choose"]["chosen"] = Json{
+                    {"title", RootName(bindings, root)},
+                    {"meta", RootDetail(bindings, root, "\n")},
+                    {"untested",
+                     versions.empty() ? std::string() : Fill(bindings.Text("launcher.root_untested"), {versions})}};
             ids.push_back(id);
         }
-        view["choose"] = Json{
-            {"columns",
-             Json::array({Json{{"label", ""}, {"w", "1"}}, Json{{"label", ""}, {"w", "200px"}, {"align", "right"}}})},
-            {"rows", rows},
-            {"untested",
-             untested.empty() ? std::string() : Fill(bindings.Text("launcher.choose_untested"), {untested})},
-            {"primary", Json{{"label", bindings.Text("launcher.use")}, {"disabled", chosen_.empty()}}}};
+        view["choose"]["columns"] =
+            Json::array({Json{{"label", ""}, {"w", "1"}}, Json{{"label", ""}, {"w", "32px"}, {"align", "right"}}});
+        view["choose"]["rows"] = std::move(rows);
         bindings.On("roots", "row", [this, &bindings, ids](const Event &event) {
             size_t index = 0;
             if (!EventNumber(bindings, event, index))
@@ -709,7 +765,7 @@ class LauncherScreen final : public Screen
             }
         });
         bindings.Ignore("roots", "select");
-        bindings.On("roots", "click", [this, &bindings](const Event &) {
+        bindings.On("install", "", [this, &bindings](const Event &) {
             if (!chosen_.empty())
                 bindings.Send(command_, "choose", chosen_);
         });
@@ -745,6 +801,7 @@ class LauncherScreen final : public Screen
         return widget;
     }();
     std::string chosen_;
+    bool deleting_ = false; // «Удалить» was tapped: its question is asked
     Rate rate_;
 };
 

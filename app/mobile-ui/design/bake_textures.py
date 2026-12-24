@@ -7,7 +7,7 @@ C-Screen and C-Header drew a linear-gradient over their cover image on every fra
 full-screen blended pass for the GPU. The shade never changes, so it is part of the picture.
 A spec with `grain` has no source: it is a tile made here, light and dark streaks (wood) or a mottle with fibres
 (paper) over nothing, laid with `image(… repeat)` over a surface's own colours (C-Panel, C-Dialog, C-Card).
-plates.png is drawn by plates.py: the buttons.
+plates.png is drawn by plates.py: the buttons; front.jpg by seascape.py: the picture of the application's front page.
 With `ground` (its colours from top to bottom) the grain lies on a ground of its own: a whole picture.
 Writes textures/<name> and, for a theme (tokens.json `themes`) that changes a spec or one of its colours,
 themes/<theme>/textures/<name>; beside them baked.json (the digests build.py checks without Pillow). A picture whose
@@ -22,6 +22,7 @@ from pathlib import Path
 
 import build
 import plates
+import seascape
 
 SOURCES = build.HERE / "textures-src"
 
@@ -103,6 +104,8 @@ def main():
                 continue
             if "plates" in spec:
                 plates.bake(spec, its["color"], target / name)
+            elif "seascape" in spec:
+                seascape.bake(spec, target / name, noise)
             else:
                 (bake_grain if "grain" in spec else bake)(name, spec, its["color"], target / name)
             print(f"baked {folder}/{name}")

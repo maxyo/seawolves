@@ -224,7 +224,7 @@ namespace
 {
 
 // The pack's pictures by path (one host per process): their format and, from the pack's load until the first draw
-// takes it, their decoded pixels.
+// takes it, their decoded pixels (none for imagesOnDraw).
 struct PackPicture
 {
     PackFormat format = PackFormat::Rgba8;
@@ -424,6 +424,9 @@ bool HostImpl::Start(const Config &config, std::string *error)
     for (const Json &image : pack.value("images", Json::array()))
         if (!LoadPackImage(*config_.files, *backend_, image.get<std::string>(), PackFormat::Rgba8, error))
             return false;
+    // A picture only an application screen shows (its front page's): decoded by its first draw, never in the game.
+    for (const Json &image : pack.value("imagesOnDraw", Json::array()))
+        g_pack.pictures[image.get<std::string>()] = {PackFormat::Rgba8, nullptr};
     const std::string icon_dir = icons_path.substr(0, icons_path.rfind('/') + 1);
     for (const Json &page : icons.value("pages", Json::array()))
     {

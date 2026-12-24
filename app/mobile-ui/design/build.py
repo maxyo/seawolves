@@ -175,6 +175,10 @@ def substitute(text, tokens, target, where, extra=None):
 # --------------------------------------------------------------------------- textures
 
 
+# The master of the app's icon: the ship of the front page's picture (seascape.py) has its outline.
+ICON_MASTER = HERE.parents[1] / "android" / "game" / "icon" / "ic_launcher_foreground.svg"
+
+
 def laid_over(base, own):
     """`own` over `base`, key by key also inside."""
     return base | {key: laid_over(base[key], value) if isinstance(value, dict) and key in base else value
@@ -198,6 +202,9 @@ def bake_digest(name, spec, tokens):
     if "plates" in spec:
         digest = hashlib.sha256((HERE / "plates.py").read_bytes())
         used = [token for metal in spec["colours"].values() for token in metal]
+    elif "seascape" in spec:
+        digest = hashlib.sha256((HERE / "seascape.py").read_bytes() + ICON_MASTER.read_bytes())
+        used = []
     else:
         digest = hashlib.sha256(b"" if "grain" in spec else (HERE / "textures-src" / name).read_bytes())
         used = [token for token, _ in spec["shade"]] + spec.get("ground", [])
@@ -233,6 +240,9 @@ def check_baked_textures(tokens, themes):
     if left:
         raise DesignError(f"no theme uses {sorted(left)}: run mobile-ui/design/bake_textures.py")
 
+
+# Pictures only the application's own screens show.
+ON_DRAW = {"textures/front.jpg"}
 
 IMAGE_REF = re.compile(r"images/[A-Za-z0-9_.-]+")
 
@@ -1407,13 +1417,15 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
         prewarm = "prewarm.json"
     pictures = [folder for folder, shipped in (("textures", not only or {"screen", "header", "panel", "card", "dialog"} & only), ("images", not only))
                 if shipped]  # as main() copies them
+    shipped = [f"{folder}/{path.name}" for folder in pictures
+               for path in sorted((HERE / folder).iterdir()) if path.suffix in (".png", ".jpg")]
     files["pack.json"] = json.dumps({
         "fonts": [f"fonts/{name}" for name in fonts],
         "components": "components.json",
         "icons": "icon-atlas/atlas.json",
-        # Decoded when the pack loads, not when first drawn.
-        "images": [f"{folder}/{path.name}" for folder in pictures
-                   for path in sorted((HERE / folder).iterdir()) if path.suffix in (".png", ".jpg")],
+        # Decoded when the pack loads, not when first drawn; the front page's picture, which the game never shows, when drawn.
+        "images": [path for path in shipped if path not in ON_DRAW],
+        "imagesOnDraw": [path for path in shipped if path in ON_DRAW],
         "scripts": "scripts.json",
         "overlay": "overlay.rml",
         "screen": "screen.rml",

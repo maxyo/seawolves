@@ -3068,7 +3068,7 @@ struct LauncherRun
         ExpectEqual(surface.props["installed"]["title"].get<std::string>(), "Sea Dogs 1.7.3",
                     "the installed game by its name and version");
         ExpectEqual(surface.props["installed"]["meta"].get<std::string>(),
-                    "<launcher.language.russian> · <launcher.gb>", "its languages and size");
+                    "<launcher.language.russian>\n<launcher.gb>", "its languages and size");
         ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "",
                     "a copy not read for its version says nothing about it");
         surface.texts["launcher.root_untested"] = "<not {1}>";
@@ -3090,8 +3090,19 @@ struct LauncherRun
         router.SetState("launcher",
                         installedCopy({{"id", "teho-1.7.3-x64"}, {"version", "ver. 1.7.3 (26.11.21) x64"}}));
         ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "", "the tested version says nothing");
+        const size_t sent = surface.actions.size();
         router.OnEvent({"delete-game", "click", ""});
-        ExpectEqual(Verb(), "APP delete-game ", "the held «Удалить» deletes the game");
+        Expect(surface.actions.size() == sent && surface.props["question"].is_object(),
+               "«Удалить» deletes nothing yet: it asks");
+        router.OnEvent({"question-cancel", "click", ""});
+        Expect(surface.actions.size() == sent && surface.props["question"].is_null(), "«Отмена»: nothing is deleted");
+        router.OnEvent({"delete-game", "click", ""});
+        router.Back();
+        Expect(surface.actions.size() == sent && surface.props["question"].is_null(), "back answers no, too");
+        router.OnEvent({"delete-game", "click", ""});
+        router.OnEvent({"question-confirm", "click", ""});
+        ExpectEqual(Verb(), "APP delete-game ", "the question's «Удалить» deletes the game");
+        Expect(surface.props["question"].is_null(), "and the question is gone");
         router.SetState("launcher",
                         LauncherState({{"phase", "ready"},
                                        {"hasGame", true},
@@ -3145,7 +3156,33 @@ struct LauncherRun
                                                    {"hasGame", true},
                                                    {"exit", {{"reason", "gpu_memory"}, {"when", "today"}}}}));
         ExpectEqual(surface.props["notices"][0]["text"].get<std::string>(), "<launcher.exit_gpu_memory>",
-                    "an exit for want of GPU memory says what to lower");
+                    "an exit for want of GPU memory is said");
+        Expect(!surface.props["notices"][0].contains("action"), "without the texture level nothing is offered");
+        const auto gpuMemory = [&](int level) {
+            router.SetState(
+                "launcher",
+                LauncherState({{"phase", "ready"},
+                               {"hasGame", true},
+                               {"exit", {{"reason", "gpu_memory"}, {"when", "today"}, {"textureQuality", level}}}}));
+        };
+        gpuMemory(0);
+        Expect(!surface.props["notices"][0].contains("action"), "the lowest texture quality cannot be lowered");
+        gpuMemory(2);
+        ExpectEqual(surface.props["notices"][0]["action"]["label"].get<std::string>(), "<launcher.textures_lower>",
+                    "the notice carries what helps");
+        router.OnEvent({"textures-lower", "click", ""});
+        ExpectEqual(Verb(), "APP textures-lower ", "the app lowers the texture quality");
+        router.SetState("launcher", LauncherState({{"phase", "ready"},
+                                                   {"hasGame", true},
+                                                   {"result", {{"key", "textures_lowered"}, {"args", {1}}}}}));
+        Expect(surface.props["notices"].size() == 1 && surface.props["notices"][0]["tone"] == Json("ok") &&
+                   surface.props["notices"][0]["text"] ==
+                       Json("<settings.texture_quality>: <settings.texture_medium>"),
+               "and what it is now is said");
+        router.SetState("launcher", LauncherState({{"phase", "ready"},
+                                                   {"hasGame", true},
+                                                   {"installed", {{"name", "Sea Dogs"}, {"version", "ver. 1.7.3"}}}}));
+        ExpectEqual(surface.props["play"]["sub"].get<std::string>(), "Sea Dogs 1.7.3", "«Играть» names the game");
         // A phone below the minimum requirements: one warning after the others, on the ready and the setup view, closed
         // by its × (the app stores that); logged when it appears.
         router.SetState("launcher", LauncherState({{"phase", "ready"},
@@ -3213,8 +3250,8 @@ struct LauncherRun
                                                    {"import", {{"stage", "deleting"}, {"canCancel", false}}}}));
         Expect(surface.props["busy"]["title"].get<std::string>() == "<launcher.stage.deleting>" &&
                    surface.props["cancel"].is_null() &&
-                   surface.props["title"].get<std::string>() == "<launcher.title_setup>",
-               "deleting the game: said so on the game files screen, nothing to cancel");
+                   surface.props["view"].get<std::string>() == "busy",
+               "deleting the game: said so, nothing to cancel");
 
         router.SetState("launcher", LauncherState({{"phase", "busy"},
                                                    {"hasGame", false},
@@ -3228,10 +3265,10 @@ struct LauncherRun
         Expect(surface.props["choose"]["rows"][0]["disabled"].get<bool>() &&
                    surface.props["choose"]["rows"][1]["selected"].get<bool>(),
                "a copy without its volumes cannot be chosen; the ready one is preselected");
-        ExpectEqual(surface.props["choose"]["untested"].get<std::string>(), "",
-                    "copies not read for their version are not marked");
+        ExpectEqual(surface.props["choose"]["chosen"]["untested"].get<std::string>(), "",
+                    "a copy not read for its version says nothing about it");
         {
-            surface.texts["launcher.choose_untested"] = "<marked: not {1}>";
+            surface.texts["launcher.root_untested"] = "<not {1}>";
             const Json tested = Json::array({"ver. 1.7.3 (26.11.21) x64"});
             const Json set = {{"id", "teho-1.7.3-x64"}, {"version", "ver. 1.7.3 (26.11.21) x64"}};
             router.SetState("launcher", LauncherState({{"phase", "busy"},
@@ -3261,16 +3298,18 @@ struct LauncherRun
             const Json &rows = surface.props["choose"]["rows"];
             Expect(rows[0]["cells"][1] == Json("") && rows[2]["cells"][1] == Json(""),
                    "the tested copy and an unread one are not marked");
-            Expect(rows[1]["cells"][1]["text"].get<std::string>() == "<launcher.root_untested_mark>" &&
+            Expect(rows[1]["cells"][1]["icon"].get<std::string>() == "warning" &&
                        !rows[1]["disabled"].get<bool>(),
                    "a copy no set identifies is marked and can still be chosen");
-            ExpectEqual(surface.props["choose"]["untested"].get<std::string>(),
-                        "<marked: not ver. 1.7.3 (26.11.21) x64>", "the notice above names the tested version");
+            ExpectEqual(surface.props["choose"]["chosen"]["untested"].get<std::string>(), "",
+                        "the tested copy, chosen, says nothing about the others");
             router.OnEvent({"roots", "row", "1"});
-            router.OnEvent({"roots", "click", ""});
+            ExpectEqual(surface.props["choose"]["chosen"]["untested"].get<std::string>(),
+                        "<not ver. 1.7.3 (26.11.21) x64>", "the marked one, chosen, names the tested version");
+            router.OnEvent({"install", "click", ""});
             ExpectEqual(Verb(), "APP choose b", "the untested copy is installed when chosen");
         }
-        router.OnEvent({"roots", "click", ""});
+        router.OnEvent({"install", "click", ""});
         ExpectEqual(Verb(), "APP choose b", "use the chosen copy");
 
         router.SetState(

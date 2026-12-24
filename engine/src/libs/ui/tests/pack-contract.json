@@ -154,6 +154,8 @@
     {"name": "launcher-files", "states": ["launcher=states/launcher-files.json"], "covers": ["app:launcher"]},
     {"name": "launcher-files-untested", "states": ["launcher=states/launcher-files-untested.json"], "covers": ["app:launcher"]},
     {"name": "launcher-ready-below-minimum", "states": ["launcher=states/launcher-ready-below-minimum.json"], "covers": ["app:launcher"]},
+    {"name": "launcher-ready-gpu-memory", "states": ["launcher=states/launcher-ready-gpu-memory.json"], "covers": ["app:launcher"]},
+    {"name": "launcher-ready-textures-lowered", "states": ["launcher=states/launcher-ready-textures-lowered.json"], "covers": ["app:launcher"]},
     {"name": "launcher-ready-notices", "states": ["launcher=states/launcher-ready-notices.json"], "covers": ["app:launcher"]},
     {"name": "launcher-ready-start-no-space", "states": ["launcher=states/launcher-ready-start-no-space.json"], "covers": ["app:launcher"]},
     {"name": "launcher-ready", "states": ["launcher=states/launcher-ready.json"], "covers": ["app:launcher"]},

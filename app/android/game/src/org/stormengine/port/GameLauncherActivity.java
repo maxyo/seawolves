@@ -110,8 +110,9 @@ public final class GameLauncherActivity extends UiScreenActivity {
     /** A launcher message (picker missing, game still running, storage problem) until the next action. */
     private String messageKey = "";
 
-    /** The megabytes still to free with messageKey start_no_space; 0 otherwise. */
-    private long messageMegabytes;
+    /** The number of messageKey: the megabytes still to free (start_no_space), the texture level now
+     *  (textures_lowered); 0 otherwise. */
+    private long messageNumber;
 
     /** Play was tapped and the game is being started (play()): later taps start nothing, «Играть» shows it. */
     private boolean starting;
@@ -121,7 +122,8 @@ public final class GameLauncherActivity extends UiScreenActivity {
         return imports.busy();
     }
 
-    /** The installed game as the import describes a copy, read once per game files screen (off the main thread). */
+    /** The installed game as the import describes a copy, read once per launcher and import (off the main thread):
+     *  «Играть» names it, the game files screen describes it. */
     private JSONObject installed;
 
     private boolean describing;
@@ -165,7 +167,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
             changingFiles = state.getBoolean("changingFiles");
             showingAbout = state.getBoolean("showingAbout", aboutOnly);
             messageKey = state.getString("messageKey", "");
-            messageMegabytes = state.getLong("messageMegabytes");
+            messageNumber = state.getLong("messageNumber");
             exitNotice = state.getStringArray("exitNotice");
         }
         restartAtMainMenu(getIntent());
@@ -180,7 +182,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (bytes < 0) return false;
         intent.removeExtra(EXTRA_START_NO_SPACE);
         messageKey = "start_no_space";
-        messageMegabytes = Math.max(1, (bytes + (1 << 20) - 1) >> 20);
+        messageNumber = Math.max(1, (bytes + (1 << 20) - 1) >> 20);
         return true;
     }
 
@@ -266,7 +268,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         state.putBoolean("changingFiles", changingFiles);
         state.putBoolean("showingAbout", showingAbout);
         state.putString("messageKey", messageKey);
-        state.putLong("messageMegabytes", messageMegabytes);
+        state.putLong("messageNumber", messageNumber);
         state.putStringArray("exitNotice", exitNotice);
         super.onSaveInstanceState(state);
     }
@@ -293,7 +295,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
                 changingFiles = false; // a finished import returns to «Играть»
         }
         if (busy || path == null) installed = null;
-        else if (changingFiles && installed == null && !describing) describeInstalled();
+        else if (installed == null && !describing && !starting) describeInstalled();
         wasBusy = busy;
         JSONObject state = new JSONObject();
         state.put("phase", busy ? "busy" : path != null && !changingFiles ? "ready" : "setup");
@@ -301,14 +303,17 @@ public final class GameLauncherActivity extends UiScreenActivity {
         state.put("files", changingFiles && path != null);
         state.put("hasGame", path != null);
         state.put("problem", problem);
-        if (installed != null && changingFiles) state.put("installed", installed);
+        if (installed != null) state.put("installed", installed);
         if (belowMinimum) state.put("belowMinimum", true);
-        if (exitNotice != null)
-            state.put(
-                    "exit",
+        if (exitNotice != null) {
+            JSONObject exit =
                     new JSONObject()
                             .put("reason", exitNotice[0])
-                            .put("when", ExitDiagnostics.when(exitNotice[1], language())));
+                            .put("when", ExitDiagnostics.when(exitNotice[1], language()));
+            if (exitNotice[0].equals(ExitDiagnostics.GPU_MEMORY))
+                exit.put("textureQuality", textureQuality());
+            state.put("exit", exit);
+        }
         if (!messageKey.isEmpty())
             state.put(
                     "result",
@@ -317,7 +322,8 @@ public final class GameLauncherActivity extends UiScreenActivity {
                             .put(
                                     "args",
                                     messageKey.equals("start_no_space")
-                                            ? new JSONArray().put(messageMegabytes)
+                                                    || messageKey.equals("textures_lowered")
+                                            ? new JSONArray().put(messageNumber)
                                             : new JSONArray()));
         else if (!snapshot.resultKey.isEmpty()) {
             JSONArray args = new JSONArray();
@@ -454,6 +460,9 @@ public final class GameLauncherActivity extends UiScreenActivity {
             case "password-cancel":
                 imports.answerPassword(null);
                 break;
+            case "textures-lower":
+                lowerTextures();
+                break;
             case "below-minimum-dismiss":
                 belowMinimum = false;
                 if (!AppSettings.open(this).update(v -> v.put(MIN_REQ_CLOSED, true)))
@@ -535,6 +544,34 @@ public final class GameLauncherActivity extends UiScreenActivity {
             changingFiles = false;
             publish();
         } else finish();
+    }
+
+    private int textureQuality() {
+        return GraphicsSettings.get(
+                this,
+                AppNames.SETTING_TEXTURE_QUALITY,
+                GraphicsSettings.TEXTURE_QUALITY_DEFAULT);
+    }
+
+    /** The notice of an exhausted GPU memory: one level less of the game's texture quality, from the next start on. */
+    private void lowerTextures() {
+        int level = textureQuality() - 1;
+        if (level < 0) {
+            Log.e("StormLauncher", "The texture quality is the lowest already");
+            return;
+        }
+        try {
+            GraphicsSettings.apply(
+                    this,
+                    new JSONObject().put(AppNames.SETTING_TEXTURE_QUALITY, level).toString());
+        } catch (JSONException error) {
+            Log.e("StormLauncher", "The texture quality could not be lowered to " + level, error);
+            return;
+        }
+        Log.i("StormLauncher", "The player lowered the texture quality to " + level);
+        exitNotice = null;
+        messageKey = "textures_lowered";
+        messageNumber = level;
     }
 
     private void clearMessages() {

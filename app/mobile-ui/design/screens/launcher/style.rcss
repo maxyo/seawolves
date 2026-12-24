@@ -1,29 +1,50 @@
-/* s-launcher: one column of 600 dp in the middle (setup, notices), the progress card in the centre, corner buttons bottom-left. */
-s-launcher { display: block; width: 100%; height: 100%; }
-/* setup: scrolls when its notices and cards are taller than a short landscape phone (360 dp) */
-s-launcher .ln-column { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0 auto; width: 600dp; max-width: 92%; box-sizing: border-box; padding: 18dp 0 12dp 0;
-    overflow-y: auto; display: flex; flex-direction: column; gap: 12dp; }
-s-launcher .ln-column > * { flex-shrink: 0; }
-/* ready: the notices on top, «Играть» centred in the room they leave (never under them) */
-s-launcher .ln-ready { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; }
-s-launcher .ln-notices { flex: 0 0 auto; margin-top: 12dp; width: 600dp; max-width: 92%; max-height: 60%; overflow-y: auto; display: flex; flex-direction: column; gap: 12dp; }
+/* s-launcher. The front page stands on our own picture (textures/front.jpg, drawn by seascape.py): the name at the top left
+   and the notices under it, one plate at the bottom right, words along the foot; two shades under the writing end where
+   nothing is written. The files of a ready game and the picker of copies are ordinary screens under a header. */
+s-launcher { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: @{color.text}; }
+s-launcher.view-setup, s-launcher.view-ready, s-launcher.view-busy { decorator: image(textures/front.jpg cover); }
+s-launcher .ln-above { position: absolute; left: 0; top: 0; right: 0; height: 110dp; decorator: linear-gradient(180deg, @{color.scrim/.5}, @{color.scrim/0}); }
+s-launcher .ln-below { position: absolute; left: 0; right: 0; bottom: 0; height: 170dp; decorator: linear-gradient(180deg, @{color.scrim/0}, @{color.scrim/.5} 45%, @{color.scrim/.85}); }
+/* notices are read over the picture: the shade from above goes further down */
+s-launcher.noted .ln-above { height: 100%; decorator: linear-gradient(180deg, @{color.scrim/.78}, @{color.scrim/.66} 45%, @{color.scrim/0}); }
+
+s-launcher .ln-head { position: absolute; bottom: 72dp; right: 344dp; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-launcher .ln-name { flex: 0 0 auto; font-family: "@{font.carved}"; font-size: 34dp; line-height: 1.2; font-effect: shadow(0dp 2dp @{color.black/.8}); }
+s-launcher .ln-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-launcher .ln-notices > * { flex-shrink: 0; }
+s-launcher .ln-head c-notice.box .ntc-body, s-launcher .ln-card c-notice.box .ntc-body { min-height: 0; padding: 4dp 0; background-color: transparent; shadow: none; font-size: @{type.body}dp; font-effect: shadow(0dp 1dp @{color.black}); }
 /* a result shows whole: the reader's detail (an entry or file names, long and without spaces) on lines of its own */
 s-launcher c-notice.box .ntc-text { max-height: none; white-space: pre-line; word-break: break-word; }
-s-launcher .ln-card { width: 100%; }
-s-launcher .ln-card c-panel, s-launcher .ln-progress c-panel { height: auto; }
-s-launcher .ln-card c-panel > .inner, s-launcher .ln-progress c-panel > .inner { flex: 0 0 auto; }
-s-launcher .ln-card c-list-row { width: 100%; }
-s-launcher .ln-delete { flex: 0 0 140dp; width: 140dp; }
-/* a copy that is not the version the script fixes were tested for: said under the installed game, above the copies to choose (never blocking) */
-s-launcher .ln-untested { flex: 0 0 auto; padding: 0 12dp 10dp 12dp; }
-s-launcher .ln-untested.top { padding: 8dp 8dp 6dp 8dp; }
-s-launcher .ln-prompt { padding: 12dp 16dp 8dp 16dp; font-size: @{type.name}dp; line-height: 1.4; color: @{color.text}; border-bottom: 1dp @{color.brassLine/.14}; }
-s-launcher .ln-links { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 2dp 6dp; border-top: 1dp @{color.brassLine/.35}; }
-s-launcher .ln-center { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-s-launcher .ln-corner { position: absolute; left: 12dp; bottom: 10dp; padding: 0 4dp; background-color: @{color.wood}; shadow: @{color.black/.45} 0 0 0 1dp; }
-s-launcher .ln-corner.bare { bottom: 12dp; padding: 0; background-color: transparent; shadow: none; }
-s-launcher .ln-progress { position: absolute; left: 0; right: 0; top: 34%; margin: 0 auto; width: 600dp; max-width: 92%; }
-s-launcher .ln-line { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12dp; }
-s-launcher .ln-name { font-size: @{type.title}dp; font-weight: bold; color: @{color.text}; }
-s-launcher .ln-status { font-size: @{type.body}dp; color: @{color.textSecond}; }
+/* the word of a notice stands under its text */
+s-launcher .ln-act { display: flex; flex-direction: row; margin: -6dp 0 0 14dp; }
+
+s-launcher .ln-foot { position: absolute; display: flex; flex-direction: row; flex-wrap: wrap-reverse; justify-content: space-between; align-items: flex-start; gap: @{space.sm}dp @{space.lg}dp; }
+s-launcher .ln-rare { flex: 0 1 auto; display: flex; flex-direction: row; flex-wrap: wrap; }
+s-launcher .ln-main { flex: 0 0 auto; width: 304dp; margin-left: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-launcher .ln-prompt { font-family: "@{font.carved}"; font-size: @{type.title}dp; line-height: 1.2; text-align: center; font-effect: shadow(0dp 1dp @{color.black}); }
+
+s-launcher .ln-work { position: absolute; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-launcher .ln-line { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: @{space.lg}dp; }
+s-launcher .ln-line.foot { align-items: center; min-height: @{size.touch}dp; }
+s-launcher .ln-line.foot > c-button { margin-right: -16dp; }
+s-launcher .ln-stage { flex: 1 1 0; min-width: 0; font-family: "@{font.carved}"; font-size: 24dp; line-height: 1.2; font-effect: shadow(0dp 1dp @{color.black}); }
+s-launcher .ln-percent { flex: 0 0 auto; font-size: 34dp; line-height: 1; font-weight: bold; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
+s-launcher .ln-status { font-size: @{type.body}dp; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
+
+s-launcher .ln-pair { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; gap: @{space.md}dp; }
+s-launcher .ln-pair > c-panel { flex: 1 1 0; min-width: 0; }
+/* the installed game: a page of the front's picture, its edge a panel's */
+s-launcher .ln-card { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp;
+    decorator: image(textures/front.jpg cover); shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
+s-launcher .ln-card .ln-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: linear-gradient(180deg, @{color.scrim/.7}, @{color.scrim/.2} 70%, @{color.scrim/.7}); }
+s-launcher.noted .ln-card .ln-shade, s-launcher .ln-card.noted .ln-shade { decorator: linear-gradient(180deg, @{color.scrim/.8}, @{color.scrim/.6}); }
+s-launcher .ln-card .ln-scroll, s-launcher .ln-card .ln-dock { position: relative; }
+s-launcher .ln-card .ln-dock { margin-left: -16dp; }
+s-launcher .ln-card .ln-title, s-launcher .ln-card .ln-meta { font-effect: shadow(0dp 1dp @{color.black}); }
+s-launcher .ln-chosen { flex: 0 0 300dp; }
+s-launcher .ln-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
+s-launcher .ln-scroll > * { flex-shrink: 0; }
+s-launcher .ln-title { font-size: @{type.title}dp; line-height: 1.2; }
+s-launcher .ln-meta { white-space: pre-line; line-height: 1.35; color: @{color.textSecond}; }
+s-launcher .ln-label { padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp; }
+s-launcher .ln-dock { flex: 0 0 auto; margin-top: auto; display: flex; flex-direction: row; }
