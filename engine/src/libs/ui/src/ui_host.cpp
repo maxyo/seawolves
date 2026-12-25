@@ -4,6 +4,7 @@
 #include "elements.h"
 #include "shadow_element.h"
 #include "text_utf8.h"
+#include "file_read.hpp"
 
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
@@ -21,7 +22,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <map>
 
 namespace storm::ui
@@ -44,10 +44,10 @@ class DirectorySource final : public FileSource
     {
         if (path.find("..") != std::string::npos)
             return false;
-        std::ifstream file(root_ + "/" + path, std::ios::binary);
-        if (!file)
+        auto bytes = io::ReadFile<std::vector<uint8_t>>(root_ + "/" + path);
+        if (!bytes)
             return false;
-        out.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        out = std::move(*bytes);
         return true;
     }
 

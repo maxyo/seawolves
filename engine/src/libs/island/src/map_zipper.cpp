@@ -2,6 +2,7 @@
 
 #include "debug-trap.h"
 #include "v_file_service.h"
+#include "file_read.hpp"
 
 #include <spdlog/spdlog.h>
 
@@ -105,31 +106,24 @@ uint8_t MapZipper::Get(uint32_t dwX, uint32_t dwY) const
 
 bool MapZipper::Load(std::string sFileName)
 {
-    auto fileS = fio->_CreateFile(sFileName.c_str(), std::ios::binary | std::ios::in);
-    return Read(fileS, sFileName);
+    return Load(std::filesystem::u8path(fio->ConvertPathResource(sFileName.c_str())));
 }
 
 bool MapZipper::Load(const std::filesystem::path &file)
 {
-    std::fstream fileS(file, std::ios::binary | std::ios::in);
-    return Read(fileS, file.string());
-}
-
-bool MapZipper::Read(std::fstream &fileS, const std::string &name)
-{
     UnInit();
-    if (!fileS.is_open())
+    storm::io::FileReader reader(file);
+    if (!reader.is_open())
         return false;
 
     const auto fail = [&](const char *what) {
-        spdlog::error("island: the zipped map {} is unreadable ({}), ignoring it", name, what);
-        fio->_CloseFile(fileS);
+        spdlog::error("island: the zipped map {} is unreadable ({}), ignoring it", file.string(), what);
         UnInit();
         return false;
     };
 
     uint32_t header[6];
-    if (!fio->_ReadFile(fileS, header, sizeof(header)))
+    if (!reader.read(header, sizeof(header)))
         return fail("short header");
     dwSizeX = header[0];
     dwDX = header[1];
@@ -144,17 +138,15 @@ bool MapZipper::Read(std::fstream &fileS, const std::string &name)
         return fail("inconsistent header");
 
     wordTable.resize(static_cast<size_t>(dwDX) * dwDX);
-    if (!fio->_ReadFile(fileS, wordTable.data(), static_cast<std::streamsize>(sizeof(uint16_t) * wordTable.size())))
+    if (!reader.read(wordTable.data(), sizeof(uint16_t) * wordTable.size()))
         return fail("short block table");
     for (const auto word : wordTable)
         if (!(word & 0x8000) && word >= dwNumRealBlocks)
             return fail("a block index past the data");
 
     realData.resize(static_cast<size_t>(dwNumRealBlocks) * dwBlockSize * dwBlockSize);
-    if (!realData.empty() &&
-        !fio->_ReadFile(fileS, realData.data(), static_cast<std::streamsize>(realData.size())))
+    if (!reader.read(realData.data(), realData.size()))
         return fail("short block data");
-    fio->_CloseFile(fileS);
     return true;
 }
 

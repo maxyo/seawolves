@@ -11,6 +11,7 @@
 // folder (resetFolder) and compiles from source. Every outcome is reported to
 // the caller so it can be logged: nothing here falls back silently.
 
+#include "file_read.hpp"
 #include "platform/path_fingerprint.hpp"
 
 #include <algorithm>
@@ -148,16 +149,15 @@ inline Entry readEntry(const std::filesystem::path &path, std::vector<char> &pay
     {
         return Entry::Missing;
     }
-    const auto size = std::filesystem::file_size(path, ec);
-    if (ec || size <= sizeof(EntryHeader))
+    storm::io::FileReader file(path);
+    const uint64_t size = file.is_open() ? file.size().value_or(0) : 0;
+    if (size <= sizeof(EntryHeader))
     {
         return Entry::Damaged;
     }
-    std::ifstream stream(path, std::ios::binary);
     EntryHeader header{};
     std::vector<char> data(size - sizeof(header));
-    if (!stream.read(reinterpret_cast<char *>(&header), sizeof(header)) ||
-        !stream.read(data.data(), static_cast<std::streamsize>(data.size())))
+    if (!file.read(&header, sizeof(header)) || !file.read(data.data(), data.size()))
     {
         return Entry::Damaged;
     }

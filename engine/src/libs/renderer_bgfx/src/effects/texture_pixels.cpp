@@ -24,6 +24,8 @@ std::shared_ptr<const fx::AlphaMask> texture_cutout(shim::TexStore &store)
     if (data.empty())
         return nullptr;
     const uint32_t width = store.level_width(level), height = store.level_height(level);
+    if (texture::alpha_opaque(static_cast<uint32_t>(store.format), data.data(), width, height))
+        return nullptr; // most textures: nothing to unpack
     // The alpha only: decoding the colours too cost most of a town's texture loading on every preset.
     std::vector<uint8_t> alpha(static_cast<size_t>(width) * height);
     fx::AlphaMask mask;

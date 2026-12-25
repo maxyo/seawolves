@@ -17,6 +17,7 @@
 #include "platform/script_patches.hpp"
 
 #include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <set>
 

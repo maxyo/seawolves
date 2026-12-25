@@ -15,7 +15,7 @@ renders offline PCM for tests. A device that refuses to start or stop is logged
   `4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636`; use its MIT alternative.
 
 Distributed binaries retain both notices and the patches in `tools/android/patches/miniaudio-0.11.23-*.patch`
-(`error-cleanup`, `custom-decoders-last`), which are applied to a build copy only. Vorbis floor-0 and chained streams
+(`error-cleanup`, `custom-decoders-last`, `resampler-blocks`), which are applied to a build copy only. Vorbis floor-0 and chained streams
 are unsupported.
 
 ## FFmpeg decoding backend

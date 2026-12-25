@@ -9,6 +9,7 @@
 #include "storm_assert.h"
 #include "vma.hpp"
 
+#include <cmath>
 #include <cstring>
 
 Bone::Bone()
@@ -20,7 +21,7 @@ Bone::Bone()
 Bone::~Bone() = default;
 
 // how many frames of animation there will be
-void Bone::SetNumFrames(int32_t num, glm::vec3 &sPos, bool isRoot)
+void Bone::SetNumFrames(int32_t num, const glm::vec3 &sPos, bool isRoot)
 {
     ang.clear();
     pos.clear();
@@ -56,27 +57,49 @@ void Bone::SetPositions(const glm::vec3 *pArray, int32_t numPos)
 
 // Compressed animation
 
+namespace
+{
+// The packed value of a part, |v| <= 1, before it is cut to a whole number, to within kAngleError (fdlibm's asinf).
+constexpr float kAngleError = 0.02f, kQuarterTurn = static_cast<float>(PI * 0.5);
+inline float RoughAngle(float v)
+{
+    const float a = std::abs(v);
+    const bool small = a <= 0.5f;
+    const float z = small ? a * a : 0.5f * (1.0f - a);
+    const float s = small ? a : std::sqrt(z);
+    const float p = z * (1.6666586697e-01f + z * (-4.2743422091e-02f + z * -8.6563630030e-03f));
+    const float r = s + s * (p / (1.0f - 7.0662963390e-01f * z));
+    return std::copysign((small ? r : kQuarterTurn - 2.0f * r) * (32767.0f / kQuarterTurn), v);
+}
+
+// A quaternion's part, |v| <= 1, as a key holds it: its arcsine in steps of a 32767th of a right angle. Half the parts
+// of the games' files are 0 or 1; of the others the exact arcsine decides only those next to a whole step.
+short PackAngle(float v)
+{
+    if (v == 0.0f)
+        return 0;
+    if (std::abs(v) == 1.0f)
+        return v > 0.0f ? 32767 : -32767;
+    const float rough = RoughAngle(v);
+    const auto whole = static_cast<int32_t>(rough);
+    const float part = std::abs(rough - static_cast<float>(whole));
+    if (part > kAngleError && part < 1.0f - kAngleError)
+        return static_cast<short>(whole);
+    return static_cast<short>(static_cast<int32_t>(static_cast<float>(asin(v) / (PI * 0.5)) * 32767.0f));
+}
+} // namespace
+
 // Set animation angles
 void Bone::SetAngles(const glm::quat *aArray, int32_t numAng)
 {
     Assert(numAng == numFrames);
     Assert(aArray);
     Assert(!ang.empty());
-    for (int32_t i = 0; i < numAng; i++)
-    {
-        auto x = Clamp(aArray[i].x, "Animation is break: qt.x < -1.0f or qt.x > 1.0f !!!");
-        auto y = Clamp(aArray[i].y, "Animation is break: qt.y < -1.0f or qt.y > 1.0f !!!");
-        auto z = Clamp(aArray[i].z, "Animation is break: qt.z < -1.0f or qt.z > 1.0f !!!");
-        auto w = Clamp(aArray[i].w, "Animation is break: qt.w < -1.0f or qt.w > 1.0f !!!");
-        x = static_cast<float>(asin(x) / (PI * 0.5)) * 32767.0f;
-        y = static_cast<float>(asin(y) / (PI * 0.5)) * 32767.0f;
-        z = static_cast<float>(asin(z) / (PI * 0.5)) * 32767.0f;
-        w = static_cast<float>(asin(w) / (PI * 0.5)) * 32767.0f;
-        ang[i].x = static_cast<short>(static_cast<int32_t>(x));
-        ang[i].y = static_cast<short>(static_cast<int32_t>(y));
-        ang[i].z = static_cast<short>(static_cast<int32_t>(z));
-        ang[i].w = static_cast<short>(static_cast<int32_t>(w));
-    }
+    static_assert(sizeof(glm::quat) == 4 * sizeof(float) && sizeof(COMP_QUATERNION) == 4 * sizeof(short));
+    const float *const in = &aArray[0].x;
+    short *const out = &ang[0].x;
+    for (size_t i = 0; i < static_cast<size_t>(numAng) * 4; ++i)
+        out[i] = PackAngle(Clamp(in[i], "Animation is break: a quaternion's part < -1.0f or > 1.0f !!!"));
 }
 
 namespace

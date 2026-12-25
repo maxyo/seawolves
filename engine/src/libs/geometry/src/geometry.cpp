@@ -9,7 +9,6 @@
 #include <chrono>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <set>
 #include <utility>
 
@@ -20,6 +19,7 @@
 #include "geom_deferred.h"
 #include "texture_base_name.hpp"
 #include "string_compare.hpp"
+#include "file_read.hpp"
 
 CREATE_SERVICE(GEOMETRY)
 
@@ -271,14 +271,9 @@ GEOM_FILE GEOM_SERVICE_R::OpenFile(const char *fname)
     {
         file.bytes = prefetched->bytes; // read by the background reader (none: it found no such file)
     }
-    else if (std::ifstream stream(std::filesystem::u8path(resolved), std::ios::binary | std::ios::ate); stream.is_open())
+    else if (auto bytes = storm::io::ReadFile<std::vector<char>>(std::filesystem::u8path(resolved)))
     {
-        const std::streamoff size = stream.tellg();
-        auto bytes = std::make_shared<std::vector<char>>(size > 0 ? static_cast<size_t>(size) : 0);
-        stream.seekg(0);
-        if (size < 0 || !stream.read(bytes->data(), static_cast<std::streamsize>(bytes->size())))
-            throw std::runtime_error("can't read geometry file");
-        file.bytes = std::move(bytes);
+        file.bytes = std::make_shared<const std::vector<char>>(std::move(*bytes));
     }
     // A missing vertex colour (.col) file is reported by the caller (geom_static.cpp getColData); a missing model
     // is an error.
@@ -422,8 +417,7 @@ std::string GEOM_SERVICE_R::ReadMaterialFile(const char *model)
     std::string name(model);
     if (name.size() > 3 && storm::iEquals(name.substr(name.size() - 3), ".gm"))
         name.replace(name.size() - 3, 3, ".json");
-    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(name.c_str())), std::ios::binary);
-    return stream.is_open() ? std::string(std::istreambuf_iterator<char>(stream), {}) : std::string();
+    return storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource(name.c_str()))).value_or(std::string());
 }
 
 const storm::scene_data::MeshLodProfile *GEOM_SERVICE_R::MeshLodProfile(const std::string &name)
@@ -432,12 +426,10 @@ const storm::scene_data::MeshLodProfile *GEOM_SERVICE_R::MeshLodProfile(const st
     if (!lod_profiles_)
     {
         lod_profiles_.emplace();
-        std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
-        if (stream.is_open())
+        if (const auto text = storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource(kFile))))
         {
             storm::scene_data::Report report;
-            *lod_profiles_ = storm::scene_data::ParseMeshLodProfiles(
-                std::string(std::istreambuf_iterator<char>(stream), {}), report);
+            *lod_profiles_ = storm::scene_data::ParseMeshLodProfiles(*text, report);
             for (const std::string &error : report.errors)
                 spdlog::error("mesh LODs: {}: {}", kFile, error);
             for (const std::string &key : report.unknown_keys)
@@ -461,12 +453,11 @@ const storm::scene_data::TextureLibrary &GEOMETRY::TextureLibrary()
     if (texture_library_)
         return *texture_library_;
     texture_library_.emplace();
-    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
-    if (!stream.is_open())
+    const auto text = storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource(kFile)));
+    if (!text)
         return *texture_library_;
     storm::scene_data::Report report;
-    *texture_library_ =
-        storm::scene_data::ParseTextureLibrary(std::string(std::istreambuf_iterator<char>(stream), {}), report);
+    *texture_library_ = storm::scene_data::ParseTextureLibrary(*text, report);
     for (const std::string &error : report.errors)
         spdlog::error("texture library: {}: {}", kFile, error);
     for (const std::string &key : report.unknown_keys)
@@ -626,9 +617,8 @@ const storm::geometry::Painting *GEOM_SERVICE_R::PaintingOf(const char *model)
     painting_folder_ = folder;
     painting_.reset();
     const auto read = [&](const char *name) {
-        std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource((folder + name).c_str())),
-                             std::ios::binary);
-        return stream.is_open() ? std::string(std::istreambuf_iterator<char>(stream), {}) : std::string();
+        return storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource((folder + name).c_str())))
+            .value_or(std::string());
     };
     const auto tell = [&](const char *name, const scene::Report &report) {
         for (const std::string &error : report.errors)

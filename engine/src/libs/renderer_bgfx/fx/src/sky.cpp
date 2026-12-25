@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <format>
 #include <thread>
 
 namespace storm::fx
@@ -69,6 +70,7 @@ void Sky::Shutdown()
     if (next_.valid())
         next_.wait();
     next_ = {};
+    first_ = {};
     for (bgfx::UniformHandle &cube : s_old_cubes_)
         Destroy(cube);
     for (bgfx::TextureHandle &cube : old_cubes_)
@@ -89,6 +91,7 @@ void Sky::Update(const WeatherInput &weather, float camera_height)
     // The drawn sky takes the weather of every frame; its light and colours are computed anew only when the clock or
     // the weather moved them by a visible step (SkyStill).
     weather_ = weather;
+    EnsureGenerated(); // the light through the clouds is of this sky's own
     if (state_valid_ && SkyStill(computed_, weather))
         return;
     computed_ = weather;
@@ -106,7 +109,7 @@ void Sky::SetCloudLayers(const CloudLayers &layers)
 {
     clouds_ = layers;
     state_valid_ = false;
-    EnsureGenerated();
+    BeginGenerated();
 }
 
 void Sky::SetCloudFiles(const std::array<std::filesystem::path, 3> &files)
@@ -119,17 +122,24 @@ void Sky::SetCloudFiles(const std::array<std::filesystem::path, 3> &files)
         file_layers_ = {};
         file_layers_.ambient_strength = kGeneratedCloudAmbient;
         const std::array<CloudLayer *, 3> layers = {&file_layers_.base, &file_layers_.upper, &file_layers_.rain};
+        // Each file on a thread of its own: unpacking and decoding one takes as long as the rest of a sky together.
+        const auto started = std::chrono::steady_clock::now();
+        std::array<std::string, 3> errors;
+        std::array<std::future<std::optional<CloudFile>>, 3> read;
+        for (size_t i = 0; i < files.size(); ++i)
+            if (!files[i].empty())
+                read[i] = std::async(std::launch::async, [&file = files[i], &error = errors[i]] {
+                    return ReadCloudFile(file, kCloudFileFace, error);
+                });
         for (size_t i = 0; i < files.size(); ++i)
         {
-            if (files[i].empty())
+            if (!read[i].valid())
                 continue;
-            const auto started = std::chrono::steady_clock::now();
-            std::string error;
-            const std::optional<CloudFile> file = ReadCloudFile(files[i], kCloudFileFace, error);
+            const std::optional<CloudFile> file = read[i].get();
             if (!file)
             {
                 render::Log().error("fx: the cloud file {} is not read ({}): its layer is not drawn", files[i].string(),
-                                    error);
+                                    errors[i]);
                 continue;
             }
             file_cubes_[2 * i] = Cube(file->cube.a, file->cube.size);
@@ -183,37 +193,51 @@ glm::vec2 Sky::Ahead(size_t layer) const
     return CloudMadeAhead(weather_.cloud_shift[layer], weather_.cloud_drift[layer], Period(layer));
 }
 
-void Sky::EnsureGenerated()
+void Sky::BeginGenerated()
 {
     // The base and upper layers for a game without its own, by its seed; the rain layer for one without its own.
     const bool base = !Textured() && (!bgfx::isValid(generated_cubes_[0]) || generated_.seed != clouds_.seed);
     const bool rain = (!Textured() || !Drawn(clouds_.rain)) && !bgfx::isValid(generated_cubes_[4]);
+    const CloudLayerSet layers = {base, base, rain};
+    if (first_.valid() && first_layers_ == layers && first_seed_ == clouds_.seed)
+        return;
+    first_ = {}; // waits for the clouds of a sky already replaced
     if (!base && !rain)
         return;
+    first_layers_ = layers;
+    first_seed_ = clouds_.seed;
+    first_asked_ = weather_.cloud_shift;
+    for (size_t i = 0; i < first_shift_.size(); ++i)
+        first_shift_[i] = Ahead(i);
+    // It runs while a place loads, behind its loading picture: every core but the game's takes part (fx::CpuAdmission's
+    // rule there).
+    first_ = std::async(std::launch::async, [layers, seed = first_seed_, shift = first_shift_] {
+        return GenerateClouds(layers, seed, shift, std::max(std::thread::hardware_concurrency(), 2u) - 2);
+    });
+}
+
+void Sky::EnsureGenerated()
+{
+    BeginGenerated();
+    if (!first_.valid())
+        return;
     const auto started = std::chrono::steady_clock::now();
-    const CloudLayerSet layers = {base, base, rain};
-    std::array<glm::vec2, 3> at{};
-    for (size_t i = 0; i < at.size(); ++i)
-        at[i] = Ahead(i);
-    // It runs while a place loads, behind its loading picture: every core takes part (fx::CpuAdmission's rule there).
-    KeepGenerated(GenerateClouds(layers, clouds_.seed, at, std::max(std::thread::hardware_concurrency(), 1u) - 1),
-                  layers);
-    for (size_t i = 0; i < at.size(); ++i)
-        if (layers[i])
+    KeepGenerated(first_.get(), first_layers_);
+    for (size_t i = 0; i < first_layers_.size(); ++i)
+        if (first_layers_[i])
         {
-            made_shift_[i] = at[i];
-            asked_shift_[i] = weather_.cloud_shift[i];
+            made_shift_[i] = first_shift_[i];
+            asked_shift_[i] = first_asked_[i];
             fading_[i] = false;
         }
     // The scene's fill does not light the generated layers: the clear sky does (SkyState::cloud_light).
     generated_.ambient_strength = 0.0f;
     state_valid_ = false;
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-    if (base)
-        render::Log().info("fx: sky clouds made in {:.0f} ms (base and upper layers of seed {}{})", ms, clouds_.seed,
-                           rain ? ", rain layer" : "");
-    else
-        render::Log().info("fx: sky clouds made in {:.0f} ms (the rain layer: the game's clouds have none)", ms);
+    render::Log().info(
+        "fx: sky clouds made beside the loading ({}{}), waited for {:.0f} ms",
+        first_layers_[1] ? std::format("base and upper layers of seed {}", first_seed_) : "",
+        first_layers_[2] ? first_layers_[1] ? ", rain layer" : "the rain layer: the game's clouds have none" : "",
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
 }
 
 void Sky::KeepGenerated(const GeneratedClouds &made, CloudLayerSet layers)

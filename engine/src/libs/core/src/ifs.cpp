@@ -2,11 +2,13 @@
 
 #include <cctype>
 
-#include "core_impl.h"
+#include "core.h"
+#include "string_compare.hpp"
 #include "fs.h"
 
 #include <spdlog/spdlog.h>
 #include "vma.hpp"
+#include "file_read.hpp"
 
 #define COMMENT ';'
 #define SECTION_A '['
@@ -163,6 +165,18 @@ char *SECTION::GetName()
     return Name;
 }
 
+namespace
+{
+// A name as the indices hold it: names that storm::iEquals takes for equal become one.
+std::string Fold(const char *text)
+{
+    std::string name(text);
+    for (char &c : name)
+        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return name;
+}
+} // namespace
+
 KEY_NODE *SECTION::AddNode()
 {
     auto *node = new KEY_NODE;
@@ -174,28 +188,22 @@ KEY_NODE *SECTION::AddNode()
     return node;
 }
 
-// First key node per name, with the same case folding as storm::iEquals.
+// First key node per name.
 // Font descriptions do one lookup per code point (~8k) in a section of a few
 // thousand keys; a linear scan per lookup made that quadratic.
 KEY_NODE *SECTION::FindFirstKey(const char *key_name)
 {
-    const auto fold = [](const char *text) {
-        std::string key(text);
-        for (char &c : key)
-            c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-        return key;
-    };
     if (!indexValid_)
     {
         index_.clear();
         for (auto *node = Root; node; node = node->GetRightNode())
         {
             if ((node->SetFlags(0) & KNF_KEY) && node->GetName() != nullptr)
-                index_.try_emplace(fold(node->GetName()), node); // keep the first occurrence
+                index_.try_emplace(Fold(node->GetName()), node); // keep the first occurrence
         }
         indexValid_ = true;
     }
-    const auto found = index_.find(fold(key_name));
+    const auto found = index_.find(Fold(key_name));
     return found == index_.end() ? nullptr : found->second;
 }
 
@@ -374,17 +382,13 @@ bool IFS::LoadFile(const char *_file_name)
         text = std::move(*held);
     else
     {
-        auto fileS = fs->_CreateFile(_file_name, std::ios::binary | std::ios::in);
-        if (!fileS.is_open())
+        auto bytes = storm::io::ReadFile(std::filesystem::u8path(fs->ConvertPathResource(_file_name)));
+        if (!bytes)
         {
             spdlog::trace("Unable to load file: {}", _file_name);
             return false;
         }
-        text.resize(fs->_GetFileSize(_file_name));
-        const bool read = fs->_ReadFile(fileS, text.data(), text.size());
-        fs->_CloseFile(fileS);
-        if (!read)
-            return false;
+        text = std::move(*bytes);
     }
     const auto file_size = text.size();
     auto *const file_data = new char[file_size + 1]; // +1 for zero at the end
@@ -393,14 +397,11 @@ bool IFS::LoadFile(const char *_file_name)
 
     const uint32_t name_size = strlen(_file_name) + 1;
 
-    FileName = new char[name_size];
-
-    if (FileName == nullptr)
-    {
-        delete[] file_data;
-        return false;
-    }
-    strcpy_s(FileName, name_size, _file_name);
+    // Reload passes the name held here.
+    auto *const name = new char[name_size];
+    strcpy_s(name, name_size, _file_name);
+    delete[] FileName;
+    FileName = name;
 
     Format(file_data, file_size + 1);
 
@@ -415,6 +416,7 @@ void IFS::Format(char *file_data, int32_t file_size)
     int32_t backcount;
     int32_t forecount;
 
+    sectionsValid_ = false;
     auto *Current_Section = new SECTION;
     Current_Section->Add(&SectionRoot, &SectionTop);
 
@@ -710,26 +712,22 @@ KEY_NODE *IFS::FindKey(const char *section_name, const char *key_name, const cha
 }
 
 
+// The first section of this name; null: the keys before any section. The coast's foam alone has thousands of keys read
+// by name from a hundred sections.
 SECTION *IFS::FindSection(const char *section_name)
 {
-    if (SectionRoot == nullptr)
-        return nullptr;
-    auto *node = SectionRoot;
-
-    while (node)
+    if (section_name == nullptr)
+        return SectionRoot != nullptr && SectionRoot->GetName() == nullptr ? SectionRoot : nullptr;
+    if (!sectionsValid_)
     {
-        if (section_name == nullptr)
-        {
-            if (node->GetName() == nullptr)
-                return node;
-            return nullptr;
-        }
-        if (node->GetName() != nullptr)
-            if (storm::iEquals(section_name, node->GetName()))
-                return node;
-        node = node->GetRightNode();
+        sections_.clear();
+        for (auto *node = SectionRoot; node; node = node->GetRightNode())
+            if (node->GetName() != nullptr)
+                sections_.try_emplace(Fold(node->GetName()), node);
+        sectionsValid_ = true;
     }
-    return nullptr;
+    const auto found = sections_.find(Fold(section_name));
+    return found == sections_.end() ? nullptr : found->second;
 }
 
 SECTION *IFS::FindSection(const char *section_name, SECTION *snode)
@@ -788,6 +786,7 @@ SECTION *IFS::CreateSection(const char *section_name)
         throw std::runtime_error("section creation error");
     node->Add(&SectionRoot, &SectionTop);
     node->SetName(section_name);
+    sectionsValid_ = false;
     bDataChanged = true;
     return node;
 }
@@ -803,6 +802,7 @@ void IFS::DeleteSection(const char *section_name)
     }
     node->Deattach(&SectionRoot, &SectionTop);
     delete node;
+    sectionsValid_ = false;
     bDataChanged = true;
 }
 
@@ -859,7 +859,7 @@ bool IFS::ReadString(SEARCH_DATA *sd, const char *section_name, const char *key_
         sd->Section = nullptr;
         if (def_string == nullptr)
         {
-            core_internal.Trace("Warning! IniFile Read String: section=%s, key=%s", section_name, key_name);
+            core.Trace("Warning! IniFile Read String: section=%s, key=%s", section_name, key_name);
             if (buffer)
                 buffer[0] = 0;
         }
@@ -1118,6 +1118,7 @@ void IFS::Flush()
 
 bool IFS::Reload()
 {
+    sectionsValid_ = false; // also when the file is gone
     while (SectionRoot)
     {
         auto *const old_root = SectionRoot;

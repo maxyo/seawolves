@@ -9,6 +9,7 @@
 #include "storm/fx/programs.hpp"
 #include "storm/render/pipelines.hpp"
 #include "texture/core/cache.hpp"
+#include "file_read.hpp"
 
 #include <algorithm>
 #include <cinttypes>
@@ -200,8 +201,7 @@ void PipelineSets::load()
             file_.string());
         return;
     }
-    std::ifstream in(file_, std::ios::binary);
-    std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), {});
+    const std::vector<uint8_t> bytes = io::ReadFile<std::vector<uint8_t>>(file_).value_or(std::vector<uint8_t>());
     const auto refuse = [&](const char *why) {
         render::Log().error("pipelines: {} {}: removed, the scenes record their pipelines again", file_.string(), why);
         recipes_.clear();

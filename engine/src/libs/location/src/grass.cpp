@@ -12,13 +12,13 @@
 #include "geometry.h"
 #include "storm/render/effects.hpp"
 #include "storm/scene_data/scene_data.hpp"
+#include "file_read.hpp"
 
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <fstream>
 
 #define GRASS_BLK_LOD 0.8f   // Degree at kLod - the less, the closer LODs switch
 #define GRASS_MAX_DIST 50.0f // Maximum visibility distance
@@ -173,12 +173,12 @@ void Grass::LoadCover()
 {
     constexpr const char *kFile = "resource\\ini\\grass.json";
     cover_ = VSConstant(0.0f, 0.0f, 1.0f, 0.0f);
-    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
-    if (!stream.is_open())
+    const std::optional<std::string> text =
+        storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource(kFile)));
+    if (!text)
         return;
     storm::scene_data::Report report;
-    const storm::scene_data::GrassCover cover =
-        storm::scene_data::ParseGrassCover(std::string(std::istreambuf_iterator<char>(stream), {}), report);
+    const storm::scene_data::GrassCover cover = storm::scene_data::ParseGrassCover(*text, report);
     for (const std::string &error : report.errors)
         spdlog::error("Grass: {}: {}", kFile, error);
     for (const std::string &key : report.unknown_keys)

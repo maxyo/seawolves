@@ -729,7 +729,10 @@ class Shard(threading.Thread):
         # copy2: its modification time stays, so the scripts' cache key (path, size, time of every file) holds.
         shutil.copy2(HERE / 'scene_sweep.c', sweep_script)
         game_calls = own(f'{program.relative_to(game)}/scene_sweep_game.c')
-        game_calls.write_text(''.join((HERE / name).read_text() + '\n' for name in inventory.game_calls(game)))
+        sources = [HERE / name for name in inventory.game_calls(game)]
+        game_calls.write_text(''.join(source.read_text() + '\n' for source in sources))
+        written = max((source.stat().st_mtime_ns for source in sources), default=0)
+        os.utime(game_calls, ns=(written, written))  # for the same key
         if self.arguments.scenario:
             # The game's migration hook runs it while the save loads (scenarios.py): files of the copy only.
             existing = os.listdir(inside(game, inventory.find_case_insensitive(program, 'migrations')))

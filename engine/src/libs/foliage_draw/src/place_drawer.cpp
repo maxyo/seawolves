@@ -10,6 +10,7 @@
 #include "storm/render/sway.hpp"
 #include "v_file_service.h"
 #include "zip_archive.hpp"
+#include "file_read.hpp"
 
 #include <renderer.h>
 #include <glm/gtc/matrix_access.hpp>
@@ -21,7 +22,6 @@
 #include <cstring>
 #include <chrono>
 #include <filesystem>
-#include <fstream>
 #include <optional>
 
 namespace storm::foliage
@@ -69,12 +69,6 @@ constexpr uint32_t kMeshFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX3 | D3DFVF_
 // Cells of the grid the trees are picked by (DESIGN: a land location is a few hundred metres, an island kilometres).
 constexpr float kLandCell = 64.f, kIslandCell = 256.f;
 
-std::string ReadText(const std::filesystem::path &path)
-{
-    std::ifstream stream(path, std::ios::binary);
-    return stream ? std::string(std::istreambuf_iterator<char>(stream), {}) : std::string();
-}
-
 std::filesystem::path ResourcePath(const std::string &game_path)
 {
     return std::filesystem::u8path(fio->ConvertPathResource(game_path.c_str()));
@@ -89,7 +83,7 @@ const std::optional<Settings> &GameSettings()
         if (!std::filesystem::exists(path))
             return std::optional<Settings>();
         std::string error;
-        std::optional<Settings> read = ReadSettings(ReadText(path), error);
+        std::optional<Settings> read = ReadSettings(io::ReadFile(path).value_or(std::string()), error);
         if (!read)
             spdlog::error("foliage: {}: {}: no trees are drawn", kFile, error);
         else if (!read->enabled)
@@ -614,7 +608,7 @@ std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_
         if (!std::filesystem::exists(path))
             continue;
         std::string error;
-        const std::optional<Place> place = ReadPlace(ReadText(path), error);
+        const std::optional<Place> place = ReadPlace(io::ReadFile(path).value_or(std::string()), error);
         if (!place)
         {
             spdlog::error("foliage: {}: {}: its trees are not drawn", file, error);

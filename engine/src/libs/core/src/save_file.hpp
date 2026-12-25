@@ -22,6 +22,7 @@
 // save is kept as "<name>.storm-bak" until the new file is in place and the
 // directory entry is durable, and only then the backup is removed.
 
+#include "file_read.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <cstdint>
@@ -272,22 +273,20 @@ inline bool appendExtData(Bytes &image, const char *info, const void *data, uint
 inline bool readFile(const fs::path &path, Bytes &data, std::string &error)
 {
     data.clear();
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file)
+    io::FileReader file(path);
+    if (!file.is_open())
     {
         error = "cannot open file";
         return false;
     }
-    const auto size = static_cast<std::streamoff>(file.tellg());
-    if (size < 0 || static_cast<uint64_t>(size) > kMaxFileSize)
+    const uint64_t size = file.size().value_or(UINT64_MAX);
+    if (size > kMaxFileSize)
     {
-        error = field("file size", static_cast<uint64_t>(size)) + " is over the " + std::to_string(kMaxFileSize) +
-                "-byte limit";
+        error = field("file size", size) + " is over the " + std::to_string(kMaxFileSize) + "-byte limit";
         return false;
     }
     data.resize(static_cast<size_t>(size));
-    file.seekg(0);
-    if (size > 0 && !file.read(data.data(), size))
+    if (!file.read(data.data(), data.size()))
     {
         data.clear();
         error = "cannot read file";

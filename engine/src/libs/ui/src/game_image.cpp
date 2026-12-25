@@ -17,6 +17,7 @@
 #include "picture_lists.hpp"
 #include "string_compare.hpp"
 #include "shadow_element.h"
+#include "file_read.hpp"
 
 #include <RmlUi/Core/StringUtilities.h>
 
@@ -24,7 +25,6 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -118,9 +118,7 @@ class Store
             const std::vector<std::filesystem::path> lists = PictureLists();
             for (const std::filesystem::path &path : lists)
             {
-                std::ifstream file(path, std::ios::binary);
-                const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-                atlas_->Load(text);
+                atlas_->Load(io::ReadFile(path).value_or(std::string()));
             }
             if (lists.empty())
                 atlas_missing_ = root_.empty() ? "no game root to read the picture lists from"
