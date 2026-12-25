@@ -653,7 +653,7 @@ void test_service(const fs::path &directory)
     auto hit = service.lookup(key, layout);
     CHECK(hit && hit->size == job->result->size && memcmp(hit->data.get(), job->result->data.get(), hit->size) == 0);
     // Looked for ahead: the same file under the same key; not taken for another layout; dropped while it still waits
-    // for the cache's thread, and then found on the spot.
+    // for a worker, and then found on the spot.
     {
         const std::vector<std::span<const uint8_t>> levels = {std::span(payload).first(100),
                                                               std::span(payload).subspan(100)};
@@ -679,14 +679,12 @@ void test_service(const fs::path &directory)
         other.texels = TexelSpace::Data;
         ahead = service.look_ahead(layout, false, levels);
         CHECK(!service.lookup(other, false, levels, ahead, found) && found != split.key());
-        std::atomic<bool> open{false};
-        CHECK(service.post_cache(std::make_shared<CacheTask>(), [&] { open.wait(false); }));
+        std::optional<ParkedWorkers> busy(std::in_place, service);
         ahead = service.look_ahead(layout, false, levels);
         taken = ahead;
         CHECK(same(service.lookup(layout, false, levels, taken, found)) && found == split.key());
         CHECK(ahead->state == Lookahead::Dropped);
-        open = true;
-        open.notify_all();
+        busy.reset();
     }
     // a cancelled job is skipped
     auto cancelled_payload = payload;

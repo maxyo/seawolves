@@ -111,9 +111,7 @@ std::optional<Blob> Service::lookup(uint64_t key, const Layout &layout)
 void Lookahead::settle()
 {
     int expected = Queued;
-    if (state.compare_exchange_strong(expected, Dropped))
-        task->cancelled = true;
-    else if (expected == Running)
+    if (!state.compare_exchange_strong(expected, Dropped) && expected == Running)
         state.wait(Running);
 }
 
@@ -142,16 +140,18 @@ std::shared_ptr<Lookahead> Service::look_ahead(const Layout &layout, bool bc,
     ahead->layout = layout;
     ahead->bc = bc;
     ahead->levels = std::move(levels);
-    const bool posted = post_cache(ahead->task, [ahead, directory = config_.directory] {
-        int expected = Lookahead::Queued;
-        if (!ahead->state.compare_exchange_strong(expected, Lookahead::Running))
-            return;
-        ahead->key = texture_key(ahead->layout, ahead->bc, ahead->levels);
-        ahead->blob = read_cache_file(directory, ahead->key, output_layout(ahead->layout));
-        ahead->state = Lookahead::Done;
-        ahead->state.notify_all();
-    });
-    return posted ? ahead : nullptr;
+    post(
+        [ahead, directory = config_.directory] {
+            int expected = Lookahead::Queued;
+            if (!ahead->state.compare_exchange_strong(expected, Lookahead::Running))
+                return;
+            ahead->key = texture_key(ahead->layout, ahead->bc, ahead->levels);
+            ahead->blob = read_cache_file(directory, ahead->key, output_layout(ahead->layout));
+            ahead->state = Lookahead::Done;
+            ahead->state.notify_all();
+        },
+        [ahead] { ahead->settle(); }, Order::BeforeTranscodes);
+    return ahead;
 }
 
 bool Service::has_room() const
