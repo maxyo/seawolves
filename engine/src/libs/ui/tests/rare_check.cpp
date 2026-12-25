@@ -47,7 +47,8 @@ static void Card(const std::string &models)
     ExpectEqual(surface.props["icon"], "swords", "leaving a battle: swords");
     Expect(surface.props["actions"][0]["variant"] == "quiet" && surface.props["actions"][0]["label"] == "Остаться",
            "staying, the safe answer, is a plain word");
-    Expect(surface.props["actions"][1]["variant"] == "danger", "leaving loses the companions: its plate is the wax seal");
+    Expect(surface.props["actions"][1]["variant"] == "danger",
+           "leaving loses the companions: its plate is the wax seal");
     router.OnEvent({"cancel", "click", ""});
     ExpectEqual(surface.Last(), "widget:leavebattle\tB_CANCEL\t-1\tpress", "the second answer presses B_CANCEL");
 
@@ -333,7 +334,8 @@ static void TradeBook(const std::string &models)
     Expect(towns.size() == 3 && towns[1]["selected"] == true && towns[0]["cells"][0]["icon"] == "nation-spain" &&
                towns[0]["cells"][0]["sub"] == "14 <common.month_9> 1654 · Куба",
            "towns: flag, town, date, island");
-    Expect(towns[2]["cells"][0]["sub"] == "<tradebook.no_data> · Эспаньола" && towns[2]["cells"][0]["icon"] == "nation-pirates",
+    Expect(towns[2]["cells"][0]["sub"] == "<tradebook.no_data> · Эспаньола" &&
+               towns[2]["cells"][0]["icon"] == "nation-pirates",
            "unknown prices say so");
     const Json &columns = surface.props["columns"];
     Expect(columns.size() == 4 && columns[0]["label"] == "Порт-Ройал" && columns[1]["label"] == "<trade.head_store>" &&

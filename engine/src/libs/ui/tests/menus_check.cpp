@@ -31,13 +31,10 @@ static void GameMenu(const std::string &models)
     Expect(pairs().size() == 4 && pairs()[2]["id"] == "quick-save" && pairs()[3]["id"] == "quick-load" &&
                rare().size() == 2 && rare()[1]["id"] == "exit",
            "save, load, quick save, quick load; apart from them settings, exit (no disabled updates)");
-    ExpectEqual(rare()[1]["label"], "<menu.exit>",
-                "the exit tile reads «Выйти», not the game's program exit");
-    Expect(pairs()[2]["disabled"] == false &&
-               pairs()[2]["label"] == "<menu.quick_save>",
+    ExpectEqual(rare()[1]["label"], "<menu.exit>", "the exit tile reads «Выйти», not the game's program exit");
+    Expect(pairs()[2]["disabled"] == false && pairs()[2]["label"] == "<menu.quick_save>",
            "quick save offered where the game lets the player save");
-    Expect(pairs()[3]["disabled"] == true &&
-               pairs()[3]["reason"] == "<menu.no_quick_save>" &&
+    Expect(pairs()[3]["disabled"] == true && pairs()[3]["reason"] == "<menu.no_quick_save>" &&
                pairs()[3]["hold"] == true,
            "quick load without its record: disabled with the reason, held when offered");
     router.OnEvent({"quick-save", "click", ""});
@@ -138,9 +135,8 @@ static void GameMenu(const std::string &models)
         for (const Json &button : pairs())
             if (button["id"] == "save")
                 save = button;
-        Expect(pairs().size() == 4 && save["disabled"] == true &&
-                   save["reason"] == "Сейчас нельзя сохраниться" && pairs()[2]["disabled"] == true &&
-                   pairs()[2]["reason"] == "Сейчас нельзя сохраниться",
+        Expect(pairs().size() == 4 && save["disabled"] == true && save["reason"] == "Сейчас нельзя сохраниться" &&
+                   pairs()[2]["disabled"] == true && pairs()[2]["reason"] == "Сейчас нельзя сохраниться",
                "no-save zone: «Сохранить» and the quick save disabled with the game's reason");
     }
 

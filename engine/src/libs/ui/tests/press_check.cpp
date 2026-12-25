@@ -153,8 +153,10 @@ static void WriteRowDocuments(const fs::path &pack)
         "title=\"Mannschaft\"/><c-pz id=\"pz\" style=\"display: block; position: absolute; left: 400dp; top: 200dp; "
         "width: 400dp; height: 200dp;\"/><c-confirm id=\"confirm\" style=\"display: block; position: absolute; left: "
         "600dp; top: 0; width: 100dp; height: 48dp;\"/><div id=\"fill-box\" style=\"position: absolute; left: 700dp; "
-        "top: 60dp; width: 90dp; height: 50dp; line-height: 20dp;\"><ui-clamp id=\"fill\" lines=\"fill\" style=\"display: "
-        "block; height: 100%;\" text=\"a text of far more words than the lines its low box has room for\"/></div></body></rml>");
+        "top: 60dp; width: 90dp; height: 50dp; line-height: 20dp;\"><ui-clamp id=\"fill\" lines=\"fill\" "
+        "style=\"display: "
+        "block; height: 100%;\" text=\"a text of far more words than the lines its low box has room "
+        "for\"/></div></body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
           "100%; } c-roomy { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 60px; "
@@ -630,13 +632,14 @@ struct PressRun
             box->SetProperty("height", height);
             Frames(0.1);
             Rml::Element *text = box->GetElementById("fill");
-            Expect(text->GetScrollHeight() <= text->GetClientHeight() + 0.5f, std::string("a filling text stays in ") + height);
+            Expect(text->GetScrollHeight() <= text->GetClientHeight() + 0.5f,
+                   std::string("a filling text stays in ") + height);
             return text->GetInnerRML().size();
         };
         const size_t two = shown("50dp"), three = shown("65dp"), none = shown("12dp");
         Expect(none == 0 && two > 12 && three > two + 5,
-               "a filling text has the whole lines of its box: " + std::to_string(two) + " " + std::to_string(three) + " " +
-                   std::to_string(none));
+               "a filling text has the whole lines of its box: " + std::to_string(two) + " " + std::to_string(three) +
+                   " " + std::to_string(none));
     }
 
     void IconHeaders()
@@ -736,11 +739,10 @@ struct PressRun
     {
         // A square picture in the 400 x 200 viewport: whole at 0.2 px per unit, over all of it at 0.4.
         const auto props = [&](const char *focus, int cover) {
-            Expect(storm::ui::tools::SetProps(
-                       *host, "pz",
-                       std::string(R"({"base": [1000, 1000], "home": "ship", "focus": ")") + focus + R"(", "cover": )" +
-                           std::to_string(cover) +
-                           R"(, "markers": [{"id": "ship", "x": 500, "y": 500, "target": false},
+            Expect(storm::ui::tools::SetProps(*host, "pz",
+                                              std::string(R"({"base": [1000, 1000], "home": "ship", "focus": ")") +
+                                                  focus + R"(", "cover": )" + std::to_string(cover) +
+                                                  R"(, "markers": [{"id": "ship", "x": 500, "y": 500, "target": false},
                                             {"id": "near", "x": 560, "y": 500, "target": true},
                                             {"id": "far", "x": 900, "y": 900, "target": true}]})"),
                    "the map's markers are set");

@@ -1055,9 +1055,10 @@ class DownloadsScreen final : public Screen
                  {"meta", meta},
                  {"metaTone",
                   error.empty() && !stalled && !offline && state != "error" && state != "interrupted" ? "" : "danger"},
-                 {"progress", state == "checking"                    ? std::max(1.0, std::floor(checked * 100))
-                              : (state == "downloading" || state == "paused") && wanted > 0 ? std::max(1.0, std::floor(done * 100 / wanted))
-                                                                     : 0.0},
+                 {"progress", state == "checking" ? std::max(1.0, std::floor(checked * 100))
+                              : (state == "downloading" || state == "paused") && wanted > 0
+                                  ? std::max(1.0, std::floor(done * 100 / wanted))
+                                  : 0.0},
                  {"menu", !List(bindings, set, "menu").empty()},
                  {"busy", Flag(bindings, set, "busy") || bindings.Pending("set-" + id)},
                  {"action", ""},

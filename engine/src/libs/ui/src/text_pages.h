@@ -48,7 +48,7 @@ inline bool SentenceEnds(const std::string &text, size_t at)
     const auto first = static_cast<unsigned char>(text[at]);
     const auto second = static_cast<unsigned char>(at + 1 < text.size() ? text[at + 1] : 0);
     const bool latin = first >= 'a' && first <= 'z';
-    const bool latin1 = first == 0xC3 && second >= 0x9F && second != 0xB7;                      // ß à … ÿ
+    const bool latin1 = first == 0xC3 && second >= 0x9F && second != 0xB7;                        // ß à … ÿ
     const bool cyrillic = (first == 0xD0 && second >= 0xB0) || (first == 0xD1 && second <= 0x9F); // а … я, ё
     return !latin && !latin1 && !cyrillic;
 }

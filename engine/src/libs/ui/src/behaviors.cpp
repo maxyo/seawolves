@@ -1409,7 +1409,8 @@ class PanZoomBehavior final : public Behavior
         if (resized)
             scale_ = whole ? min_scale_ : std::clamp(scale_, min_scale_, max_scale_);
         else
-            scale_ = home ? FillScale() : std::clamp(std::min(size.x / span.x, size.y / span.y), min_scale_, max_scale_);
+            scale_ =
+                home ? FillScale() : std::clamp(std::min(size.x / span.x, size.y / span.y), min_scale_, max_scale_);
         offset_ = Free() * 0.5f - (!resized && home ? home->at : centre) * scale_;
         ShowFocus(self);
         ready_ = true;

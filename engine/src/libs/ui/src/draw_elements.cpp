@@ -723,8 +723,7 @@ class ClampElement final : public ShadowedElement, public FitsText
         if (applied_ == 0)
             base_ = font.size;
         font.size = base_;
-        if (laid <= 0.0f ||
-            (std::fabs(laid - width_) < 0.5f && std::fabs(height - height_) < 0.5f && font == font_))
+        if (laid <= 0.0f || (std::fabs(laid - width_) < 0.5f && std::fabs(height - height_) < 0.5f && font == font_))
             return false;
         width_ = laid;
         height_ = height;
@@ -948,8 +947,10 @@ class ClampElement final : public ShadowedElement, public FitsText
         cut_ = false;
         size = 0;
         breaks_.clear();
-        const int lines = Fills() ? static_cast<int>((height_ + 1.0f) / std::max(1.0f, LinesHeight(1, static_cast<int>(std::lround(base_)))))
-                                  : std::clamp(GetAttribute<int>("lines", 1), 1, 6);
+        const int lines = Fills()
+                              ? static_cast<int>((height_ + 1.0f) /
+                                                 std::max(1.0f, LinesHeight(1, static_cast<int>(std::lround(base_)))))
+                              : std::clamp(GetAttribute<int>("lines", 1), 1, 6);
         if (lines < 1)
             return {};
         const std::vector<Token> words = Words(text);
@@ -1039,8 +1040,8 @@ class ClampElement final : public ShadowedElement, public FitsText
         return line + dots;
     }
 
-    float width_ = -1.0f;      // the width the shown text is fitted to
-    float laid_width_ = -1.0f; // the newest width layout gave in this pass (Settle), -1 = not noted
+    float width_ = -1.0f;                      // the width the shown text is fitted to
+    float laid_width_ = -1.0f;                 // the newest width layout gave in this pass (Settle), -1 = not noted
     float height_ = 0.0f, laid_height_ = 0.0f; // the same of the height, for lines="fill"
     FontKey font_, laid_font_;
     float base_ = 0.0f;    // the style sheet's font size (px)
@@ -1064,12 +1065,11 @@ class ClampElement final : public ShadowedElement, public FitsText
 // its height holds) at a time. `page` counts how often the player asked for the next page;
 // the element advances from where the shown page starts, so a new width or height reflows
 // the rest of the text without skipping any. The final page must leave room for the
-// sibling marked data-reserve (the replies): the part of this box that sibling covers (bounded: see Bound). The element gets
-// the class `more` while pages remain and `last` on the final page; the template shows
-// the «next» control or the replies with sibling selectors (`ui-pages.more ~ …`). `mode`
-// speech / replies forces one of the two states.
-// An ancestor marked data-grow (the dialogue sheet) is as tall as the page shown needs, between its style's own height
-// and its max-height; a text pages only when even the tallest sheet has no room for it beside the reserved part. The
+// sibling marked data-reserve (the replies): the part of this box that sibling covers (bounded: see Bound). The element
+// gets the class `more` while pages remain and `last` on the final page; the template shows the «next» control or the
+// replies with sibling selectors (`ui-pages.more ~ …`). `mode` speech / replies forces one of the two states. An
+// ancestor marked data-grow (the dialogue sheet) is as tall as the page shown needs, between its style's own height and
+// its max-height; a text pages only when even the tallest sheet has no room for it beside the reserved part. The
 // element sets the ancestor's min-height inline.
 class PagesElement final : public ShadowedElement, public FitsText
 {
@@ -1302,7 +1302,7 @@ class PagesElement final : public ShadowedElement, public FitsText
     float page_missing_ = 0.0f, rest_missing_ = 0.0f;
     float rest_height_ = 0.0f; // the text from the page shown to its end
     float bound_ = -1.0f;      // the reserved part's max-height set (px)
-    float grown_ = -1.0f;       // the grower's height asked for (px)
+    float grown_ = -1.0f;      // the grower's height asked for (px)
     bool dirty_ = true;
     bool more_ = false;
     bool noted_ = false;              // in laid_out_fits for this pass
