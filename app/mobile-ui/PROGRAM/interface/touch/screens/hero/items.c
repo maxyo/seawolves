@@ -258,6 +258,7 @@ void TouchItems_Detail(aref game, aref view)
 	if (CheckAttribute(detail, "turn"))
 	{
 		at.turn.label = UiText(detail.turn.key);
+		at.turn.mark = detail.turn.mark;
 		at.turn.disabled = !sti(detail.turn.can);
 		at.turn.reason = detail.turn.reason;
 	}

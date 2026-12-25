@@ -40,6 +40,8 @@ s-items .it-fig-pic { position: relative; flex: 0 0 auto; align-self: center; wi
 s-items .it-text { margin-top: 8dp; font-size: @{type.body}dp; line-height: 1.4; white-space: pre-wrap; color: @{color.ink}; }
 s-items .it-actions { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
 s-items .it-actions > c-button { flex: 1 1 0; min-width: 0; }
+/* a switch says its word; where there is no width for it, its glyph, the one that marks the slot */
+s-items #item-turn c-icon { display: none; }
 s-items .it-bin { flex: 0 0 auto; margin: 0 8dp 0 -8dp; }
 s-items .it-map-text { flex: 0 0 auto; width: 40%; max-width: 460dp; height: 100%; }
 s-items .it-map-text .it-text { margin-top: 0; }
@@ -48,16 +50,21 @@ s-items .it-map-text .it-text { margin-top: 0; }
     s-items .it-detail { width: 37%; }
     s-items .it-pic { width: 72dp; height: 72dp; }
     s-items .it-head { gap: 10dp; }
+    /* the lit slot says what the figures are against */
+    s-items .it-against { display: none; }
     s-items .it-state { column-gap: 8dp; font-size: @{type.caption}dp; }
     s-items .it-fig-v { font-size: @{type.body}dp; }
-    s-items .it-actions { gap: 6dp; }
+    s-items .it-actions { gap: 2dp; }
     s-items .it-actions > c-button { padding: 0 2dp; }
+    s-items .it-actions > #item-turn { flex: 0 0 auto; width: 48dp; }
+    s-items #item-turn c-icon { display: block; }
+    s-items #item-turn .text { display: none; }
     s-items .it-bin { margin-right: 0; }
 }
 @media (max-height: @{spec.short}dp) {
     s-items .it-pic { width: 56dp; height: 56dp; }
     s-items .it-title { font-size: @{type.body}dp; }
-    s-items .it-sub { display: none; }
+    s-items .it-sub, s-items .it-on-word { display: none; }
     s-items .it-figures { margin-top: 4dp; padding: 3dp 0; }
 }
 @media (min-height: @{spec.tall}dp) {

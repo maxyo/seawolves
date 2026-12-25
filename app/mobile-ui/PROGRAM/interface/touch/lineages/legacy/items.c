@@ -180,6 +180,7 @@ void TouchLegItems_Turn(aref ui, string group, aref detail)
 		{
 			aref row = TouchLib_Item(model, show.node + ".rows", 0);
 			detail.turn.node = show.node;
+			detail.turn.mark = "hidden";
 			detail.turn.key = show.off;
 			if (TouchLegItems_Off(model, show)) detail.turn.key = show.on;
 			detail.turn.can = CheckAttribute(row, "offers.toggle");
@@ -191,6 +192,7 @@ void TouchLegItems_Turn(aref ui, string group, aref detail)
 	if (first == "" || first == group) return;
 	string node = data.first.node;
 	detail.turn.node = node;
+	detail.turn.mark = "first";
 	detail.turn.key = data.first.(group);
 	detail.turn.can = UiOffers(node, "press");
 	detail.turn.reason = model.(node).reason;

@@ -29,7 +29,7 @@
 //       figures, where it shows them),
 //     action.{label, can, reason, warn (it uses the item up)},
 //     more.m<n>.{id, label, can, reason} (the window's other buttons for it),
-//     turn (absent: none).{key (string key of what a tap does: the hat hidden or shown, the other weapon taken up first),
+//     turn (absent: none).{mark (the slot's it sets), key (string key of what a tap does: the hat hidden or shown, the other weapon taken up first),
 //       node, can, reason},
 //     discard.{can, reason} (absent: the window throws nothing away)}
 //   discard (absent: the game's window of throwing the chosen item away is closed).{total (what may go), amount (what the

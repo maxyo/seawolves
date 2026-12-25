@@ -3759,7 +3759,8 @@
      "turn": {
       "disabled": false,
       "label": "<items.hat_hide>",
-      "reason": ""
+      "reason": "",
+      "mark": "hidden"
      },
      "weight": {
       "d": "",
@@ -4396,7 +4397,8 @@
      "turn": {
       "disabled": false,
       "label": "<items.hat_show>",
-      "reason": ""
+      "reason": "",
+      "mark": "hidden"
      },
      "weight": {
       "d": "",
@@ -4845,7 +4847,8 @@
      "turn": {
       "disabled": false,
       "label": "<items.first_blade>",
-      "reason": ""
+      "reason": "",
+      "mark": "first"
      },
      "weight": {
       "d": "",

@@ -6,6 +6,7 @@
     "size": {"type": "enum", "options": ["sm", "md", "lg", "tile"], "default": "md"},
     "icon": {"type": "text", "default": ""},
     "sub": {"type": "text", "default": ""},
+    "tip": {"type": "text", "default": "", "class": false},
     "disabled": {"type": "bool", "default": false},
     "reason": {"type": "text", "default": ""},
     "showReason": {"type": "bool", "default": false, "class": false},
