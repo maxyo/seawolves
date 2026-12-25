@@ -324,6 +324,8 @@ class GameImageElement final : public ShadowedElement
             entry_ = Store::Get().Request(texture);
         if (entry_)
             Store::Get().Poll(by_atlas ? atlas_.texture : texture, *entry_);
+        if (entry_ && entry_->state == State::Loading)
+            RequestUpdate(); // polled until the renderer has it or refuses it
         const State state = entry_                                ? entry_->state
                             : by_atlas && !Store::Get().HasRoot() ? State::Unavailable
                                                                   : State::Loading;

@@ -735,6 +735,7 @@ class ClampElement final : public ShadowedElement, public FitsText
         // Children created during layout would be drawn before their styles (the font)
         // are resolved: refit in the next update instead.
         refit_ = true;
+        RequestUpdate();
         return true;
     }
 
@@ -1094,6 +1095,7 @@ class PagesElement final : public ShadowedElement, public FitsText
             height_ = size.y;
             reserve_ = reserve;
             dirty_ = true;
+            RequestUpdate();
         }
         return dirty_; // refit in the next update, then lay out again
     }
@@ -1402,8 +1404,7 @@ bool ScrollEdgesChanged(Rml::Element *root)
         }
     }
     for (int i = 0; i < root->GetNumChildren(); ++i)
-        if (!root->GetChild(i)->IsClassSet("scroll-fade"))
-            changed = ScrollEdgesChanged(root->GetChild(i)) || changed;
+        changed = ScrollEdgesChanged(root->GetChild(i)) || changed;
     return changed;
 }
 

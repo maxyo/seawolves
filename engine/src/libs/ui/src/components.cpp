@@ -793,6 +793,7 @@ void ComponentElement::SetProps(const Json &props)
 {
     // Also with nothing in it: the host's facts (safe area, density) are compared on the next update.
     dirty_ = true;
+    RequestUpdate();
     if (!props.is_object())
     {
         ReportError("props must be a JSON object");
@@ -853,6 +854,7 @@ void ComponentElement::SetProp(const PropSpec &prop, const Json &value)
         return;
     changed_.names.set(static_cast<size_t>(&prop - spec_.props.data()));
     dirty_ = true;
+    RequestUpdate();
     props_[prop.name] = value;
 }
 
@@ -1137,6 +1139,7 @@ void ComponentElement::ContentChanged()
     children_ = now;
     changed_.names.set(spec_.props.size() + size_t(SpecName::Children));
     dirty_ = true;
+    RequestUpdate();
 }
 
 // constants.boxSize: the name of a prop that is the component's width and height in dp (C-Icon:
