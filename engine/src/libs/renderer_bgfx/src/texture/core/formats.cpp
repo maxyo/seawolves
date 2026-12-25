@@ -182,21 +182,23 @@ bool decode_rgba8(uint32_t d3d, const uint8_t *data, uint32_t width, uint32_t he
 
 namespace
 {
-// A BC1 block of the three-colour mode with a transparent texel (index 3).
-bool bc1_has_holes(const uint8_t *src)
+// The transparent texels (index 3 of the three-colour mode) of a BC1 block, a bit each. Without a branch, so that a
+// compiler can test several blocks at once.
+inline uint32_t bc1_holes(const uint8_t *src)
 {
-    const uint32_t indices = read32(src + 4);
-    return read16(src) <= read16(src + 2) && (indices & indices >> 1 & 0x55555555u) != 0;
+    const uint32_t ends = read32(src), indices = read32(src + 4);
+    const uint32_t three_colours = (ends & 0xffffu) <= (ends >> 16) ? 0x55555555u : 0u;
+    return indices & indices >> 1 & three_colours;
 }
 // The sixteen 3-bit alpha indices of a BC3 block.
-uint64_t bc3_alpha_indices(const uint8_t *src)
+inline uint64_t bc3_alpha_indices(const uint8_t *src)
 {
     return uint64_t(read16(src + 2)) | uint64_t(read32(src + 4)) << 16;
 }
 // Every alpha of a BC3 block is 255. Between two ends of which one is lower no value rounds up to 255, so the texels
 // show an end of 255 themselves (index 0 or 1), lie between two of them (2..5), or are the six-value mode's own 255
 // (index 7; its index 6 is 0).
-bool bc3_opaque(const uint8_t *src)
+inline bool bc3_opaque(const uint8_t *src)
 {
     const uint64_t indices = bc3_alpha_indices(src);
     if (src[0] > src[1])
@@ -225,23 +227,24 @@ bool alpha_opaque(uint32_t d3d, const uint8_t *data, uint32_t width, uint32_t he
     }
     // A block's padding texels count too: a level that ends inside a block is at worst reported as not opaque.
     const size_t blocks = size_t(blocks_x(width)) * blocks_x(height);
+    if (format.format == bimg::TextureFormat::BC1)
+    {
+        constexpr size_t kAtOnce = 64;
+        for (size_t first = 0; first < blocks; first += kAtOnce)
+        {
+            uint32_t holes = 0;
+            for (size_t b = first, end = std::min(first + kAtOnce, blocks); b < end; ++b)
+                holes |= bc1_holes(data + b * 8);
+            if (holes != 0)
+                return false;
+        }
+        return true;
+    }
     for (size_t b = 0; b < blocks; ++b)
     {
-        if (format.format == bimg::TextureFormat::BC1)
-        {
-            const uint8_t *src = data + b * 8;
-            if (bc1_has_holes(src))
-                return false;
-            continue;
-        }
         const uint8_t *src = data + b * 16;
-        if (format.format == bimg::TextureFormat::BC2)
-        {
-            if (read32(src) != 0xffffffffu || read32(src + 4) != 0xffffffffu)
-                return false;
-            continue;
-        }
-        if (!bc3_opaque(src))
+        if (format.format == bimg::TextureFormat::BC2 ? (read32(src) & read32(src + 4)) != 0xffffffffu
+                                                      : !bc3_opaque(src))
             return false;
     }
     return true;
@@ -297,7 +300,7 @@ bool decode_alpha8(uint32_t d3d, const uint8_t *data, uint32_t width, uint32_t h
             const uint8_t *src = data + (size_t(by) * bw + bx) * block_bytes;
             if (format.format == bimg::TextureFormat::BC1)
             {
-                const bool holes = bc1_has_holes(src);
+                const bool holes = bc1_holes(src) != 0;
                 const uint32_t indices = holes ? read32(src + 4) : 0;
                 for (int i = 0; i < 16; ++i)
                     block[i] = (indices >> (2 * i) & 3u) == 3u ? 0 : 255;
