@@ -5,7 +5,11 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
+#include <bit>
+#include <cmath>
 #include <cstring>
+#include <vector>
 
 TestCore core;
 
@@ -60,6 +64,33 @@ TEST_CASE("different keys blend from one to the other")
     // The blend is clamped to the pair.
     CHECK(Same(Blend(track.bone, 1, 1.25f), to));
     CHECK(Same(Blend(track.bone, 1, -0.25f), from));
+}
+
+TEST_CASE("a key holds the arcsine of each part, cut to a whole step")
+{
+    // Floats all over 0..1 with either sign, and those next to the steps' own values.
+    std::vector<float> parts = {0.0f, -0.0f, 1.0f, -1.0f, 0.5f, 1.5f, -1.5f};
+    for (uint32_t bits = 0; bits < std::bit_cast<uint32_t>(1.0f); bits += 97 * 16)
+        parts.push_back(std::bit_cast<float>(bits ^ (bits & 16 ? 0x80000000u : 0u)));
+    for (int step = 0; step <= 32767; ++step)
+    {
+        const auto at = static_cast<float>(sin(step / 32767.0 * (PI * 0.5)));
+        parts.insert(parts.end(), {at, std::nextafter(at, 0.0f), -std::nextafter(at, 1.0f)});
+    }
+    parts.resize(parts.size() / 4 * 4);
+    std::vector<glm::quat> keys(parts.size() / 4);
+    std::memcpy(keys.data(), parts.data(), parts.size() * sizeof(float));
+    Bone bone;
+    bone.SetNumFrames(static_cast<int32_t>(keys.size()), glm::vec3(0.0f));
+    bone.SetAngles(keys.data(), static_cast<int32_t>(keys.size()));
+    const auto *const packed = &bone.ang[0].x;
+    size_t wrong = 0;
+    for (size_t i = 0; i < parts.size(); ++i)
+    {
+        const float v = std::clamp(parts[i], -1.0f, 1.0f);
+        wrong += packed[i] != static_cast<short>(static_cast<float>(asin(v) / (PI * 0.5)) * 32767.0f);
+    }
+    CHECK(wrong == 0);
 }
 
 TEST_CASE("the last frame holds")

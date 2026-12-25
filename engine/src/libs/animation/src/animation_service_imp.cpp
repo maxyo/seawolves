@@ -15,6 +15,11 @@
 #include "string_compare.hpp"
 #include "v_file_service.h"
 
+#include <memory>
+#include <span>
+#include <type_traits>
+#include <vector>
+
 CREATE_SERVICE(AnimationServiceImp)
 
 // Keep animation data across short character/location transitions (unscaled frame milliseconds).
@@ -502,64 +507,73 @@ void AnimationServiceImp::LoadUserData(INIFILE *ani, const char *sectionName,
 // load AN
 bool AnimationServiceImp::LoadAN(const char *fname, AnimationInfo *info)
 {
-    std::fstream fileS;
     try
     {
-        fileS = fio->_CreateFile(fname, std::ios::binary | std::ios::in);
-        if (!fileS.is_open())
+        char *data = nullptr;
+        uint32_t size = 0;
+        const bool opened = fio->LoadFile(fname, &data, &size);
+        const std::unique_ptr<char[]> file(data);
+        if (!opened)
         {
             core.Trace("Cannot open file: %s", fname);
             return false;
         }
+        // The next `count` values of the file, null past its end.
+        size_t at = 0;
+        const auto next = [&]<typename Value>(std::type_identity<Value>, int32_t count) -> const Value * {
+            static_assert(alignof(Value) <= 4); // every block of the file is of whole 4-byte values
+            const size_t bytes = static_cast<size_t>(count) * sizeof(Value);
+            if (size - at < bytes)
+                return nullptr;
+            const auto *const block = reinterpret_cast<const Value *>(data + at);
+            at += bytes;
+            return block;
+        };
         // Reading the file header
-        ANFILE::HEADER header;
-        if (!fio->_ReadFile(fileS, &header, sizeof(ANFILE::HEADER)) || header.nFrames <= 0 || header.nJoints <= 0 ||
-            header.framesPerSec < 0.0f || header.framesPerSec > 1000.0f)
+        const auto *const header = next(std::type_identity<ANFILE::HEADER>{}, 1);
+        if (!header || header->nFrames <= 0 || header->nJoints <= 0 || header->framesPerSec < 0.0f ||
+            header->framesPerSec > 1000.0f)
         {
             core.Trace("Incorrect file header in animation file: %s", fname);
-            fio->_CloseFile(fileS);
             return false;
         }
+        const int32_t frames = header->nFrames, joints = header->nJoints;
         // Set animation time
-        info->SetNumFrames(header.nFrames);
+        info->SetNumFrames(frames);
         // Set the animation speed
-        info->SetFPS(header.framesPerSec);
+        info->SetFPS(header->framesPerSec);
         // Create the required number of bones
-        info->CreateBones(header.nJoints);
+        info->CreateBones(joints);
         // Setting parents
-        auto *const prntIndeces = new int32_t[header.nJoints];
-        if (!fio->_ReadFile(fileS, prntIndeces, header.nJoints * sizeof(int32_t)))
+        const int32_t *const parent = next(std::type_identity<int32_t>{}, joints);
+        if (!parent)
         {
             core.Trace("Incorrect parent indeces block in animation file: %s", fname);
-            delete[] prntIndeces;
-            fio->_CloseFile(fileS);
             return false;
         }
-        for (int32_t i = 1; i < header.nJoints; i++)
+        std::vector<int32_t> parents(parent, parent + joints);
+        for (int32_t i = 1; i < joints; i++)
         {
-            Assert(prntIndeces[i] >= 0 || prntIndeces[i] < header.nJoints);
-            Assert(prntIndeces[i] != i);
-            info->GetBone(i).SetParent(&info->GetBone(prntIndeces[i]));
+            Assert(parents[i] >= 0 || parents[i] < joints);
+            Assert(parents[i] != i);
+            info->GetBone(i).SetParent(&info->GetBone(parents[i]));
         }
         // Starting positions of bones
-        auto *vrt = new glm::vec3[header.nJoints];
-        if (!fio->_ReadFile(fileS, vrt, header.nJoints * sizeof(glm::vec3)))
+        const auto *const starts = next(std::type_identity<glm::vec3>{}, joints);
+        if (!starts)
         {
             core.Trace("Incorrect start joints position block block in animation file: %s", fname);
-            delete[] prntIndeces;
-            delete[] vrt;
-            fio->_CloseFile(fileS);
             return false;
         }
-        for (int32_t i = 0; i < header.nJoints; i++)
+        for (int32_t i = 0; i < joints; i++)
         {
-            info->GetBone(i).SetNumFrames(header.nFrames, vrt[i], i == 0);
+            info->GetBone(i).SetNumFrames(frames, starts[i], i == 0);
         }
         // The bones whose skin shows (the characters' relief fades out on them), from the rest pose.
-        prntIndeces[0] = -1;
+        parents[0] = -1;
         {
-            storm::animation::SkinBones skin = storm::animation::FindSkinBones(
-                std::span<const int32_t>(prntIndeces, header.nJoints), std::span<const glm::vec3>(vrt, header.nJoints));
+            storm::animation::SkinBones skin =
+                storm::animation::FindSkinBones(parents, std::span<const glm::vec3>(starts, joints));
             if (skin.skin.empty())
                 core.Trace("Animation %s: no validated skin bones (%s): its characters' relief is conservatively suppressed", fname,
                            skin.failure.c_str());
@@ -569,54 +583,40 @@ bool AnimationServiceImp::LoadAN(const char *fname, AnimationInfo *info)
                 classes[i] = skin.skin[i] ? 1 : skin.torso[i] ? 2 : 0;
             info->SetSkinBones(std::move(classes));
         }
-        delete[] prntIndeces;
-        delete[] vrt;
 
         // Root bone positions
-        vrt = new glm::vec3[header.nFrames];
-        if (!fio->_ReadFile(fileS, vrt, header.nFrames * sizeof(glm::vec3)))
+        const auto *const root = next(std::type_identity<glm::vec3>{}, frames);
+        if (!root)
         {
             core.Trace("Incorrect root joint position block block in animation file: %s", fname);
-            delete[] vrt;
-            fio->_CloseFile(fileS);
             return false;
         }
-        info->GetBone(0).SetPositions(vrt, header.nFrames);
-        delete[] vrt;
+        info->GetBone(0).SetPositions(root, frames);
 
         // Angles
-        auto *ang = new glm::quat[header.nFrames];
-        for (int32_t i = 0; i < header.nJoints; i++)
+        for (int32_t i = 0; i < joints; i++)
         {
-            if (!fio->_ReadFile(fileS, ang, header.nFrames * sizeof(*ang)))
+            const auto *const angles = next(std::type_identity<glm::quat>{}, frames);
+            if (!angles)
             {
                 core.Trace("Incorrect joint angle block (%i) block in animation file: %s", i, fname);
-                fio->_CloseFile(fileS);
                 return false;
             }
-            info->GetBone(i).SetAngles(ang, header.nFrames);
+            info->GetBone(i).SetAngles(angles, frames);
         }
-        delete[] ang;
 
-        for (int32_t i = 0; i < header.nJoints; i++)
+        for (int32_t i = 0; i < joints; i++)
         {
             info->GetBone(i).BuildStartMatrix();
         }
-        for (int32_t i = 0; i < header.nJoints; i++)
+        for (int32_t i = 0; i < joints; i++)
         {
             storm::math::invertRigid(info->GetBone(i).start);
         }
-
-        // Close the file
-        fio->_CloseFile(fileS);
         return true;
     }
     catch (...)
     {
-        if (fileS.is_open())
-        {
-            fio->_CloseFile(fileS);
-        }
         core.Trace("Error reading animation file: %s", fname);
         return false;
     }
