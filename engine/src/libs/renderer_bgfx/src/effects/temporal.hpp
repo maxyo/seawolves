@@ -92,6 +92,9 @@ class Temporal
     std::array<float, 2> jitter_{};   // pixels of the scene picture
     uint16_t width_ = 0, height_ = 0; // the scene picture's
     bool camera_seen_ = false, previous_camera_ = false;
+    glm::mat4 scene_view_{}; // as scene_camera() got them, while camera_seen_
+    std::array<float, 16> scene_proj_{};
+    glm::vec3 scene_origin_{};
     std::chrono::steady_clock::time_point scene_time_{}, previous_scene_time_{};
     fx::RowMatrix view_{}, proj_{}, previous_view_{}, previous_proj_{};
     glm::dvec3 origin_{}, previous_origin_{};

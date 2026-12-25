@@ -1111,7 +1111,8 @@ void Context::poll_surface()
     // A restore request is taken before the release request is looked at: the release that preceded it on
     // Android's thread is then seen too, whenever the two arrive (the other order dropped the restore when both
     // came between the two checks).
-    const bool restore = restore_requested_.exchange(false);
+    // Every draw asks: a request is looked for before it is taken.
+    const bool restore = restore_requested_.load() && restore_requested_.exchange(false);
     if (release_requested_.load())
         surface_lost();
     if (restore && initialised_ && !surface_.valid)
@@ -1119,7 +1120,8 @@ void Context::poll_surface()
     if (restore_pending_)
         try_restore();
     // Without a surface the request stays pending; try_restore re-reads the density anyway.
-    if (surface_.valid && density_refresh_requested_.exchange(false) && read_density())
+    if (surface_.valid && density_refresh_requested_.load() && density_refresh_requested_.exchange(false) &&
+        read_density())
     {
         ++surface_.generation;
         render::Log().info("display density {:.2f}", surface_.density);

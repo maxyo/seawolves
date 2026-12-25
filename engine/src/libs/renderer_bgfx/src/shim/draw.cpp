@@ -428,10 +428,11 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     else
         multiply(s.proj, fix, proj);
     if (!vs_port)
+    {
         bgfx::setTransform(&world_view.m[0][0]);
-    set_uniform(U_PROJ, &proj.m[0][0], 1);
-
-    if (vs_port)
+        set_uniform(U_PROJ, &proj.m[0][0], 1);
+    }
+    else
     {
         // vs_1_1 programs output D3D clip space; they apply the fix-up matrix themselves.
         set_uniform(U_PROJ, &fix.m[0][0], 1);
@@ -1028,9 +1029,17 @@ HRESULT Device::GetPixelShader(PixelShader **shader)
     return D3D_OK;
 }
 
+namespace
+{
+uint64_t program_key(uint32_t vs_id, uint32_t fs_id)
+{
+    return static_cast<uint64_t>(vs_id) << 32 | fs_id;
+}
+} // namespace
+
 bool Device::prepare_program(uint32_t vs_id, uint32_t fs_id, int &budget)
 {
-    if (!programs.contains({vs_id, fs_id}))
+    if (!programs.contains(program_key(vs_id, fs_id)))
     {
         if (budget <= 0)
             return false;
@@ -1038,14 +1047,14 @@ bool Device::prepare_program(uint32_t vs_id, uint32_t fs_id, int &budget)
         --budget;
     }
     // The draws of the same programs without clip plane and alpha test use the opaque twin (draw()).
-    if (const uint32_t twin = opaque_twin(fs_id); twin != UINT32_MAX && !programs.contains({vs_id, twin}))
+    if (const uint32_t twin = opaque_twin(fs_id); twin != UINT32_MAX && !programs.contains(program_key(vs_id, twin)))
         return prepare_program(vs_id, twin, budget);
     return true;
 }
 
 bgfx::ProgramHandle Device::program(uint32_t vs_id, uint32_t fs_id)
 {
-    const auto key = std::make_pair(vs_id, fs_id);
+    const uint64_t key = program_key(vs_id, fs_id);
     const auto it = programs.find(key);
     if (it != programs.end())
         return it->second;

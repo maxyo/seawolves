@@ -4,6 +4,8 @@
 #include "shim/device.hpp"
 #include "storm/render/motion.hpp"
 
+#include <cstring>
+
 namespace storm::effects
 {
 
@@ -51,6 +53,13 @@ std::array<float, 2> Temporal::jitter(const shim::Device &device)
 
 void Temporal::scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj, const glm::vec3 &origin)
 {
+    // Every draw of the scene reports it; most frames have one.
+    if (camera_seen_ && camera == scene_view_ && memcmp(&proj, scene_proj_.data(), sizeof(scene_proj_)) == 0 &&
+        origin == scene_origin_)
+        return;
+    scene_view_ = camera;
+    memcpy(scene_proj_.data(), &proj, sizeof(scene_proj_));
+    scene_origin_ = origin;
     for (int i = 0; i < 16; ++i)
         view_[i] = camera[i / 4][i % 4]; // glm's storage is D3D's row order
     proj_ = Row(proj);
