@@ -425,8 +425,6 @@
   "transfer.stay": "Вернуться к грабежу",
   "transfer.take": "Взять",
   "transfer.men": "чел.",
-  "transfer.sailors": "Матросы",
-  "transfer.min_mark": "мин. {1}",
   "transfer.nobody": "Никого",
   "transfer.stopped": "Перенесено только {1} из {2}",
   "goods.title": "Закупка товаров",

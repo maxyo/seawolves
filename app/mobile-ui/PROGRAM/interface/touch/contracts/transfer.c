@@ -11,9 +11,10 @@
 //   cargo: rows as the trade contract's State gives them (TouchAdpTrade_State); move.{take, give} (the
 //     selected row can be taken from them, given to them now)
 //   takeAll (absent: none).{can, reason}; buttons.b<k>.{label, can, reason}: the ship's own (captain, swap)
-//   crewTab (absent: the window has no crew).{can, reason}; crew (absent: closed).{ours, theirs (men), minOurs,
-//     minTheirs (the least each ship sails with, 0 none), take, give (a move each way is possible now), morale.{ours,
-//     theirs} (the game's words), ourFacts, theirFacts .f<k>.{label, value}}
+//   crewTab (absent: the window has no crew).{can, reason}; crew (absent: closed).{ours, theirs (men),
+//     take, give (a move each way is possible now), food (how long our ship's lasts, in the game's words, "" none),
+//     ship, other: our crew and theirs .{least, most (the men the ship sails with and holds, 0 unknown), groups.g<k>.{
+//     key, label, value, word}, morale, moraleWord} as TouchLib_Crews takes them}
 //   question (absent: none).{kind ("hire": the defectors, "crew": the prisoners' fate, "captain": the surrendered
 //     captain's, "ship": a ship we leave, "ask", "message"), leave ("sink", "release": what leaving the ship does),
 //     title, text, image (a picture, absent none), answers.a<k>.{key ("none", "ok", "kill", "prison", "free", "cancel",

@@ -425,8 +425,6 @@
   "transfer.stay": "Volver al saqueo",
   "transfer.take": "Tomar",
   "transfer.men": "hombres",
-  "transfer.sailors": "Marineros",
-  "transfer.min_mark": "mín. {1}",
   "transfer.nobody": "Nadie",
   "transfer.stopped": "Solo se movieron {1} de {2}",
   "goods.title": "Lista de compras",

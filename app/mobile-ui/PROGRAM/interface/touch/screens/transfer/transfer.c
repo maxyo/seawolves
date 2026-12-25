@@ -48,10 +48,12 @@ void TouchTransfer_Build()
 	TouchTransfer_Tabs(game, view, crew, figures);
 	TouchTransfer_Stats(game, view);
 	TouchTransfer_Cargo(game, view);
-	view.ships = "";
+	view.heads = "";
+	view.rows = "";
+	view.ships = ships;
 	if (ships) TouchTransfer_Ships(game, view);
 	view.prize = "";
-	if (figures) TouchTransfer_Prize(game, view);
+	if (figures) TouchTransfer_Prize(game, view, ships);
 	view.crew = "";
 	if (crew) TouchTransfer_Crew(game, view);
 	// the place's buttons are about the ships and their captains: with the ships tab they stand there, beside what they
@@ -222,42 +224,60 @@ void TouchTransfer_Ships(aref game, aref view)
 	object icons = {Hull = "hull", Sails = "sail-full", Speed = "speed", Maneuver = "maneuver", AgainstWind = "upwind",
 	                Capacity = "capacity", Crew = "crew", sCannons = "caliber", CannonType = "cannon"};
 	object larger = {Hull = true, Speed = true, Maneuver = true, Capacity = true, Crew = true};
-	view.ships.ours.title = game.ours.name;
-	view.ships.ours.sub = TouchTransfer_Kind(game.ours.type, game.ours.rank);
-	view.ships.theirs.title = game.theirs.name;
-	view.ships.theirs.sub = TouchTransfer_Kind(game.theirs.type, game.theirs.rank);
+	TouchTransfer_Heads(game, view, TouchTransfer_Kind(game.ours.type, game.ours.rank),
+	                    TouchTransfer_Kind(game.theirs.type, game.theirs.rank));
 	aref rows;
-	makearef(rows, view.ships.rows);
+	makearef(rows, view.rows);
 	for (int k = 0; k < TouchLib_Count(game, "figures"); k++)
 	{
 		aref figure = TouchLib_Item(game, "figures", k);
 		string key = figure.key;
+		string tone = "";
+		if (CheckAttribute(&larger, key))
+		{
+			float ours = TouchLib_Last(figure.ours);
+			float theirs = TouchLib_Last(figure.theirs);
+			if (ours >= 0.0 && theirs > ours) tone = "ok";
+			if (theirs >= 0.0 && ours > theirs) tone = "danger";
+		}
 		aref at = TouchLib_Add(rows, "r");
 		at.k = figure.label;
-		at.a = figure.ours;
-		at.b = figure.theirs;
 		at.icon = "ship";
 		if (CheckAttribute(&icons, key)) at.icon = icons.(key);
-		if (!CheckAttribute(&larger, key)) continue;
-		float ours = TouchLib_Last(figure.ours);
-		float theirs = TouchLib_Last(figure.theirs);
-		if (ours < 0.0 || theirs < 0.0 || ours == theirs) continue;
-		at.tone = "danger";
-		if (theirs > ours) at.tone = "ok";
+		TouchTransfer_Cell(at, figure.ours, "");
+		TouchTransfer_Cell(at, figure.theirs, tone);
 	}
 }
 
-// "Бриг · класс 4"
+void TouchTransfer_Heads(aref game, aref view, string ours, string theirs)
+{
+	view.heads.h0.title = game.ours.name;
+	view.heads.h0.sub = ours;
+	view.heads.h1.title = game.theirs.name;
+	view.heads.h1.sub = theirs;
+}
+
+void TouchTransfer_Cell(aref row, string text, string tone)
+{
+	object cell = {text = text, sub = "", tone = tone, kind = "", bar = 0};
+	aref cells;
+	makearef(cells, row.cells);
+	aref at = TouchLib_Add(cells, "c");
+	CopyAttributes(at, &cell);
+}
+
+// "Бриг · класс 4", the class whole on its line (a no-break space before its number).
 string TouchTransfer_Kind(string type, string rank)
 {
 	if (rank == "") return type;
 	string kind = type;
 	if (kind != "") kind += " · ";
-	return kind + UiText("yard.class") + " " + rank;
+	return kind + UiText("yard.class") + " " + rank;
 }
 
-// The other ship's card: what it is, who commands it, its hull and sails as a share of whole and its crew.
-void TouchTransfer_Prize(aref game, aref view)
+// The other ship's card: what it is and who commands it; beside the cargo (`brief` false) also its hull and sails as a
+// share of whole and its crew, which the ships tab has in its rows.
+void TouchTransfer_Prize(aref game, aref view, bool brief)
 {
 	aref prize;
 	makearef(prize, view.prize);
@@ -273,6 +293,11 @@ void TouchTransfer_Prize(aref game, aref view)
 		at = TouchLib_Add(facts, "f");
 		at.k = UiText("transfer.captain");
 		at.v = game.theirs.captain;
+	}
+	if (brief)
+	{
+		if (GetAttributesNum(facts) == 0) prize.facts = "";
+		return;
 	}
 	for (int k = 0; k < TouchLib_Count(game, "figures"); k++)
 	{
@@ -292,84 +317,34 @@ void TouchTransfer_Prize(aref game, aref view)
 	}
 }
 
-// Both crews: our number moves by the game's arrows, a man a press, and stops where the game stops them; the marks
-// are each ship's least crew (theirs where what we leave them is it).
+// Both crews with the amount set on them, each beside the limits of its ship. Our number moves by the game's arrows, a
+// man a press, and stops where the game stops them.
 void TouchTransfer_Crew(aref game, aref view)
 {
-	aref crew;
-	makearef(crew, view.crew);
-	int ours = sti(game.crew.ours);
-	int theirs = sti(game.crew.theirs);
-	int minOurs = sti(game.crew.minOurs);
-	int minTheirs = sti(game.crew.minTheirs);
-	crew.label = UiText("transfer.crew");
-	crew.cols.c0.label = game.ours.name;
-	crew.cols.c0.icon = "";
-	crew.cols.c1.label = game.theirs.name;
-	crew.cols.c1.icon = "";
-	aref row;
-	makearef(row, crew.rows.r0);
-	row.id = "0";
-	row.name = UiText("transfer.sailors");
-	row.image.kind = "icon";
-	row.image.icon = "crew";
-	TouchTransfer_Men(row, "c0", ours, minOurs);
-	TouchTransfer_Men(row, "c1", theirs, minTheirs);
-	row.selected = true;
-	object q = {value = TouchTransfer_Drafted("crew", ours), min = 0, max = ours + theirs, zones = true, origin = ours,
-	            lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = game.ours.name,
-	            unit = UiText("transfer.men"), lessAll = UiText("transfer.give_men"), moreAll = UiText("transfer.take_men"), summary = "-",
+	int men = sti(game.crew.ours);
+	int all = men + sti(game.crew.theirs);
+	int after = TouchTransfer_Drafted("crew", men);
+	TouchTransfer_Heads(game, view, "", "");
+	aref ours, theirs, rows, at;
+	makearef(ours, game.crew.ship);
+	ours.men = men;
+	ours.after = after;
+	makearef(theirs, game.crew.other);
+	theirs.men = all - men;
+	theirs.after = all - after;
+	makearef(rows, view.rows);
+	TouchLib_Crews(rows, ours, theirs);
+	view.crew.food = game.crew.food;
+	object q = {value = after, min = 0, max = all, zones = true, origin = men, lessLabel = UiText("trade.give"),
+	            moreLabel = UiText("trade.take"), label = game.ours.name, lessAll = UiText("transfer.give_men"),
+	            moreAll = UiText("transfer.take_men"), summary = "-", all = true,
 	            disabled = !sti(game.crew.take) && !sti(game.crew.give)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
-	aref at;
-	makearef(at, row.q);
+	makearef(at, view.crew.q);
 	CopyAttributes(at, &q);
-	aref marks;
-	makearef(marks, at.marks);
-	TouchTransfer_Mark(marks, minOurs, minOurs, game.ours.name);
-	TouchTransfer_Mark(marks, ours + theirs - minTheirs, minTheirs, game.theirs.name);
-	if (GetAttributesNum(marks) == 0) at.marks = "";
-	TouchTransfer_Side(crew, game.ours.name, game.crew.morale.ours, "ourFacts", game);
-	TouchTransfer_Side(crew, game.theirs.name, game.crew.morale.theirs, "theirFacts", game);
 	UiOn("crew", "change");
 	UiOn("crew", "commit");
-	UiOn("crew", "row");
-}
-
-void TouchTransfer_Men(aref row, string cell, int men, int least)
-{
-	row.cells.(cell).text = men;
-	if (least > 0) row.cells.(cell).sub = UiFill(UiText("transfer.min_mark"), "" + least);
-}
-
-// A ship's least crew at `at` of our crew's scale, named by its ship: the scale is ours.
-void TouchTransfer_Mark(aref marks, int at, int least, string ship)
-{
-	if (least <= 0 || at < 0) return;
-	aref mark = TouchLib_Add(marks, "m");
-	mark.at = at;
-	mark.label = UiFill(UiText("transfer.min_mark"), "" + least);
-	if (ship != "") mark.label = ship + " " + mark.label;
-}
-
-void TouchTransfer_Side(aref crew, string name, string morale, string facts, aref game)
-{
-	aref sides;
-	makearef(sides, crew.sides);
-	aref side = TouchLib_Add(sides, "s");
-	side.name = name;
-	side.morale = morale;
-	side.facts = "";
-	aref list;
-	makearef(list, side.facts);
-	for (int k = 0; k < TouchLib_Count(game, "crew." + facts); k++)
-	{
-		aref fact = TouchLib_Item(game, "crew." + facts, k);
-		aref at = TouchLib_Add(list, "f");
-		at.k = fact.label;
-		at.v = fact.value;
-	}
 }
 
 // The amount set for `key` (a cargo row's or "crew"), else what the game holds now (`now`).
@@ -411,7 +386,6 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 		object send = {label = UiText("trade.take") + " " + abs(change), sub = "", disabled = false, reason = "",
 		               busy = UiPending("primary")};
 		if (change < 0) send.label = UiText("trade.give") + " " + abs(change);
-		if (crew) send.sub = UiText("transfer.men");
 		aref to;
 		makearef(to, view.primary);
 		CopyAttributes(to, &send);
@@ -621,7 +595,6 @@ void TouchTransfer_Tap()
 	if (id == "hire") { TouchAdpTransfer_Hire(ui, UiAmount(value, "the defectors")); UiHold(); return; }
 	if (id == "crew")
 	{
-		if (verb == "row") return;
 		TouchTransfer_Set("crew", UiAmount(value, "our crew"));
 		return;
 	}

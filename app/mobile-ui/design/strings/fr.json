@@ -425,8 +425,6 @@
   "transfer.stay": "Retour au pillage",
   "transfer.take": "Prendre",
   "transfer.men": "hommes",
-  "transfer.sailors": "Marins",
-  "transfer.min_mark": "min {1}",
   "transfer.nobody": "Personne",
   "transfer.stopped": "Seulement {1} sur {2} transférés",
   "goods.title": "Liste d’achats",

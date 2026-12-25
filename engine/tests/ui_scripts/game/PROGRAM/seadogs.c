@@ -678,6 +678,7 @@ void Main()
 	price = 1250;
 	TestHero.Money = 12480;
 	TestHero.Ship.Type = 1;
+	TestCrew(&TestHero, 249, 71, 58, 44, 72);
 	RealShips[1].ShipSails.Gerald_Name = "emblem_01.tga.tx";
 	// the ship interface of the recorded models
 	TestHero.id = "Blaze";
@@ -1013,7 +1014,7 @@ void TestTransfer()
 	RealShips[0].MinCrew = 21;
 	RealShips[0].OptCrew = 150;
 	RealShips[1].MinCrew = 9;
-	RealShips[1].OptCrew = 75;
+	RealShips[1].OptCrew = 260;
 	Characters[3].Ship.Crew.Hire = 8;
 }
 

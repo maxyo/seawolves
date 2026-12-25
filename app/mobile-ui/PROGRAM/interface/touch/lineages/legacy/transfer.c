@@ -4,8 +4,7 @@
 // TABLE_OTHER / TABLE_OTHER2, the crew window CREW_*, the defectors HIRE_*, the prisoners' and the captain's fate
 // CAPTURE_*, the one question window REMOVE_* and the captain choice OFFICERS_WINDOW. Which window is open shows by
 // its nodes (a hidden window exports none); the question window's meaning, the other captain and the defectors taken
-// are the window's own globals (sMessageMode, bTransferMode, xi_refCharacter, iCrewQty), the least crew of a ship the
-// game's GetMinCrewQuantity.
+// are the window's own globals (sMessageMode, bTransferMode, xi_refCharacter, iCrewQty).
 // Implements contracts/transfer.c.
 
 // The step a move is at while the screen waits: "quick" (row `row` was selected for all of their stack to be taken)
@@ -137,18 +136,18 @@ void TouchLegTransfer_Crew(aref model, ref captain, aref out)
 {
 	object crew = {ours = UiAmount(model.CREW_QTY.label, "CREW_QTY"),
 	               theirs = UiAmount(TouchLegLib_Label(model, "CREW_QTY2"), "CREW_QTY2"),
-	               minOurs = GetMinCrewQuantity(GetMainCharacter()), minTheirs = GetMinCrewQuantity(captain),
-	               take = TouchLegTransfer_Can(model, "CREW_LEFT"), give = TouchLegTransfer_Can(model, "CREW_RIGHT")};
-	crew.morale.ours = UiOneLine(TouchLegLib_Label(model, "CREW_MORALE_TEXT"));
-	crew.morale.theirs = UiOneLine(TouchLegLib_Label(model, "CREW_MORALE_TEXT2"));
+	               take = TouchLegTransfer_Can(model, "CREW_LEFT"), give = TouchLegTransfer_Can(model, "CREW_RIGHT"),
+	               food = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"))};
 	aref at;
 	makearef(at, out.crew);
 	CopyAttributes(at, &crew);
 	aref side;
-	makearef(side, at.ourFacts);
-	TouchLegLib_Facts(model, "TABLE_CREW", 1, side);
-	makearef(side, at.theirFacts);
-	TouchLegLib_Facts(model, "TABLE_CREW2", 1, side);
+	makearef(side, at.ship);
+	TouchLegLib_CrewLimits(GetMainCharacter(), side);
+	TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", GetMainCharacter(), side);
+	makearef(side, at.other);
+	TouchLegLib_CrewLimits(captain, side);
+	TouchLegLib_Crew(model, "TABLE_CREW2", "CREW_MORALE_TEXT2", captain, side);
 }
 
 // The game's window asking now, by its nodes: the defectors, the prisoners, the surrendered captain, the question

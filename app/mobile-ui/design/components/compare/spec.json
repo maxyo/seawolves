@@ -10,7 +10,7 @@
     "icon": 20,
     "head": @{size.touch},
     "bar": 5,
-    "cell": "32%",
+    "cell": "30%",
     "narrowBelow": 700
   }
 }

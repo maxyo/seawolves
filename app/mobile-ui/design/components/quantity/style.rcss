@@ -47,17 +47,9 @@ c-quantity .fill.zoned.less { background-color: @{color.danger}; }
 c-quantity .fill.zoned.more { background-color: @{color.ok}; }
 c-quantity.zoned .zero { background-color: @{color.text}; }
 
-/* marks: a threshold on the scale (the least crew a ship sails with): a notch under the track, its label below */
-c-quantity .mark { position: absolute; top: 13dp; width: 0; height: 0; pointer-events: none; }
-c-quantity .mark-notch { position: absolute; left: -1dp; top: 0; width: 2dp; height: 5dp; background-color: @{color.brass}; }
-c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp; text-align: center; white-space: nowrap; font-size: @{type.min}dp; line-height: 14dp; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
-/* a mark near an end of the scale: its label runs inwards, off the keys */
-c-quantity .mark-label.first { left: -1dp; text-align: left; }
-c-quantity .mark-label.end { left: -79dp; text-align: right; }
 /* a deal with one way only has the room for its words on one line, on any screen */
 c-quantity.zoned.ends:not(.ends-less) .all { width: @{spec.allWayAlone}dp; }
-/* the rail of a narrow screen has no room for two labels: the notches stay */
-@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } c-quantity.zoned.ends-less .all { width: @{spec.allWayNarrow}dp; } }
+@media (max-width: @{spec.narrowBelow}dp) { c-quantity.zoned.ends-less .all { width: @{spec.allWayNarrow}dp; } }
 
 /* the ends of the slider are words, a finger's target of its whole height */
 c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; font-family: "@{font.carved}"; font-weight: normal; color: @{color.brass}; }
