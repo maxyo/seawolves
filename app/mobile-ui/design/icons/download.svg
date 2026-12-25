@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="3.2" data-tone="0.74">
+  <path d="M4 28H11V38H37V28H44V45H4Z"/>
+ </g>
+ <g data-bevel="3.6" data-tone="0.9">
+  <path d="M19.4 3H28.6V17H37L24 32L11 17H19.4Z"/>
+ </g>
+</svg>

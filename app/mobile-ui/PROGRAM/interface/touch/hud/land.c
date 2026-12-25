@@ -202,7 +202,7 @@ void TouchHudLand_Abilities(aref view, aref combat, aref vitals, bool ready, boo
 	view.controls.abilities.kind = "fan";
 	aref button, slot, ability;
 	makearef(button, view.elements.abilities);
-	button.icon = "rank";
+	button.icon = "actions";
 	button.label = UiText("hud.ability.group");
 	button.cue = false;
 	int k = 1;

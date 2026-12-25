@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="1.6" data-tone="0.7">
+  <path d="M24 40V44" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 47C12.6 43.6 17 42 24 42C31 42 35.4 43.6 36 47Z"/>
+ </g>
+ <g data-bevel="1.6" data-tone="0.76">
+  <path d="M35.4 3.6C46.4 13.4 43.4 32.6 28 38.4C22.4 40.4 16.6 39.6 12 36.6" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <g data-bevel="14" data-tone="0.88">
+  <circle cx="23" cy="20" r="15.6"/>
+  <g data-engraved="1"><path d="M7.6 20Q23 25.5 38.4 20M9.6 11.6Q23 16 36.4 11.6M10 28.6Q23 33 36 28.6M23 4.4V35.6M23 4.4Q13.5 20 23 35.6M23 4.4Q32.5 20 23 35.6" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+</svg>

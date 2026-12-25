@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <linearGradient id="g-storm-c" x1="0.3" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#a9b8c2"/><stop offset="0.5" stop-color="#5f717e"/><stop offset="1" stop-color="#2b3842"/></linearGradient>
+ <linearGradient id="g-storm-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset="1" stop-color="#f0a52c"/></linearGradient>
+ <path d="M13 31C6.4 31 2 27.2 2 21.8C2 17 5.6 13.4 10.4 13C12 7 17 3 23.4 3C29.6 3 34.4 6.6 36.2 12C42 12.2 46 16.2 46 21.4C46 27 41.6 31 35.4 31Z" fill="url(#g-storm-c)" stroke="#151d23" stroke-width="1.2"/>
+ <path d="M8 20.6C8.4 18 10.6 16.6 13.6 16.8C14.4 11.4 18.4 7.6 23.6 7.4" fill="none" stroke="#e6eef2" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round"/>
+ <path d="M27.4 22L15.6 35.4H22.4L18.4 46.6L33.6 31.4H26.4L31.4 22Z" fill="url(#g-storm-b)" stroke="#4d2f08" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>

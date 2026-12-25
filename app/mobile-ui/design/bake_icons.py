@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bakes the icon atlas (icon-atlas/) from icons.json with the engine's storm_ui_icon_bake (lunasvg).
+"""Bakes the icon atlas (icon-atlas/) from icons/ with the engine's storm_ui_icon_bake (lunasvg).
 
-    python3 mobile-ui/design/bake_icons.py [--tool PATH]   # run after changing icons.json or the bake tool
+    python3 mobile-ui/design/bake_icons.py [--tool PATH]   # run after changing icons/ or the bake tool
 
 The phone draws icons from the atlas, tinted; nothing is rasterised at run time. The tool is built by the UI's
 stand-alone host build (engine: cmake -S src/libs/ui -B build/ui-host; target storm_ui_icon_bake). Writes

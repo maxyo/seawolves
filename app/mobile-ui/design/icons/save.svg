@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="1.4" data-tone="0.95">
+  <path d="M12 8H41V43.6H12Z"/>
+  <g data-cut="1"><path d="M37 10V41M39 10V41" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+ <g data-bevel="2.4" data-tone="0.72">
+  <path d="M7 7.4Q7 3.4 11 3.4H36.6V40H11Q8.6 40 8.6 42Q8.6 44 11 44H36.6V46H11Q7 46 7 42Z"/>
+  <g data-cut="1"><path d="M12.6 4V40" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+ <g data-bevel="3" data-tone="0.96">
+  <path d="M24.6 34.6L34 24.2H28.4V9.6H20.8V24.2H15.2Z"/>
+ </g>
+</svg>

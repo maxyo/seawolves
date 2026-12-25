@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="2" data-tone="0.62" transform="rotate(-45 24 24)">
+  <ellipse cx="24" cy="24" rx="6" ry="2.6"/>
+ </g>
+ <g data-bevel="1.8" data-tone="0.8" transform="rotate(-45 24 24)">
+  <ellipse cx="16.2" cy="24" rx="5.6" ry="4.2"/>
+  <g data-cut="1"><ellipse cx="16.2" cy="24" rx="2.8" ry="1.5" fill="#000" stroke="none"/></g>
+ </g>
+ <g data-bevel="1.8" data-tone="0.8" transform="rotate(-45 24 24)">
+  <ellipse cx="31.8" cy="24" rx="5.6" ry="4.2"/>
+  <g data-cut="1"><ellipse cx="31.8" cy="24" rx="2.8" ry="1.5" fill="#000" stroke="none"/></g>
+ </g>
+ <g data-bevel="6.5" data-tone="0.95">
+  <circle cx="10.6" cy="37.4" r="8"/>
+ </g>
+ <g data-bevel="6.5" data-tone="0.95">
+  <circle cx="37.4" cy="10.6" r="8"/>
+ </g>
+</svg>

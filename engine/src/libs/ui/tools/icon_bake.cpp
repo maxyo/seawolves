@@ -2,26 +2,24 @@
 //
 //   storm_ui_icon_bake --in symbols.json --out DIR
 //
-// symbols.json: {"digest", "defs", "symbols": {id: {svg, deps?, acc?}}} as the design build writes it. Every icon is
+// symbols.json: {"digest", "symbols": {id: {svg, acc?, layers?}}} as the design build writes it. Every icon is
 // rasterised with lunasvg at a fixed chain of sizes (kLevels, px); the runtime (src/icons.cpp) draws the smallest
 // level at least as large as the icon and scales it down, so nothing is rasterised on the phone. Writes DIR/atlas.json
 // (the pages, the cells as [x, y, page], the levels and the digest the design build checks) and the pages:
 //
 //   coverage-N.png  grey + alpha (RG8 at run time), drawn by the coverage shader as (colour.rgb * R, colour.a * G):
-//                   one-colour glyphs with dark shading: R = how much of the colour shows (the shading lowers it),
-//                   G = coverage.
-//   mask-N.png      grey (R8), drawn by the mask shader as colour * R: what needs one channel: glyphs without dark
-//                   shading (R = coverage); their white shading (R = the light it adds, a second quad, untinted and
-//                   of alpha 0); accent icons' occluders (glyph and accent coverage).
+//                   the one-colour glyphs, chased from their layers (icon_relief.hpp): R = how much of the colour
+//                   shows (the relief lowers it), G = coverage.
+//   mask-N.png      grey (R8), drawn by the mask shader as colour * R: accent icons' occluders (glyph and accent
+//                   coverage).
 //   colour-N.png    RGBA (straight alpha in the file): full-colour icons (c-*, nation-*) and the accent layers.
 //
 // Shadows (the icon's coverage blurred, every channel, tinted by the shadow colour) lie on the page of what covers
 // them: the glyph's page, the colour page, or the mask page beside an accent icon's occluder.
 //
 // No page is larger than kPageLimit in either dimension; an icon's cells of one kind share a page.
-//
-// A one-colour glyph is drawn as fill * T + W: lunasvg's source-over is linear in the fill colour, so two renders, in
-// white and in black, give both exactly (T = white - black, W = black).
+#include "icon_relief.hpp"
+
 #include <lunasvg.h>
 #include <nlohmann/json.hpp>
 
@@ -65,40 +63,21 @@ constexpr int kPageLimit = 2048;
 
 struct Pack
 {
-    std::string defs;
     std::map<std::string, Json> symbols;
 };
 
-void Collect(const Pack &pack, const std::string &id, std::vector<std::string> &order)
+// Premultiplied RGBA of `body` in the icons' 48 x 48 box, `defs` its definitions; `id` names the icon in an error.
+std::vector<uint8_t> RenderBody(const std::string &id, const std::string &defs, const std::string &body, int px)
 {
-    if (std::find(order.begin(), order.end(), id) != order.end())
-        return;
-    const auto found = pack.symbols.find(id);
-    if (found == pack.symbols.end())
-        Fail("symbol '" + id + "' is named but not defined");
-    order.push_back(id);
-    for (const Json &dep : found->second.value("deps", Json::array()))
-        Collect(pack, dep.get<std::string>(), order);
-}
-
-// Premultiplied RGBA of `use` (the <use> elements drawn) over the symbols they need.
-std::vector<uint8_t> Render(const Pack &pack, const std::vector<std::string> &ids, const std::string &use, int px)
-{
-    std::vector<std::string> order;
-    for (const std::string &id : ids)
-        Collect(pack, id, order);
-    std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" "
-                      "viewBox=\"0 0 48 48\"><defs>" +
-                      pack.defs;
-    for (const std::string &part : order)
-        svg += pack.symbols.at(part).at("svg").get<std::string>();
-    svg += "</defs>" + use + "</svg>";
-    const auto document = lunasvg::Document::loadFromData(svg);
+    const auto document = lunasvg::Document::loadFromData(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" "
+        "viewBox=\"0 0 48 48\"><defs>" +
+        defs + "</defs>" + body + "</svg>");
     if (!document)
-        Fail("'" + ids.front() + "' does not parse");
+        Fail("'" + id + "' does not parse");
     const lunasvg::Bitmap bitmap = document->renderToBitmap(px, px);
     if (bitmap.isNull())
-        Fail("'" + ids.front() + "' does not render");
+        Fail("'" + id + "' does not render");
     std::vector<uint8_t> out(static_cast<size_t>(px) * px * 4);
     for (int y = 0; y < px; ++y)
     {
@@ -111,6 +90,39 @@ std::vector<uint8_t> Render(const Pack &pack, const std::vector<std::string> &id
         }
     }
     return out;
+}
+
+// Premultiplied RGBA of `use` (the <use> elements drawn) of the symbols `ids`.
+std::vector<uint8_t> Render(const Pack &pack, const std::vector<std::string> &ids, const std::string &use, int px)
+{
+    std::string defs;
+    for (const std::string &id : ids)
+        defs += pack.symbols.at(id).at("svg").get<std::string>();
+    return RenderBody(ids.front(), defs, use, px);
+}
+
+// The layers of a chased icon, their silhouettes and cuts rasterised for the relief.
+relief::Icon Chased(const std::string &id, const Json &layers)
+{
+    const auto coverage = [&](const std::string &body) {
+        const std::vector<uint8_t> rgba = RenderBody(id, "", body, relief::kSide);
+        std::vector<float> alpha(rgba.size() / 4);
+        for (size_t i = 0; i < alpha.size(); ++i)
+            alpha[i] = float(rgba[i * 4 + 3]) / 255.0f;
+        return alpha;
+    };
+    std::vector<relief::Layer> sheets;
+    for (const Json &layer : layers)
+    {
+        relief::Layer sheet;
+        sheet.fill = coverage(layer.at("fill").get<std::string>());
+        sheet.cut = coverage(layer.at("cut").get<std::string>());
+        sheet.engraved = coverage(layer.at("engraved").get<std::string>());
+        sheet.bevel = layer.at("bevel").get<float>();
+        sheet.tone = layer.at("tone").get<float>();
+        sheets.push_back(std::move(sheet));
+    }
+    return relief::Icon(std::move(sheets));
 }
 
 std::string Use(const std::string &id, const char *fill)
@@ -261,7 +273,6 @@ int main(int argc, char **argv)
     std::ifstream file(in);
     const Json source = Json::parse(file);
     Pack pack;
-    pack.defs = source.value("defs", std::string());
     for (const auto &item : source.at("symbols").items())
         pack.symbols[item.key()] = item.value();
 
@@ -291,49 +302,19 @@ int main(int argc, char **argv)
         const bool accent = !full_colour && symbol.value("acc", false);
         auto &parts = table[id];
         mask.groups.emplace_back(), coverage.groups.emplace_back(), colour.groups.emplace_back();
-        bool lit = false, shaded = false;
-        std::vector<std::vector<uint8_t>> glyphs, light;
+        if (!full_colour && !symbol.contains("layers"))
+            Fail("'" + id + "' is a one-colour icon without layers: a full-colour one is named c-* or i-nation-*");
+        const std::unique_ptr<relief::Icon> chased =
+            full_colour ? nullptr : std::make_unique<relief::Icon>(Chased(id, symbol.at("layers")));
         for (const int px : kLevels)
         {
             if (full_colour)
-            {
                 parts["colour"].push_back(add(colour, px, Render(pack, {id}, Use(id, nullptr), px)));
-                continue;
-            }
-            const std::vector<uint8_t> white = Render(pack, {id}, Use(id, "#ffffff"), px);
-            const std::vector<uint8_t> black = Render(pack, {id}, Use(id, "#000000"), px);
-            std::vector<uint8_t> glyph(static_cast<size_t>(px) * px * 2), shine(static_cast<size_t>(px) * px);
-            for (size_t i = 0; i < static_cast<size_t>(px) * px; ++i)
-            {
-                const uint8_t *w = &white[i * 4], *b = &black[i * 4];
-                if (std::abs(b[0] - b[1]) > 1 || std::abs(b[0] - b[2]) > 1 || std::abs(w[3] - b[3]) > 1)
-                    Fail("'" + id + "' is a one-colour icon with a coloured layer: name it c-* or give it an accent");
-                glyph[i * 2] = uint8_t(std::max(0, w[0] - b[0]));
-                glyph[i * 2 + 1] = w[3];
-                shine[i] = b[0];
-                lit = lit || b[0] > 0;
-                shaded = shaded || glyph[i * 2] != glyph[i * 2 + 1];
-            }
-            glyphs.push_back(std::move(glyph));
-            light.push_back(std::move(shine));
+            else
+                parts["glyph"].push_back(add(coverage, px, chased->At(px)));
             if (accent)
                 parts["accent"].push_back(add(colour, px, Render(pack, {id + "-acc"}, Use(id + "-acc", nullptr), px)));
         }
-        for (size_t level = 0; level < glyphs.size(); ++level)
-        {
-            if (shaded)
-            {
-                parts["glyph"].push_back(add(coverage, kLevels[level], std::move(glyphs[level])));
-                continue;
-            }
-            std::vector<uint8_t> alpha(glyphs[level].size() / 2); // T = G: coverage alone
-            for (size_t i = 0; i < alpha.size(); ++i)
-                alpha[i] = glyphs[level][i * 2 + 1];
-            parts["glyph"].push_back(add(mask, kLevels[level], std::move(alpha)));
-        }
-        if (lit)
-            for (size_t level = 0; level < light.size(); ++level)
-                parts["light"].push_back(add(mask, kLevels[level], std::move(light[level])));
         // What casts the shadow: the whole icon, its accent included.
         const std::vector<std::string> caster =
             accent ? std::vector<std::string>{id, id + "-acc"} : std::vector<std::string>{id};
@@ -341,7 +322,7 @@ int main(int argc, char **argv)
             full_colour ? Use(id, nullptr) : Use(id, "#ffffff") + (accent ? Use(id + "-acc", nullptr) : "");
         // A faded icon's shadow is cut by what covers it (src/icons.cpp), read from its page: the glyph cell itself,
         // the colour cell, or for an accent icon an occluder cell of glyph and accent together.
-        Kind &shadows = full_colour ? colour : shaded && !accent ? coverage : mask;
+        Kind &shadows = full_colour ? colour : accent ? mask : coverage;
         if (accent)
             for (const int px : kLevels)
             {

@@ -1,0 +1,83 @@
+Font effects for RmlUi 6.3 a row at a time: ConvolutionFilter::Run (outline and glow of every glyph of a font layer)
+went over the kernel for each pixel, with the bounds and the operation asked for every product. The same products in
+the same order, one kernel value over a row, which the compiler vectorizes. Our own until upstream has it.
+
+--- a/Source/Core/ConvolutionFilter.cpp
++++ b/Source/Core/ConvolutionFilter.cpp
+@@ -1,5 +1,6 @@
+ #include "../../Include/RmlUi/Core/ConvolutionFilter.h"
+ #include "../../Include/RmlUi/Core/Profiling.h"
++#include <algorithm>
+ #include <float.h>
+ #include <string.h>
+ 
+@@ -52,38 +53,48 @@ void ConvolutionFilter::Run(byte* destination, const Vector2i destination_dimens
+ 
+ 	const Vector2i kernel_radius = (kernel_size - Vector2i(1)) / 2;
+ 
++	// A row at a time, one kernel value over the whole row: every pixel still takes its products in the kernel's order, and
++	// the loop over the row is one the compiler vectorizes. A kernel value of zero adds nothing and is never the largest.
++	Vector<float> row(destination_dimensions.x);
+ 	for (int y = 0; y < destination_dimensions.y; ++y)
+ 	{
+-		for (int x = 0; x < destination_dimensions.x; ++x)
++		std::fill(row.begin(), row.end(), 0.f);
++		for (int kernel_y = 0; kernel_y < kernel_size.y; ++kernel_y)
+ 		{
+-			float opacity = 0.f;
++			const int source_y = y - source_offset.y - kernel_radius.y + kernel_y;
++			if (source_y < 0 || source_y >= source_dimensions.y)
++				continue;
++			const byte* source_row = source + source_y * source_dimensions.x * source_bytes_per_pixel + source_alpha_offset;
+ 
+-			for (int kernel_y = 0; kernel_y < kernel_size.y; ++kernel_y)
++			for (int kernel_x = 0; kernel_x < kernel_size.x; ++kernel_x)
+ 			{
+-				const int source_y = y - source_offset.y - kernel_radius.y + kernel_y;
+-
+-				for (int kernel_x = 0; kernel_x < kernel_size.x; ++kernel_x)
++				const float value = kernel[kernel_y * kernel_size.x + kernel_x];
++				if (value == 0.f)
++					continue;
++				const int shift = kernel_x - source_offset.x - kernel_radius.x; // source x of destination x 0
++				const int begin = Math::Max(0, -shift), end = Math::Min(destination_dimensions.x, source_dimensions.x - shift);
++				float* opacity = row.data();
++				if (operation == FilterOperation::Sum)
+ 				{
+-					const int source_x = x - source_offset.x - kernel_radius.x + kernel_x;
+-					if (source_y >= 0 && source_y < source_dimensions.y && source_x >= 0 && source_x < source_dimensions.x)
++					for (int x = begin; x < end; ++x)
+ 					{
+-						const int source_index = (source_y * source_dimensions.x + source_x) * source_bytes_per_pixel + source_alpha_offset;
+-						const float pixel_opacity = float(source[source_index]) * kernel[kernel_y * kernel_size.x + kernel_x];
+-
+-						switch (operation)
+-						{
+-						case FilterOperation::Sum: opacity += pixel_opacity; break;
+-						case FilterOperation::Dilation: opacity = Math::Max(opacity, pixel_opacity); break;
+-						}
++						const float pixel_opacity = float(source_row[(x + shift) * source_bytes_per_pixel]) * value;
++						opacity[x] += pixel_opacity;
++					}
++				}
++				else
++				{
++					for (int x = begin; x < end; ++x)
++					{
++						const float pixel_opacity = float(source_row[(x + shift) * source_bytes_per_pixel]) * value;
++						opacity[x] = Math::Max(opacity[x], pixel_opacity);
+ 					}
+ 				}
+ 			}
+-
+-			opacity = Math::Min(255.f, opacity);
+-
+-			const int destination_index = y * destination_stride + x * destination_bytes_per_pixel + destination_alpha_offset;
+-			destination[destination_index] = byte(opacity);
+ 		}
++		byte* destination_row = destination + y * destination_stride + destination_alpha_offset;
++		for (int x = 0; x < destination_dimensions.x; ++x)
++			destination_row[x * destination_bytes_per_pixel] = byte(Math::Min(255.f, row[x]));
+ 	}
+ }
+ 

@@ -256,7 +256,7 @@ void TouchHudSea_Abilities(aref view, aref play, aref ship)
 	view.controls.abilities.kind = "fan";
 	aref button, slot, ability;
 	makearef(button, view.elements.abilities);
-	button.icon = "rank";
+	button.icon = "actions";
 	button.label = UiText("hud.ability.group");
 	button.cue = false;
 	for (int i = 0; i < n; i++)

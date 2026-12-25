@@ -4,10 +4,9 @@
 // element's `color`; full-colour symbols (nation-*, c-*) keep their own; `plain` draws a one-colour symbol in its own
 // fills (black). The accent layer of a symbol, when it has one, is drawn on top, untinted.
 //
-// A one-colour glyph is fill * T + W (icon_bake.cpp): the glyph cell (T, coverage; coverage alone on a mask page when
-// T = coverage) tinted by the colour, then where the symbol has white shading its light cell (W) added untinted. The
-// atlas holds each icon at a chain of sizes; an icon draws the smallest at least as large as itself, scaled down (above
-// the largest it is scaled up).
+// A one-colour glyph is one cell, how much of the colour shows and how much it covers (tools/icon_relief.hpp), tinted
+// by the colour. The atlas holds each icon at a chain of sizes; an icon draws the smallest at least as large as itself,
+// scaled down (above the largest it is scaled up).
 //
 // `icon-shadow: <colour> <x> <y> <sigma>`: a drop shadow under the glyph (as `filter: drop-shadow(...)` without its
 // offscreen layer): the atlas's blurred coverage whose blur at this size is nearest to sigma, offset and tinted; a
@@ -49,7 +48,7 @@ struct Atlas
     std::vector<Page> pages;
     struct Icon
     {
-        std::vector<Point> glyph, light, accent, colour, occluder, shadow; // a cell per level
+        std::vector<Point> glyph, accent, colour, occluder, shadow; // a cell per level
     };
     std::map<std::string, Icon, std::less<>> icons;
     std::unordered_set<std::string> reported; // missing icons logged
@@ -300,8 +299,6 @@ class IconElement final : public ShadowedElement
         {
             meshes.Quad(icon.glyph[level], texels, origin, px,
                         tint(drawn.plain ? Rml::Colourb(0, 0, 0, 255) : drawn.colour));
-            if (!icon.light.empty()) // added: alpha 0
-                meshes.Quad(icon.light[level], texels, origin, px, {white.red, white.green, white.blue, 0});
             if (!icon.accent.empty() && !drawn.plain)
                 meshes.Quad(icon.accent[level], texels, origin, px, white);
         }
@@ -367,9 +364,11 @@ void LoadIconPack(const Json &table, const std::string &dir)
     for (const auto &item : icons.items())
     {
         Atlas::Icon &icon = atlas.icons[item.key()];
-        const std::pair<const char *, std::vector<Point> *> parts[] = {
-            {"glyph", &icon.glyph},   {"light", &icon.light},       {"accent", &icon.accent},
-            {"colour", &icon.colour}, {"occluder", &icon.occluder}, {"shadow", &icon.shadow}};
+        const std::pair<const char *, std::vector<Point> *> parts[] = {{"glyph", &icon.glyph},
+                                                                       {"accent", &icon.accent},
+                                                                       {"colour", &icon.colour},
+                                                                       {"occluder", &icon.occluder},
+                                                                       {"shadow", &icon.shadow}};
         for (const auto &[part, cells] : parts)
             for (const Json &cell : item.value().value(part, Json::array()))
                 cells->push_back({cell[0].get<int>(), cell[1].get<int>(), cell[2].get<int>()});

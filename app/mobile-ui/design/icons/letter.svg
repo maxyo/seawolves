@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="2.6" data-tone="0.76">
+  <path d="M2.6 8.6H45.4V39.4H2.6Z"/>
+  <g data-cut="1"><path d="M4 38L18 24.4M44 38L30 24.4" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+ <g data-bevel="3" data-tone="0.86">
+  <path d="M2.6 8.6H45.4L24 28.4Z"/>
+ </g>
+ <g data-bevel="2.4" data-tone="0.98">
+  <circle cx="24" cy="26.4" r="5.6"/>
+  <g data-cut="1"><path d="M24 23.8V29M21.4 26.4H26.6" fill="none" stroke="#000" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/></g>
+ </g>
+</svg>

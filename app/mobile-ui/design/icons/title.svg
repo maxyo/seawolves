@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="4" data-tone="0.86">
+  <path d="M6 14L15.4 23.4L24 6L32.6 23.4L42 14L38.6 35H9.4Z"/>
+ </g>
+ <g data-bevel="2.4" data-tone="0.76">
+  <path d="M8.6 36.4H39.4V44.4H8.6Z"/>
+  <g data-cut="1"><circle cx="15.4" cy="40.4" r="1.6" fill="#000" stroke="none"/><circle cx="24" cy="40.4" r="1.9" fill="#000" stroke="none"/><circle cx="32.6" cy="40.4" r="1.6" fill="#000" stroke="none"/></g>
+ </g>
+ <g data-bevel="3" data-tone="0.96">
+  <circle cx="5.4" cy="11.8" r="3.4"/><circle cx="24" cy="5" r="3.6"/><circle cx="42.6" cy="11.8" r="3.4"/>
+ </g>
+</svg>

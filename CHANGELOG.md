@@ -111,6 +111,9 @@
   синяя полоса в шапке, серый пергамент. У «Каждому своё» прежний вид.
 - Новые шрифты, каждый на своём месте: заголовки, вкладки и слова кнопок вырезаны капителью, как в самой игре; тексты
   набраны живым книжным шрифтом, который легче читать; имена кораблей и собеседников написаны пером.
+- Все значки мобильного интерфейса нарисованы заново, больше двухсот: чеканная латунь с объёмом вместо плоских
+  силуэтов, на пергаменте — оттиск чернилами. У каждого типа корабля свой силуэт с его парусами, у умений — печати,
+  по которым видно, что они улучшают. Флаги, луна и погода — в том же духе.
 - Кнопки нарисованы заново. Пластина с вырезанными углами только под одним главным действием экрана: латунь, а у опасного
   красный сургуч; при нажатии она уходит вниз. Остальные кнопки — латунное слово без фона, которое светится под пальцем.
 - Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — одна длинная
@@ -416,6 +419,9 @@
   a blue band in the header, grey parchment. To Each His Own keeps its look.
 - New typefaces, each in its place: titles, tabs and the words of buttons are carved in small capitals, as in the game
   itself; texts are set in a lively book face that is easier to read; names of ships and speakers are written by pen.
+- Every icon of the mobile interface is drawn anew, over two hundred of them: chased brass with relief instead of flat
+  shapes, and a print in ink on parchment. Each kind of ship has its own silhouette with its own sails; abilities wear
+  a seal that shows what they improve. The flags, the moon and the weather are drawn in the same manner.
 - The buttons are drawn anew. Only the one main action of a screen has a plate with cut corners, brass, or red sealing
   wax where it is dangerous; it goes down when pressed. Every other button is a brass word that glows under the finger.
 - Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there is

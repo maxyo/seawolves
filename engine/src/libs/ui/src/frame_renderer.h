@@ -2,8 +2,8 @@
 // Backend-independent, so every backend (GL3 now, bgfx next) gets the same savings:
 //
 //   * counts what a frame costs (FrameStats: meshes, draws, clip masks, layers, uploads);
-//   * folds every drawing command into a hash of the frame, so the host can tell whether
-//     a frame it predicted to be unchanged really drew the same (Config::verify_unchanged);
+//   * with Config::verify_unchanged, folds every drawing command into a hash of the frame, so the host can tell
+//     whether a frame it predicted to be unchanged really drew the same;
 //   * caches filter results: an element with `filter:` (drop-shadow, grayscale, …) costs
 //     the backend an offscreen layer, a filter pass and a composite every frame. Here the
 //     layer's commands are buffered; when they are the same as in an earlier frame (same
@@ -19,6 +19,7 @@
 #include <RmlUi/Core/RenderInterface.h>
 
 #include <functional>
+#include <initializer_list>
 #include <RmlUi/Core/Variant.h>
 
 #include "storm_ui/ui.h"
@@ -42,12 +43,12 @@ class FrameRenderer final : public Rml::RenderInterface
     // Around Context::Render. EndFrame releases the cache entries this frame did not use.
     void BeginFrame();
     void EndFrame();
-    // Hash of the drawing commands of the last finished frame.
+    // Hash of the drawing commands of the last finished frame, with recording on.
     uint64_t FrameHash() const
     {
         return last_hash_;
     }
-    // With recording on (Config::verify_unchanged), Difference() names the first command
+    // Recording (Config::verify_unchanged) hashes what is drawn; Difference() then names the first command
     // in which the last frame differs from the one before it.
     void Record(bool on)
     {
@@ -123,9 +124,8 @@ class FrameRenderer final : public Rml::RenderInterface
         int origin_x = 0, origin_y = 0; // where the region was when the result was saved
     };
 
-    void Fold(uint64_t value);
+    void Fold(std::initializer_list<uint64_t> values);
     void UpdateStateHash();
-    void FoldFloat(float value);
     uint64_t Serial(const std::unordered_map<uintptr_t, uint64_t> &serials, uintptr_t handle) const;
     void Forward(const Command &command);
     Rml::LayerHandle Real(Rml::LayerHandle layer) const;
@@ -162,7 +162,7 @@ class FrameRenderer final : public Rml::RenderInterface
     uint64_t hash_ = 0, last_hash_ = 0;
     uint64_t frame_ = 0;
     bool record_ = false;
-    std::vector<uint64_t> folded_, folded_last_, folded_shown_; // with record_: what was folded, per frame
+    std::vector<uint64_t> folded_, folded_last_, folded_shown_; // what was folded, per frame
 
     // Render state as RmlUi set it.
     bool scissor_enabled_ = false;

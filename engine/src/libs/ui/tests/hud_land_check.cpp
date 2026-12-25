@@ -1542,7 +1542,7 @@ static void CheckRush()
     Json commands = State("land-commands-idle");
     commands["offered"].push_back("BI_ActivateRush");
     bench.Set("landCommands", commands);
-    Expect(mount.Has("abilities") && shown["abilities"]["icon"] == "rank" && shown["abilities"]["cue"] == true &&
+    Expect(mount.Has("abilities") && shown["abilities"]["icon"] == "actions" && shown["abilities"]["cue"] == true &&
                !shown["abilities"].contains("badge") && !mount.Has("abilities-1") && mount.shown.sheet.empty(),
            "fight: the collapsed button with the ready dot, not a Rush button: " + shown["abilities"].dump());
     Expect(mount.Has("hero") && mount.Has("actions") && !mount.Has("potion"),

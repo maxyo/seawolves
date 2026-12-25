@@ -12,10 +12,10 @@
     python3 mobile-ui/design/build.py --script-header FILE
                                                  # only write the capability header of the interface scripts
 
-Sources:  tokens.json, icons.json, capabilities.json, scripts.json, components/*/{spec.json,template.rml,style.rcss},
+Sources:  tokens.json, icons/*.svg, capabilities.json, scripts.json, components/*/{spec.json,template.rml,style.rcss},
           screens/<name>/{spec.json,template.rml,style.rcss}, base.rcss, overlay.rml, screen.rml, hud.rml, hud-layout.json,
           gallery/*.rml, fonts/, textures/ (baked from textures-src/ by bake_textures.py), images/,
-          icon-atlas/ (baked from icons.json by bake_icons.py), themes/<name>/textures/ (bake_textures.py)
+          icon-atlas/ (baked from icons/ by bake_icons.py), themes/<name>/textures/ (bake_textures.py)
 Outputs:  <repo>/build/ui-pack/        the runtime pack the application ships as assets/ui
 
 A theme is the look of one game (tokens.json `themes`, by the key of its engine profile): its colours, its materials
@@ -31,6 +31,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plates
@@ -264,52 +265,104 @@ def check_images():
 # --------------------------------------------------------------------------- icons
 
 
+SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
+# What a cut is drawn with unless its element says otherwise.
+ICON_CUT = 'fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"'
+
+
+def svg_text(element):
+    return ElementTree.tostring(element, encoding="unicode").strip()
+
+
+def icon_file(path):
+    """The elements of one icon's drawing."""
+    try:
+        root = ElementTree.parse(path).getroot()
+    except ElementTree.ParseError as error:
+        raise DesignError(f"icons/{path.name}: {error}")
+    if root.get("viewBox") != "0 0 48 48":
+        raise DesignError(f"icons/{path.name}: the box is viewBox=\"0 0 48 48\"")
+    for element in root.iter():
+        element.tag = element.tag.removeprefix(SVG_NAMESPACE)
+    return root
+
+
+def icon_layers(name, seen=()):
+    """icons/<name>.svg as (layers, accent). A top-level <g> is a layer, back to front: its shapes are the silhouette,
+    a <g data-cut> in it the lines that part the metal, a <g data-engraved> lines on its unbroken surface; data-bevel is the width of the bevel in icon units, data-tone how
+    bright its flat top is. <use data-icon="other" transform> puts another icon's layers there. <g data-accent> is the
+    coloured layer over the glyph."""
+    path = HERE / "icons" / f"{name}.svg"
+    if name in seen:
+        raise DesignError(f"icons/{name}.svg includes itself")
+    if not path.exists():
+        raise DesignError(f"icons/{seen[-1] if seen else name}.svg: no icon '{name}'")
+    text = svg_text
+    layers, accent = [], ""
+    for child in icon_file(path):
+        turn = f' transform="{child.get("transform")}"' if child.get("transform") else ""
+        if child.tag == "use":
+            under, painted = icon_layers(child.get("data-icon"), (*seen, name))
+            if painted:
+                raise DesignError(f"icons/{name}.svg: '{child.get('data-icon')}' has an accent and cannot be included")
+            layers += [{**layer, **{part: f"<g{turn}>{layer[part]}</g>" for part in ("fill", "cut", "engraved")}}
+                       for layer in under]
+        elif child.tag == "g" and child.get("data-accent"):
+            accent += "".join(text(shape) for shape in child)
+        elif child.tag == "g":
+            lines = {part: [shape for shape in child if shape.get("data-" + part)] for part in ("cut", "engraved")}
+            drawn = {part: "".join(f"<g {ICON_CUT}>" + "".join(text(shape) for shape in group) + "</g>" for group in groups)
+                     for part, groups in lines.items()}
+            layers.append({
+                "fill": f"<g{turn}>" + "".join(text(shape) for shape in child
+                                               if not any(shape in groups for groups in lines.values())) + "</g>",
+                "cut": f"<g{turn}>{drawn['cut']}</g>", "engraved": f"<g{turn}>{drawn['engraved']}</g>",
+                "bevel": float(child.get("data-bevel", 3)), "tone": float(child.get("data-tone", 0.8)),
+            })
+        else:
+            raise DesignError(f"icons/{name}.svg: <{child.tag}> outside a layer")
+    if not layers:
+        raise DesignError(f"icons/{name}.svg is empty")
+    return layers, accent
+
+
 def icon_symbols():
-    """The one icon source: icons.json (monochrome symbols with an optional accent layer, colour tiles)."""
-    icons = json.loads((HERE / "icons.json").read_text(encoding="utf-8"))
-    shared = [
-        '<clipPath id="shade"><path d="M0 0Z"></path></clipPath>',
-        '<clipPath id="nb"><circle cx="24" cy="24" r="20.5"></circle></clipPath>',
-        '<mask id="mk-br" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"></rect>'
-        '<circle cx="37" cy="37" r="14" fill="#000"></circle></mask>',
-    ]
+    """The one icon source: icons/ (one-colour icons as layers; a file named _part is only for including) and
+    icons/colour/ (full-colour pictures, named by their whole id)."""
     symbols = []
-    for ident, icon in icons["monochrome"].items():
-        symbols.append((ident, "".join(icon["els"]), "acc" in icon))
-        if "acc" in icon:
-            symbols.append((ident + "-acc", "".join(icon["acc"]), False))
-    for ident, els in icons["colour"].items():
-        symbols.append((ident, "".join(els), False))
-    return shared, symbols
+    for path in sorted((HERE / "icons").glob("*.svg")):
+        if path.stem.startswith("_"):
+            continue
+        ident = "i-" + path.stem
+        layers, accent = icon_layers(path.stem)
+        symbols.append((ident, "".join(layer["fill"] for layer in layers), bool(accent), layers))
+        if accent:
+            symbols.append((ident + "-acc", accent, False, None))
+    for path in sorted((HERE / "icons" / "colour").glob("*.svg")):
+        symbols.append((path.stem, "".join(svg_text(child) for child in icon_file(path)), False, None))
+    return symbols
 
 
 def build_icons():
-    shared, symbols = icon_symbols()
-    wrap = lambda ident, body: f'<symbol id="{ident}" viewBox="0 0 48 48">{body}</symbol>'
-    defs = ['<svg aria-hidden="true" width="0" height="0" style="position: absolute">', "<defs>", *shared]
-    defs += [wrap(ident, body) for ident, body, _ in symbols]
-    defs += ["</defs>", "</svg>"]
-    ids = {ident for ident, _, _ in symbols}
-    pack = {"defs": "".join(shared), "symbols": {}}
-    for ident, body, accent in symbols:
-        refs = set(re.findall(r'href="#([^"]+)"', body)) | set(re.findall(r"url\(#([^)]+)\)", body))
-        entry = {"svg": wrap(ident, body)}
-        deps = sorted(ref for ref in refs if ref in ids and ref != ident)
-        if deps:
-            entry["deps"] = deps
+    """What bake_icons.py bakes: {"symbols": {id: {svg, acc?, layers?}}}."""
+    symbols = {}
+    for ident, body, accent, layers in icon_symbols():
+        symbols[ident] = {"svg": f'<symbol id="{ident}" viewBox="0 0 48 48">{body}</symbol>'}
         if accent:
-            entry["acc"] = True
-        pack["symbols"][ident] = entry
-    return pack
+            symbols[ident]["acc"] = True
+        if layers:
+            symbols[ident]["layers"] = layers
+    return {"symbols": symbols}
 
 
-ICON_BAKE_TOOL = "src/libs/ui/tools/icon_bake.cpp"
+ICON_BAKE_TOOL = ("src/libs/ui/tools/icon_bake.cpp", "src/libs/ui/tools/icon_relief.hpp")
 
 
 def icon_digest(icon_pack, engine_root):
     """What the icon atlas is made of: the symbols and the bake tool (its sizes, its rasteriser's use)."""
     digest = hashlib.sha256(json.dumps(icon_pack, sort_keys=True).encode())
-    digest.update((engine_root / ICON_BAKE_TOOL).read_bytes())
+    for source in ICON_BAKE_TOOL:
+        digest.update((engine_root / source).read_bytes())
     return digest.hexdigest()
 
 
@@ -317,7 +370,7 @@ def load_icon_atlas(icon_pack, engine_root):
     """icon-atlas/ holds the icons rasterised by bake_icons.py; fail when it is stale. Returns the ids it holds."""
     atlas = json.loads((HERE / "icon-atlas" / "atlas.json").read_text(encoding="utf-8"))
     if atlas.get("digest") != icon_digest(icon_pack, engine_root):
-        raise DesignError("icon-atlas/ is stale (icons.json or the bake tool changed): run mobile-ui/design/bake_icons.py")
+        raise DesignError("icon-atlas/ is stale (icons/ or the bake tool changed): run mobile-ui/design/bake_icons.py")
     for page in atlas["pages"]:
         if not (HERE / "icon-atlas" / page["file"]).exists():
             raise DesignError(f"icon-atlas/{page['file']} is missing: run mobile-ui/design/bake_icons.py")
@@ -566,7 +619,7 @@ QUOTED = re.compile(r"""["']([A-Za-z0-9_-]+)["']""")
 
 
 def check_unused_icons(icon_ids, engine_root, check_engine=True):
-    """Every icon of icons.json is drawn by something outside the gallery: a quoted id or name (the id without
+    """Every icon of icons/ is drawn by something outside the gallery: a quoted id or name (the id without
     "i-") in a component, a screen, the HUD layout, the touch interface's scripts and their list or the engine's UI
     code, or an id the code builds from one of RUNTIME_ICON_PREFIXES. A gallery page alone does not keep an icon in the
     pack."""
@@ -588,7 +641,7 @@ def check_unused_icons(icon_ids, engine_root, check_engine=True):
         name = ident[2:] if ident.startswith("i-") else ident
         if ident in quoted or name in quoted or any(name.startswith(prefix) for prefix in RUNTIME_ICON_PREFIXES):
             continue
-        problems.append(f"icons.json: '{ident}' is drawn by nothing outside the gallery: remove it")
+        problems.append(f"icons/: '{ident}' is drawn by nothing outside the gallery: remove it")
     if problems:
         raise DesignError("\n".join(problems))
 

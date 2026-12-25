@@ -14,11 +14,13 @@
 #include "hud_scripts.h"
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/ElementInstancer.h>
 #include <RmlUi/Core/Variant.h>
 #include <RmlUi/Core/Transform.h>
 #include <RmlUi/Core/TransformPrimitive.h>
 
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -142,6 +144,7 @@ void FilterCache()
     Recorder backend;
     FrameStats stats;
     FrameRenderer renderer(backend, stats);
+    renderer.Record(true);
     const Rml::CompiledGeometryHandle geometry = Mesh(renderer, 0), other = Mesh(renderer, 50),
                                       mask = Mesh(renderer, 90);
     const Rml::CompiledFilterHandle filter = renderer.CompileFilter("drop-shadow", {});
@@ -256,6 +259,116 @@ void SteadyRuntime(const std::string &pack)
     for (int i = 0; i < 5; ++i)
         runtime.Frame();
     Expect(!runtime.host->Prepare(delay), "then the HUD is steady again");
+}
+
+// An element that counts its layouts.
+class Laid final : public Rml::Element
+{
+  public:
+    using Rml::Element::Element;
+    static int count;
+
+  protected:
+    void OnLayout() override
+    {
+        ++count;
+    }
+};
+int Laid::count = 0;
+
+// Documents of plain elements laid out in the whole runtime, which holds every layout against one made anew
+// (FrameStats::mislaid): a change formats what it changes and what is around it, not the rest, and nothing that decides
+// a layout is missed.
+void KeptLayouts(const std::string &pack)
+{
+    Rml::ElementInstancerGeneric<Laid> instancer; // must outlive the runtime
+    Runtime runtime(pack);
+    Rml::Factory::RegisterElementInstancer("x-laid", &instancer);
+    Rml::Context *context = Rml::GetContext(0);
+    std::string rows;
+    for (int i = 0; i < 40; ++i)
+        rows += std::string("<x-laid class=\"row") + (i == 5 ? " free" : "") + "\" id=\"row" + std::to_string(i) +
+                "\"><div class=\"name\" id=\"name" + std::to_string(i) + "\">Row " + std::to_string(i) +
+                "</div><div class=\"pin\" id=\"pin" + std::to_string(i) + "\">x</div></x-laid>";
+    Rml::ElementDocument *document = context->LoadDocumentFromMemory(
+        "<rml><head><style>body { width: 600px; height: 3000px; font-family: \"Seawolves Text\"; font-size: 14px; } "
+        "div, x-laid { display: block; } #list { display: flex; flex-direction: column; "
+        "height: 3000px; } .row { display: flex; padding: 4px; position: relative; } .free { position: static; } .free "
+        ".pin { height: 10%; } .name { flex: 1 1 auto; } "
+        ".pin { position: absolute; left: 5px; bottom: 2px; } .low { padding: 9px; } .gone { display: none; } "
+        ".holds { filter: opacity(0.5); }</style></head><body><div id=\"list\">" +
+        rows + "</div></body></rml>");
+    document->Show();
+    runtime.Frame();
+    const int first = Laid::count;
+    Expect(first >= 40 && first <= 80,
+           "a new list formats each row once, twice where the scroll bar narrows it: " + std::to_string(first));
+
+    const auto change = [&](const char *what, int most, const std::function<void()> &make) {
+        Laid::count = 0;
+        make();
+        context->Update();
+        Expect(Laid::count <= most, std::string(what) + " formats what it changes: " + std::to_string(Laid::count));
+        runtime.Frame(); // holds the layout against a new one
+    };
+    // Row 5 is formatted with each of them: its pin is placed by the document.
+    const auto element = [&](const char *id) { return document->GetElementById(id); };
+    change("a text of the same size", 2, [&] { element("name7")->SetInnerRML("Row 8"); });
+    change("a text of two lines", 2, [&] { element("name7")->SetInnerRML("Row 7<br/>and more"); });
+    change("a class that pads", 2, [&] { element("name9")->SetClass("low", true); });
+    change("a row that goes", 2, [&] { element("row3")->SetClass("gone", true); });
+    change("a change inside what is not shown", 1, [&] { element("name3")->SetInnerRML("Three<br/>lines<br/>now"); });
+    change("a row that comes back", 2, [&] { element("row3")->SetClass("gone", false); });
+    // What only decides where positioned contents go asks for no layout itself: the next one, for whatever reason, has
+    // it.
+    change("an element that holds its positioned contents from now on", 2, [&] {
+        element("row5")->SetClass("holds", true);
+        element("name7")->SetInnerRML("Row 7");
+    });
+    change("one that lets them go again", 2, [&] {
+        element("row5")->SetClass("holds", false);
+        element("name7")->SetInnerRML("Row 7");
+    });
+    change("a positioned element that stays where it stands", 3, [&] {
+        element("pin6")->SetProperty("left", "auto");
+        element("pin6")->SetProperty("bottom", "auto");
+        element("name7")->SetInnerRML("Row 7");
+    });
+    change("a taller window", 8, [&] {
+        element("name7")->SetInnerRML("Row 7");
+        context->Update(); // a second layout made from kept ones, before the frame's check makes them all anew
+        document->SetProperty("height", "3100px");
+    });
+    change("a wider window", 40, [&] { document->SetProperty("width", "700px"); });
+    document->Close();
+}
+
+// Documents with the same style sheets share the compiled one; a media feature that changes reaches each of them.
+void SharedStyleSheets(const std::string &pack)
+{
+    Runtime runtime(pack);
+    Rml::Context *context = Rml::GetContext(0);
+    const char *source = "<rml><head><style>#box { display: block; width: 20px; height: 5px; } "
+                         "@media (theme: night) { #box { width: 30px; } }</style></head>"
+                         "<body><div id=\"box\"></div></body></rml>";
+    Rml::ElementDocument *documents[] = {context->LoadDocumentFromMemory(source, "same"),
+                                         context->LoadDocumentFromMemory(source, "same")};
+    Expect(documents[0]->GetStyleSheetContainer() == documents[1]->GetStyleSheetContainer(),
+           "two documents of the same style sheets share the compiled one");
+    for (Rml::ElementDocument *document : documents)
+        document->Show();
+    const auto widths = [&](float width) {
+        runtime.Frame();
+        for (Rml::ElementDocument *document : documents)
+            if (document->GetElementById("box")->GetBox().GetSize().x != width)
+                return false;
+        return true;
+    };
+    Expect(widths(20.0f), "both have their styles");
+    context->ActivateTheme("night", true);
+    Expect(widths(30.0f), "a theme switched on reaches both");
+    context->ActivateTheme("night", false);
+    Expect(widths(20.0f), "and switched off");
 }
 
 // The tap budget, in frames: the press shows in the next drawn frame, the action leaves in
@@ -586,6 +699,8 @@ int main(int argc, char **argv)
     states_directory = argv[1];
     FilterCache();
     SteadyRuntime(argv[3]);
+    KeptLayouts(argv[3]);
+    SharedStyleSheets(argv[3]);
     TapLatency(argv[3]);
     ScrollFling(argv[2]);
     ScrollStretch(argv[2]);

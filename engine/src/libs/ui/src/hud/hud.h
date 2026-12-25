@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <algorithm>
+#include <bitset>
 #include <functional>
 #include <map>
 #include <memory>
@@ -99,6 +100,12 @@ class Input
     std::unordered_map<std::string, Handler> handlers_;
 };
 
+// The state channels by the index of their type in HudState.
+using Channels = std::bitset<std::variant_size_v<HudState>>;
+
+// The props that changed in a view already shown: element id and prop.
+using Patches = std::set<std::pair<std::string, std::string>>;
+
 class Hud;
 
 // A picker of the HUD (the sea ammunition fan, the abilities): a button that, tapped, lays its options
@@ -153,6 +160,12 @@ class Scene
     virtual ~Scene() = default;
     // Called for every state change while the HUD is visible and after Hud::Rebuild().
     virtual void Build(const States &states, View &view, Input &input) = 0;
+    // Nothing but the states of `moved` changed since the last Build or Follow: true when the scene shows them by
+    // changing props of `view` (the view shown), each named in `patches`; false when it must be built.
+    virtual bool Follow(const States &, const Channels & /*moved*/, View & /*view*/, Patches & /*patches*/)
+    {
+        return false;
+    }
     // The states changed while the HUD cannot be seen (a menu, loading, a cutscene).
     virtual void Hidden(const States &)
     {
@@ -162,8 +175,9 @@ class Scene
     {
         return 3600.0;
     }
-    // A frame with the current view was drawn (coverage acknowledgements).
-    virtual void Drawn(const States &)
+    // The current view is on the screen (coverage acknowledgements): called after a drawn frame and after a state
+    // change that needed none. `placed`: an element can be elsewhere than at the last call.
+    virtual void Drawn(const States &, bool /*placed*/)
     {
     }
     // Every held control was let go (the platform cancelled input).
@@ -223,6 +237,8 @@ class Mount
     // Mounts the layout scene with these element props, patching what is already there.
     // False when the pack cannot draw it (unknown scene or element); the reason is reported.
     virtual bool ShowHud(const View &view) = 0;
+    // The props `patches` names of the view shown last have the values of `view` now.
+    virtual void PatchHud(const View &view, const Patches &patches) = 0;
     virtual void HideHud() = 0;
     virtual void Send(const Action &action) = 0;
     // The game language of the HUD ("russian"): tr() in templates and Text() follow it.
@@ -264,7 +280,10 @@ class Mount
 // state changes, without the script.
 struct ReadingRef
 {
-    std::string readings, as, fill;
+    std::vector<std::string> readings, as;
+    std::string fill;
+    // From the view's words, separated by spaces; throws unless there is one format per reading.
+    ReadingRef(const std::string &names, const std::string &formats, std::string fill_text);
     // The engine gives every reading of it now.
     bool Known(const States &states, Hud &hud) const;
     // Its value as the view takes it; throws for an unknown reading or format, or one the engine does not give.
@@ -275,6 +294,17 @@ bool CombatCurrent(const States &states);
 // The state of HUD channel `channel` as a scene script reads it (UiState), without its readings; throws for a channel
 // that is not given to scripts. What the engine should have given and did not is reported through `hud`.
 Json ScriptState(const std::string &channel, const States &states, Hud &hud);
+// The states whose readings move all the time, without them and without what no script reads: while two of a kind are
+// equal, ScriptState gives the same for both.
+struct Steady
+{
+    std::optional<Combat> combat;
+    std::optional<Vitals> vitals;
+    std::optional<Ship> ship;
+    std::optional<WorldMap> world_map;
+};
+// Puts the state of now into `steady`; true when it was there already. Nothing for a channel Steady does not hold.
+std::optional<bool> KeepSteady(size_t channel, const States &states, Steady &steady);
 // A HUD scene written in script: its build, taps, the runtime's readings, controls and prediction (script_scene.cpp).
 std::unique_ptr<Scene> CreateScriptScene(Hud &hud, const ScriptScreen &screen, ScriptPort &port);
 
@@ -405,7 +435,8 @@ class Hud
     bool OnEvent(const Event &event);
     // Applies pending state changes and timed work; returns seconds until the next call.
     double Tick();
-    void Drawn();
+    // The view is on the screen; `placed` as in Scene::Drawn.
+    void Drawn(bool placed);
     // Every pointer was released by the platform.
     void Released();
     bool Back();
@@ -452,6 +483,8 @@ class Hud
         std::string target;    // where a tap on it leads, "" = nowhere
     };
     void Refresh();
+    // The states that moved go into the view shown when nothing else changed; false: Refresh is needed.
+    bool Follow();
     void Conceal();
     bool ShowTip(const Presentation &shown);
     // The exception boundary of HUD component code: a scene's calls and handlers, the
@@ -504,7 +537,10 @@ class Hud
     bool failing_ = false;
     bool disabling_ = false; // Disable is ending the held controls of the scene it turns off
     std::string language_;   // game language last given to the mount
-    bool changed_ = true;
+    bool changed_ = true;    // the view must be built anew (Refresh)
+    Channels moved_;         // the channels that got a state since the last Refresh or Follow
+    bool shown_due_ = true;  // the scene has not been told of the states and the view of now (Drawn)
+    bool placed_due_ = true; // nor that the elements were placed anew
     bool visible_ = false;
     bool menu_only_ = false; // shown is only the layout "menu" (the game-menu button)
     double menu_since_ = 0.0;

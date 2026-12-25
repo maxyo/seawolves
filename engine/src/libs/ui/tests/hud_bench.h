@@ -51,13 +51,20 @@ struct Bench
     }
     void Feed(const std::string &channel, const std::string &file)
     {
-        router.SetState(channel, State(file));
-        hud.Tick();
+        Set(channel, State(file));
     }
+    // A view that only followed the state (Scene::Follow) is the one a build for it gives.
     void Set(const std::string &channel, const Json &state)
     {
         router.SetState(channel, state);
+        const int shows = mount.shows;
         hud.Tick();
+        if (!mount.visible || mount.shows != shows)
+            return;
+        const View followed = mount.shown;
+        hud.Rebuild();
+        hud.Tick();
+        Expect(mount.shown == followed, "the " + channel + " followed into the view shown is what a build gives");
     }
     void Explore()
     {
@@ -80,7 +87,7 @@ struct Bench
         mount.now += seconds;
         surface.now = mount.now;
         hud.Tick();
-        hud.Drawn();
+        hud.Drawn(true);
     }
     void Press(const std::string &id, const std::string &verb = "click", const std::string &value = {})
     {
@@ -127,6 +134,7 @@ struct Runtime
         host->Frame();
         Expect(!host->LastFrameStats().mispredicted,
                "a frame Prepare called unchanged draws the same as the frame shown");
+        Expect(!host->LastFrameStats().mislaid, "a layout kept from an earlier one is what a new one gives");
     }
     void Explore()
     {

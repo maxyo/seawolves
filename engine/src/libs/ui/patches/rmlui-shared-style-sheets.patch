@@ -1,0 +1,236 @@
+Documents of a context that name the same style sheets, inline ones included, share the combined, compiled sheet for as long as the style sheet
+cache holds it (Factory::ClearStyleSheetCache). It was combined and compiled anew for every document loaded, which was
+most of the cost of loading a small one.
+
+diff --git a/Include/RmlUi/Core/ElementDocument.h b/Include/RmlUi/Core/ElementDocument.h
+index 5ae628d..2f034d5 100644
+--- a/Include/RmlUi/Core/ElementDocument.h
++++ b/Include/RmlUi/Core/ElementDocument.h
+@@ -170,6 +170,7 @@ private:
+ 	String source_url;
+ 
+ 	SharedPtr<StyleSheetContainer> style_sheet_container;
++	int style_sheet_compilation = 0; // The one this document has its styles from, see StyleSheetContainer::GetCompilation.
+ 
+ 	Context* context;
+ 
+diff --git a/Include/RmlUi/Core/StyleSheetContainer.h b/Include/RmlUi/Core/StyleSheetContainer.h
+index dd312cd..ab53e4d 100644
+--- a/Include/RmlUi/Core/StyleSheetContainer.h
++++ b/Include/RmlUi/Core/StyleSheetContainer.h
+@@ -29,6 +29,8 @@ public:
+ 
+ 	/// Returns the previously compiled style sheet.
+ 	StyleSheet* GetCompiledStyleSheet();
++	/// Counts the compilations: another number than the one a document last saw means that its elements refer to a sheet that is gone.
++	int GetCompilation() const { return compilation; }
+ 
+ 	/// Combines this style sheet container with another one, producing a new sheet container.
+ 	SharedPtr<StyleSheetContainer> CombineStyleSheetContainer(const StyleSheetContainer& container) const;
+@@ -40,6 +42,7 @@ private:
+ 	MediaBlockList media_blocks;
+ 
+ 	StyleSheet* compiled_style_sheet = nullptr;
++	int compilation = 0;
+ 	UniquePtr<StyleSheet> combined_compiled_style_sheet;
+ 	Vector<int> active_media_block_indices;
+ };
+diff --git a/Source/Core/ElementDocument.cpp b/Source/Core/ElementDocument.cpp
+index 8c6fea0..fac3048 100644
+--- a/Source/Core/ElementDocument.cpp
++++ b/Source/Core/ElementDocument.cpp
+@@ -3,7 +3,6 @@
+ #include "../../Include/RmlUi/Core/ElementText.h"
+ #include "../../Include/RmlUi/Core/Factory.h"
+ #include "../../Include/RmlUi/Core/Profiling.h"
+-#include "../../Include/RmlUi/Core/StreamMemory.h"
+ #include "../../Include/RmlUi/Core/StyleSheet.h"
+ #include "../../Include/RmlUi/Core/StyleSheetContainer.h"
+ #include "DocumentHeader.h"
+@@ -176,41 +175,7 @@ void ElementDocument::ProcessHeader(const DocumentHeader* document_header)
+ 
+ 	// If a style-sheet (or sheets) has been specified for this element, then we load them and set the combined sheet
+ 	// on the element; all of its children will inherit it by default.
+-	SharedPtr<StyleSheetContainer> new_style_sheet;
+-
+-	// Combine any inline sheets.
+-	for (const DocumentHeader::Resource& rcss : header.rcss)
+-	{
+-		if (rcss.is_inline)
+-		{
+-			auto inline_sheet = MakeShared<StyleSheetContainer>();
+-			auto stream = MakeUnique<StreamMemory>((const byte*)rcss.content.c_str(), rcss.content.size());
+-			stream->SetSourceURL(rcss.path);
+-
+-			if (inline_sheet->LoadStyleSheetContainer(stream.get(), rcss.line))
+-			{
+-				if (new_style_sheet)
+-					new_style_sheet->MergeStyleSheetContainer(*inline_sheet);
+-				else
+-					new_style_sheet = std::move(inline_sheet);
+-			}
+-
+-			stream.reset();
+-		}
+-		else
+-		{
+-			const StyleSheetContainer* sub_sheet = StyleSheetFactory::GetStyleSheetContainer(rcss.path);
+-			if (sub_sheet)
+-			{
+-				if (new_style_sheet)
+-					new_style_sheet->MergeStyleSheetContainer(*sub_sheet);
+-				else
+-					new_style_sheet = sub_sheet->CombineStyleSheetContainer(StyleSheetContainer());
+-			}
+-			else
+-				Log::Message(Log::LT_ERROR, "Failed to load style sheet %s.", rcss.path.c_str());
+-		}
+-	}
++	SharedPtr<StyleSheetContainer> new_style_sheet = StyleSheetFactory::GetCombinedStyleSheetContainer(context, header.rcss);
+ 
+ 	// If a style sheet is available, set it on the document.
+ 	if (new_style_sheet)
+@@ -279,6 +244,7 @@ void ElementDocument::SetStyleSheetContainer(SharedPtr<StyleSheetContainer> _sty
+ 		return;
+ 
+ 	style_sheet_container = std::move(_style_sheet_container);
++	style_sheet_compilation = 0;
+ 
+ 	DirtyMediaQueries();
+ }
+@@ -311,10 +277,12 @@ void ElementDocument::DirtyMediaQueries()
+ {
+ 	if (context && style_sheet_container)
+ 	{
+-		const bool changed_style_sheet = style_sheet_container->UpdateCompiledStyleSheet(context);
++		// The container may be shared with other documents, one of which had it compiled already.
++		style_sheet_container->UpdateCompiledStyleSheet(context);
+ 
+-		if (changed_style_sheet)
++		if (style_sheet_compilation != style_sheet_container->GetCompilation())
+ 		{
++			style_sheet_compilation = style_sheet_container->GetCompilation();
+ 			DirtyDefinition(Element::DirtyNodes::Self);
+ 			OnStyleSheetChangeRecursive();
+ 		}
+diff --git a/Source/Core/StyleSheetContainer.cpp b/Source/Core/StyleSheetContainer.cpp
+index 8185ab4..0fca606 100644
+--- a/Source/Core/StyleSheetContainer.cpp
++++ b/Source/Core/StyleSheetContainer.cpp
+@@ -148,6 +148,7 @@ bool StyleSheetContainer::UpdateCompiledStyleSheet(const Context* context)
+ 		combined_compiled_style_sheet = std::move(new_sheet);
+ 
+ 		compiled_style_sheet->BuildNodeIndex();
++		compilation += 1;
+ 	}
+ 
+ 	active_media_block_indices = std::move(new_active_media_block_indices);
+diff --git a/Source/Core/StyleSheetFactory.cpp b/Source/Core/StyleSheetFactory.cpp
+index 7e04fc2..dc3d9bb 100644
+--- a/Source/Core/StyleSheetFactory.cpp
++++ b/Source/Core/StyleSheetFactory.cpp
+@@ -1,5 +1,7 @@
+ #include "StyleSheetFactory.h"
++#include "../../Include/RmlUi/Core/Context.h"
+ #include "../../Include/RmlUi/Core/Log.h"
++#include "../../Include/RmlUi/Core/StreamMemory.h"
+ #include "../../Include/RmlUi/Core/StyleSheetContainer.h"
+ #include "StreamFile.h"
+ #include "StyleSheetNode.h"
+@@ -62,9 +64,58 @@ const StyleSheetContainer* StyleSheetFactory::GetStyleSheetContainer(const Strin
+ 	return result;
+ }
+ 
++static SharedPtr<StyleSheetContainer> CombineStyleSheets(const DocumentHeader::ResourceList& sheets)
++{
++	SharedPtr<StyleSheetContainer> combined;
++	for (const DocumentHeader::Resource& rcss : sheets)
++	{
++		StyleSheetContainer inline_sheet;
++		const StyleSheetContainer* sheet = nullptr;
++		if (rcss.is_inline)
++		{
++			StreamMemory stream((const byte*)rcss.content.c_str(), rcss.content.size());
++			stream.SetSourceURL(rcss.path);
++			if (inline_sheet.LoadStyleSheetContainer(&stream, rcss.line))
++				sheet = &inline_sheet;
++		}
++		else
++		{
++			sheet = StyleSheetFactory::GetStyleSheetContainer(rcss.path);
++			if (!sheet)
++				Log::Message(Log::LT_ERROR, "Failed to load style sheet %s.", rcss.path.c_str());
++		}
++
++		if (sheet && combined)
++			combined->MergeStyleSheetContainer(*sheet);
++		else if (sheet)
++			combined = sheet->CombineStyleSheetContainer(StyleSheetContainer());
++	}
++	return combined;
++}
++
++SharedPtr<StyleSheetContainer> StyleSheetFactory::GetCombinedStyleSheetContainer(const Context* context, const DocumentHeader::ResourceList& sheets)
++{
++	if (!context) // A document that only lends its sheets (ElementDocument::ReloadStyleSheet).
++		return CombineStyleSheets(sheets);
++
++	String key = context->GetName();
++	for (const DocumentHeader::Resource& rcss : sheets)
++	{
++		key += '\n' + rcss.path;
++		if (rcss.is_inline)
++			key += ':' + ToString(rcss.line) + '\n' + rcss.content;
++	}
++
++	SharedPtr<StyleSheetContainer>& combined = instance->combined_stylesheets[key];
++	if (!combined)
++		combined = CombineStyleSheets(sheets);
++	return combined;
++}
++
+ void StyleSheetFactory::ClearStyleSheetCache()
+ {
+ 	instance->stylesheets.clear();
++	instance->combined_stylesheets.clear();
+ }
+ 
+ StructuralSelector StyleSheetFactory::GetSelector(const String& name)
+diff --git a/Source/Core/StyleSheetFactory.h b/Source/Core/StyleSheetFactory.h
+index 5b72867..e1038ca 100644
+--- a/Source/Core/StyleSheetFactory.h
++++ b/Source/Core/StyleSheetFactory.h
+@@ -1,9 +1,11 @@
+ #pragma once
+ 
+ #include "../../Include/RmlUi/Core/Types.h"
++#include "DocumentHeader.h"
+ 
+ namespace Rml {
+ 
++class Context;
+ class StyleSheetContainer;
+ enum class StructuralSelectorType;
+ struct StructuralSelector;
+@@ -26,6 +28,11 @@ public:
+ 	/// @lifetime Returned pointer is valid until the next call to ClearStyleSheetCache or Shutdown, it should not be stored around.
+ 	static const StyleSheetContainer* GetStyleSheetContainer(const String& sheet);
+ 
++	/// Gets the sheets of a document's header, external and inline, combined into one in their order: combined and compiled once for all documents
++	/// of a context that have the same ones, not for every document loaded. A sheet that can not be loaded is reported and left out.
++	/// @return The combined sheet, or nullptr if there is none.
++	static SharedPtr<StyleSheetContainer> GetCombinedStyleSheetContainer(const Context* context, const DocumentHeader::ResourceList& sheets);
++
+ 	/// Clear the style sheet cache.
+ 	static void ClearStyleSheetCache();
+ 
+@@ -44,6 +51,9 @@ private:
+ 	using StyleSheets = UnorderedMap<String, UniquePtr<const StyleSheetContainer>>;
+ 	StyleSheets stylesheets;
+ 
++	// Combined sheets by the context's name, whose media features decide what they are compiled to, and the sheets' paths and inline contents.
++	UnorderedMap<String, SharedPtr<StyleSheetContainer>> combined_stylesheets;
++
+ 	// Custom complex selectors available for style sheets.
+ 	using SelectorMap = UnorderedMap<String, StructuralSelectorType>;
+ 	SelectorMap selectors;

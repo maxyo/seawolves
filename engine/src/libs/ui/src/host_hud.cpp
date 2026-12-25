@@ -144,6 +144,15 @@ bool HostImpl::MountHudElements(Rml::Element *layer, const hud::View &view)
     return complete;
 }
 
+void HostImpl::PatchHud(const hud::View &view, const hud::Patches &patches)
+{
+    for (const auto &[id, prop] : patches)
+        if (auto *component = dynamic_cast<ComponentElement *>(hud_document_->GetElementById(id)))
+            component->SetProps(Json{{prop, view.elements[id][prop]}});
+        else
+            Error("the HUD element " + id + " is shown but not mounted");
+}
+
 // The overlay (the spyglass card) lies over the scene's elements and under the sheet.
 bool HostImpl::ShowHudOverlay(Rml::Element *layer, const hud::View &view)
 {
@@ -256,6 +265,8 @@ Rml::ElementPtr HostImpl::CreateHudElement(const hud::LayoutElement &element)
     created->SetId(element.id);
     if (!element.behavior.empty())
         created->SetAttribute("data-behavior", element.behavior);
+    if (!element.rcss.empty()) // placed: absolute in the layer, which its contents never stretch
+        created->SetAttribute("rmlui-layout-boundary", "");
     for (const auto &item : element.data.items())
         created->SetAttribute("data-" + item.key(), ToText(item.value()));
     return created;

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="3" data-tone="0.5">
+  <path d="M25.5 2.6C28.5 14.5 25.5 28.5 15.2 37.4L10.2 32.6C18.5 25 22 14 25.5 2.6Z"/>
+ </g>
+ <use data-icon="sabre" transform="translate(1 1) scale(.96)"/>
+</svg>

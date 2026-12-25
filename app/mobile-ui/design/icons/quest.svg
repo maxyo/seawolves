@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="3" data-tone="0.86">
+  <path d="M10.6 7H37.4V41H10.6Z"/>
+  <g data-cut="1"><path d="M20.8 14.6H27.2L25.9 27.6H22.1Z" fill="#000" stroke="none"/><circle cx="24" cy="33" r="2.7" fill="#000" stroke="none"/></g>
+ </g>
+ <g data-bevel="2.6" data-tone="0.76">
+  <path d="M6 2H42Q44.6 5.2 42 8.4H6Q3.4 5.2 6 2Z"/><path d="M6 39.6H42Q44.6 42.8 42 46H6Q3.4 42.8 6 39.6Z"/>
+ </g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="5" data-tone="0.76">
+  <path d="M19.8 11H28.2V19C28.2 23 38.6 24.6 38.6 34V41.4C38.6 44.2 36.6 45.8 34 45.8H14C11.4 45.8 9.4 44.2 9.4 41.4V34C9.4 24.6 19.8 23 19.8 19Z"/>
+ </g>
+ <g data-bevel="1.6" data-tone="0.92">
+  <path d="M18.4 8.6H29.6V12.4H18.4Z"/>
+ </g>
+ <g data-bevel="1.8" data-tone="0.95">
+  <path d="M20.6 2.2H27.4L28 8H20Z"/>
+ </g>
+ <g data-bevel="1.8" data-tone="0.96">
+  <path d="M13.4 30.6H34.6V41.4H13.4Z"/>
+  <g data-cut="1"><path d="M17.6 34.6H30.4M17.6 38H26.6" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></g>
+ </g>
+</svg>

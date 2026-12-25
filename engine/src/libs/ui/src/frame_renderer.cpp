@@ -1,10 +1,10 @@
 #include "frame_renderer.h"
-#include "fnv_hash.hpp"
 
 #include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Mesh.h>
 #include <RmlUi/Core/MeshUtilities.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -35,11 +35,13 @@ FrameRenderer::~FrameRenderer()
     ReleaseCache();
 }
 
-void FrameRenderer::Fold(uint64_t value)
+void FrameRenderer::Fold(std::initializer_list<uint64_t> values)
 {
-    hash_ = Mix(hash_, value);
-    if (record_)
+    for (uint64_t value : values)
+    {
+        hash_ = Mix(hash_, value);
         folded_.push_back(value);
+    }
 }
 
 std::string FrameRenderer::Difference() const
@@ -61,11 +63,6 @@ std::string FrameRenderer::Difference() const
     return text;
 }
 
-void FrameRenderer::FoldFloat(float value)
-{
-    Fold(FloatBits(value));
-}
-
 uint64_t FrameRenderer::Serial(const std::unordered_map<uintptr_t, uint64_t> &serials, uintptr_t handle) const
 {
     if (!handle)
@@ -78,6 +75,8 @@ uint64_t FrameRenderer::Serial(const std::unordered_map<uintptr_t, uint64_t> &se
 // state with other (redundant) calls hashes the same.
 void FrameRenderer::UpdateStateHash()
 {
+    if (!record_)
+        return;
     uint64_t hash = Mix(Mix(0, scissor_enabled_), clip_enabled_);
     if (clip_enabled_)
         hash = Mix(hash, clip_hash_);
@@ -110,12 +109,9 @@ void FrameRenderer::EndFrame()
     buffering_ = false;
     layer_map_.clear();
     last_hash_ = hash_;
-    if (record_)
-    {
-        folded_shown_.swap(folded_last_);
-        folded_last_.swap(folded_);
-        folded_.clear();
-    }
+    folded_shown_.swap(folded_last_);
+    folded_last_.swap(folded_);
+    folded_.clear();
     for (auto bucket = cache_.begin(); bucket != cache_.end();)
     {
         auto &entries = bucket->second;
@@ -167,11 +163,17 @@ Rml::CompiledGeometryHandle FrameRenderer::CompileGeometry(Rml::Span<const Rml::
     // Identified by content: RmlUi recompiles the same mesh at times (text after a font
     // texture grew), which draws the same.
     uint64_t content = Mix(vertices.size(), indices.size());
-    const auto bytes = [&content](const void *data, size_t size) {
-        content = Mix(content, storm::hash::fnv1a(data, size));
+    const auto words = [&content](const void *data, size_t size) {
+        const auto *bytes = static_cast<const unsigned char *>(data);
+        for (size_t at = 0; at < size; at += sizeof(uint64_t))
+        {
+            uint64_t word = 0;
+            std::memcpy(&word, bytes + at, std::min(sizeof(word), size - at));
+            content = Mix(content, word);
+        }
     };
-    bytes(vertices.data(), vertices.size() * sizeof(Rml::Vertex));
-    bytes(indices.data(), indices.size() * sizeof(int));
+    words(vertices.data(), vertices.size() * sizeof(Rml::Vertex));
+    words(indices.data(), indices.size() * sizeof(int));
     geometry_serials_[geometry] = content;
     return geometry;
 }
@@ -349,8 +351,9 @@ void FrameRenderer::RenderGeometry(Rml::CompiledGeometryHandle geometry, Rml::Ve
                                    Rml::TextureHandle texture)
 {
     ++stats_.draws;
-    Fold(1), Fold(state_hash_), Fold(Serial(geometry_serials_, geometry)), FoldFloat(translation.x),
-        FoldFloat(translation.y), Fold(Serial(texture_serials_, texture));
+    if (record_)
+        Fold({1, state_hash_, Serial(geometry_serials_, geometry), FloatBits(translation.x), FloatBits(translation.y),
+              Serial(texture_serials_, texture)});
     Command command{Command::Kind::Geometry, geometry, texture};
     command.translation = translation;
     if (buffering_)
@@ -363,8 +366,9 @@ void FrameRenderer::RenderShader(Rml::CompiledShaderHandle shader, Rml::Compiled
                                  Rml::Vector2f translation, Rml::TextureHandle texture)
 {
     ++stats_.draws;
-    Fold(2), Fold(state_hash_), Fold(Serial(shader_serials_, shader)), Fold(Serial(geometry_serials_, geometry)),
-        FoldFloat(translation.x), FoldFloat(translation.y), Fold(Serial(texture_serials_, texture));
+    if (record_)
+        Fold({2, state_hash_, Serial(shader_serials_, shader), Serial(geometry_serials_, geometry),
+              FloatBits(translation.x), FloatBits(translation.y), Serial(texture_serials_, texture)});
     Command command{Command::Kind::Shader, shader, geometry, texture};
     command.translation = translation;
     if (buffering_)
@@ -432,7 +436,8 @@ void FrameRenderer::RenderToClipMask(Rml::ClipMaskOperation operation, Rml::Comp
     const uint64_t shape =
         Mix(Mix(Mix(Serial(geometry_serials_, geometry), FloatBits(translation.x)), FloatBits(translation.y)),
             static_cast<uint64_t>(operation));
-    Fold(7), Fold(state_hash_), Fold(shape);
+    if (record_)
+        Fold({7, state_hash_, shape});
     // What the stencil holds: a Set starts it over, an Intersect adds to it.
     clip_hash_ = operation == Rml::ClipMaskOperation::Intersect ? Mix(clip_hash_, shape) : shape;
     UpdateStateHash();
@@ -485,7 +490,8 @@ void FrameRenderer::Flush()
 
 Rml::LayerHandle FrameRenderer::PushLayer()
 {
-    Fold(8), Fold(state_hash_);
+    if (record_)
+        Fold({8, state_hash_});
     if (buffering_) // a layer inside the buffered one is part of its content
     {
         Command command{Command::Kind::Push, next_layer_++};
@@ -628,9 +634,12 @@ void FrameRenderer::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle de
                                     Rml::Span<const Rml::CompiledFilterHandle> filters)
 {
     ++stats_.layers;
-    Fold(9), Fold(state_hash_), Fold(static_cast<uint64_t>(blend_mode));
-    for (Rml::CompiledFilterHandle filter : filters)
-        Fold(Serial(filter_serials_, filter));
+    if (record_)
+    {
+        Fold({9, state_hash_, static_cast<uint64_t>(blend_mode)});
+        for (Rml::CompiledFilterHandle filter : filters)
+            Fold({Serial(filter_serials_, filter)});
+    }
     if (buffering_ && buffer_depth_ > 0) // inside the buffered layer
     {
         Command command{Command::Kind::Composite, source, destination, static_cast<uintptr_t>(blend_mode)};
@@ -718,7 +727,8 @@ void FrameRenderer::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle de
 
 void FrameRenderer::PopLayer()
 {
-    Fold(10);
+    if (record_)
+        Fold({10});
     if (swallow_pop_)
     {
         swallow_pop_ = false;

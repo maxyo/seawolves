@@ -656,9 +656,87 @@ Json ScriptState(const std::string &channel, const States &states, Hud &hud)
     throw std::runtime_error("no HUD state channel '" + channel + "' for scene scripts");
 }
 
+namespace
+{
+// `now` in place of what `kept` holds; whether it was that already.
+template <class T> bool Keep(std::optional<T> &kept, T now)
+{
+    if (kept == now)
+        return true;
+    kept = std::move(now);
+    return false;
+}
+
+void Still(std::vector<Ability> &abilities)
+{
+    for (Ability &ability : abilities)
+        ability.fill = 0.0, ability.left = 0;
+}
+
+// Only whether the number is known (negative: not) reaches a script.
+void KnownOnly(double &value)
+{
+    value = value >= 0.0 ? 0.0 : -1.0;
+}
+} // namespace
+
+std::optional<bool> KeepSteady(size_t channel, const States &states, Steady &steady)
+{
+    static const size_t kCombat = HudState(Combat()).index(), kVitals = HudState(Vitals()).index(),
+                        kShip = HudState(Ship()).index(), kWorldMap = HudState(WorldMap()).index();
+    if (channel == kCombat)
+    {
+        Combat combat = states.combat;
+        combat.pistol_progress = 0;
+        return Keep(steady.combat, std::move(combat));
+    }
+    if (channel == kVitals)
+    {
+        Vitals vitals = states.vitals;
+        vitals.health = vitals.energy = vitals.reload = vitals.opponent_health = 0.0;
+        vitals.dash = vitals.dash < 0.0 ? -1.0 : vitals.dash > 0.0 ? 1.0 : 0.0;
+        for (Vitals::Officer &officer : vitals.officers)
+            officer.health = officer.energy = 0.0;
+        Still(vitals.abilities);
+        if (vitals.boarding)
+            vitals.boarding = Vitals::Boarding{};
+        return Keep(steady.vitals, std::move(vitals));
+    }
+    if (channel == kShip)
+    {
+        Ship ship = states.ship;
+        ship.sequence = ship.navigator_layout = 0;
+        ship.wind = 0.0;
+        KnownOnly(ship.speed);
+        ship.cannon_charge = ship.cannon_charge >= 0.0 && ship.cannon_charge < 1.0 ? 0.0 : 1.0;
+        ship.date_time.resize(std::min<size_t>(ship.date_time.size(), 1));
+        Still(ship.abilities);
+        return Keep(steady.ship, std::move(ship));
+    }
+    if (channel == kWorldMap)
+    {
+        WorldMap map = states.world_map;
+        map.revision = map.activity = 0;
+        map.wind_angle = map.heading = 0.0;
+        for (double *moving : {&map.hour, &map.wind_force, &map.wind_speed, &map.speed})
+            KnownOnly(*moving);
+        return Keep(steady.world_map, std::move(map));
+    }
+    return std::nullopt;
+}
+
+ReadingRef::ReadingRef(const std::string &names, const std::string &formats, std::string fill_text)
+    : readings(Words(names)), as(Words(formats)), fill(std::move(fill_text))
+{
+    if (readings.empty() || readings.size() != as.size())
+        throw std::runtime_error("reading '" + names + "' as '" + formats + "': one format per reading");
+    if (fill.empty() && readings.size() != 1)
+        throw std::runtime_error("reading '" + names + "': several readings go into a fill text");
+}
+
 bool ReadingRef::Known(const States &states, Hud &hud) const
 {
-    for (const std::string &name : Words(readings))
+    for (const std::string &name : readings)
     {
         const Value value = Read(name, states, hud);
         if (!value.number && !value.word)
@@ -669,24 +747,17 @@ bool ReadingRef::Known(const States &states, Hud &hud) const
 
 Json ReadingRef::Resolve(const States &states, Hud &hud) const
 {
-    const std::vector<std::string> names = Words(readings), formats = Words(as);
-    if (names.empty() || names.size() != formats.size())
-        throw std::runtime_error("reading '" + readings + "' as '" + as + "': one format per reading");
     std::vector<std::string> parts;
     Json single;
-    for (size_t i = 0; i < names.size(); ++i)
+    for (size_t i = 0; i < readings.size(); ++i)
     {
-        const Value value = Read(names[i], states, hud);
+        const Value value = Read(readings[i], states, hud);
         if (!value.number && !value.word)
-            throw std::runtime_error("the engine does not give the reading " + names[i] + " now");
-        single = Format(value, formats[i], hud);
+            throw std::runtime_error("the engine does not give the reading " + readings[i] + " now");
+        single = Format(value, as[i], hud);
+        if (fill.empty())
+            return single;
         parts.push_back(single.is_string() ? single.get<std::string>() : single.dump());
-    }
-    if (fill.empty())
-    {
-        if (names.size() != 1)
-            throw std::runtime_error("reading '" + readings + "': several readings go into a fill text");
-        return single;
     }
     return ui::Fill(fill, std::span<const std::string>(parts));
 }

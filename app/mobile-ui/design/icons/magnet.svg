@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="4.5" data-tone="0.78" transform="translate(24 24) rotate(38) scale(.9) translate(-24 -23.5)">
+  <path d="M7 15V26A17 17 0 0 0 41 26V15H29V26A5 5 0 0 1 19 26V15Z"/>
+ </g>
+ <g data-bevel="2.4" data-tone="0.95" transform="translate(24 24) rotate(38) scale(.9) translate(-24 -23.5)">
+  <path d="M7 3.5H19V13.5H7ZM29 3.5H41V13.5H29Z"/>
+ </g>
+</svg>

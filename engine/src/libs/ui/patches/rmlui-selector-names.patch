@@ -1,0 +1,240 @@
+The style rules that may apply to an element are first told by names: a rule that wants a tag or a class neither the
+element nor an ancestor has is left out by two set tests, before its selector is matched against the strings of every
+ancestor in turn. That matching was most of the cost of the styles of a new screen.
+
+diff --git a/Source/Core/ElementStyle.cpp b/Source/Core/ElementStyle.cpp
+index 412f9ba..d9745e6 100644
+--- a/Source/Core/ElementStyle.cpp
++++ b/Source/Core/ElementStyle.cpp
+@@ -43,6 +43,7 @@ static PseudoClassState operator&(PseudoClassState lhs, PseudoClassState rhs)
+ ElementStyle::ElementStyle(Element* _element)
+ {
+ 	element = _element;
++	CollectSelectorNames();
+ }
+ 
+ const Property* ElementStyle::GetLocalProperty(PropertyId id, const PropertyDictionary& inline_properties, const ElementDefinition* definition)
+@@ -569,9 +570,19 @@ bool ElementStyle::SetClass(const String& class_name, bool activate)
+ 		}
+ 	}
+ 
++	if (changed)
++		CollectSelectorNames();
+ 	return changed;
+ }
+ 
++void ElementStyle::CollectSelectorNames()
++{
++	selector_names.reset();
++	AddSelectorName(selector_names, element->GetTagName());
++	for (const String& name : classes)
++		AddSelectorName(selector_names, name);
++}
++
+ bool ElementStyle::IsClassSet(const String& class_name) const
+ {
+ 	return std::find(classes.begin(), classes.end(), class_name) != classes.end();
+@@ -581,6 +592,7 @@ void ElementStyle::SetClassNames(const String& class_names)
+ {
+ 	classes.clear();
+ 	StringUtilities::ExpandString(classes, class_names, ' ');
++	CollectSelectorNames();
+ }
+ 
+ String ElementStyle::GetClassNames() const
+diff --git a/Source/Core/ElementStyle.h b/Source/Core/ElementStyle.h
+index 7c6429f..ee71b6f 100644
+--- a/Source/Core/ElementStyle.h
++++ b/Source/Core/ElementStyle.h
+@@ -4,6 +4,7 @@
+ #include "../../Include/RmlUi/Core/PropertyDictionary.h"
+ #include "../../Include/RmlUi/Core/PropertyIdSet.h"
+ #include "../../Include/RmlUi/Core/Types.h"
++#include "StyleSheetSelector.h"
+ #include <optional>
+ 
+ namespace Rml {
+@@ -52,6 +53,9 @@ public:
+ 	/// @param[in] class_name The name of the class to check for.
+ 	/// @return True if the class is set on the element, false otherwise.
+ 	bool IsClassSet(const String& class_name) const;
++	/// The element's tag and classes, to rule out style rules that name others.
++	const SelectorNames& GetSelectorNames() const { return selector_names; }
++
+ 	/// Specifies the entire list of classes for this element. This will replace any others specified.
+ 	/// @param[in] class_names The list of class names to set on the style, separated by spaces.
+ 	void SetClassNames(const String& class_names);
+@@ -163,6 +167,7 @@ public:
+ 	static void Shutdown();
+ 
+ private:
++	void CollectSelectorNames();
+ 	struct PropertySources {
+ 		Element* element;
+ 		const ElementDefinition* definition;
+@@ -220,6 +225,8 @@ private:
+ 
+ 	// The list of classes applicable to this object.
+ 	StringList classes;
++	// The names of the classes and the tag, see GetSelectorNames.
++	SelectorNames selector_names;
+ 	// This element's current pseudo-classes.
+ 	PseudoClassMap pseudo_classes;
+ 
+diff --git a/Source/Core/StyleSheet.cpp b/Source/Core/StyleSheet.cpp
+index 95249ca..aaba068 100644
+--- a/Source/Core/StyleSheet.cpp
++++ b/Source/Core/StyleSheet.cpp
+@@ -170,7 +170,12 @@ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Elemen
+ 	static Vector<const StyleSheetNode*> applicable_nodes;
+ 	applicable_nodes.clear();
+ 
+-	auto AddApplicableNodes = [element](const StyleSheetIndex::NodeIndex& node_index, const String& key) {
++	const SelectorNames& element_names = element->GetStyle()->GetSelectorNames();
++	SelectorNames ancestor_names;
++	for (const Element* ancestor = element->GetParentNode(); ancestor; ancestor = ancestor->GetParentNode())
++		ancestor_names |= ancestor->GetStyle()->GetSelectorNames();
++
++	auto AddApplicableNodes = [&](const StyleSheetIndex::NodeIndex& node_index, const String& key) {
+ 		auto it_nodes = node_index.find(Hash<String>()(key));
+ 		if (it_nodes != node_index.end())
+ 		{
+@@ -181,7 +186,7 @@ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Elemen
+ 				// We found a node that has at least one requirement matching the element. Now see if we satisfy the remaining requirements of the
+ 				// node, including all ancestor nodes. What this involves is traversing the style nodes backwards, trying to match nodes in the
+ 				// element's hierarchy to nodes in the style hierarchy.
+-				if (node->IsApplicable(element, nullptr))
++				if (node->MayApply(element_names, ancestor_names) && node->IsApplicable(element, nullptr))
+ 					applicable_nodes.push_back(node);
+ 			}
+ 		}
+@@ -208,7 +213,7 @@ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Elemen
+ 	// Also check all remaining nodes that don't contain any indexed requirements.
+ 	for (const StyleSheetNode* node : styled_node_index.other)
+ 	{
+-		if (node->IsApplicable(element, nullptr))
++		if (node->MayApply(element_names, ancestor_names) && node->IsApplicable(element, nullptr))
+ 			applicable_nodes.push_back(node);
+ 	}
+ 
+diff --git a/Source/Core/StyleSheetNode.cpp b/Source/Core/StyleSheetNode.cpp
+index 41da7cb..6a9c33a 100644
+--- a/Source/Core/StyleSheetNode.cpp
++++ b/Source/Core/StyleSheetNode.cpp
+@@ -17,16 +17,19 @@ static inline bool IsTextElement(const Element* element)
+ StyleSheetNode::StyleSheetNode()
+ {
+ 	CalculateAndSetSpecificity();
++	CollectRequiredNames();
+ }
+ 
+ StyleSheetNode::StyleSheetNode(StyleSheetNode* parent, const CompoundSelector& selector) : parent(parent), selector(selector)
+ {
+ 	CalculateAndSetSpecificity();
++	CollectRequiredNames();
+ }
+ 
+ StyleSheetNode::StyleSheetNode(StyleSheetNode* parent, CompoundSelector&& selector) : parent(parent), selector(std::move(selector))
+ {
+ 	CalculateAndSetSpecificity();
++	CollectRequiredNames();
+ }
+ 
+ StyleSheetNode* StyleSheetNode::GetOrCreateChildNode(const CompoundSelector& other)
+@@ -366,6 +369,22 @@ bool StyleSheetNode::IsApplicable(const Element* element, const Element* scope)
+ 	return true;
+ }
+ 
++void StyleSheetNode::CollectRequiredNames()
++{
++	if (!selector.tag.empty())
++		AddSelectorName(required_names, selector.tag);
++	for (const String& name : selector.class_names)
++		AddSelectorName(required_names, name);
++
++	if (!parent)
++		return;
++
++	// The ancestors of a sibling are those of the element itself.
++	required_ancestor_names = parent->required_ancestor_names;
++	if (selector.combinator == SelectorCombinator::Descendant || selector.combinator == SelectorCombinator::Child)
++		required_ancestor_names |= parent->required_names;
++}
++
+ void StyleSheetNode::CalculateAndSetSpecificity()
+ {
+ 	// First calculate the specificity of this node alone.
+diff --git a/Source/Core/StyleSheetNode.h b/Source/Core/StyleSheetNode.h
+index 7baee2f..679c676 100644
+--- a/Source/Core/StyleSheetNode.h
++++ b/Source/Core/StyleSheetNode.h
+@@ -45,11 +45,18 @@ public:
+ 	/// consider any text element not applicable.
+ 	bool IsApplicable(const Element* element, const Element* scope) const;
+ 
++	/// Returns false if this node can not be applicable to an element with these names whose ancestors have, together, those.
++	bool MayApply(const SelectorNames& element_names, const SelectorNames& ancestor_names) const
++	{
++		return (required_names & ~element_names).none() && (required_ancestor_names & ~ancestor_names).none();
++	}
++
+ 	/// Returns the specificity of this node.
+ 	int GetSpecificity() const;
+ 
+ private:
+ 	void CalculateAndSetSpecificity();
++	void CollectRequiredNames();
+ 
+ 	// Match an element to the local node requirements.
+ 	inline bool Match(const Element* element, const Element* scope) const;
+@@ -68,6 +75,9 @@ private:
+ 	// A measure of specificity of this node; the attribute in a node with a higher value will override those of a node with a lower value.
+ 	int specificity = 0;
+ 
++	// The names an element must have for this node to match it, and those its ancestors must have among them.
++	SelectorNames required_names, required_ancestor_names;
++
+ 	PropertyDictionary properties;
+ 
+ 	StyleSheetNodeList children;
+diff --git a/Source/Core/StyleSheetSelector.cpp b/Source/Core/StyleSheetSelector.cpp
+index 01663f4..a50b036 100644
+--- a/Source/Core/StyleSheetSelector.cpp
++++ b/Source/Core/StyleSheetSelector.cpp
+@@ -5,6 +5,11 @@
+ 
+ namespace Rml {
+ 
++void AddSelectorName(SelectorNames& names, const String& name)
++{
++	names.set(Hash<String>()(name) % names.size());
++}
++
+ static inline bool IsTextElement(const Element* element)
+ {
+ 	return element->GetTagName() == "#text";
+diff --git a/Source/Core/StyleSheetSelector.h b/Source/Core/StyleSheetSelector.h
+index 5159379..bcaa6be 100644
+--- a/Source/Core/StyleSheetSelector.h
++++ b/Source/Core/StyleSheetSelector.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "../../Include/RmlUi/Core/Types.h"
++#include <bitset>
+ 
+ namespace Rml {
+ 
+@@ -20,6 +21,12 @@ namespace SelectorSpecificity {
+ 	};
+ }
+ 
++/**
++    A set of tag and class names, each reduced to a bit: a name whose bit is not in the set is not among them for certain, one whose bit is may be.
++ */
++using SelectorNames = std::bitset<256>;
++void AddSelectorName(SelectorNames& names, const String& name);
++
+ /**
+     Combinator determines how two connected compound selectors are matched against the element hierarchy.
+  */
