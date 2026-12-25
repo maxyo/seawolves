@@ -261,10 +261,10 @@ void TouchItems_Detail(aref game, aref view)
 		at.turn.disabled = !sti(detail.turn.can);
 		at.turn.reason = detail.turn.reason;
 	}
-	// No button where the game has no use for the thing, nor for a worn one it never takes off.
+	// No button where the game has no use for the thing, nor for a worn one it never takes off and says no word of.
 	at.action = "";
 	if (detail.action.label == "") return;
-	if (!sti(detail.action.can) && (row.group == "" || (sti(detail.worn) && sti(detail.told)))) return;
+	if (!sti(detail.action.can) && (row.group == "" || (sti(detail.worn) && sti(detail.told) && detail.action.reason == ""))) return;
 	string reason = detail.action.reason;
 	if (reason == "") reason = UiText("items.unavailable");
 	bool warn = sti(detail.action.warn);

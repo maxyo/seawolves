@@ -2457,8 +2457,9 @@ static void Items(const std::string &models)
     router.SetInterface(model);
     Expect(surface.commands.size() == chosen && surface.props["detail"]["title"] == "Dagger" &&
                surface.props["detail"]["figures"][0]["dTone"] == "danger" &&
-               surface.props["detail"]["figures"][2]["dTone"] == "ok",
-           "choosing describes, never equips; its figures against the worn rapier");
+               surface.props["detail"]["weight"]["dTone"] == "ok",
+           "choosing describes, never equips; its figures against the worn rapier: " +
+               surface.props["detail"]["figures"].dump() + surface.props["detail"]["weight"].dump());
     router.OnEvent({"items", "row", Drawn(surface, "/rows", 1)});
     Expect(surface.commands.size() == chosen, "choosing it again sends nothing");
 
@@ -2498,6 +2499,12 @@ static void Items(const std::string &models)
     Expect(surface.commands.size() == refused && surface.props["detail"]["action"]["disabled"] == true &&
                surface.props["detail"]["action"]["reason"] == "Needs a weapon perk",
            "a refused button is off with the game's reason, and sends nothing");
+    for (Widget &widget : model.widgets)
+        if (widget.node == "EQUIP_BUTTON")
+            widget.unavailable_reason.clear();
+    model.revision += 1;
+    router.SetInterface(model);
+    Expect(surface.props["detail"]["action"].is_null(), "a worn thing the game never takes off has no dead button");
 
     // Another person: the game shows him a frame after his slot is chosen.
     router.OnEvent({"header", "subject-next", ""});
