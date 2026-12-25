@@ -46,6 +46,13 @@ class FONT final
 
     [[nodiscard]] int32_t GetStringWidth(const std::string_view &Text, std::optional<float> scale_override = {}) const;
 
+    [[nodiscard]] storm::render::LaidOutText LayOut(std::string_view text) const;
+
+    [[nodiscard]] const std::string &GetTextureName() const
+    {
+        return textureName_;
+    }
+
     [[nodiscard]] int32_t GetHeight() const
     {
         return height_;
@@ -54,6 +61,9 @@ class FONT final
   private:
     void LoadGlyphs(INIFILE &ini, const char *font_name, const char *iniName);
     void SetGlyph(const storm::font::GlyphEntry &glyph);
+    // Calls place(glyph, x) for every character of the text, x being where its rectangle starts; returns the text's
+    // width.
+    template <typename Place> float ForEachGlyph(std::string_view text, float scale, Place &&place) const;
     int32_t UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color);
 
     std::vector<FONT_SYMBOL> charDescriptors_{};

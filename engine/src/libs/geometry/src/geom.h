@@ -24,6 +24,7 @@ Import library class
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 
@@ -98,6 +99,26 @@ class GEOM : public GEOS
     std::string light_group_;      // the material file's light_group (the lamp glow follows its schedule)
     std::string material_file_;    // the model the material file belongs to (named in errors)
     std::map<std::string, std::map<std::string, storm::scene_data::PresetMaterial>> texture_presets_;
+    // The model's texts (geom_text.cpp): each made at its first draw in sight.
+    struct TextSlot
+    {
+        std::string name;
+        storm::scene_data::TextLocator locator;
+        const float (*place)[4] = nullptr; // the label's matrix
+        std::string text;
+        bool explicit_text = false; // written by a script: its source no longer changes it
+        bool made = false;
+        ID colour = -1, normal = -1, vertices = -1;
+    };
+    mutable std::vector<TextSlot> texts_;
+    mutable ID text_indices_ = -1;
+    std::string decor_paint_atlas_;
+    void MakeTextSlots(std::map<std::string, storm::scene_data::TextLocator> &&locators);
+    void ChangeText(TextSlot &slot, const std::string &text);
+    void ReleaseText(TextSlot &slot) const;
+    void ReleaseTexts();
+    void MakeTextQuad(TextSlot &slot) const;
+    void DrawTexts() const;
     const storm::scene_data::MeshLodProfile *lod_profile_ = nullptr;
     mutable std::vector<std::array<int8_t, storm::render::far_lod::kPasses>> lod_chosen_;
     mutable std::vector<uint8_t> lod_drawn_;
@@ -156,6 +177,11 @@ class GEOM : public GEOS
         return !mesh_lods_.measured.empty();
     }
     void SetTexturePreset(const std::string &id) override;
+    bool SetText(const std::string &locator, const std::string &text) override;
+    bool SetTextFrom(const std::string &source, const std::string &value) override;
+    std::vector<TEXT> GetTexts() const override;
+    void SetTexts(const std::vector<TEXT> &texts) override;
+    void SetDecor(const storm::scene_data::HullDecor &decor) override;
 
     virtual int32_t FindLabelN(int32_t start_index, int32_t name_id);
     virtual int32_t FindLabelG(int32_t start_index, int32_t group_name_id);

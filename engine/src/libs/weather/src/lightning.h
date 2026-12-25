@@ -1,5 +1,6 @@
 #pragma once
 
+#include "environment_view.hpp"
 #include "weather_base.h"
 #include "typedef.h"
 #include <vector>
@@ -67,11 +68,11 @@ class LIGHTNING : public Entity
             Execute(delta);
             break;
         case Stage::loading_realize:
-            Realize(0);
+        case Stage::realize: {
+            const storm::render::EnvironmentView view(*pRS);
+            Realize(stage == Stage::realize ? delta : 0);
             break;
-        case Stage::realize:
-            Realize(delta);
-            break;
+        }
         }
     }
 };

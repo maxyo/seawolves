@@ -40,6 +40,49 @@ std::string read(const std::filesystem::path &path)
 }
 } // namespace
 
+TEST_CASE("the texts of a model and what a hull's paint makes of its board")
+{
+    Report report;
+    const ModelSidecar board = ParseModelSidecar(R"({
+        "decor_paint_atlas": "Resource\\Textures\\board_paint.dds",
+        "text_locators": {
+            "ship_name": {"align": "right", "color": 4278255360, "fit": false, "font": "board_font", "relief": "engraved",
+                          "texture_width": 512, "width": 1.5, "pom": true, "pom_steps": 32, "roughness": 1.5,
+                          "glow": 1},
+            "motto": {"source": "Ship.Motto"}
+        }})",
+                                                 report);
+    CHECK(board.decor_paint_atlas == "Resource\\Textures\\board_paint.dds");
+    REQUIRE(board.text_locators.size() == 2);
+    const TextLocator &name = board.text_locators.at("ship_name");
+    CHECK(name.source == "Ship.Name"); // the game's own rule for that locator
+    CHECK(board.text_locators.at("motto").source == "Ship.Motto");
+    CHECK(name.font == "board_font");
+    CHECK(name.align == TextLocator::Align::Right);
+    CHECK(name.relief == TextLocator::Relief::Engraved);
+    CHECK(name.color == 0xFF00FF00u);
+    CHECK_FALSE(name.fit);
+    CHECK(name.texture_width == 512);
+    CHECK(name.texture_height == 256);
+    CHECK(name.width == 1.5f);
+    CHECK(name.parallax);
+    CHECK(name.roughness == 1.0f); // out of range: reported, the default kept
+    CHECK(report.errors.size() == 1);
+    CHECK(report.unknown_keys == std::vector<std::string>{"$.text_locators.ship_name.glow"});
+
+    Report paint;
+    const auto decor = ParseHullDecor(R"({"colors": ["#000000"], "decor": {
+        "board_01": "#594332",
+        "board_02": {"color": "#0a0B0c", "text_locators": {"ship_name": {"color": 4294960053}}},
+        "board_03": "brown"}})",
+                                      paint);
+    CHECK(decor.at("board_01").color == std::array<uint8_t, 3>{0x59, 0x43, 0x32});
+    CHECK(decor.at("board_02").color == std::array<uint8_t, 3>{10, 11, 12});
+    CHECK(decor.at("board_02").text_colors.at("ship_name") == 4294960053u);
+    CHECK_FALSE(decor.at("board_03").color);
+    CHECK(paint.errors.size() == 1);
+}
+
 TEST_CASE("model materials")
 {
     const char *json = R"({

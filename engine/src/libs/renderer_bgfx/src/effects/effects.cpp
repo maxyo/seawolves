@@ -643,7 +643,7 @@ fx::WeatherInput Host::weather_input() const
 bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const
 {
     const auto &p = targets.projection;
-    in_view = glm::vec3(camera_view_ * glm::vec4(env_.light_dir, 0.0f));
+    in_view = glm::vec3(environment_view(camera_view_) * glm::vec4(env_.light_dir, 0.0f));
     float clip[4];
     for (int c = 0; c < 4; ++c)
         clip[c] = in_view[0] * p[0 * 4 + c] + in_view[1] * p[1 * 4 + c] + in_view[2] * p[2 * 4 + c];
@@ -668,10 +668,11 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
     if (env_.shaft_intensity <= 0.0f || p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(targets, light, x, y))
         return std::nullopt;
     fx::PostChain::Frame::Shafts g;
+    const glm::mat4 view = environment_view(camera_view_);
     for (int c = 0; c < 3; ++c)
     {
         g.light[c] = light[c];
-        g.up[c] = camera_view_[1][c];
+        g.up[c] = view[1][c];
     }
     const float u = 0.5f + 0.5f * x, v_top = 0.5f - 0.5f * y;
     g.uv = {u, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
@@ -1237,6 +1238,21 @@ void SetEffectsLodFade(float progress, bool incoming)
 void SetEffectsCameraView(const glm::mat4 &view, const glm::vec3 &origin)
 {
     effects::Host::instance().set_camera_view(view, origin);
+}
+
+void SetEnvironmentFrame(const std::optional<glm::mat4> &frame)
+{
+    effects::Host::instance().set_environment_frame(frame);
+}
+
+bool EnvironmentMoves()
+{
+    return effects::Host::instance().environment_moves();
+}
+
+glm::mat4 EnvironmentViewOf(const glm::mat4 &view)
+{
+    return effects::Host::instance().environment_view(view);
 }
 
 void SetEffectsWorldOrigin(const glm::vec3 &origin)

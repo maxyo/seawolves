@@ -4,6 +4,8 @@
 #include "ship_camera.h"
 
 #include "math_inlines.h"
+
+#include <algorithm>
 #include "shared/messages.h"
 
 #ifdef STORM_TOUCH_UI
@@ -47,7 +49,7 @@ void SHIP_CAMERA::Execute(uint32_t dwDeltaTime)
 
     SetPerspective(AttributesPointer->GetAttributeAsFloat("Perspective"));
 
-    const auto fDeltaTime = 0.001f * static_cast<float>(core.GetDeltaTime());
+    const auto fDeltaTime = 0.001f * static_cast<float>(bRealTime ? core.GetRDeltaTime() : core.GetDeltaTime());
 
     const auto *pModel = GetModelPointer();
     Assert(pModel);
@@ -222,8 +224,18 @@ void SHIP_CAMERA::ApplyView([[maybe_unused]] bool acceptZoom)
     if (vPos.y > oldPosY)
         vCenter.y += vPos.y - oldPosY;
     // Set new camera
-    pRS->SetCamera(vPos, vCenter, glm::vec3(0.0f, 1.0f, 0.0f));
     pRS->SetPerspective(GetPerspective());
+    glm::vec3 target = vCenter;
+    if (fFrameX != 0.0f)
+    {
+        // The view turns away from the ship until it stands at fFrameX of the frame's half-width.
+        glm::mat4 projection;
+        pRS->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(projection));
+        const glm::vec3 view = vCenter - vPos;
+        const glm::vec3 right = storm::math::normalizeOrZero(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), view));
+        target -= right * glm::length(view) * fFrameX / projection[0][0];
+    }
+    pRS->SetCamera(vPos, target, glm::vec3(0.0f, 1.0f, 0.0f));
 }
 
 // A swell between the camera and the ship hides the ship and fills the view with the back of the crest: the camera
@@ -258,6 +270,10 @@ uint64_t SHIP_CAMERA::ProcessMessage(MESSAGE &message)
     case MSG_SHIP_CAMERA_SET_AY:
         vAng.y = message.Float();
         break;
+    case MSG_SHIP_CAMERA_SET_PAINT_VIEW:
+        fFrameX = std::clamp(message.Float(), -0.9f, 0.9f); // some of the ship stays in the frame
+        bRealTime = message.Long() != 0;
+        return 1;
     }
     return 0;
 }

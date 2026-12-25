@@ -136,6 +136,7 @@ void LocationCamera::Execute(uint32_t delta_time)
 void LocationCamera::Realize(uint32_t delta_time)
 #endif
 {
+    ViewOutfit();
     if (m_bTrackMode)
     {
         ProcessTrackCamera();
@@ -479,6 +480,8 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         return 1;
     case MSG_CAMERA_SLEEP:
         isSleep = message.Long() != 0;
+        if (!isSleep)
+            outfit_ = {}; // the outfit screen closes so
         return 1;
     case MSG_CAMERA_SET_RADIUS:
         radius = message.Float();
@@ -540,6 +543,8 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         fromToAtCharacter = storm::location::ReadOptionalLong(message, 8).value_or(1) != 0;
         return 1;
 
+    case MSG_CAMERA_OUTFIT_MODEL:
+        return SetOutfitModel(message.EntityID());
     case MSG_CAMERA_SPECIALMODE:
         scriptSpecialMode = message.Long() != 0;
         return 1;

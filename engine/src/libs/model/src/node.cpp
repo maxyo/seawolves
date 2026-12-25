@@ -198,7 +198,8 @@ bool NODER::Init(const char *lightPath, const char *pname, const char *oname, co
     if (lmPath)
         sys_lmPath = lmPath;
 
-    sys_TexPath = gs->GetTexturePath();
+    textures_ = gs->GetTextures();
+    texturePath_ = rs->TexturePath(0);
 
     geo = deferLoad_ && par == nullptr
               ? gs->CreateGeometryDeferred(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, lmPath)
@@ -309,6 +310,7 @@ void NODER::ReleaseGeometry()
 {
     if (isReleased)
         return;
+    texts_ = geo->GetTexts();
     delete geo;
     geo = nullptr;
     isReleased = true;
@@ -316,19 +318,31 @@ void NODER::ReleaseGeometry()
         static_cast<NODER *>(child.get())->ReleaseGeometry();
 }
 
+GEOS *NODER::LoadAgain() const
+{
+    ModelTextures set = gs->GetTextures();
+    const std::string path = rs->TexturePath(0);
+    gs->SetTextures(textures_);
+    rs->SetTexturePath(0, texturePath_);
+    GEOS *const loaded =
+        gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
+    gs->SetTextures(std::move(set));
+    rs->SetTexturePath(0, path);
+    if (loaded)
+    {
+        if (decor_)
+            loaded->SetDecor(*decor_);
+        loaded->SetTexts(texts_);
+    }
+    return loaded;
+}
+
 void NODER::RestoreGeometry()
 {
     if (!isReleased)
         return;
 
-    const auto *const tPath = gs->GetTexturePath();
-    const auto len = strlen(tPath) + 1;
-    auto *const ttPath = new char[len];
-    memcpy(ttPath, tPath, len);
-    gs->SetTexturePath(sys_TexPath.c_str());
-    geo = gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
-    gs->SetTexturePath(ttPath);
-    delete[] ttPath;
+    geo = LoadAgain();
     if (!geo)
         throw std::runtime_error(fmt::format("Cannot restore geometry {}", sys_modelName_full));
 
@@ -593,16 +607,46 @@ void NODER::SetMaxViewDist(float fDist)
 NODE *NODER::AddChild(const char *model, const char *childName, const glm::mat4 &transform)
 {
     // Its textures are its own, not in this model's folders.
-    const std::string texturePath = gs->GetTexturePath();
-    gs->SetTexturePath("");
+    ModelTextures set = gs->GetTextures();
+    gs->SetTextures({});
     auto child = std::make_unique<NODER>();
     const bool loaded = child->Init(sys_LightPath.c_str(), model, "", transform, glob_mtx, this, sys_lmPath.c_str());
-    gs->SetTexturePath(texturePath.c_str());
+    gs->SetTextures(std::move(set));
     if (!loaded)
         return nullptr;
     strcpy_s(child->name, childName);
     next.push_back(std::move(child));
     return next.back().get();
+}
+
+void NODER::SetDecor(const storm::scene_data::HullDecor &decor)
+{
+    decor_ = decor;
+    if (geo)
+        geo->SetDecor(decor);
+}
+
+bool NODER::Repaint(ModelTextures textures, std::string texturePath, const storm::scene_data::HullDecor &decor)
+{
+    LoadNow();
+    ModelTextures old = std::exchange(textures_, std::move(textures));
+    std::string oldPath = std::exchange(texturePath_, std::move(texturePath));
+    const auto oldDecor = std::exchange(decor_, decor);
+    if (isReleased)
+        return true; // restored with them
+    texts_ = geo->GetTexts();
+    GEOS *const painted = LoadAgain();
+    if (!painted)
+    {
+        spdlog::error("model {}: its geometry could not be loaded with the textures of '{}{}'", sys_modelName_full,
+                      textures_.folder, texturePath_);
+        textures_ = std::move(old);
+        texturePath_ = std::move(oldPath);
+        decor_ = oldDecor;
+        return false;
+    }
+    delete std::exchange(geo, painted);
+    return true;
 }
 
 void NODER::SubstituteGeometry(const std::string &new_model)

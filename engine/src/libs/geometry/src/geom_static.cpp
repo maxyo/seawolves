@@ -564,13 +564,16 @@ void GEOM::LoadSurfaces(const char *fname)
     namespace scene = storm::scene_data;
     scene::Report report;
     const std::string text = srv.ReadMaterialFile(fname);
-    const scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
+    scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
     lod_profile_name_ = file.lod_profile;
     light_group_ = file.light_group;
     material_file_ = fname;
     texture_presets_ = file.texture_presets;
+    decor_paint_atlas_ = file.decor_paint_atlas;
     for (const std::string &error : report.errors)
         spdlog::error("materials: {}: {}", fname, error);
+    if (!labels_only_)
+        MakeTextSlots(std::move(file.text_locators));
     static std::set<std::string> reported;
     const auto undrawn = [&](const std::string &key) {
         if (reported.insert(key).second)
@@ -921,6 +924,7 @@ GEOM::~GEOM()
         srv.ReleaseVertexBuffer(vbuff[v].dev_buff);
     srv.free(vbuff);
     ReleasePainted();
+    ReleaseTexts();
 
     srv.ReleaseIndexBuffer(idx_buff);
 
@@ -1060,6 +1064,7 @@ void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
         srv.SetSurface(nullptr);
     if (!sway_.empty())
         srv.SetSway(nullptr);
+    DrawTexts();
 }
 
 bool GEOM::GetCollisionDetails(TRACE_INFO &ti) const

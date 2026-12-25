@@ -46,7 +46,7 @@ void CXI_TEXT::LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, const ch
                                               : PR_ALIGN_LEFT;
     const std::string valign = keyword("valignment", "top");
     valign_ = storm::iEquals(valign, "center") ? 1 : storm::iEquals(valign, "bottom") ? 2 : 0;
-    anchorBottom_ = !storm::iEquals(keyword("vAnchor", "bottom"), "top");
+    anchorTop_ = storm::iEquals(keyword("vAnchor", "bottom"), "top");
     scroller_ = keyword("scrollerName", "");
     const std::string key = keyword("string", "");
     if (!key.empty())
@@ -126,13 +126,10 @@ void CXI_TEXT::Draw(bool, uint32_t)
     float y = static_cast<float>(m_rect.top);
     if (total <= height)
         y += valign_ == 1 ? (height - total) / 2 : valign_ == 2 ? height - total : 0.0f;
-    else if (!scroller_.empty() || scroll_ > 0.0f)
-        y -= (total - height) * scroll_;
-    else if (anchorBottom_)
-        y -= total - height; // what does not fit is cut at the top
-    for (const auto &line : lines_)
+    for (size_t i = storm::xi::RichFirstLine(lines_, height, scroll_); i < lines_.size(); ++i)
     {
-        if (y + line.height > m_rect.top - 1 && y < m_rect.bottom + 1)
+        const auto &line = lines_[i];
+        if (y >= m_rect.top && y + line.height <= m_rect.bottom) // no part of a line
         {
             const float left = align_ == PR_ALIGN_CENTER  ? m_rect.left + (m_rect.right - m_rect.left - line.width) / 2
                                : align_ == PR_ALIGN_RIGHT ? m_rect.right - line.width
@@ -151,8 +148,8 @@ void CXI_TEXT::Draw(bool, uint32_t)
                 const float glyphs = m_rs->CharHeight(font) * scale;
                 m_rs->ExtPrint(font, text.style.color_set ? text.style.color : color_, 0, PR_ALIGN_LEFT, true, scale,
                                m_screenSize.x, m_screenSize.y, static_cast<int32_t>(x),
-                               static_cast<int32_t>(y + line.height - glyphs + text.style.voffset), "%s",
-                               piece.text.c_str());
+                               static_cast<int32_t>(storm::xi::RichTextTop(line, text.style, glyphs, anchorTop_, y)),
+                               "%s", piece.text.c_str());
             }
         }
         y += line.height;

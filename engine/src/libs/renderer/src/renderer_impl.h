@@ -19,6 +19,7 @@
 #include "storm/render/perf_stats.hpp"
 #include "script_libriary.h"
 
+#include <array>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -35,11 +36,6 @@ struct D3DERRORS
 {
     HRESULT err;
     char *descrition;
-};
-
-struct texpaths_t
-{
-    char str[MAX_PATH];
 };
 
 struct STEXTURE
@@ -195,6 +191,8 @@ class Renderer : public VRenderer
         return nTextureDegradation;
     }
     int32_t TextureCreate(UINT width, UINT height, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
+    std::optional<storm::render::TextureImage> ReadTextureImage(const char *fname) override;
+    int32_t TextureCreate(const storm::render::TextureImage &image, bool map) override;
     int32_t TextureMissing() override;
     int32_t CubeTextureCreate(UINT edgeLength, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
     int32_t VolumeTextureCreate(UINT width, UINT height, UINT depth, UINT levels, uint32_t usage, D3DFORMAT format,
@@ -225,6 +223,8 @@ class Renderer : public VRenderer
     int32_t StringWidth(const std::string_view &string, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) override;
     int32_t CharWidth(utf8::u8_char, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) override;
     int32_t CharHeight(int32_t fontID) override;
+    storm::render::LaidOutText LayOutText(int32_t fontID, std::string_view text) override;
+    const std::string &FontTextureName(int32_t fontID) override;
     int32_t LoadFont(const char *fontName) override;   // returns the number \ font id, or -1 on error
     bool UnloadFont(const char *fontName) override; // returns true if the font is still in use
     bool UnloadFont(int32_t fontID) override;          // returns true if the font is still in use
@@ -434,10 +434,13 @@ class Renderer : public VRenderer
     {
         cameraShake_.Start(request, seed);
     }
-    // The texture path of `level` (0..3) as SetTexturePath set it, empty when it was not.
-    const char *TexturePath(int32_t level) const
+    void SetTexturePath(int32_t level, const std::string &folder) override
     {
-        return TexPaths[level].str;
+        texturePaths_.at(level) = folder;
+    }
+    const std::string &TexturePath(int32_t level) const override
+    {
+        return texturePaths_.at(level);
     }
     void DrawSphere(const glm::vec3 &vPos, float fRadius, uint32_t dwColor) override;
     void DrawEllipsoid(const glm::vec3 &vPos, float a, float b, float c, float ay, uint32_t dwColor) override;
@@ -599,9 +602,7 @@ private:
     bool bLoadTextureEnabled;
 
     bool bTrace;
-    int32_t iSetupPath;
-    uint64_t dwSetupNumber;
-    texpaths_t TexPaths[4]{};
+    std::array<std::string, 4> texturePaths_;
     storm::render::CameraShake cameraShake_;
     float cameraShakeScale_ = 1.0f; // the scripts' factor of this frame (CamShakeScaler)
     // The camera of SetCamera moved and turned by the shake of this frame (none when no shake runs).
@@ -621,7 +622,7 @@ private:
                          storm::texture::TextureContainer container);
     // The statistics of a loaded texture and its last steps.
     void TextureLoaded(int32_t texid, uint32_t width, uint32_t height);
-    // TextureCreate's name of `fname` under texture path variant `variant` (TexPaths[variant] put before the file
+    // TextureCreate's name of `fname` under texture path variant `variant` (texturePaths_[variant] put before the file
     // name; -1: as given), upper case; none when that variant is not set.
     std::optional<std::string> TextureVariantName(const char *fname, int32_t variant) const;
     // The game file of a texture name (texture::ResolveTextureFile over the resource index), kept once found: the

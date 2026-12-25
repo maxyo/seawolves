@@ -151,12 +151,31 @@ COMPILER::COMPILER()
     logStack_->set_pattern("%v");
 }
 
+namespace
+{
+// A file as the game sees it: the engine's layers first, then the game's folder.
+std::optional<std::string> ReadGameFile(const char *path)
+{
+    if (auto text = fio->ReadVirtualFile(path))
+        return text;
+    auto file = fio->_CreateFile(path, std::ios::binary | std::ios::in);
+    if (!file.is_open())
+        return std::nullopt;
+    std::string text(fio->_GetFileSize(path), '\0');
+    const bool read = fio->_ReadFile(file, text.data(), text.size());
+    fio->_CloseFile(file);
+    if (!read)
+        return std::nullopt;
+    return text;
+}
+} // namespace
+
 DATA *COMPILER::JsonDocument(const std::string &path)
 {
     if (const auto found = jsonDocuments_.find(path); found != jsonDocuments_.end())
         return found->second.get();
     std::unique_ptr<DATA> &document = jsonDocuments_[path];
-    const auto text = fio->ReadVirtualFile(path.c_str());
+    const auto text = ReadGameFile(path.c_str());
     if (!text)
     {
         logError_->warn("LoadJsonFile: cannot open '{}'", path);
@@ -247,30 +266,11 @@ std::string COMPILER::SourcePath(const char *file_name) const
 
 bool COMPILER::AppendFile(std::string &program, const char *file_name)
 {
-    const std::string path = SourcePath(file_name);
-    const char *buffer = path.c_str();
+    const auto text = ReadGameFile(SourcePath(file_name).c_str());
+    if (!text)
+        return false;
     const size_t offset = program.size();
-    if (const auto text = fio->ReadVirtualFile(buffer))
-    {
-        program += *text;
-    }
-    else
-    {
-        auto fileS = fio->_CreateFile(buffer, std::ios::binary | std::ios::in);
-        if (!fileS.is_open())
-        {
-            return false;
-        }
-        const auto fsize = fio->_GetFileSize(buffer);
-        program.resize(offset + fsize);
-        const bool read = fio->_ReadFile(fileS, program.data() + offset, fsize);
-        fio->_CloseFile(fileS);
-        if (!read)
-        {
-            program.resize(offset);
-            return false;
-        }
-    }
+    program += *text;
     if (program.compare(offset, 3, "\xEF\xBB\xBF") == 0)
         program.replace(offset, 3, 3, ' '); // a UTF-8 byte order mark
     program += "\r\n";
@@ -1832,7 +1832,6 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                             return false;
                         }
 
-                        bool bNeg;
                         if (Token.GetType() == OP_EQUAL)
                         {
                             // global var initialization
@@ -1850,70 +1849,14 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                 SkipAuxiliaryTokens();
                                 while (Token.GetType() != END_OF_PROGRAMM)
                                 {
-                                    if (Token.GetType() == OP_MINUS)
-                                    {
-                                        bNeg = true;
-                                        Token.Get();
-                                    }
-                                    else
-                                        bNeg = false;
                                     if (Token.GetType() == BLOCK_OUT)
                                         break;
-                                    if (Token.GetType() == END_OF_PROGRAMM)
-                                        break;
-
-                                    switch (Token.GetType())
+                                    if (!SetGlobalConstant(*real_var->value, vi.type, aindex))
                                     {
-                                    case TRUE_CONST:
-                                        if (vi.type != VAR_INTEGER)
-                                        {
-                                            SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
-                                            return false;
-                                        }
-                                        real_var->value->Set(1);
-                                        break;
-                                    case FALSE_CONST:
-                                        if (vi.type != VAR_INTEGER)
-                                        {
-                                            SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
-                                            return false;
-                                        }
-                                        real_var->value->Set(0);
-                                        break;
-
-                                    case NUMBER:
-                                        if (vi.type != VAR_INTEGER)
-                                        {
-                                            SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
-                                            return false;
-                                        }
-                                        real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg), aindex);
-                                        aindex++;
-                                        break;
-                                    case FLOAT_NUMBER:
-                                        if (vi.type != VAR_FLOAT)
-                                        {
-                                            SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
-                                            return false;
-                                        }
-                                        real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg), aindex);
-                                        aindex++;
-                                        break;
-                                    case STRING:
-                                        if (vi.type != VAR_STRING)
-                                        {
-                                            SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
-                                            return false;
-                                        }
-                                        real_var->value->Set(Token.GetData(), aindex);
-                                        aindex++;
-                                        break;
-                                    case UNKNOWN:
-
-                                        break;
-                                    default:
-                                        break;
+                                        SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
+                                        return false;
                                     }
+                                    aindex++;
                                     SkipAuxiliaryTokens();
                                     if (Token.GetType() == BLOCK_OUT)
                                         break;
@@ -1938,48 +1881,12 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                             }
                             else
                             {
-                                // single variable
-                                if (Token.Get() == OP_MINUS)
-                                {
-                                    bNeg = true;
-                                    Token.Get();
-                                }
-                                else
-                                    bNeg = false;
-
-                                switch (Token.GetType())
-                                {
-                                case TRUE_CONST:
-                                    if (vi.type != VAR_INTEGER)
-                                        break;
-                                    real_var->value->Set(1);
-                                    break;
-                                case FALSE_CONST:
-                                    if (vi.type != VAR_INTEGER)
-                                        break;
-                                    real_var->value->Set(0);
-                                    break;
-                                case NUMBER:
-                                    if (vi.type != VAR_INTEGER)
-                                        break;
-                                    real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg));
-                                    break;
-                                case FLOAT_NUMBER:
-                                    if (vi.type != VAR_FLOAT)
-                                        break;
-                                    real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg));
-                                    break;
-                                case STRING:
-                                    if (vi.type != VAR_STRING)
-                                        break;
-                                    real_var->value->Set(Token.GetData());
-                                    break;
-                                case UNKNOWN:
-
-                                    break;
-                                default:
-                                    break;
-                                }
+                                // a single variable: a number of the other kind is left out, as in the older games
+                                Token.Get();
+                                if (!SetGlobalConstant(*real_var->value, vi.type) && Token.GetType() == UNKNOWN &&
+                                    !storm::iEquals(Token.GetData(), "nullptr")) // a reference that names nothing yet
+                                    SetWarning("global '%s' keeps its default value: '%s' is no constant of its type",
+                                               vi.name.c_str(), Token.GetData());
                                 Token.Get();
                             }
                         }
@@ -2732,6 +2639,58 @@ S_TOKEN_TYPE COMPILER::NextScanToken()
         else
             return t;
     }
+}
+
+bool COMPILER::SetGlobalConstant(DATA &target, S_TOKEN_TYPE type, std::optional<uint32_t> index)
+{
+    const bool negative = Token.GetType() == OP_MINUS;
+    if (negative)
+        Token.Get();
+    S_TOKEN_TYPE kind = Token.GetType();
+    int64_t integer = kind == TRUE_CONST;
+    double number = 0.0;
+    const char *text = Token.GetData();
+    switch (kind)
+    {
+    case TRUE_CONST:
+    case FALSE_CONST:
+        kind = NUMBER;
+        break;
+    case NUMBER:
+        integer = ParseIntLiteral(text, negative);
+        break;
+    case FLOAT_NUMBER:
+        number = ParseFloatLiteral(text, negative);
+        break;
+    case STRING:
+        break;
+    case UNKNOWN: {
+        DEFINFO di;
+        const auto def_code = DefTab.FindDef(text);
+        if (def_code == INVALID_DEF_CODE || !DefTab.GetDef(di, def_code))
+            return false;
+        kind = static_cast<S_TOKEN_TYPE>(di.deftype);
+        if (kind == NUMBER)
+            integer = negative ? storm::script::Numbers::subInt(0, di.Int()) : di.Int();
+        else if (kind == FLOAT_NUMBER)
+            number = negative ? -di.Float() : di.Float();
+        else if (kind == STRING)
+            text = reinterpret_cast<const char *>(di.data4b);
+        break;
+    }
+    default:
+        return false;
+    }
+
+    if (kind == NUMBER && type == VAR_INTEGER)
+        index ? static_cast<void>(target.SetInteger(integer, *index)) : target.SetInteger(integer);
+    else if (kind == FLOAT_NUMBER && type == VAR_FLOAT)
+        index ? static_cast<void>(target.SetFloat(number, *index)) : target.SetFloat(number);
+    else if (kind == STRING && type == VAR_STRING)
+        index ? static_cast<void>(target.Set(text, *index)) : target.Set(text);
+    else
+        return false;
+    return true;
 }
 
 bool COMPILER::ScanObjectLiteral(ATTRIBUTES *object)
@@ -8069,7 +8028,7 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
     }
 
     SIMPORTFUNC function = pFuncInfo->pFuncAddress;
-    bool dropsArguments = pFuncInfo->bDeclaredArguments;
+    bool dropsArguments = false;
     const uint32_t nFuncHandle = FuncTab.FindFunc(pFuncInfo->pFuncName);
     if (nFuncHandle != INVALID_FUNC_CODE)
     {

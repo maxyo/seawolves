@@ -11,6 +11,7 @@
 
 #include "background_read.hpp"
 #include "geos.h"
+#include "model_textures.hpp"
 
 #include <memory>
 #include <string>
@@ -23,7 +24,7 @@ class DeferredGeometry final : public GEOS
 {
   public:
     DeferredGeometry(GEOMETRY &service, std::string file, std::string light, int32_t flags, std::string lmPath,
-                     std::string texturePath);
+                     ModelTextures textures);
     ~DeferredGeometry() override;
 
     // Moves the reads on (step 1 to 2); true when the files are all read and the model can be built.
@@ -64,6 +65,12 @@ class DeferredGeometry final : public GEOS
     bool HasFarLods() const override;
     bool HasMeshLods() const override;
     void SetTexturePreset(const std::string &id) override;
+    // The texts and the paint need the model: asked of a pending one, it is loaded now.
+    bool SetText(const std::string &locator, const std::string &text) override;
+    bool SetTextFrom(const std::string &source, const std::string &value) override;
+    std::vector<TEXT> GetTexts() const override;
+    void SetTexts(const std::vector<TEXT> &texts) override;
+    void SetDecor(const storm::scene_data::HullDecor &decor) override;
     float Trace(VERTEX &src, VERTEX &dst) override;
     bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius,
               ADD_POLYGON_FUNC addpoly) override;
@@ -95,7 +102,8 @@ class DeferredGeometry final : public GEOS
     void ReadTextures();
 
     GEOMETRY &service_;
-    const std::string file_, light_, lmPath_, texturePath_;
+    const std::string file_, light_, lmPath_;
+    const ModelTextures model_textures_;
     const int32_t flags_;
     State state_ = State::ReadingModel;
     bool asked_ = true;

@@ -32,6 +32,8 @@
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
 - Caribbean Legend: в главном меню у моря снова длинные волны открытого моря.
+- Caribbean Legend: в новой сборке палубы и каюты качаются на волнах, как в самой игре: море, небо и берег за бортом
+  наклоняются и поднимаются, а не стоят неподвижно.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
   которой у игры нет, на ней больше не лежит.
 - Caribbean Legend: тюрьмы, подземелья, склепы, пещеры и арсеналы фортов снимает камера помещений, а не уличная, как в
@@ -49,6 +51,12 @@
 - Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
   бабочки, пока растение не сорвано.
 - Caribbean Legend: паруса новой сборки — из той ткани, что задала игра: их текстуры больше не теряются.
+- Caribbean Legend: на кормовых досках кораблей новой сборки написано имя корабля; доска и буквы — в цветах раскраски
+  корпуса.
+- Caribbean Legend: в новой сборке работает раскраска корабля: корпус, ткань и цвет парусов меняются на глазах, эмблему
+  можно поставить на любую сторону любого паруса; корабли держав несут на парусах свои гербы.
+- Caribbean Legend: экран одежды новой сборки показывает героя и спутников в выбираемом облике, поворачивает и
+  приближает их; выбранный облик надет в игре и хранится в сохранении.
 - Caribbean Legend: в новой сборке корабли снова кренятся от ветра, волн и на поворотах так, как настроено в игре.
 - Caribbean Legend: матросы на палубе заняты делом: один дозорный стоит в «вороньем гнезде», другие работают у снастей;
   на корабле игрока в бою канониры сидят у своих пушек, укрываются перед выстрелом и перезаряжают, а на свободные
@@ -58,6 +66,9 @@
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 - Caribbean Legend: под водой у портрета героя виден запас воздуха.
 - Caribbean Legend: с моря видны построенные на островах торговые дома.
+- Caribbean Legend: картинки внутри текстов (монета в окне жалованья и другие) — своих цветов, а не вдвое ярче.
+- Caribbean Legend: в окне одежды видны все костюмы героя, а не один обычный; у окрасок корабля свои названия и цвета;
+  работают наборы настроек графики в окне первого запуска.
 - Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 - Caribbean Legend: в новой сборке земля джунглей, гротов и берегов нарисована так, как её раскрасила игра: трава,
   глина, камни и песок плавно переходят друг в друга, а тропы лежат на земле с мягкими краями. Прежде вместо неё была
@@ -245,6 +256,10 @@
 - Caribbean Legend: растительность островов открывается из настроек одним касанием, а если игра спрашивает перед
   сохранением настроек, вы видите её вопрос и отвечаете сами.
 - Окно настроек мода занимает весь экран, его ползунки и поля больше не обрезаны.
+- Caribbean Legend: на экране новой игры у «Репутации» снова своя картинка. Начальное значение глобальной переменной
+  скрипта, заданное именем константы, больше не теряется.
+- Caribbean Legend: значки клавиш и крупные вставки в текстах окон стоят на своей строке, а не свисают под неё; длинный
+  текст открывается с начала и прокручивается целыми строками.
 
 **English**
 
@@ -275,6 +290,8 @@
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
 - Caribbean Legend: the main menu's sea has the long waves of the open sea again.
+- Caribbean Legend: in the new build decks and cabins rock on the waves as in the game itself: the sea, the sky and the
+  shore overboard tilt and rise instead of standing still.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,
   without the pale net of foam that the game does not have.
 - Caribbean Legend: jails, dungeons, crypts, caves and the forts' powder rooms are shown by the game's indoor camera
@@ -293,6 +310,12 @@
 - Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
   flowers again until the plant is picked.
 - Caribbean Legend: the sails of the new build are of the cloth the game chose: their textures no longer go missing.
+- Caribbean Legend: in the new build the stern boards of ships bear the ship's name, the board and its letters in the
+  colours of the hull's painting.
+- Caribbean Legend: painting the ship works in the new build: the hull, the cloth and the colour of the sails change
+  before your eyes, and an emblem can be put on either side of any sail; the nations' ships bear their arms on the sails.
+- Caribbean Legend: the clothes screen of the new build shows the hero and his companions in the skin being chosen, turns
+  them and brings them closer; the chosen skin is worn and kept in the save.
 - Caribbean Legend: in the new build ships heel to the wind, the waves and in turns as the game sets it.
 - Caribbean Legend: the men on deck have work: a lookout stands in the crow's nest and others handle the rigging; on
   the player's ship in battle the gunners sit by their guns, take cover before the shot and load again, and men come up
@@ -302,6 +325,10 @@
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
 - Caribbean Legend: under water the hero's portrait shows how much air is left.
 - Caribbean Legend: trading houses built on the islands are seen from the sea.
+- Caribbean Legend: pictures inside texts (the coin of the pay window and others) keep their colours; they were drawn
+  twice as bright.
+- Caribbean Legend: the clothes screen lists every outfit of the hero, not the standard one alone; the paints of a ship
+  have their names and colours; the graphics presets of the first start's window work.
 - Caribbean Legend: the hero's hat can be shown and hidden, and the lens picture changes with the spyglass taken.
 - Caribbean Legend: in the new build the ground of jungles, grottoes and shores is drawn as the game paints it: grass,
   clay, stones and sand blend into each other, and paths lie on the ground with soft edges. A coloured checkerboard with
@@ -499,6 +526,10 @@
 - Caribbean Legend: the islands' vegetation opens from the settings with one tap, and when the game asks before it keeps
   the settings, you see its question and answer it yourself.
 - A mod's settings window fills the screen; its sliders and fields are no longer cut.
+- Caribbean Legend: "Reputation" on the new-game screen has its picture again. A script global whose initial value is
+  a named constant no longer loses it.
+- Caribbean Legend: key signs and larger pieces inside a window's text stand on their line instead of hanging below it; a
+  long text opens at its beginning and scrolls by whole lines.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

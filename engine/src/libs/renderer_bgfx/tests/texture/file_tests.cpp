@@ -217,6 +217,27 @@ void test_txx()
     CHECK(unsupported(ParseTxxTexture(make_txx(5, 32, 1, 16, 512), file))); // a 16-bit format of unknown layout
 }
 
+void test_decode()
+{
+    // B8G8R8A8 as the file has it, R first as decoded.
+    const std::vector<uint8_t> plain = make_dds({.width = 3, .height = 2, .block_bytes = 0});
+    uint32_t width = 0, height = 0;
+    std::vector<uint8_t> rgba;
+    CHECK(!DecodeDdsImage(plain, width, height, rgba));
+    CHECK(width == 3 && height == 2 && rgba.size() == 24);
+    CHECK(rgba.size() == 24 && rgba[0] == plain[130] && rgba[2] == plain[128] && rgba[23] == plain[128 + 23]);
+    // Blocks reach past an odd size: the picture has its own rows.
+    std::vector<uint8_t> blocks = make_dds({.width = 6, .height = 2});
+    const uint8_t two_blocks[16] = {0x00, 0xf8, 0, 0, 0, 0, 0, 0, 0x1f, 0x00, 0, 0, 0, 0, 0, 0}; // red, blue
+    std::copy_n(two_blocks, 16, blocks.begin() + 128);
+    CHECK(!DecodeDdsImage(blocks, width, height, rgba));
+    CHECK(width == 6 && height == 2 && rgba.size() == 48);
+    CHECK(rgba.size() == 48 && rgba[24] == 255 && rgba[24 + 2] == 0 && rgba[24 + 5 * 4] == 0 &&
+          rgba[24 + 5 * 4 + 2] == 255);
+    blocks.resize(140);
+    CHECK(damaged(DecodeDdsImage(blocks, width, height, rgba)));
+}
+
 void test_names()
 {
     CHECK(TextureFilePath("LOCATIONS\\WALL.TGA") == "resource\\textures\\LOCATIONS\\WALL.TGA.tx");
@@ -374,6 +395,7 @@ int main(int argc, char **argv)
     test_dds_bc4();
     test_dds_refused();
     test_txx();
+    test_decode();
     test_names();
     if (failures)
         std::printf("%d check(s) failed\n", failures);

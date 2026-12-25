@@ -1,5 +1,6 @@
 // Parsers of the scene data a game may keep in JSON files beside its models and places (no rendering):
 //  * a model's materials per object      <model>.json beside <model>.gm     {"models": {...}}
+//  * a hull's paint, its loose parts      manifest.json beside its textures  {"decor": {<model>: ...}}
 //  * lighting presets, one per place      Lighting/*.json                    {"hours": {"0".."23": ...}}
 //  * the camera's tone mapping and grade  INI/aces.json                      {type, exposure_ev, contrast, ...}
 //  * the periods of the day               INI/time_of_day.json               {transition_hours, presets, celestial}
@@ -129,8 +130,43 @@ struct PresetMaterial
     std::optional<std::optional<std::string>> ao_texture;
 };
 
+// A text the game writes on a model while it is played (a ship's name on its board, a shop's sign): how it is drawn at
+// the locator of its name in the group "text", in a rectangle facing the locator's +z. The defaults are the game's.
+struct TextLocator
+{
+    enum class Align : uint8_t
+    {
+        Left,
+        Center,
+        Right,
+    };
+    enum class Relief : uint8_t
+    {
+        Flat,
+        Raised,
+        Engraved,
+    };
+    std::string source; // the attribute whose value it shows until a script writes another text; empty: none
+    std::string font = "FONT_DEFAULT";
+    float scale = 1.0f; // of the font, without `fit`
+    bool fit = true;    // enlarged or shrunk to the rectangle
+    // With `fit`: a line that would be lower than this share of the rectangle is broken in two.
+    float wrap_min_line_height = 0.0f;
+    int texture_width = 1024, texture_height = 256;
+    Align align = Align::Center;
+    uint32_t color = 0xFFFFFFFF; // ARGB
+    Relief relief = Relief::Flat;
+    float relief_depth = 2.0f, relief_bevel = 2.0f;                            // texels
+    float width = 2.0f, height = 0.5f, offset = 0.002f, max_distance = 150.0f; // metres
+    float roughness = 1.0f, metallic = 0.0f;
+    bool parallax = false; // "pom", which nothing draws
+};
+
 struct ModelSidecar
 {
+    std::map<std::string, TextLocator> text_locators; // keyed by the locator's name
+    // The colour texture of a loose part that takes a hull's paint (HullDecor::color); empty: it takes none.
+    std::string decor_paint_atlas;
     std::map<std::string, ModelMaterial> models; // keyed by the .gm object name
     // By preset id, then by .gm object name.
     std::map<std::string, std::map<std::string, PresetMaterial>> texture_presets;
@@ -139,6 +175,27 @@ struct ModelSidecar
 };
 
 ModelSidecar ParseModelSidecar(std::string_view json, Report &report);
+
+// What a hull's paint makes of a loose part of the ship (a board on the stern), from the manifest of the paint.
+struct HullDecor
+{
+    std::optional<std::array<uint8_t, 3>> color; // r, g, b
+    std::map<std::string, uint32_t> text_colors; // ARGB, by TextLocator's name
+};
+// Keyed by the part's model ("ship_plate_04").
+std::map<std::string, HullDecor> ParseHullDecor(std::string_view json, Report &report);
+
+// A skin of a character's clothes or of an item it wears (scheme.json in the skin's folder).
+struct SkinScheme
+{
+    std::map<std::string, std::string> names; // by the language, "english"
+    // By the model it fits: files of the skin's folder, by the texture of the model each stands for.
+    std::map<std::string, std::map<std::string, std::string>> models;
+};
+std::optional<SkinScheme> ParseSkinScheme(std::string_view json, Report &report);
+// "costume_items" of a character's outfits.json: the items worn over its clothes that have skins of their own.
+std::vector<std::string> ParseCostumeItems(std::string_view json, Report &report);
+
 // A texture path of a material file ("Resource\\Textures\\Props\\Box_RMA.dds", or "Props\\Box_RMA.dds" written relative
 // to resource\textures) as the renderer names textures ("Props\\Box_RMA.dds"); nullopt for another resource folder.
 std::optional<std::string> MaterialTextureName(std::string_view path);

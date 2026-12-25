@@ -39,7 +39,7 @@ struct RichIcon
     int32_t height = 0;
     int32_t voffset = 0;
     bool back = false; // layer=back: drawn behind the text, takes no room on the line
-    uint32_t color = 0xFFFFFFFF;
+    uint32_t color = 0xFF808080; // pictures are drawn at twice their colour: this one leaves them as they are
 };
 
 struct RichLineBreak
@@ -70,11 +70,12 @@ struct RichLine
 {
     std::vector<RichPiece> pieces;
     float width = 0, height = 0;
+    bool grown = false; // higher than the line space
 };
 
 // Lines of at most `max_width` (wrapped between words; a longer word gets a line of its own). Every line is
-// `line_space` high; with `adaptive`, a line of larger glyphs grows by how much they are higher than the base style's
-// and a line with a higher inline icon is as high as the icon.
+// `line_space` high; with `adaptive`, a line grows by how much its glyphs are higher than the base style's, and to
+// the height of an inline icon; the voffset of either is room above it.
 std::vector<RichLine> LayoutRichText(const std::vector<RichItem> &items, float max_width, const RichMeasure &measure,
                                      float line_space, bool adaptive);
 
@@ -84,6 +85,18 @@ inline float RichIconTop(const RichLine &line, const RichIcon &icon, float line_
 {
     return line_top + line.height - static_cast<float>(icon.height) - static_cast<float>(icon.voffset);
 }
+
+// The top of a run whose glyphs are `glyphs` high. Text stands on the line's bottom, lifted by its voffset; anchored to
+// the top it hangs from the line's top, lowered by it, except on a line that grew for something higher.
+inline float RichTextTop(const RichLine &line, const RichStyle &style, float glyphs, bool anchor_top, float line_top)
+{
+    const float voffset = static_cast<float>(style.voffset);
+    return anchor_top && !line.grown ? line_top + voffset : line_top + line.height - voffset - glyphs;
+}
+
+// The first line shown of a text higher than the `height` of its rectangle, at the scroll position 0..1: it scrolls by
+// whole lines, as many of the average height as fit being a page.
+size_t RichFirstLine(const std::vector<RichLine> &lines, float height, float scroll);
 
 // The widest line, in pixels: `width(text, style)` measures one run (the caller knows the fonts).
 int32_t RichTextWidth(const std::vector<RichItem> &items,

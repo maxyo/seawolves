@@ -23,6 +23,10 @@
 #define MSG_MODEL_LOAD_GEO_DEFERRED 20513
 
 #define MSG_MODEL_SUBSTITUTE_GEOMETRY_NODE 20600 // "ss", geometry, new model name
+// "lss": a locator's name, its text (GEOS::SetText); 0 when the model has no such text
+#define MSG_MODEL_SET_RICH_TEXT 20603
+// "lss": a source's name ("Ship.Name"), its value (GEOS::SetTextFrom); 0 when no text shows it
+#define MSG_MODEL_AUTO_RICH_TEXT 20604
 #define MSG_MODEL_GET_LOCATORS 20602 // "la": the names of the model's locators, as group.name
 #define MSG_MODEL_PLAY_ACTION 20601 // "lls", player, action name
 
@@ -72,6 +76,14 @@
 #define MSG_SHIP_FLAG_REFRESH 50312 // boal 20.08.06
 #define MSG_SHIP_SET_CUSTOM_FLAG 50313 // "li", flag entity - Specify a custom flag entity to use for this ship
 #define MSG_SHIP_SAFE_DELETE 50315
+// "lsl": the hull's paint, "common/Hull2" (a folder of the ship's textures); not zero: tell when it is on by the
+// event ShipHullPreviewUpdated(ship type, paint, success). 0: the ship has no such paint
+#define MSG_SHIP_PREVIEW_HULL 50316
+// "lal": a request of a screen that paints sails, not zero: tell when it is done by the event
+// ShipSailPaintUpdated(ship type, whether an emblem, success). 0: it cannot be done. The requests (rigging
+// sail_paint.cpp): fabric and sailColor; node, group, side (0 front, 1 back) and emblem {id, x, y, size}, none: taken
+// off; pick, x, y; isolateSail, node, group
+#define MSG_SHIP_PREVIEW_SAIL_PAINT 50317
 #define MSG_SHIP_GET_MODEL 50328 // returns the hull's model entity
 #define MSG_SHIP_GET_SAIL_STATE 50325
 #define MSG_SHIP_CURVES 50400
@@ -236,6 +248,7 @@
 #define MSG_CAMERA_SPECIALMODE 30531      // "ll" the character does not turn with the camera
 #define MSG_CAMERA_GET_AY 30532           // "le" &float: the camera's direction
 #define MSG_CAMERA_SHOOTING_FX 30533      // "lsl" "shot", two-handed: recoil and shake; "ls" "clear"
+#define MSG_CAMERA_OUTFIT_MODEL 30534     // "li" the character the outfit screen shows
 
 // Blots on the ship
 #define MSG_BLOTS_SETMODEL 30600 // "li" set the model, model_id
@@ -379,6 +392,9 @@
 // Caribbean Legend: the camera's azimuth relative to the ship, radians; "e" a float variable to get it into, "f" to set
 #define MSG_SHIP_CAMERA_GET_AY 41900
 #define MSG_SHIP_CAMERA_SET_AY 41901
+// "lfl": where the ship stands in the frame, -1 its left edge .. 1 the right one (a screen covers the rest); not zero:
+// the camera moves by the real time while the game's stands
+#define MSG_SHIP_CAMERA_SET_PAINT_VIEW 41902
 #define MSG_DECK_CAMERA_GET_AY 41910
 // Caribbean Legend's aiming camera: "lf" whether the view's elevation follows the aim, the aim's elevation, radians
 #define MSG_FIRE_CAMERA_SET_AIM_PITCH 41911

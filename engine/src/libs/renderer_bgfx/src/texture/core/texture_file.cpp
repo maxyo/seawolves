@@ -2,6 +2,8 @@
 
 #include "mips.hpp"
 
+#include <bimg/decode.h>
+#include <bx/allocator.h>
 #include <bx/error.h>
 #include <format>
 
@@ -217,13 +219,15 @@ std::span<const uint8_t> TextureFile::level(uint32_t face, uint32_t level) const
             dxt_level_size(layout.format, layout.level_width(level), layout.level_height(level))};
 }
 
-std::optional<TextureFileProblem> ParseDdsTexture(std::vector<uint8_t> bytes, TextureFile &out)
+namespace
+{
+// The header of a DDS file that holds one texture (a cube map too).
+std::optional<TextureFileProblem> ParseDdsHeader(std::span<const uint8_t> bytes, bimg::ImageContainer &image)
 {
     if (DetectTextureContainer(bytes) != TextureContainer::Dds)
         return TextureFileProblem{"no DDS magic"};
     if (bytes.size() > UINT32_MAX)
         return TextureFileProblem{std::format("{} bytes: larger than bimg reads", bytes.size())};
-    bimg::ImageContainer image{};
     bx::Error error;
     if (!bimg::imageParse(image, bytes.data(), static_cast<uint32_t>(bytes.size()), &error) || !error.isOk())
         return TextureFileProblem{
@@ -233,6 +237,42 @@ std::optional<TextureFileProblem> ParseDdsTexture(std::vector<uint8_t> bytes, Te
         return TextureFileProblem{"a volume texture", true};
     if (image.m_numLayers > 1)
         return TextureFileProblem{std::format("a texture array of {} layers", image.m_numLayers), true};
+    return std::nullopt;
+}
+} // namespace
+
+std::optional<TextureFileProblem> DecodeDdsImage(std::span<const uint8_t> bytes, uint32_t &width, uint32_t &height,
+                                                 std::vector<uint8_t> &rgba)
+{
+    bimg::ImageContainer image{};
+    if (auto problem = ParseDdsHeader(bytes, image))
+        return problem;
+    if (image.m_cubeMap)
+        return TextureFileProblem{"a cube map", true};
+    bimg::ImageMip top;
+    if (image.m_width == 0 || image.m_height == 0 ||
+        !bimg::imageGetRawData(image, 0, 0, bytes.data(), static_cast<uint32_t>(bytes.size()), top) ||
+        size_t(top.m_data - bytes.data()) + top.m_size > bytes.size())
+        return TextureFileProblem{"the file is shorter than its largest level"};
+    width = image.m_width;
+    height = image.m_height;
+    // Block formats decode whole blocks (and bimg rounds the level's size up to them).
+    const bool blocks = bimg::isCompressed(top.m_format);
+    const uint32_t row = blocks ? blocks_x(width) * 4 : width, rows = blocks ? blocks_x(height) * 4 : height;
+    std::vector<uint8_t> texels(size_t(row) * rows * 4);
+    bx::DefaultAllocator allocator;
+    bimg::imageDecodeToRgba8(&allocator, texels.data(), top.m_data, row, rows, row * 4, top.m_format);
+    rgba.resize(size_t(width) * height * 4);
+    for (uint32_t y = 0; y < height; ++y)
+        std::memcpy(rgba.data() + size_t(y) * width * 4, texels.data() + size_t(y) * row * 4, size_t(width) * 4);
+    return std::nullopt;
+}
+
+std::optional<TextureFileProblem> ParseDdsTexture(std::vector<uint8_t> bytes, TextureFile &out)
+{
+    bimg::ImageContainer image{};
+    if (auto problem = ParseDdsHeader(bytes, image))
+        return problem;
     TextureFile file;
     switch (image.m_format)
     {

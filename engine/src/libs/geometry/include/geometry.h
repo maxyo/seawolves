@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geos.h"
+#include "model_textures.hpp"
 #include "dynamic_vertex_stream.hpp"
 #include "vertex_source_lifetime.hpp"
 #include "service.h"
@@ -42,8 +43,8 @@ class VGEOMETRY : public SERVICE
                                  const char *lmPath = nullptr) = 0;
     // The same model for a load the game starts while it is played (a character walking in): its files (the model,
     // its vertex colours, the textures not loaded yet) are read on the background reader thread and the model is
-    // built from them in a later frame (RunStart). Until then the returned geometry is Pending(). The texture path is
-    // the one set now. nullptr when the model file does not exist (as CreateGeometry, reported).
+    // built from them in a later frame (RunStart). Until then the returned geometry is Pending(). Its textures are
+    // the ones set now. nullptr when the model file does not exist (as CreateGeometry, reported).
     virtual GEOS *CreateGeometryDeferred(const char *file_name, const char *light_file_name, int32_t flags,
                                          const char *lmPath = nullptr) = 0;
     virtual void DeleteGeometry(GEOS *) = 0;
@@ -54,8 +55,13 @@ class VGEOMETRY : public SERVICE
     // vertices are not animated.
     virtual ANIMATION_VB GetAnimationVBDesc(int32_t avb) = 0;
 
-    virtual const char *GetTexturePath() = 0;
-    virtual void SetTexturePath(const char *) = 0;
+    // Of the models created from now on.
+    virtual const ModelTextures &GetTextures() const = 0;
+    virtual void SetTextures(ModelTextures textures) = 0;
+    void SetTexturePath(const char *folder)
+    {
+        SetTextures({folder, {}});
+    }
 
     virtual void SetCausticMode(bool bSet = false) = 0;
 

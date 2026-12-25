@@ -4,6 +4,7 @@
 #include "loading_transaction.hpp"
 #include "storm/render/pipelines.hpp"
 #include "renderer_impl.h"
+#include "texture/core/mips.hpp"
 #include "progress_view.hpp"
 #include "projection.hpp"
 #include "graphics_options.hpp"
@@ -144,9 +145,7 @@ uint32_t ScriptSetTexturePath(VS_STACK *pS)
         return IFUNCRESULT_OK;
     }
 
-    Renderer::pRS->TextureCreate((const char *)-1);
-    Renderer::pRS->TextureCreate((const char *)iNumber);
-    Renderer::pRS->TextureCreate(static_cast<const char *>(pStr));
+    Renderer::pRS->SetTexturePath(static_cast<int32_t>(iNumber), pStr ? pStr : "");
 
     pVR->Set(1);
 
@@ -181,7 +180,7 @@ uint32_t ScriptGetTexturePath(VS_STACK *pS)
         core.GetService("renderer");
     if (!valid)
         spdlog::error("GetTexturePath: no texture path {} (0..3)", level);
-    static_cast<VDATA *>(pS->Push())->Set(valid ? Renderer::pRS->TexturePath(level) : "");
+    static_cast<VDATA *>(pS->Push())->Set(valid ? Renderer::pRS->TexturePath(level).c_str() : "");
     return IFUNCRESULT_OK;
 }
 
@@ -439,7 +438,6 @@ Renderer::Renderer()
     dwBackColor = 0x0;
 
     bTrace = true;
-    iSetupPath = 0;
 
     bDropVideoConveyor = false;
     pDropConveyorVBuffer = nullptr;
@@ -1992,30 +1990,6 @@ static int totSize = 0;
 
 int32_t Renderer::TextureCreate(const char *fname)
 {
-    // start add texture path
-    if ((uintptr_t)fname == -1)
-    {
-        iSetupPath = 1;
-        return -1;
-    }
-
-    // continue add texture path process
-    if (iSetupPath)
-    {
-        if (iSetupPath == 1)
-        {
-            dwSetupNumber = (uintptr_t)(fname);
-            iSetupPath = 2;
-            return -1;
-        }
-
-        TexPaths[dwSetupNumber].str[0] = 0;
-        if (fname && fname[0])
-            strcpy_s(TexPaths[dwSetupNumber].str, fname);
-        iSetupPath = 0;
-        return -1;
-    }
-
     if (fname == nullptr)
     {
         core.Trace("Can't create texture with null name");
@@ -2076,7 +2050,7 @@ std::optional<std::string> Renderer::TextureVariantName(const char *fname, int32
     char _fname[256];
     if (variant >= 0)
     {
-        if (TexPaths[variant].str[0] == 0)
+        if (texturePaths_[variant].empty())
             return std::nullopt;
         const uint32_t dwLen = strlen(fname);
 
@@ -2088,7 +2062,7 @@ std::optional<std::string> Renderer::TextureVariantName(const char *fname, int32
         _fname[0] = 0;
         strncpy_s(_fname, fname, j + 1);
         _fname[j + 1] = 0;
-        strcat_s(_fname, TexPaths[variant].str);
+        strcat_s(_fname, texturePaths_[variant].c_str());
         strcat_s(_fname, &fname[j + 1]);
     }
     else
@@ -2176,7 +2150,7 @@ int32_t Renderer::FindLoadedTexture(const std::string &name, uint32_t hash) cons
 std::vector<std::string> Renderer::TextureFileCandidates(const char *fname)
 {
     std::vector<std::string> files;
-    if (fname == nullptr || iSetupPath || !bLoadTextureEnabled)
+    if (fname == nullptr || !bLoadTextureEnabled)
         return files;
     for (int32_t i = 3; i >= -1; i--)
     {
@@ -2243,6 +2217,63 @@ int32_t Renderer::TextureCreate(UINT width, UINT height, UINT levels, uint32_t u
         return -1;
     }
     return AddCodeTexture(texture, width * height * 4, false);
+}
+
+std::optional<storm::render::TextureImage> Renderer::ReadTextureImage(const char *fname)
+{
+    const std::optional<std::string> file = TextureFilePath(fname);
+    if (!file)
+    {
+        spdlog::error("texture {}: the game has no such file", fname);
+        return std::nullopt;
+    }
+    std::ifstream stream(std::filesystem::u8path(*file), std::ios::binary);
+    const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
+    storm::render::TextureImage image;
+    if (const auto problem = storm::texture::DecodeDdsImage(bytes, image.width, image.height, image.rgba))
+    {
+        spdlog::error("texture {}: {}", *file, problem->reason);
+        return std::nullopt;
+    }
+    return image;
+}
+
+int32_t Renderer::TextureCreate(const storm::render::TextureImage &image, bool map)
+{
+    const uint32_t levels = storm::texture::full_mip_levels(image.width, image.height);
+    const int32_t id = TextureCreate(image.width, image.height, levels, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED);
+    if (id < 0)
+        return -1; // logged by TextureCreate
+    const auto chain =
+        storm::texture::build_mip_chain(image.rgba.data(), image.width, image.height, levels, false,
+                                        map ? storm::texture::TexelSpace::Data : storm::texture::TexelSpace::Colour);
+    for (uint32_t level = 0; level < levels; ++level)
+    {
+        const std::vector<uint8_t> &rgba = level == 0 ? image.rgba : chain[level - 1];
+        const uint32_t width = std::max(image.width >> level, 1u), height = std::max(image.height >> level, 1u);
+        D3DLOCKED_RECT locked{};
+        if (!TextureLock(id, level, locked, 0))
+        {
+            TextureRelease(id);
+            return -1;
+        }
+        for (uint32_t y = 0; y < height; ++y)
+        {
+            const uint8_t *from = rgba.data() + size_t(y) * width * 4;
+            uint8_t *to = static_cast<uint8_t *>(locked.pBits) + size_t(y) * locked.Pitch;
+            for (uint32_t x = 0; x < width; ++x, from += 4, to += 4)
+            {
+                to[0] = from[2];
+                to[1] = from[1];
+                to[2] = from[0];
+                to[3] = from[3];
+            }
+        }
+        TextureUnlock(id, level);
+    }
+    if (map)
+        storm::render::DeclareMaterialMap(GetTextureFromID(id));
+    return id;
 }
 
 int32_t Renderer::TextureMissing()
@@ -4095,6 +4126,21 @@ int32_t Renderer::CharHeight(int32_t fontID)
         return 0;
 
     return FontList[fontID].font->GetHeight();
+}
+
+storm::render::LaidOutText Renderer::LayOutText(int32_t fontID, std::string_view text)
+{
+    if (fontID < 0 || fontID >= nFontQuantity || FontList[fontID].ref == 0)
+        return {};
+    return FontList[fontID].font->LayOut(text);
+}
+
+const std::string &Renderer::FontTextureName(int32_t fontID)
+{
+    static const std::string none;
+    if (fontID < 0 || fontID >= nFontQuantity || FontList[fontID].ref == 0)
+        return none;
+    return FontList[fontID].font->GetTextureName();
 }
 
 int32_t Renderer::ExtPrint(int32_t nFontNum, uint32_t foreColor, uint32_t backColor, int wAlign, bool bShadow, float fScale,

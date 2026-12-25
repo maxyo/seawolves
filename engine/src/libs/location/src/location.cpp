@@ -38,6 +38,7 @@
 #include "geometry.h"
 #include "land_messages.hpp"
 #include "land_protocol.hpp"
+#include "sea_base.h"
 #include "sea_scene_shore.h"
 #include "storm/scene_data/scene_data.hpp"
 
@@ -84,6 +85,7 @@ Location::Location()
 Location::~Location()
 {
     storm::sea::ClearSceneShore();
+    storm::render::SetEnvironmentFrame({});
     if (geometryReported_)
         storm::render::SetEffectsLocationGeometry({}); // the next location reports its own
     if (lightmapsReported_)
@@ -584,6 +586,13 @@ bool Location::Init()
     storm::render::BeginScenePipelines(("location/" + std::string(id ? id : "?")).c_str(), GetId());
     // A place out at sea (a main menu's ship) asks for the open sea's waves by the attribute.
     storm::sea::SetSceneLocation(AttributesPointer && AttributesPointer->GetAttributeAsDword("oceanFollowCamera", 0) != 0);
+    // Read once: a script turns it off for one visit before the location is made.
+    const ATTRIBUTES *rocking = AttributesPointer ? AttributesPointer->GetAttributeClass("deckRocking") : nullptr;
+    if (rocking && rocking->GetAttributeAsDword("enabled", 0) != 0)
+    {
+        rocking_.emplace();
+        spdlog::info("location: the deck rocks on its sea");
+    }
     return true;
 }
 
@@ -616,6 +625,8 @@ void Location::Execute(uint32_t delta_time)
         }
     }
     UpdateDynamicObjects(dltTime);
+    if (rocking_)
+        RockDeck(dltTime);
     // Location update
     locationTimeUpdate += dltTime;
     if (locationTimeUpdate > 1.0f)
@@ -623,6 +634,17 @@ void Location::Execute(uint32_t delta_time)
         core.Event("LocationTimeUpdate", "f", locationTimeUpdate);
         locationTimeUpdate = 0.0f;
     }
+}
+
+void Location::RockDeck(float seconds)
+{
+    SeaHeightField field;
+    auto *sea = static_cast<SEA_BASE *>(core.GetEntityPointer(core.GetEntityId("sea")));
+    if (sea && sea->HeightField(field))
+        rocking_->Update(seconds, [&](float x, float z) { return sea->WaveXZ(x, z) - field.mean_level; });
+    else
+        rocking_->Update(seconds, {});
+    storm::render::SetEnvironmentFrame(rocking_->Frame());
 }
 
 void Location::Realize(uint32_t delta_time)

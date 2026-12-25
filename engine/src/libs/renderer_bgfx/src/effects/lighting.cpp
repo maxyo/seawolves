@@ -1241,7 +1241,7 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
             break;
         case Material::Sail:
             material = fx::LightingMaterial::Sail();
-            two_sided = p.rs[D3DRS_CULLMODE] == D3DCULL_NONE;
+            two_sided = true; // also drawn one side at a time, each with its emblem
             break;
         case Material::Character:
             material = fx::LightingMaterial::Character();

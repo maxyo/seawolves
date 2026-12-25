@@ -432,6 +432,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool IsSlice();
     bool CompileSlice(SEGMENT_DESC &Segment, S_TOKEN_TYPE source, uint32_t source_code);
     uint32_t FindMethod(DATA *self, const char *method);
+    // The constant at the current token (a literal or a #define, maybe after a '-') as the global's initial value, or as
+    // element `index` of the global array; false: no constant of that type
+    bool SetGlobalConstant(DATA &target, S_TOKEN_TYPE type, std::optional<uint32_t> index = std::nullopt);
     bool ScanObjectLiteral(ATTRIBUTES *object);
     bool PeekRangeFor(S_TOKEN_TYPE &loop_type);
     S_TOKEN_TYPE PeekNextToken();

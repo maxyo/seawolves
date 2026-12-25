@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <numeric>
 #include <optional>
 #include <utility>
 
@@ -218,11 +219,11 @@ std::vector<RichLine> LayoutRichText(const std::vector<RichItem> &items, float m
                 next_line();
             place(i, {}, width);
             if (!icon->back)
-                grow(static_cast<float>(icon->height));
+                grow(static_cast<float>(icon->height + icon->voffset));
             continue;
         }
         const auto &text = std::get<RichText>(items[i]);
-        const float extra = measure.height(text.style) - base;
+        const float extra = std::max(measure.height(text.style) - base, 0.0f) + text.style.voffset;
         // words with the spaces before them; a word that does not fit starts the next line without its spaces
         for (size_t pos = 0; pos < text.text.size();)
         {
@@ -251,8 +252,22 @@ std::vector<RichLine> LayoutRichText(const std::vector<RichItem> &items, float m
         }
     }
     for (auto &line : lines)
+    {
+        line.grown = line.height > line_space;
         line.height = std::max(line.height, line_space);
+    }
     return lines;
+}
+
+size_t RichFirstLine(const std::vector<RichLine> &lines, float height, float scroll)
+{
+    const float total = std::accumulate(lines.begin(), lines.end(), 0.0f,
+                                        [](float sum, const RichLine &line) { return sum + line.height; });
+    if (total <= height)
+        return 0;
+    const int32_t average = std::max(static_cast<int32_t>(total / static_cast<float>(lines.size())), 1);
+    const size_t page = static_cast<size_t>(std::max(static_cast<int32_t>(height) / average, 1));
+    return lines.size() > page ? static_cast<size_t>(static_cast<float>(lines.size() - page) * scroll + 0.5f) : 0;
 }
 
 int32_t RichTextWidth(const std::vector<RichItem> &items,

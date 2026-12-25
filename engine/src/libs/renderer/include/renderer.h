@@ -1,5 +1,6 @@
 #pragma once
 #include "texture_pixels.hpp"
+#include "text_layout.hpp"
 
 #include <cstdint>
 #include "storm_render_types.h"
@@ -232,6 +233,10 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
 
     // Renderer: Textures Section
     virtual int32_t TextureCreate(const char *fname) = 0;
+    // The texture path of `level` (0..3): a folder TextureCreate looks in below a name's own one, the highest level
+    // first, before it takes the name as it is; "" is none.
+    virtual void SetTexturePath(int32_t level, const std::string &folder) = 0;
+    virtual const std::string &TexturePath(int32_t level) const = 0;
     // The files TextureCreate(fname) would try in order (resolved paths, one per texture path variant), up to the
     // variant it already has: what a background read (storm::io::ReadInBackground) may read ahead for it. Empty when
     // it has the texture under its first variant or loads no textures now.
@@ -247,6 +252,11 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     // Textures made by code share the id table with file textures; TextureRelease frees them.
     // Returns -1 (logged) when the device rejects the texture.
     virtual int32_t TextureCreate(UINT width, UINT height, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) = 0;
+    // The largest level of a DDS file, by its texture name; nullopt (logged) when it cannot be read.
+    virtual std::optional<storm::render::TextureImage> ReadTextureImage(const char *fname) = 0;
+    // A texture of `image` with a whole mip chain; `map`: its texels are numbers (a normal map), not colours. -1
+    // (logged) when it cannot be made.
+    virtual int32_t TextureCreate(const storm::render::TextureImage &image, bool map) = 0;
     // The stand-in of a texture that could not be created (storm/render/missing_texture.hpp: flat grey in release
     // builds, a loud checker in debug ones), one shared id with a reference for the caller (TextureRelease). The
     // caller logs the failure. -1 (logged) when the device rejects it.
@@ -291,6 +301,9 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     virtual int32_t StringWidth(const std::string_view &string, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) = 0;
     virtual int32_t CharWidth(utf8::u8_char ucVKey, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) = 0;
     virtual int32_t CharHeight(int32_t fontID) = 0;
+    // One line of text as Print sets it, for a caller that draws the glyphs itself; and the font's texture.
+    virtual storm::render::LaidOutText LayOutText(int32_t fontID, std::string_view text) = 0;
+    virtual const std::string &FontTextureName(int32_t fontID) = 0;
     virtual int32_t LoadFont(const char *fontName) = 0;   // returns the number \ font id, or -1 on error
     virtual bool UnloadFont(const char *fontName) = 0; // returns true if the font is still in use
     virtual bool UnloadFont(int32_t fontID) = 0;          // returns true if the font is still in use
