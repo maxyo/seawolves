@@ -103,7 +103,7 @@ void TouchCharacter_Card(aref game, aref view)
 	}
 	if (from.standing.value != "")
 	{
-		string standing = from.standing.value;
+		string standing = UiDecimal(from.standing.value);
 		if (sti(from.standing.authority)) standing = standing + " / 100";
 		TouchCharacter_Line(lines, from.standing.caption, standing, "");
 	}

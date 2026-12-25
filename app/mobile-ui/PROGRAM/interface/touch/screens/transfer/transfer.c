@@ -255,8 +255,8 @@ void TouchTransfer_Ships(aref game, aref view)
 		at.k = figure.label;
 		at.icon = "ship";
 		if (CheckAttribute(&icons, key)) at.icon = icons.(key);
-		TouchTransfer_Cell(at, figure.ours, "");
-		TouchTransfer_Cell(at, figure.theirs, tone);
+		TouchTransfer_Cell(at, UiDecimal(figure.ours), "");
+		TouchTransfer_Cell(at, UiDecimal(figure.theirs), tone);
 	}
 }
 

@@ -185,19 +185,19 @@
     "actions": [
      {
       "busy": false,
-      "disabled": true,
-      "id": "answer-a0",
-      "label": "xxxxxxxxx xxx",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
       "disabled": false,
       "id": "answer-a1",
       "label": "xxxxxxxxxx xxxxxxx",
       "reason": "",
       "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a0",
+      "label": "xxxxxxxxx xxx",
+      "reason": "",
+      "variant": "primary"
      }
     ],
     "icon": "money",

@@ -1519,7 +1519,7 @@
           ],
           "data": {
             "title": "TITLE", "amount": "", "picture": "", "lines": "TEXT_INFO TEXT_OVERALL",
-            "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3"
+            "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3", "main": "BUTTON1"
           }
         },
         {
