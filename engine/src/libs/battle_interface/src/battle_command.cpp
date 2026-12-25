@@ -634,7 +634,8 @@ void BICommandList::ReadAndroidOrders(storm::android::SeaOrdersFrame &frame)
         item.id = "i" + std::to_string(i);
         item.kind = command.sKind;
         item.label = command.sNote;
-        item.source = command.sCommandName;
+        // an option of a command (a heading) is told by its own name: it has no command of its own
+        item.source = command.sKind == "option" ? command.sLocName : command.sCommandName;
         item.cooldown = command.fCooldownFactor;
         item.enabled = command.nCooldownPictureIndex < 0 || command.fCooldownFactor >= 1.f;
         // A command whose target list would be empty (no ship to send a boat to) is offered

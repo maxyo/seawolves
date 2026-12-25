@@ -193,6 +193,15 @@ string TouchAdpHud_Order(string source)
 		case "BI_LightRepair": return "lightRepair";
 		case "BI_InstantRepair": return "instantRepair";
 		case "BI_Turn180": return "turn180";
+		// the options of BI_SailDir
+		case "dir_n": return "north";
+		case "dir_ne": return "northEast";
+		case "dir_e": return "east";
+		case "dir_se": return "southEast";
+		case "dir_s": return "south";
+		case "dir_sw": return "southWest";
+		case "dir_w": return "west";
+		case "dir_nw": return "northWest";
 	}
 	Trace("touch HUD: the sea order '" + source + "' has no look of its own: the plain orders icon");
 	return "";
