@@ -156,7 +156,9 @@ static void WriteRowDocuments(const fs::path &pack)
         "top: 60dp; width: 90dp; height: 50dp; line-height: 20dp;\"><ui-clamp id=\"fill\" lines=\"fill\" "
         "style=\"display: "
         "block; height: 100%;\" text=\"a text of far more words than the lines its low box has room "
-        "for\"/></div></body></rml>");
+        "for\"/></div><div style=\"position: absolute; left: 700dp; top: 20dp; width: 90dp; "
+        "display: flex; line-height: 20dp;\"><ui-clamp id=\"caption\" lines=\"2\" natural=\"2\" "
+        "text=\"Num-ber\"/></div></body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
           "100%; } c-roomy { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 60px; "
@@ -621,6 +623,13 @@ struct PressRun
         Expect(double_name && double_name->GetScrollWidth() <= double_name->GetClientWidth() + 0.5f &&
                    double_name->GetScrollHeight() <= double_name->GetParentNode()->GetClientHeight() + 0.5f,
                "the break inside the word is drawn: the name stays in its box");
+        // natural="2": the width asked for keeps a hyphenated word whole.
+        Rml::Element *caption = nullptr;
+        for (int i = 0; i < context->GetNumDocuments() && !caption; ++i)
+            caption = context->GetDocument(i)->GetElementById("caption");
+        Expect(caption && caption->GetClientHeight() > 0.0f &&
+                   caption->GetClientHeight() < 1.5f * caption->GetLineHeight(),
+               "a caption of one hyphenated word stands on one line");
         // lines="fill": the whole lines the box has room for, more once it grows, none where not one fits.
         Rml::Element *box = nullptr;
         for (int i = 0; i < context->GetNumDocuments() && !box; ++i)

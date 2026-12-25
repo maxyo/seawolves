@@ -269,6 +269,8 @@
 - Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
   на светлом небе.
 - Приказ «Уплыть на ..»: стороны света стоят розой ветров, у каждой своя стрелка, все восемь видны без прокрутки.
+- Корабль: «Содержание» и крупная сумма жалованья помещаются в строку; «Кол-во» над товарами трюма больше не рвётся по
+  дефису на две строки.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
 - Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
@@ -559,6 +561,8 @@
   bright sky.
 - The order "Sail to ..": the headings stand as a compass card, each with its own arrow, all eight in view without
   scrolling.
+- Ship: the word "Upkeep" and a large sum both fit their line; a short hyphenated caption over the goods of the hold is no
+  longer broken in two.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
 - Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.

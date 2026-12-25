@@ -99,6 +99,8 @@ s-ship .sh-sides { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: bor
 s-ship .sh-gunside { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 50dp; }
 s-ship .sh-gunside-name { flex: 0 0 auto; width: 84dp; font-size: @{type.body}dp; line-height: 1.2; color: @{color.text}; }
 s-ship .sh-gunside-q { flex: 1 1 0; min-width: 0; }
+/* a count without room for its slider ends where the button under it does */
+s-ship .sh-gunside-q .fitting { max-width: 100%; }
 s-ship .sh-gunside c-button { flex: 0 0 auto; }
 
 /* a narrow screen: the words need the room of the picture and of the papers' icons */

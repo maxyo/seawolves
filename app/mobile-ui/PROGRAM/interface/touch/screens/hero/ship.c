@@ -170,7 +170,8 @@ void TouchShip_Papers(aref game, aref view)
 		aref fact = TouchLib_Item(game, "facts", k);
 		if (fact.icon == "money")
 		{
-			TouchShip_Paper(papers, "money", UiText("ship.upkeep"), fact.title, " " + UiText("hero.per_month"));
+			// a sum beside the coins, without the game's word for them
+			TouchShip_Paper(papers, "money", UiText("ship.upkeep"), TouchLib_FigureOf(fact.title), " " + UiText("hero.per_month"));
 			continue;
 		}
 		// The game's sentence ends with how long the food lasts: the figure to the end of it is what is read.
