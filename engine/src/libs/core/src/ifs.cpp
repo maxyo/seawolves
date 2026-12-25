@@ -386,27 +386,16 @@ bool IFS::LoadFile(const char *_file_name)
         if (!read)
             return false;
     }
-    const auto file_size = text.size();
-    auto *const file_data = new char[file_size + 1]; // +1 for zero at the end
-    std::memcpy(file_data, text.data(), file_size);
-    file_data[file_size] = 0;
-
-    const uint32_t name_size = strlen(_file_name) + 1;
-
-    FileName = new char[name_size];
-
-    if (FileName == nullptr)
-    {
-        delete[] file_data;
-        return false;
-    }
-    strcpy_s(FileName, name_size, _file_name);
-
-    Format(file_data, file_size + 1);
-
-    delete[] file_data;
-
+    LoadText(_file_name, std::move(text));
     return true;
+}
+
+void IFS::LoadText(const char *file_name, std::string text)
+{
+    const auto name_size = strlen(file_name) + 1;
+    FileName = new char[name_size];
+    strcpy_s(FileName, name_size, file_name);
+    Format(text.data(), static_cast<int32_t>(text.size()) + 1); // with the terminating zero
 }
 
 void IFS::Format(char *file_data, int32_t file_size)

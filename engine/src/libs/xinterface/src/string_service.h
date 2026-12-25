@@ -28,6 +28,8 @@ class VSTRSERVICE : public SERVICE
     virtual void CloseUsersStringFile(int32_t id) = 0;
     virtual char *TranslateFromUsers(int32_t id, const char *inStr) = 0;
     virtual void MergeCommonStrings(const char *fileName) = 0;
+    // One string of ours among the current language's common strings; setting a language drops it.
+    virtual void MergeCommonString(std::string name, std::string text) = 0;
     // The text files (*.txt) under a folder of the current language's texts, sorted by path; none without the folder.
     virtual std::vector<std::string> LanguageFiles(std::string_view folder) = 0;
 };

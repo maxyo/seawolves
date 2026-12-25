@@ -299,6 +299,11 @@ void STRSERVICE::MergeCommonStrings(const char *fileName)
         m_mergedFiles.emplace_back(fileName);
 }
 
+void STRSERVICE::MergeCommonString(std::string name, std::string text)
+{
+    m_common.Merge(std::move(name), std::move(text));
+}
+
 char *STRSERVICE::GetLanguage()
 {
     if (m_sLanguage != nullptr)

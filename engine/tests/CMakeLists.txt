@@ -520,6 +520,9 @@ storm_host_check(hover_trigger INCLUDES ${src}/libs/xinterface/src OPTIONS ${war
 storm_host_check(node_events INCLUDES ${src}/libs/xinterface/src OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(rich_text SOURCES check.cpp ${src}/libs/xinterface/src/rich_text.cpp
     INCLUDES ${src}/libs/xinterface/src ${fmt_headers} DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan} CATCH2)
+storm_host_check(screen_additions SOURCES check.cpp ${src}/libs/xinterface/src/screen_additions.cpp
+    INCLUDES ${src}/libs/xinterface/src ${util_include} ${storm_json_SOURCE_DIR}/include
+    OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(screen_section INCLUDES ${src}/libs/xinterface/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(tooltip_layout INCLUDES ${src}/libs/xinterface/src OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(picture_fan INCLUDES ${src}/libs/xinterface/src/nodes OPTIONS ${warnings} ${asan} CATCH2)

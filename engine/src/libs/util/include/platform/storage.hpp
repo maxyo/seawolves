@@ -39,6 +39,7 @@ struct Layers
     std::shared_ptr<const layers::Layer> mobileUi;      // whole interface scripts and their ini files
     std::shared_ptr<const layers::Layer> engineShaders; // the engine's techniques
     std::shared_ptr<const layers::Layer> scriptPatches; // fixes to the game's scripts
+    std::shared_ptr<const layers::Layer> gameSettings;  // our settings in the game's own options screen
 };
 
 struct Folders

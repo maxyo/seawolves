@@ -1,5 +1,6 @@
 #include "file_service.h"
 
+#include <algorithm>
 #include <cctype>
 
 #include "core_impl.h"
@@ -389,48 +390,48 @@ std::unique_ptr<INIFILE> FILE_SERVICE::CreateIniFile(const char *file_name, bool
     return OpenIniFile(file_name);
 }
 
-std::unique_ptr<INIFILE> FILE_SERVICE::OpenIniFile(const char *file_name)
+IFS *FILE_SERVICE::FindOpenIni(const char *file_name) const
 {
-    for (auto n = 0; n <= Max_File_Index; n++)
-    {
-        if (OpenFiles[n] == nullptr || OpenFiles[n]->GetFileName() == nullptr)
-            continue;
-        if (storm::iEquals(OpenFiles[n]->GetFileName(), file_name))
-        {
-            OpenFiles[n]->IncReference();
+    for (uint32_t n = 0; n <= Max_File_Index; n++)
+        if (OpenFiles[n] && OpenFiles[n]->GetFileName() && storm::iEquals(OpenFiles[n]->GetFileName(), file_name))
+            return OpenFiles[n];
+    return nullptr;
+}
 
-            auto v = std::make_unique<INIFILE_T>(OpenFiles[n]);
-            if (!v)
-                throw std::runtime_error("Failed to create INIFILE_T");
-            return v;
-        }
-    }
-
-    for (auto n = 0; n < _MAX_OPEN_INI_FILES; n++)
+std::unique_ptr<INIFILE> FILE_SERVICE::KeepOpen(std::unique_ptr<IFS> ini)
+{
+    for (uint32_t n = 0; n < _MAX_OPEN_INI_FILES; n++)
     {
         if (OpenFiles[n] != nullptr)
             continue;
-
-        OpenFiles[n] = new IFS(this);
-        if (OpenFiles[n] == nullptr)
-            throw std::runtime_error("Failed to create IFS");
-        if (!OpenFiles[n]->LoadFile(file_name))
-        {
-            delete OpenFiles[n];
-            OpenFiles[n] = nullptr;
-            return nullptr;
-        }
-        if (Max_File_Index < n)
-            Max_File_Index = n;
+        OpenFiles[n] = ini.release();
+        Max_File_Index = std::max(Max_File_Index, n);
         OpenFiles[n]->IncReference();
-        // INIFILE_T object belonged to entity and must be deleted by entity
-
-        auto v = std::make_unique<INIFILE_T>(OpenFiles[n]);
-        if (!v)
-            throw std::runtime_error("Failed to create INIFILE_T");
-        return v;
+        return std::make_unique<INIFILE_T>(OpenFiles[n]);
     }
     return nullptr;
+}
+
+std::unique_ptr<INIFILE> FILE_SERVICE::OpenIniFile(const char *file_name)
+{
+    if (IFS *open = FindOpenIni(file_name))
+    {
+        open->IncReference();
+        return std::make_unique<INIFILE_T>(open);
+    }
+    auto ini = std::make_unique<IFS>(this);
+    if (!ini->LoadFile(file_name))
+        return nullptr;
+    return KeepOpen(std::move(ini));
+}
+
+std::unique_ptr<INIFILE> FILE_SERVICE::OpenIniText(const char *file_name, std::string text)
+{
+    if (FindOpenIni(file_name))
+        throw std::logic_error(std::string("OpenIniText: ") + file_name + " is open already");
+    auto ini = std::make_unique<IFS>(this);
+    ini->LoadText(file_name, std::move(text));
+    return KeepOpen(std::move(ini));
 }
 
 void FILE_SERVICE::RefDec(INIFILE *ini_obj)
@@ -551,6 +552,7 @@ void FILE_SERVICE::ScanResourcePaths()
     const auto &layers = storm::storage::folders().layers;
     // A layer file that replaces one of the game's is used only over the version it was written for.
     auto overlay = storm::script_patches::applyUiOverlay(layers.mobileUi, ResourcePaths, LayerFiles);
+    overlay.merge(storm::script_patches::applyUiOverlay(layers.gameSettings, ResourcePaths, LayerFiles));
     if (layers.engineShaders)
     {
         const auto techniques = storm::overlay::layerKeys(*layers.engineShaders, storm::overlay::isEngineShaderOverlayPath);
@@ -633,12 +635,12 @@ uint64_t FILE_SERVICE::GetPathFingerprint(const std::filesystem::path &path)
 {
     // Hash of (relative path, size, mtime) per file; see platform/path_fingerprint.hpp.
     uint64_t result = storm::fingerprint::tree(path);
-    // The interface layer overrides files of the program tree, and the script patch layer changes others.
+    // The interface layers add files to the program tree, and the script patch layer changes others.
     const auto normal = path.lexically_normal();
     const auto leaf = normal.filename().empty() ? normal.parent_path().filename() : normal.filename();
     const auto &layers = storm::storage::folders().layers;
     if (storm::AsciiLower(leaf.generic_string()) == "program")
-        for (const auto *layer : {layers.mobileUi.get(), layers.scriptPatches.get()})
+        for (const auto *layer : {layers.mobileUi.get(), layers.gameSettings.get(), layers.scriptPatches.get()})
             if (layer)
                 result += storm::fingerprint::mix(layer->fingerprint());
     return result;

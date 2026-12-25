@@ -13,6 +13,12 @@ struct OverlayReport
 {
     std::set<std::string> overlaid;   // the keys of the resource index the layer's files now answer
     std::vector<std::string> skipped; // log lines: the replacements not used, and why
+
+    void merge(OverlayReport other)
+    {
+        overlaid.merge(other.overlaid);
+        skipped.insert(skipped.end(), other.skipped.begin(), other.skipped.end());
+    }
 };
 
 // Lays the UI overlay `layer` over the resource index `paths`, its files in `files`. A file of the layer the game has
