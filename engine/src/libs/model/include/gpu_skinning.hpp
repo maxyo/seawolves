@@ -24,6 +24,55 @@
 namespace storm::model
 {
 
+// The renderer's texture with an animated model's bone palette. The pose is written once: a model drawn again in the
+// same pose (the sea's mirror of the scene, a distant character posed every second frame) keeps the rows it has.
+class PosePalette
+{
+    int32_t texture_ = -1; // renderer texture id
+    uint32_t bones_ = 0;
+    uint32_t pose_ = 0;
+    bool written_ = false;
+
+  public:
+    // Renderer: VRenderer's textures. `pose`: the count of the animation's matrix builds (Animation::BuiltMatrices),
+    // another for every pose.
+    template <class Renderer> void bind(Renderer &rs, const glm::mat4 *bones, uint32_t count, uint32_t pose)
+    {
+        if (!count)
+            throw std::invalid_argument("Skinned draw without bones");
+        if (texture_ < 0 || bones_ != count)
+        {
+            release(rs);
+            texture_ = rs.TextureCreate(kPaletteTexelsPerBone, count, 1, D3DUSAGE_DYNAMIC, D3DFMT_A32B32G32R32F,
+                                        D3DPOOL_DEFAULT);
+            if (texture_ < 0)
+                throw std::runtime_error("Bone palette allocation failed");
+            bones_ = count;
+        }
+        if (!written_ || pose_ != pose)
+        {
+            D3DLOCKED_RECT locked{};
+            if (!rs.TextureLock(texture_, 0, locked, D3DLOCK_DISCARD))
+                throw std::runtime_error("Bone palette upload failed");
+            for (uint32_t i = 0; i < count; ++i)
+                writePaletteRow(
+                    reinterpret_cast<const float *>(&bones[i]),
+                    reinterpret_cast<float *>(static_cast<uint8_t *>(locked.pBits) + size_t(i) * locked.Pitch));
+            rs.TextureUnlock(texture_, 0);
+            pose_ = pose;
+            written_ = true;
+        }
+        rs.TextureSet(D3DVERTEXTEXTURESAMPLER0, texture_);
+    }
+
+    template <class Renderer> void release(Renderer &rs)
+    {
+        if (texture_ >= 0)
+            rs.TextureRelease(texture_);
+        *this = {};
+    }
+};
+
 class GpuSkinning
 {
     struct Source final : render::VertexSourceLifetime::Dependent
@@ -43,9 +92,7 @@ class GpuSkinning
     };
 
     VRenderer *rs_ = nullptr;
-    int32_t palette_ = -1; // renderer texture id
-    uint32_t paletteBones_ = 0;
-    bool poseUploaded_ = false;
+    PosePalette palette_;
     std::unordered_map<const void *, std::shared_ptr<Source>> sources_;
 
   public:
@@ -98,18 +145,8 @@ class GpuSkinning
     void clear()
     {
         sources_.clear();
-        if (palette_ >= 0)
-            rs_->TextureRelease(palette_);
-        palette_ = -1;
-        paletteBones_ = 0;
-        poseUploaded_ = false;
-    }
-
-    // A new pose: the palette is uploaded again by the next bind().
-    void beginPose()
-    {
-        poseUploaded_ = false;
-        std::erase_if(sources_, [](const auto &item) { return item.second->vb < 0; });
+        if (rs_)
+            palette_.release(*rs_);
     }
 
     // The static vertex buffer of a source, created and filled on first use. `skin`: per bone 1 where its skin shows
@@ -121,9 +158,10 @@ class GpuSkinning
     {
         if (!source || !lifetime || !lifetime->valid() || !count)
             throw std::invalid_argument("Invalid skinning source");
+        if (const auto it = sources_.find(source); it != sources_.end() && it->second->vb >= 0)
+            return it->second->vb;
+        std::erase_if(sources_, [](const auto &item) { return item.second->vb < 0; }); // released with their source
         auto &slot = sources_[source];
-        if (slot && slot->vb >= 0)
-            return slot->vb;
         slot = std::make_shared<Source>();
         slot->rs = rs_;
         lifetime->observe(slot);
@@ -138,34 +176,10 @@ class GpuSkinning
         return slot->vb;
     }
 
-    // Uploads the pose once per beginPose() and binds the palette for the skinned draws that follow.
-    void bind(const glm::mat4 *bones, uint32_t count)
+    // Binds the palette of `pose` for the skinned draws that follow (PosePalette::bind).
+    void bind(const glm::mat4 *bones, uint32_t count, uint32_t pose)
     {
-        if (!count)
-            throw std::invalid_argument("Skinned draw without bones");
-        if (palette_ < 0 || paletteBones_ != count)
-        {
-            rs_->TextureRelease(palette_);
-            palette_ = rs_->TextureCreate(kPaletteTexelsPerBone, count, 1, D3DUSAGE_DYNAMIC, D3DFMT_A32B32G32R32F,
-                                          D3DPOOL_DEFAULT);
-            if (palette_ < 0)
-                throw std::runtime_error("Bone palette allocation failed");
-            paletteBones_ = count;
-            poseUploaded_ = false;
-        }
-        if (!poseUploaded_)
-        {
-            D3DLOCKED_RECT locked{};
-            if (!rs_->TextureLock(palette_, 0, locked, D3DLOCK_DISCARD))
-                throw std::runtime_error("Bone palette upload failed");
-            for (uint32_t i = 0; i < count; ++i)
-                writePaletteRow(
-                    reinterpret_cast<const float *>(&bones[i]),
-                    reinterpret_cast<float *>(static_cast<uint8_t *>(locked.pBits) + size_t(i) * locked.Pitch));
-            rs_->TextureUnlock(palette_, 0);
-            poseUploaded_ = true;
-        }
-        rs_->TextureSet(D3DVERTEXTEXTURESAMPLER0, palette_);
+        palette_.bind(*rs_, bones, count, pose);
     }
 
     void unbind()
