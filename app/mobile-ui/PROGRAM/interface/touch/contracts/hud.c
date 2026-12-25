@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The HUD scenes' adapter (provides "adapter:hud"): what the game names on land, in the notions the scenes draw.
 // Place(picture): the kind of a fast-travel place by the game's picture of it (a landCommands item's `picture`):
-// store, shipyard, tavern, usurer, residence, prison, church, fort, portoffice, lantern, port; "" for a picture the
-// adapter does not know (it says so).
+// store, shipyard, tavern, usurer, residence, prison, church, fort, portoffice, lantern, port, gate (out of the town),
+// storage, company (a trading company's office), plantation, cemetery; "" for a picture the adapter does not know (it
+// says so).
 extern string TouchAdpHud_Place(string picture);
 // Role(dialog): whom the hero would talk to, by the dialog file the target talks through (combat `interactDialog`):
 // a place kind of Place, ammo, officer, smuggler, soldier; "" for an ordinary person.
 extern string TouchAdpHud_Role(string dialog);
 // Command(source): what a root command of the land menu (the game's command event) does: travel (to a place of the
 // town) and exit (out of the building), which have their own button, use, talk, exchange, take, put, chest, search,
-// thought, repair, alchemy, atlas, rush, deck; "" for one the adapter does not know.
+// thought, repair, alchemy, atlas, rest, rush, deck; "" for one the adapter does not know.
 extern string TouchAdpHud_Command(string source);
 // Potion(source, facts): a potion of the land menu (its item's `source`), as the game has it: facts.count (how many the
 // hero carries), facts.health (what it adds, a whole number; "" nothing), facts.antidote (it takes the poison off).

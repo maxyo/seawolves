@@ -265,7 +265,7 @@ TEST_CASE("the aiming camera keeps the sea controls; the target switch only whil
     CHECK(offers(Game::read(), "CannonTargetSwitch"));
 }
 
-TEST_CASE("the sprint and the quest tracker are offered where the land group binds them")
+TEST_CASE("the sprint and the quest tracker are offered where the land group binds them, the tracker with a quest")
 {
     Game game;
     const auto plain = Game::read(); // a game whose land binds neither (the older games)
@@ -276,7 +276,10 @@ TEST_CASE("the sprint and the quest tracker are offered where the land group bin
     land.CreateAttribute("ShowQuestTracker");
     const auto newer = Game::read();
     CHECK(offers(newer, "ChrSprint"));
-    CHECK(offers(newer, "ShowQuestTracker"));
+    CHECK_FALSE(offers(newer, "ShowQuestTracker")); // no quest is tracked: the control would do nothing
+    storm::android::questTracked = true;
+    CHECK(offers(Game::read(), "ShowQuestTracker"));
+    storm::android::questTracked = false;
 }
 
 TEST_CASE("the input belongs to the hero in this place")

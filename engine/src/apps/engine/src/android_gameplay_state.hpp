@@ -152,8 +152,10 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
         {
             for (auto name : {"ChrForward", "ChrBackward", "ChrStrafeLeft", "ChrStrafeRight", "ChrFightMode", "ChrRun",
                               "LICommandsActivate", "BIFastCommand", "BOAL_UsePotion", "ChrAction",
-                              "ChrSwitchFightMode", "ShowQuestTracker", "ChrSprint"})
+                              "ChrSwitchFightMode", "ChrSprint"})
                 add(name);
+            if (questTracked)
+                add("ShowQuestTracker");
             // The aim and its shot exist where the game's scripts create them (a game with a musket mode).
             if (out.mode == "melee")
                 for (auto name : {"ChrAltAttackBase", "ChrAttackBase", "ChrAttackBreakBase", "ChrAttackChoseBase",

@@ -19,6 +19,9 @@ class BIQuestTracker
     // Reads the layout of `tree`.
     BIQuestTracker(VRenderer *rs, ATTRIBUTES *tree);
 
+    // Whether the scripts track a quest in `tree`.
+    static bool Tracks(ATTRIBUTES *tree);
+
     // Follows the quest the tree names (quest_id, unique_id, text_id, user_data) at the host's offset; false when
     // there is nothing to show.
     bool Update(ATTRIBUTES *tree, POINT offset);

@@ -18,6 +18,8 @@
 
 namespace storm::android
 {
+// Whether the land interface has a quest to track: its tracker control does nothing without one and is not offered.
+inline bool questTracked = false;
 // A reading of the game to the millionth: what the HUD redraws for (a change below it is no change).
 inline double hudReading(double value)
 {

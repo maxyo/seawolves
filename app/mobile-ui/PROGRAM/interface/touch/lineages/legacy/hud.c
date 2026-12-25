@@ -3,9 +3,11 @@
 // include: a segment cannot define what it declares extern.
 
 // The travel stage's pictures are cells of the land target texture (the fast travel table's FRP_* pictures; the
-// ship's port is cell 10). The slot name "fr_<n>" is only the place's position in its town's table.
+// ship's port is cell 10). The slot name "fr_<n>" is only the place's position in its town's table. A later game has a
+// texture of its own: its cell 7 is the way out of the town, and it has further places from cell 41.
 string TouchLegHud_Places[11] = {"store", "shipyard", "tavern", "usurer", "residence", "prison", "church", "fort",
 	"portoffice", "lantern", "port"};
+string TouchLegHud_MorePlaces[4] = {"cemetery", "storage", "company", "plantation"};
 
 string TouchAdpHud_Place(string picture)
 {
@@ -15,6 +17,16 @@ string TouchAdpHud_Place(string picture)
 		string cell = TouchLib_Cut(picture, strlen(prefix), strlen(picture));
 		for (int i = 0; i < 11; i++)
 			if (cell == "" + i) return TouchLegHud_Places[i];
+	}
+	prefix = "landtarget:";
+	if (TouchLib_StartsWith(picture, prefix))
+	{
+		cell = TouchLib_Cut(picture, strlen(prefix), strlen(picture));
+		if (cell == "7") return "gate";
+		for (i = 0; i < 11; i++)
+			if (cell == "" + i) return TouchLegHud_Places[i];
+		for (i = 0; i < 4; i++)
+			if (cell == "" + (41 + i)) return TouchLegHud_MorePlaces[i];
 	}
 	Trace("touch HUD: the travel picture '" + picture + "' is no place this adapter knows: the travel icon");
 	return "";
@@ -65,6 +77,7 @@ string TouchAdpHud_Command(string source)
 		case "BI_SelfRepair": return "repair";
 		case "BI_Alchemy": return "alchemy";
 		case "BI_MapAtlas": return "atlas";
+		case "BI_Rest": return "rest";
 		case "BI_ActivateRush": return "rush";
 		case "BI_Exit_Deck": return "deck";
 	}

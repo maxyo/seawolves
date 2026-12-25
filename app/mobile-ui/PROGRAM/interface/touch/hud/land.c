@@ -22,8 +22,8 @@ string TouchHudLand_Moves[6] = {"feint", "round", "break", "parry", "force", "fa
 string TouchHudLand_MoveIcons[6] = {"feint", "attack-round", "attack-pierce", "parry", "attack-heavy", "attack-fast"};
 // The travel places in one order of their kinds, so that a kind keeps its tile from town to town (the port, which
 // comes and goes, last).
-string TouchHudLand_PlaceOrder[11] = {"store", "shipyard", "tavern", "residence", "usurer", "church", "lantern",
-	"portoffice", "prison", "fort", "port"};
+string TouchHudLand_PlaceOrder[16] = {"store", "shipyard", "tavern", "residence", "usurer", "church", "lantern",
+	"portoffice", "prison", "fort", "company", "storage", "plantation", "cemetery", "gate", "port"};
 string TouchHudLand_EffectIds[5] = {"poison", "drunk", "healing", "walkonly", "stun"};
 string TouchHudLand_EffectIcons[5] = {"skull", "rum", "potion", "lock", "hourglass"};
 string TouchHudLand_EffectTones[5] = {"danger", "effect", "active", "effect", "danger"};
@@ -46,6 +46,7 @@ string TouchHudLand_CommandIcon(string notion)
 		case "repair": return "repair";
 		case "alchemy": return "retort";
 		case "atlas": return "map";
+		case "rest": return "hourglass";
 		case "rush": return "energy";
 		case "deck": return "boat";
 	}
@@ -78,9 +79,9 @@ string TouchHudLand_ContextIcon(string notion)
 
 int TouchHudLand_PlaceRank(string notion)
 {
-	for (int i = 0; i < 11; i++)
+	for (int i = 0; i < 16; i++)
 		if (TouchHudLand_PlaceOrder[i] == notion) return i;
-	return 11;
+	return 16;
 }
 
 bool TouchHudLand_Transition(string source)
@@ -442,7 +443,15 @@ string TouchHudLand_RowIcon(aref item)
 	if (item.kind == "travel")
 	{
 		string place = TouchAdpHud_Place(item.picture);
-		if (place == "") return "travel";
+		switch (place)
+		{
+			case "": return "travel";
+			case "gate": return "door";
+			case "storage": return "capacity";
+			case "company": return "commerce";
+			case "plantation": return "leaf";
+			case "cemetery": return "skull";
+		}
 		return place;
 	}
 	return TouchHudLand_CommandIcon(TouchAdpHud_Command(item.source));

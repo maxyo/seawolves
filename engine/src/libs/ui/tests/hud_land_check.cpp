@@ -1350,7 +1350,10 @@ static void CheckPlaceIcons()
                                     "landtarget_slb:6",  "landtarget_slb:7",
                                     "landtarget_slb:8",  "landtarget_slb:9",
                                     "landtarget_slb:10", "landtarget_slb:11",
-                                    "landcommands:0",    "fr_1"};
+                                    "landcommands:0",    "fr_1",
+                                    "landtarget:0",      "landtarget:7",
+                                    "landtarget:41",     "landtarget:42",
+                                    "landtarget:43",     "landtarget:44"};
     for (size_t k = 0; k < std::size(pictures); ++k)
     {
         Json item = travel["items"][0];
@@ -1369,10 +1372,11 @@ static void CheckPlaceIcons()
         icons += tile["icon"].get<std::string>() + " ";
     for (const std::string &error : bench.mount.errors)
         std::printf("error: %s\n", error.c_str());
-    ExpectEqual(icons,
-                std::string("store shipyard tavern residence usurer church lantern portoffice prison fort port travel "
-                            "travel travel "),
-                "the places by their pictures, in the order of their kinds; unknown pictures last, the travel icon");
+    ExpectEqual(
+        icons,
+        std::string("store store shipyard tavern residence usurer church lantern portoffice prison fort commerce "
+                    "capacity leaf skull door port travel travel travel "),
+        "the places by their pictures, in the order of their kinds; unknown pictures last, the travel icon");
 }
 
 // No frame of the land HUD between choosing a transition and the game's fader (regression: leaving
