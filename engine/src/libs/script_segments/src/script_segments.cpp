@@ -440,17 +440,17 @@ void Attacher::Attach(storm::script::Program &program)
             case storm::script::Attached::Yes:
                 break;
             case storm::script::Attached::NoFile:
-                // The interface scripts are read from the installed app itself (the mobile-ui layer), which nothing
-                // trims: a file scripts.json names and the app lacks is a broken build or installation.
-                reason = "is missing from the installed app";
+                // The interface scripts are read from the installed application itself (its layer), which nothing
+                // trims: a file scripts.json names and it lacks is a broken build or installation.
+                reason = "is missing from the installed application";
                 break;
             case storm::script::Attached::NotCompiled:
                 reason = "does not compile (see the compile log)";
                 break;
             }
         if (!reason.empty() && segment.core)
-            throw std::runtime_error("The touch interface's script " + segment.file + " " + reason +
-                                     ". Reinstall the app.");
+            throw std::runtime_error("The interface's script " + segment.file + " " + reason +
+                                     ". Reinstall the application.");
         if (!reason.empty())
         {
             off(segment, reason);

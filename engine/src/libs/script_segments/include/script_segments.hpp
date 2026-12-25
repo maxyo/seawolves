@@ -1,5 +1,6 @@
-// The touch interface's script segments: the list the pack gives (scripts.json), what the game's program offers
-// (GameSurface), and attaching the segments to every program the game runs. See ../../README.md.
+// The interface scripts attached to a game's program (the touch interface's, or the desktop's settings in the game's
+// own options screen): their list (scripts.json), what the game's program offers (GameSurface), and attaching the
+// segments to every program the game runs. See ../README.md.
 #pragma once
 
 #include "script_program.hpp"
@@ -38,7 +39,7 @@ struct Requirement
 struct Segment
 {
     std::string file; // below the program directory
-    // Without it the touch interface cannot work: a failure stops the start. Any other segment that fails is left
+    // Without it the interface cannot work: a failure stops the start. Any other segment that fails is left
     // out with its screens, loudly.
     bool core = false;
     std::vector<Requirement> needs;
@@ -102,7 +103,7 @@ class Attacher final : public storm::script::Attacher
   public:
     struct Hooks
     {
-        std::function<std::string()> read_list;                                     // scripts.json of the pack
+        std::function<std::string()> read_list;                                     // scripts.json
         std::function<bool(const std::string &)> file_exists;                       // a game file (file: requirements)
         std::function<void(const std::vector<storm::ui::ScriptScreen> &)> attached; // the screens of this program
         std::function<void()> released;                    // the program and its screens are gone
@@ -118,7 +119,7 @@ class Attacher final : public storm::script::Attacher
     {
         hooks_.unloaded(segment);
     }
-    // `file` (a script file as the VM names it) is one of the touch interface's segments, not the game's.
+    // `file` (a script file as the VM names it) is one of the attached segments, not the game's.
     bool Ours(const std::string &file) const;
     // The program the segments are attached to, nullptr between programs.
     storm::script::Program *Running() const

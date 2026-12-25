@@ -561,8 +561,9 @@ TEST_CASE("a segment that fails is left out with its screens; the core stops the
     {
         Vm vm(R"({"segments": [{"file": "interface/test/gone.c", "core": true}]})");
         REQUIRE(vm.compiler.CreateProgram("seadogs.c"));
-        CHECK_THROWS_WITH(vm.compiler.Run(),
-                          Catch::Contains("interface/test/gone.c is missing from the installed app. Reinstall"));
+        CHECK_THROWS_WITH(
+            vm.compiler.Run(),
+            Catch::Contains("interface/test/gone.c is missing from the installed application. Reinstall"));
     }
 }
 
