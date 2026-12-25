@@ -5,7 +5,7 @@ An on-demand tool for engine and renderer work; not part of the routine checks
 (see README.md). Needs the player's game files, a Linux host engine built with
 -DSTORM_SCENE_SWEEP=ON, Xvfb and Pillow. The engines draw with OpenGL ES on the host's GPU through VirtualGL
 (--render gles-gpu, the phones' default backend), or with Vulkan on the GPU (--render vulkan), or with Mesa
-llvmpipe on the CPU (--render llvmpipe).
+llvmpipe on the CPU (--render llvmpipe), or with Vulkan on Mesa lavapipe on the CPU (--render lavapipe).
 
   python3 tools/scene_sweep/run.py --game <game dir> --engine build/host/engine --out <report dir>
 
@@ -17,7 +17,7 @@ llvmpipe on the CPU (--render llvmpipe).
   --smoke             one scene of every category (a quick check after an engine change)
   --fail-fast         stop at the first failing scene
   --list              print the scene inventory and exit
-  --render MODE       gles-gpu (default; needs --virtualgl or $STORM_VIRTUALGL), vulkan or llvmpipe
+  --render MODE       gles-gpu (default; needs --virtualgl or $STORM_VIRTUALGL), vulkan, llvmpipe or lavapipe
   --save FILE         boot into this save (loaded from the main menu) instead of a new game
   --scenario NAME     test scenario scenarios/NAME.c applied while --save loads (scenarios/README.md)
 """
@@ -91,7 +91,10 @@ RENDER_DESCRIPTIONS = {
     'gles-gpu': "OpenGL ES on the host's GPU through VirtualGL",
     'vulkan': "Vulkan on the host's GPU",
     'llvmpipe': 'OpenGL ES on Mesa llvmpipe (CPU)',
+    'lavapipe': 'Vulkan on Mesa lavapipe (CPU)',
 }
+# The Vulkan driver manifest of lavapipe, as Mesa packages install it.
+LAVAPIPE_MANIFESTS = (Path('/usr/share/vulkan/icd.d'), 'lvp_icd*.json')
 RENDER_MODES = tuple(RENDER_DESCRIPTIONS)
 DEFAULT_RENDER = 'gles-gpu'
 # The games' known defects (tools/known_game_defects.json), keyed by the game profile the engine reports: a scene
@@ -182,7 +185,7 @@ def parse_arguments():
         choices=RENDER_MODES,
         default=DEFAULT_RENDER,
         help="gles-gpu: OpenGL ES on the host's GPU through VirtualGL (the phones' default backend); "
-        "vulkan: Vulkan on the host's GPU; llvmpipe: OpenGL ES on Mesa llvmpipe on the CPU, about "
+        "vulkan: Vulkan on the host's GPU; llvmpipe, lavapipe: OpenGL ES or Vulkan on the CPU, about "
         '100x slower per frame',
     )
     parser.add_argument(
@@ -284,7 +287,7 @@ def parse_arguments():
             parser.error(
                 '--render gles-gpu needs VirtualGL: unpack the official .deb (`dpkg -x VirtualGL_<v>_amd64.deb '
                 'DIR`) and pass --virtualgl DIR or set STORM_VIRTUALGL=DIR (README.md, Renderer); '
-                '--render vulkan or llvmpipe need no VirtualGL'
+                '--render vulkan, llvmpipe or lavapipe need no VirtualGL'
             )
         arguments.virtualgl = arguments.virtualgl.resolve()
     return arguments
@@ -749,9 +752,9 @@ class Shard(threading.Thread):
             # Sanitizer builds under VirtualGL run several times slower than a phone: only a real hang
             # is a stall here (diagnostics stall_watchdog.hpp).
             ('stall_watchdog_seconds', 60),
-            ('render_backend', 'vulkan' if self.arguments.render == 'vulkan' else 'gles'),
+            ('render_backend', 'vulkan' if self.arguments.render in ('vulkan', 'lavapipe') else 'gles'),
             *((('relief_models', self.arguments.relief_models.resolve()),) if self.arguments.relief_models else ()),
-            *((('diagnostics_detailed', 1),) if self.arguments.detailed_diagnostics else ()),
+            *((('diagnostics_detailed', 1), ('render_metrics', 1)) if self.arguments.detailed_diagnostics else ()),
         ):
             settings, count = re.subn(rf'(?mi)^{key}\s*=.*$', f'{key} = {value}', settings)
             if not count:
@@ -807,6 +810,14 @@ class Shard(threading.Thread):
         )
         if self.arguments.render == 'llvmpipe':
             environment.update(LIBGL_ALWAYS_SOFTWARE='1', LP_NUM_THREADS=str(self.arguments.gl_threads))
+        elif self.arguments.render == 'lavapipe':
+            directory, pattern = LAVAPIPE_MANIFESTS
+            drivers = ':'.join(str(path) for path in sorted(directory.glob(pattern)))
+            if not drivers:
+                raise RuntimeError(f'--render lavapipe needs the Mesa lavapipe driver: no {directory}/{pattern}')
+            environment.update(
+                VK_DRIVER_FILES=drivers, VK_ICD_FILENAMES=drivers, LP_NUM_THREADS=str(self.arguments.gl_threads)
+            )
         elif self.arguments.render == 'gles-gpu':
             library = self.arguments.virtualgl / 'usr/lib'
             # The caller's own preloads stay (tools/vm_verify --state: its random number source).
@@ -1070,7 +1081,7 @@ class Shard(threading.Thread):
 
     def check_renderer(self, lines):
         """The engine runs the renderer the sweep asked for (--render): OpenGL ES or Vulkan on a hardware GPU, or OpenGL
-        ES on llvmpipe. Anything else (no GPU, VirtualGL not interposing, the Vulkan driver missing, a software
+        ES or Vulkan on llvmpipe. Anything else (no GPU, VirtualGL not interposing, the Vulkan driver missing, a software
         device) is a harness error: the frame times and pictures of a sweep must never silently come from another
         renderer."""
         text = '\n'.join(line for _, line in lines)
@@ -1086,6 +1097,7 @@ class Shard(threading.Thread):
             'gles-gpu': ('OpenGL ES', False),
             'vulkan': ('Vulkan', False),
             'llvmpipe': ('OpenGL ES', True),
+            'lavapipe': ('Vulkan', True),
         }[mode]
         on_software = bool(SOFTWARE_DEVICE.search(device[1]))
         if backend[1] != wanted or on_software != software or (software and 'llvmpipe' not in device[1]):

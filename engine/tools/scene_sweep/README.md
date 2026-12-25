@@ -42,7 +42,7 @@ player leave (an encounter that cannot be skipped) fails the scene by name inste
 ## Running
 
 Needs a Linux host engine configured with `-DSTORM_SCENE_SWEEP=ON`, Xvfb, Pillow, a GPU driver and VirtualGL
-(or `--render vulkan` / `--render llvmpipe`) and the game files. `--out` must be on the same filesystem as
+(or `--render vulkan` / `--render llvmpipe` / `--render lavapipe`) and the game files. `--out` must be on the same filesystem as
 `--game`. Pass the real game folder: a `--game` holding symbolic links is refused; a read-only `--game` works and
 is checked to be unchanged after every engine run. The sweep copies the engine binary and its `layers` at start, so
 the build can go on while it runs.
@@ -62,7 +62,7 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
 - `--failed` reruns the previous report's failures; `--changed` only scenes whose scripts or models changed
   since it, plus its failures; `--baseline report.json` fails only on scenes that pass in that report.
 - `--variants 'fx_preset=0;fx_preset=2,fx_bloom=0'` captures every scene once per option set (see below).
-- `--render gles-gpu|vulkan|llvmpipe` (default `gles-gpu`); `--virtualgl DIR` (or `STORM_VIRTUALGL`) for
+- `--render gles-gpu|vulkan|llvmpipe|lavapipe` (default `gles-gpu`); `--virtualgl DIR` (or `STORM_VIRTUALGL`) for
   `gles-gpu`; `--gl-threads` llvmpipe rasteriser threads.
 - `--save FILE` boots every engine into this save (hero on land) instead of a new game; used by
   `tools/ci/boot_stage.py`.
@@ -150,6 +150,8 @@ product per variant over the same preset, e.g.
   (wxWindows Library Licence), then `--virtualgl ~/vgl`.
 - `vulkan`: Vulkan on the host GPU, presenting into Xvfb directly.
 - `llvmpipe`: OpenGL ES on Mesa llvmpipe (CPU), for hosts without a GPU.
+- `lavapipe`: Vulkan on Mesa lavapipe (CPU), for hosts whose GPU is busy or missing: profiles of the engine's own
+  threads (instructions, allocations, renderer counters) that do not depend on the GPU.
 
 The GPU device nodes must be accessible to the user (`/dev/nvidia*` or `/dev/dri/renderD*`). Each engine's
 renderer is checked against the mode before the first capture; a mismatch stops the sweep.
