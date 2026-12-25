@@ -1008,9 +1008,7 @@ class DownloadsScreen final : public Screen
         const bool offline = Flag(bindings, set, "offline") && (state == "metadata" || state == "downloading");
         const bool stalled = Flag(bindings, set, "stalled") && !offline;
         const double checked = std::clamp(Num(bindings, set, "checked"), 0.0, 1.0);
-        if (state == "checking")
-            meta += " · " + std::to_string(static_cast<int>(std::floor(checked * 100))) + "%";
-        else if (offline)
+        if (offline)
             meta += " · " + bindings.Text("downloads.offline");
         else if (state == "downloading")
         {
@@ -1058,7 +1056,7 @@ class DownloadsScreen final : public Screen
                  {"metaTone",
                   error.empty() && !stalled && !offline && state != "error" && state != "interrupted" ? "" : "danger"},
                  {"progress", state == "checking"                    ? std::max(1.0, std::floor(checked * 100))
-                              : state == "downloading" && wanted > 0 ? std::max(1.0, std::floor(done * 100 / wanted))
+                              : (state == "downloading" || state == "paused") && wanted > 0 ? std::max(1.0, std::floor(done * 100 / wanted))
                                                                      : 0.0},
                  {"menu", !List(bindings, set, "menu").empty()},
                  {"busy", Flag(bindings, set, "busy") || bindings.Pending("set-" + id)},
@@ -1076,8 +1074,14 @@ class DownloadsScreen final : public Screen
         }
         else if (verb)
         {
-            row["button"] =
-                Json{{"id", "btn-" + id}, {"label", bindings.Text(verb->label)}, {"variant", verb->variant}};
+            // One set to install is the screen's deed; of several none is, and each is a word.
+            const Json &sets = List(bindings, Obj(bindings, bindings.Shared().app, "downloads"), "sets");
+            const bool alone = std::count_if(sets.begin(), sets.end(), [&bindings, &main](const Json &other) {
+                                   return Str(bindings, other, "main") == main;
+                               }) == 1;
+            row["button"] = Json{{"id", "btn-" + id},
+                                 {"label", bindings.Text(verb->label)},
+                                 {"variant", alone ? verb->variant : "secondary"}};
             bindings.On("btn-" + id, "",
                         [this, &bindings, main, id](const Event &) { bindings.Send(command_, main, id); });
         }
@@ -1214,7 +1218,7 @@ class DownloadsScreen final : public Screen
                 {"text", text},
                 {"actions",
                  Json::array({Json{
-                     {"id", "dialog-close"}, {"label", bindings.Text("common.close")}, {"variant", "secondary"}}})}};
+                     {"id", "dialog-close"}, {"label", bindings.Text("common.close")}, {"variant", "primary"}}})}};
         }
         bindings.Error("downloads: unknown dialog " + kind);
         return nullptr;

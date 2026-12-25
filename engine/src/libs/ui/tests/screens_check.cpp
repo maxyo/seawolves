@@ -3384,8 +3384,8 @@ struct LauncherRun
             ExpectEqual(meta(1), "<downloads.state.downloading> · <downloads.offline>",
                         "no network: said so, no time left and no peers' blame");
             ExpectEqual(surface.props["sets"][1]["metaTone"].get<std::string>(), "danger", "no network is a problem");
-            ExpectEqual(meta(2), "<downloads.state.checking> · 34%",
-                        "the hash check after a resume is its own state with its share");
+            ExpectEqual(meta(2), "<downloads.state.checking> · <launcher.gb>",
+                        "the hash check after a resume is its own state; its share stands by the bar alone");
             Expect(surface.props["sets"][2]["progress"].get<double>() == 34, "the check fills the bar");
             ExpectEqual(meta(3), "<downloads.state.paused> · <downloads.size_of>", "paused: done of total");
             ExpectEqual(meta(4), "<downloads.state.downloading> · <downloads.size_of> · <downloads.speed>",

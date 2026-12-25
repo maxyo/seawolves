@@ -30,9 +30,9 @@ c-list-row .lr-meta.tone-dim, c-list-row .lr-value.tone-dim { color: @{color.tex
 c-list-row .lr-meta.tone-danger, c-list-row .lr-value.tone-danger { color: @{color.danger}; }
 c-list-row .lr-meta.tone-ok, c-list-row .lr-value.tone-ok { color: @{color.ok}; }
 
-c-list-row .lr-progress { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3dp; width: @{spec.progressWidth}dp; }
-c-list-row .lr-pct { font-size: @{spec.font.meta}dp; color: @{color.textSecond}; }
-c-list-row .lr-track { position: relative; box-sizing: border-box; width: 100%; height: 8dp; background-color: @{color.black/.5}; border: 1dp @{color.brassLine/.35}; }
+/* the progress runs under the row's own words, its figure at their end */
+c-list-row .lr-pct { flex: 0 0 auto; width: 44dp; text-align: right; font-size: @{spec.font.value}dp; color: @{color.textSecond}; }
+c-list-row .lr-track { position: relative; box-sizing: border-box; width: 100%; height: 6dp; margin-top: 4dp; background-color: @{color.black/.5}; border: 1dp @{color.brassLine/.35}; }
 c-list-row .lr-fill { position: absolute; left: 0; top: 0; bottom: 0; decorator: linear-gradient(@{color.brassTop}, @{color.barBrassLow}); }
 
 c-list-row .lr-slot { display: block; flex: 0 0 auto; }

@@ -46,7 +46,6 @@
     "hit": @{size.touch},
     "font": {"title": @{type.body}, "meta": @{type.caption}, "value": @{type.body}},
     "titleLine": 1.3,
-    "wrapLines": 3,
-    "progressWidth": 96
+    "wrapLines": 3
   }
 }
