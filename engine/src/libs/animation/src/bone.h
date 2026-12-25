@@ -52,7 +52,6 @@ class Bone
 
   private:
     void GetFrame(int32_t f, glm::quat &qt);
-    static void PackAngles(const float *in, short *out, size_t count);
     static float Clamp(float v, const char *str);
     // Linear position interpolation
     float LerpPos(float a, float b, float k);
