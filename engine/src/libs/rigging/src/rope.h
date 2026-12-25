@@ -96,8 +96,10 @@ class ROPE : public ROPE_BASE
         glm::vec3 pBeg, pEnd, pOld;
 
         float len;
-        glm::vec3 vDeep;
         float angDeep, angRot;
+        // the last Move: the ends in the ship's space and the sway's phases
+        glm::vec3 shipBeg, shipEnd;
+        float nowDeep, nowRot;
 
         bool btie, etie;
         int bgnum, egnum;
@@ -108,7 +110,6 @@ class ROPE : public ROPE_BASE
         int ropeNum;
         glm::vec3 pos[ROPE_EDGE];
         glm::vec3 cv;
-        uint16_t segnum;
         uint16_t segquant;
 
         float ropeWave; // rope swing
@@ -130,13 +131,16 @@ class ROPE : public ROPE_BASE
         storm::render::MotionHistory motion; // *pMatWorld of the frame before, for the motion vectors
         int32_t sv, nv;
         int32_t st, nt;
+        bool moved; // its vertices are those of an earlier Move
     };
 
     int groupQuantity;
     GROUPDATA *gdata;
 
     void SetVertexes();
-    void SetVertexes(ROPEDATA *pr, float dtime) const;
+    void Move(ROPEDATA *pr, float dtime) const;
+    void SetVertexes(const ROPEDATA *pr) const;
+    template <class DRAWN> void SetMovedVertexes(const DRAWN &drawn);
     void SetTextureGrid(ROPEDATA *pr) const;
     void SetIndex() const;
     void DoSTORM_DELETE();
@@ -148,6 +152,4 @@ class ROPE : public ROPE_BASE
     int32_t vBuf, iBuf;
     uint32_t nVert, nIndx;
 
-    uint64_t execute_tm;
-    uint64_t realize_tm;
 };
