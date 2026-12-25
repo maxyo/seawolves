@@ -163,6 +163,8 @@
 - Caribbean Legend: в окне отдыха способы отдыха больше не двоятся; у зелий и амулетов в снаряжении свои значки.
 - Caribbean Legend: в меню перехода у каждого места свой значок (магазин, верфь, таверна, ворота…), а не один на всех.
 - Caribbean Legend: в море под компасом снова видны дата и время, а название места над ним больше не обрезано.
+- Caribbean Legend: сообщения игры («Выход на карту невозможен…», «Получен предмет…») приходят обычными уведомлениями
+  вверху экрана, а не мелкой строкой под компасом и кнопками.
 - Кнопка заданий на суше видна, только когда какое-то задание отслеживается: прежде без него она ничего не делала.
 - Тысячи в числах отделяются пробелом везде; длинные названия кораблей и умений не обрезаются и не касаются соседних.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
@@ -431,6 +433,8 @@
   equipment.
 - Caribbean Legend: every place in the travel menu has its own icon (store, shipyard, tavern, gate…), not one for all.
 - Caribbean Legend: at sea the date and time are shown under the radar again, and the place's name over it is not cut.
+- Caribbean Legend: the game's messages ("Cannot leave for the map…", "Item received…") come as notices at the top of
+  the screen, not as a small line under the radar and the buttons.
 - The quest button ashore is shown only while a quest is tracked: without one it did nothing.
 - Thousands are set apart by a space everywhere; long names of ships and skills are neither cut nor touch their
   neighbours.

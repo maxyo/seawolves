@@ -1,6 +1,7 @@
 #ifdef STORM_TOUCH_UI
 #include <platform/android_hud_presenter.hpp>
 #include <platform/android_ui.hpp>
+#include "game_message_target.hpp"
 #endif
 #include "dynamic_interface.h"
 
@@ -47,6 +48,14 @@ void AddNote(ATTRIBUTES *root, const POINT &screen, storm::ui::hud::GameNotes &o
     }
     if (box[0] < box[2] && box[1] < box[3])
         out.boxes.push_back(box);
+}
+
+// The text of a group that is a passing line of the game (Caribbean Legend's notifications): it counts down its
+// `lifetime` and says one text. The touch interface shows it as a notice of its own, as it does a line of the log.
+const char *PassingLine(ATTRIBUTES *root)
+{
+    ATTRIBUTES *texts = root->GetAttribute("lifetime") ? root->GetAttributeClass("texts") : nullptr;
+    return texts && texts->GetAttributesNum() == 1 ? texts->GetAttributeClass(0u)->GetAttribute("text") : nullptr;
 }
 #endif
 
@@ -201,6 +210,7 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
     std::ranges::stable_sort(drawn, {}, &std::pair<int32_t, Group *>::first);
 #ifdef STORM_TOUCH_UI
     storm::ui::hud::GameNotes notes;
+    std::vector<std::string> lines;
 #endif
     for (auto &[layer, group] : drawn)
     {
@@ -209,6 +219,11 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
 #ifdef STORM_TOUCH_UI
         if (group->implicit && storm::android::legacyDrawRefused("host dynamic groups"))
             continue;
+        if (const char *line = group->implicit ? nullptr : PassingLine(group->root))
+        {
+            lines.emplace_back(line);
+            continue;
+        }
 #endif
         if (group->every_frame || group->refresh)
             Build(*group);
@@ -226,7 +241,11 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
 #ifdef STORM_TOUCH_UI
     // The log host is drawn in every mode: the notes are its groups.
     if (host == host_bits_[static_cast<int>(Host::Log)])
+    {
         storm::android::publishGameNotes(notes);
+        for (const std::string &line : passing_.Update(std::move(lines)))
+            storm::android::publishGameMessage(line, storm::android::gameMessageTarget());
+    }
 #endif
 }
 
