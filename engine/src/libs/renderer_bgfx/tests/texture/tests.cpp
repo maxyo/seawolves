@@ -652,6 +652,40 @@ void test_service(const fs::path &directory)
     // the cache file is written before the job reports Done
     auto hit = service.lookup(key, layout);
     CHECK(hit && hit->size == job->result->size && memcmp(hit->data.get(), job->result->data.get(), hit->size) == 0);
+    // Looked for ahead: the same file under the same key; not taken for another layout; dropped while it still waits
+    // for a worker, and then found on the spot.
+    {
+        const std::vector<std::span<const uint8_t>> levels = {std::span(payload).first(100),
+                                                              std::span(payload).subspan(100)};
+        KeyBuilder split(layout, false);
+        for (const auto level : levels)
+            split.add(level.data(), level.size());
+        CHECK(service.submit(layout, split.key(), GpuFormat::Etc2Rgb8, payload) != nullptr);
+        while (!service.lookup(split.key(), layout))
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        const auto same = [&](const std::optional<Blob> &blob) {
+            return blob && blob->size == hit->size && memcmp(blob->data.get(), hit->data.get(), hit->size) == 0;
+        };
+        uint64_t found = 0;
+        auto ahead = service.look_ahead(layout, false, levels);
+        CHECK(ahead != nullptr);
+        ahead->state.wait(Lookahead::Queued);
+        ahead->settle();
+        CHECK(ahead->state == Lookahead::Done && ahead->key == split.key());
+        auto taken = ahead;
+        CHECK(same(service.lookup(layout, false, levels, taken, found)));
+        CHECK(!taken && found == split.key() && !ahead->blob); // the file read ahead, not read again
+        Layout other = layout;
+        other.texels = TexelSpace::Data;
+        ahead = service.look_ahead(layout, false, levels);
+        CHECK(!service.lookup(other, false, levels, ahead, found) && found != split.key());
+        std::optional<ParkedWorkers> busy(std::in_place, service);
+        ahead = service.look_ahead(layout, false, levels);
+        taken = ahead;
+        CHECK(same(service.lookup(layout, false, levels, taken, found)) && found == split.key());
+        CHECK(ahead->state == Lookahead::Dropped);
+        busy.reset();
+    }
     // a cancelled job is skipped
     auto cancelled_payload = payload;
     cancelled_payload[0] ^= 1;
@@ -755,6 +789,23 @@ void test_alpha_opaque()
                 opaque += fast;
                 CHECK(variant != 2 || !fast);
             }
+    // BC3 blocks by the ends' order and the indices they hold: sixteen of one, and one of another among them.
+    for (const int first : {0, 254, 255})
+        for (const int second : {0, 254, 255})
+            for (uint64_t most = 0; most < 8; ++most)
+                for (uint64_t one = 0; one < 8; ++one)
+                {
+                    uint64_t indices = 0;
+                    for (int i = 0; i < 16; ++i)
+                        indices |= (i == 11 ? one : most) << (3 * i);
+                    std::array<uint8_t, 16> block = {uint8_t(first), uint8_t(second)};
+                    for (int i = 0; i < 6; ++i)
+                        block[size_t(2 + i)] = uint8_t(indices >> (8 * i));
+                    std::array<uint8_t, 16> alpha{};
+                    CHECK(decode_alpha8(0x35545844u, block.data(), 4, 4, alpha.data()));
+                    disagreements += std::ranges::all_of(alpha, [](uint8_t a) { return a == 255; }) !=
+                                     alpha_opaque(0x35545844u, block.data(), 4, 4);
+                }
     CHECK(disagreements == 0);
     CHECK(opaque >= 6);                      // the levels made opaque are seen as such
     CHECK(alpha_opaque(23u, nullptr, 1, 1)); // R5G6B5 has no alpha

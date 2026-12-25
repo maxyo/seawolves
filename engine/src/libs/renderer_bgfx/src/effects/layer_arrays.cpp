@@ -7,10 +7,10 @@
 #include "texture/core/service.hpp"
 #include "texture/core/texture_file.hpp"
 #include "texture/core/tx_header.hpp"
+#include "file_read.hpp"
 
 #include <chrono>
 #include <cstring>
-#include <fstream>
 #include <map>
 #include <mutex>
 #include <set>
@@ -57,14 +57,14 @@ struct LayerFile
 
 std::optional<LayerFile> ReadLayer(const std::string &path)
 {
-    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
-    if (!in)
+    auto bytes = io::ReadFile<std::vector<uint8_t>>(std::filesystem::u8path(path));
+    if (!bytes)
     {
         ReportOnce(path, "it cannot be read");
         return std::nullopt;
     }
     LayerFile layer;
-    layer.bytes.assign(std::istreambuf_iterator<char>(in), {});
+    layer.bytes = std::move(*bytes);
     const texture::TextureContainer container = texture::DetectTextureContainer(layer.bytes);
     if (container == texture::TextureContainer::Tx)
     {

@@ -30,7 +30,7 @@ class Bone
     // Set parent
     void SetParent(Bone *parentBone);
     // how many frames of animation there will be
-    void SetNumFrames(int32_t num, glm::vec3 &sPos, bool isRoot = false);
+    void SetNumFrames(int32_t num, const glm::vec3 &sPos, bool isRoot = false);
     // Set animation positions
     void SetPositions(const glm::vec3 *pArray, int32_t numPos);
     // Set animation angles
@@ -53,7 +53,7 @@ class Bone
   private:
     void GetFrame(int32_t f, glm::quat &qt);
     void GetFrames(int32_t f, glm::quat &q0, glm::quat &q1);
-    float Clamp(float v, const char *str);
+    static float Clamp(float v, const char *str);
     // Linear position interpolation
     float LerpPos(float a, float b, float k);
     // Linear Angle Interpolation

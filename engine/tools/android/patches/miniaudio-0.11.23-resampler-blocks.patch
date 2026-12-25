@@ -1,0 +1,443 @@
+Every playing sound and the master group run a linear resampler, almost always at pitch 1, and every streamed 44.1 kHz
+file runs one for as long as it plays. This patch gives the same samples for fewer instructions: at equal rates the
+output is a copy of the input one frame late; when raising the rate the frames are mixed from the input itself and the
+low pass filter runs over the whole block, with its state in registers.
+
+--- a/miniaudio.h
++++ b/miniaudio.h
+@@ -47362,6 +47362,43 @@
+     ma_biquad_process_pcm_frame_s16__direct_form_2_transposed(pBQ, pY, pX);
+ }
+ 
++static MA_INLINE void ma_biquad_process_pcm_frames_f32(ma_biquad* pBQ, float* pY, const float* pX, ma_uint64 frameCount, const ma_uint32 channels)
++{
++    const float b0 = pBQ->b0.f32;
++    const float b1 = pBQ->b1.f32;
++    const float b2 = pBQ->b2.f32;
++    const float a1 = pBQ->a1.f32;
++    const float a2 = pBQ->a2.f32;
++    float r1[MA_MAX_CHANNELS];
++    float r2[MA_MAX_CHANNELS];
++    ma_uint64 n;
++    ma_uint32 c;
++
++    for (c = 0; c < channels; c += 1) {
++        r1[c] = pBQ->pR1[c].f32;
++        r2[c] = pBQ->pR2[c].f32;
++    }
++
++    for (n = 0; n < frameCount; n += 1) {
++        for (c = 0; c < channels; c += 1) {
++            const float x = pX[c];
++            const float y = b0*x + r1[c];
++
++            r1[c] = b1*x - a1*y + r2[c];
++            r2[c] = b2*x - a2*y;
++            pY[c] = y;
++        }
++
++        pY += channels;
++        pX += channels;
++    }
++
++    for (c = 0; c < channels; c += 1) {
++        pBQ->pR1[c].f32 = r1[c];
++        pBQ->pR2[c].f32 = r2[c];
++    }
++}
++
+ MA_API ma_result ma_biquad_process_pcm_frames(ma_biquad* pBQ, void* pFramesOut, const void* pFramesIn, ma_uint64 frameCount)
+ {
+     ma_uint32 n;
+@@ -47372,25 +47409,46 @@
+ 
+     /* Note that the logic below needs to support in-place filtering. That is, it must support the case where pFramesOut and pFramesIn are the same. */
+ 
++    /* The filter's state stays in registers over the block: the samples are those of the frame by frame functions above. */
+     if (pBQ->format == ma_format_f32) {
+-        /* */ float* pY = (      float*)pFramesOut;
+-        const float* pX = (const float*)pFramesIn;
+-
+-        for (n = 0; n < frameCount; n += 1) {
+-            ma_biquad_process_pcm_frame_f32__direct_form_2_transposed(pBQ, pY, pX);
+-            pY += pBQ->channels;
+-            pX += pBQ->channels;
++        /* A constant channel count lets the compiler work on the channels side by side. */
++        switch (pBQ->channels) {
++            case 1:  ma_biquad_process_pcm_frames_f32(pBQ, (float*)pFramesOut, (const float*)pFramesIn, frameCount, 1); break;
++            case 2:  ma_biquad_process_pcm_frames_f32(pBQ, (float*)pFramesOut, (const float*)pFramesIn, frameCount, 2); break;
++            default: ma_biquad_process_pcm_frames_f32(pBQ, (float*)pFramesOut, (const float*)pFramesIn, frameCount, pBQ->channels); break;
+         }
+     } else if (pBQ->format == ma_format_s16) {
+-        /* */ ma_int16* pY = (      ma_int16*)pFramesOut;
+-        const ma_int16* pX = (const ma_int16*)pFramesIn;
++        const ma_uint32 channels = pBQ->channels;
++        const ma_int32 b0 = pBQ->b0.s32;
++        const ma_int32 b1 = pBQ->b1.s32;
++        const ma_int32 b2 = pBQ->b2.s32;
++        const ma_int32 a1 = pBQ->a1.s32;
++        const ma_int32 a2 = pBQ->a2.s32;
++        ma_uint32 c;
++
++        for (c = 0; c < channels; c += 1) {
++            /* */ ma_int16* pY = (      ma_int16*)pFramesOut + c;
++            const ma_int16* pX = (const ma_int16*)pFramesIn  + c;
++            ma_int32 r1 = pBQ->pR1[c].s32;
++            ma_int32 r2 = pBQ->pR2[c].s32;
++
++            for (n = 0; n < frameCount; n += 1) {
++                ma_int32 x = *pX;
++                ma_int32 y;
++
++                y  = (b0*x        + r1) >> MA_BIQUAD_FIXED_POINT_SHIFT;
++                r1 = (b1*x - a1*y + r2);
++                r2 = (b2*x - a2*y);
++                *pY = (ma_int16)ma_clamp(y, -32768, 32767);
+ 
+-        for (n = 0; n < frameCount; n += 1) {
+-            ma_biquad_process_pcm_frame_s16__direct_form_2_transposed(pBQ, pY, pX);
+-            pY += pBQ->channels;
+-            pX += pBQ->channels;
++                pY += channels;
++                pX += channels;
++            }
++
++            pBQ->pR1[c].s32 = r1;
++            pBQ->pR2[c].s32 = r2;
+         }
+-    } else {
++        } else {
+         MA_ASSERT(MA_FALSE);
+         return MA_INVALID_ARGS; /* Format not supported. Should never hit this because it's checked in ma_biquad_init() and ma_biquad_reinit(). */
+     }
+@@ -53355,82 +53413,92 @@
+     return MA_SUCCESS;
+ }
+ 
+-static ma_result ma_linear_resampler_process_pcm_frames_s16_upsample(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
++static MA_INLINE ma_result ma_linear_resampler_process_pcm_frames_s16_upsample_block(ma_linear_resampler* pResampler, const ma_int16* pFramesIn, ma_uint64* pFrameCountIn, ma_int16* pFramesOut, ma_uint64* pFrameCountOut, const ma_uint32 channels)
+ {
+-    const ma_int16* pFramesInS16;
+-    /* */ ma_int16* pFramesOutS16;
+-    ma_uint64 frameCountIn;
+-    ma_uint64 frameCountOut;
+-    ma_uint64 framesProcessedIn;
+-    ma_uint64 framesProcessedOut;
+-
+-    MA_ASSERT(pResampler     != NULL);
+-    MA_ASSERT(pFrameCountIn  != NULL);
+-    MA_ASSERT(pFrameCountOut != NULL);
+-
+-    pFramesInS16       = (const ma_int16*)pFramesIn;
+-    pFramesOutS16      = (      ma_int16*)pFramesOut;
+-    frameCountIn       = *pFrameCountIn;
+-    frameCountOut      = *pFrameCountOut;
+-    framesProcessedIn  = 0;
+-    framesProcessedOut = 0;
++    static const ma_int16 silence[MA_MAX_CHANNELS] = {0};
++    const size_t frameSize = channels * sizeof(ma_int16);
++    const ma_uint64 frameCountIn  = *pFrameCountIn;
++    const ma_uint64 frameCountOut = *pFrameCountOut;
++    const ma_uint32 sampleRateOut = pResampler->config.sampleRateOut;
++    const ma_uint32 inAdvanceInt  = pResampler->inAdvanceInt;
++    const ma_uint32 inAdvanceFrac = pResampler->inAdvanceFrac;
++    ma_uint32 inTimeInt  = pResampler->inTimeInt;
++    ma_uint32 inTimeFrac = pResampler->inTimeFrac;
++    ma_uint64 framesProcessedIn  = 0;
++    ma_uint64 framesProcessedOut = 0;
++    const ma_int16* pX0 = pResampler->x0.s16; /* The two frames around the output frame: the resampler's own, then those of the input. */
++    const ma_int16* pX1 = pResampler->x1.s16;
++    ma_int16* pRunningOut = pFramesOut;
++    ma_uint32 iChannel;
+ 
+     while (framesProcessedOut < frameCountOut) {
+-        /* Before interpolating we need to load the buffers. */
+-        while (pResampler->inTimeInt > 0 && frameCountIn > framesProcessedIn) {
+-            ma_uint32 iChannel;
+-
+-            if (pFramesInS16 != NULL) {
+-                for (iChannel = 0; iChannel < pResampler->config.channels; iChannel += 1) {
+-                    pResampler->x0.s16[iChannel] = pResampler->x1.s16[iChannel];
+-                    pResampler->x1.s16[iChannel] = pFramesInS16[iChannel];
+-                }
+-                pFramesInS16 += pResampler->config.channels;
+-            } else {
+-                for (iChannel = 0; iChannel < pResampler->config.channels; iChannel += 1) {
+-                    pResampler->x0.s16[iChannel] = pResampler->x1.s16[iChannel];
+-                    pResampler->x1.s16[iChannel] = 0;
+-                }
+-            }
+-
+-            framesProcessedIn     += 1;
+-            pResampler->inTimeInt -= 1;
++        while (inTimeInt > 0 && frameCountIn > framesProcessedIn) {
++            pX0 = pX1;
++            pX1 = (pFramesIn != NULL) ? pFramesIn + framesProcessedIn * channels : silence;
++            framesProcessedIn += 1;
++            inTimeInt         -= 1;
+         }
+ 
+-        if (pResampler->inTimeInt > 0) {
++        if (inTimeInt > 0) {
+             break;  /* Ran out of input data. */
+         }
+ 
+-        /* Getting here means the frames have been loaded and we can generate the next output frame. */
+-        if (pFramesOutS16 != NULL) {
+-            MA_ASSERT(pResampler->inTimeInt == 0);
+-            ma_linear_resampler_interpolate_frame_s16(pResampler, pFramesOutS16);
++        if (pFramesOut != NULL) {
++            const ma_uint32 shift = 12;
++            const ma_uint32 a = (inTimeFrac << shift) / sampleRateOut;
+ 
+-            /* Filter. Do not apply filtering if sample rates are the same or else you'll get dangerous glitching. */
+-            if (pResampler->config.sampleRateIn != pResampler->config.sampleRateOut) {
+-                ma_lpf_process_pcm_frame_s16(&pResampler->lpf, pFramesOutS16, pFramesOutS16);
++            for (iChannel = 0; iChannel < channels; iChannel += 1) {
++                pRunningOut[iChannel] = ma_linear_resampler_mix_s16(pX0[iChannel], pX1[iChannel], a, shift);
+             }
+ 
+-            pFramesOutS16 += pResampler->config.channels;
++            pRunningOut += channels;
+         }
+ 
+         framesProcessedOut += 1;
+ 
+         /* Advance time forward. */
+-        pResampler->inTimeInt  += pResampler->inAdvanceInt;
+-        pResampler->inTimeFrac += pResampler->inAdvanceFrac;
+-        if (pResampler->inTimeFrac >= pResampler->config.sampleRateOut) {
+-            pResampler->inTimeFrac -= pResampler->config.sampleRateOut;
+-            pResampler->inTimeInt  += 1;
++        inTimeInt  += inAdvanceInt;
++        inTimeFrac += inAdvanceFrac;
++        if (inTimeFrac >= sampleRateOut) {
++            inTimeFrac -= sampleRateOut;
++            inTimeInt  += 1;
+         }
+     }
+ 
++    /* x0 first: its frame may still be the one in x1. */
++    MA_MOVE_MEMORY(pResampler->x0.s16, pX0, frameSize);
++    MA_MOVE_MEMORY(pResampler->x1.s16, pX1, frameSize);
++    pResampler->inTimeInt  = inTimeInt;
++    pResampler->inTimeFrac = inTimeFrac;
++
+     *pFrameCountIn  = framesProcessedIn;
+     *pFrameCountOut = framesProcessedOut;
+ 
++    /* Filter. Do not apply filtering if sample rates are the same or else you'll get dangerous glitching. */
++    if (pFramesOut != NULL && framesProcessedOut > 0 && pResampler->config.sampleRateIn != sampleRateOut) {
++        return ma_lpf_process_pcm_frames(&pResampler->lpf, pFramesOut, pFramesOut, framesProcessedOut);
++    }
++
+     return MA_SUCCESS;
+ }
+ 
++static ma_result ma_linear_resampler_process_pcm_frames_s16_upsample(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
++{
++    const ma_int16* pIn  = (const ma_int16*)pFramesIn;
++    /* */ ma_int16* pOut = (      ma_int16*)pFramesOut;
++
++    MA_ASSERT(pResampler     != NULL);
++    MA_ASSERT(pFrameCountIn  != NULL);
++    MA_ASSERT(pFrameCountOut != NULL);
++
++    /* A constant channel count lets the compiler drop the loops over the channels. */
++    switch (pResampler->config.channels) {
++        case 1:  return ma_linear_resampler_process_pcm_frames_s16_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, 1);
++        case 2:  return ma_linear_resampler_process_pcm_frames_s16_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, 2);
++        default: return ma_linear_resampler_process_pcm_frames_s16_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, pResampler->config.channels);
++    }
++}
++
+ static ma_result ma_linear_resampler_process_pcm_frames_s16(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
+ {
+     MA_ASSERT(pResampler != NULL);
+@@ -53519,82 +53587,91 @@
+     return MA_SUCCESS;
+ }
+ 
+-static ma_result ma_linear_resampler_process_pcm_frames_f32_upsample(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
++static MA_INLINE ma_result ma_linear_resampler_process_pcm_frames_f32_upsample_block(ma_linear_resampler* pResampler, const float* pFramesIn, ma_uint64* pFrameCountIn, float* pFramesOut, ma_uint64* pFrameCountOut, const ma_uint32 channels)
+ {
+-    const float* pFramesInF32;
+-    /* */ float* pFramesOutF32;
+-    ma_uint64 frameCountIn;
+-    ma_uint64 frameCountOut;
+-    ma_uint64 framesProcessedIn;
+-    ma_uint64 framesProcessedOut;
+-
+-    MA_ASSERT(pResampler     != NULL);
+-    MA_ASSERT(pFrameCountIn  != NULL);
+-    MA_ASSERT(pFrameCountOut != NULL);
+-
+-    pFramesInF32       = (const float*)pFramesIn;
+-    pFramesOutF32      = (      float*)pFramesOut;
+-    frameCountIn       = *pFrameCountIn;
+-    frameCountOut      = *pFrameCountOut;
+-    framesProcessedIn  = 0;
+-    framesProcessedOut = 0;
++    static const float silence[MA_MAX_CHANNELS] = {0};
++    const size_t frameSize = channels * sizeof(float);
++    const ma_uint64 frameCountIn  = *pFrameCountIn;
++    const ma_uint64 frameCountOut = *pFrameCountOut;
++    const ma_uint32 sampleRateOut = pResampler->config.sampleRateOut;
++    const ma_uint32 inAdvanceInt  = pResampler->inAdvanceInt;
++    const ma_uint32 inAdvanceFrac = pResampler->inAdvanceFrac;
++    ma_uint32 inTimeInt  = pResampler->inTimeInt;
++    ma_uint32 inTimeFrac = pResampler->inTimeFrac;
++    ma_uint64 framesProcessedIn  = 0;
++    ma_uint64 framesProcessedOut = 0;
++    const float* pX0 = pResampler->x0.f32; /* The two frames around the output frame: the resampler's own, then those of the input. */
++    const float* pX1 = pResampler->x1.f32;
++    float* pRunningOut = pFramesOut;
++    ma_uint32 iChannel;
+ 
+     while (framesProcessedOut < frameCountOut) {
+-        /* Before interpolating we need to load the buffers. */
+-        while (pResampler->inTimeInt > 0 && frameCountIn > framesProcessedIn) {
+-            ma_uint32 iChannel;
+-
+-            if (pFramesInF32 != NULL) {
+-                for (iChannel = 0; iChannel < pResampler->config.channels; iChannel += 1) {
+-                    pResampler->x0.f32[iChannel] = pResampler->x1.f32[iChannel];
+-                    pResampler->x1.f32[iChannel] = pFramesInF32[iChannel];
+-                }
+-                pFramesInF32 += pResampler->config.channels;
+-            } else {
+-                for (iChannel = 0; iChannel < pResampler->config.channels; iChannel += 1) {
+-                    pResampler->x0.f32[iChannel] = pResampler->x1.f32[iChannel];
+-                    pResampler->x1.f32[iChannel] = 0;
+-                }
+-            }
+-
+-            framesProcessedIn     += 1;
+-            pResampler->inTimeInt -= 1;
++        while (inTimeInt > 0 && frameCountIn > framesProcessedIn) {
++            pX0 = pX1;
++            pX1 = (pFramesIn != NULL) ? pFramesIn + framesProcessedIn * channels : silence;
++            framesProcessedIn += 1;
++            inTimeInt         -= 1;
+         }
+ 
+-        if (pResampler->inTimeInt > 0) {
++        if (inTimeInt > 0) {
+             break;  /* Ran out of input data. */
+         }
+ 
+-        /* Getting here means the frames have been loaded and we can generate the next output frame. */
+-        if (pFramesOutF32 != NULL) {
+-            MA_ASSERT(pResampler->inTimeInt == 0);
+-            ma_linear_resampler_interpolate_frame_f32(pResampler, pFramesOutF32);
++        if (pFramesOut != NULL) {
++            const float a = (float)inTimeFrac / sampleRateOut;
+ 
+-            /* Filter. Do not apply filtering if sample rates are the same or else you'll get dangerous glitching. */
+-            if (pResampler->config.sampleRateIn != pResampler->config.sampleRateOut) {
+-                ma_lpf_process_pcm_frame_f32(&pResampler->lpf, pFramesOutF32, pFramesOutF32);
++            for (iChannel = 0; iChannel < channels; iChannel += 1) {
++                pRunningOut[iChannel] = ma_mix_f32_fast(pX0[iChannel], pX1[iChannel], a);
+             }
+ 
+-            pFramesOutF32 += pResampler->config.channels;
++            pRunningOut += channels;
+         }
+ 
+         framesProcessedOut += 1;
+ 
+         /* Advance time forward. */
+-        pResampler->inTimeInt  += pResampler->inAdvanceInt;
+-        pResampler->inTimeFrac += pResampler->inAdvanceFrac;
+-        if (pResampler->inTimeFrac >= pResampler->config.sampleRateOut) {
+-            pResampler->inTimeFrac -= pResampler->config.sampleRateOut;
+-            pResampler->inTimeInt  += 1;
++        inTimeInt  += inAdvanceInt;
++        inTimeFrac += inAdvanceFrac;
++        if (inTimeFrac >= sampleRateOut) {
++            inTimeFrac -= sampleRateOut;
++            inTimeInt  += 1;
+         }
+     }
+ 
++    /* x0 first: its frame may still be the one in x1. */
++    MA_MOVE_MEMORY(pResampler->x0.f32, pX0, frameSize);
++    MA_MOVE_MEMORY(pResampler->x1.f32, pX1, frameSize);
++    pResampler->inTimeInt  = inTimeInt;
++    pResampler->inTimeFrac = inTimeFrac;
++
+     *pFrameCountIn  = framesProcessedIn;
+     *pFrameCountOut = framesProcessedOut;
+ 
++    /* Filter. Do not apply filtering if sample rates are the same or else you'll get dangerous glitching. */
++    if (pFramesOut != NULL && framesProcessedOut > 0 && pResampler->config.sampleRateIn != sampleRateOut) {
++        return ma_lpf_process_pcm_frames(&pResampler->lpf, pFramesOut, pFramesOut, framesProcessedOut);
++    }
++
+     return MA_SUCCESS;
+ }
+ 
++static ma_result ma_linear_resampler_process_pcm_frames_f32_upsample(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
++{
++    const float* pIn  = (const float*)pFramesIn;
++    /* */ float* pOut = (      float*)pFramesOut;
++
++    MA_ASSERT(pResampler     != NULL);
++    MA_ASSERT(pFrameCountIn  != NULL);
++    MA_ASSERT(pFrameCountOut != NULL);
++
++    /* A constant channel count lets the compiler drop the loops over the channels. */
++    switch (pResampler->config.channels) {
++        case 1:  return ma_linear_resampler_process_pcm_frames_f32_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, 1);
++        case 2:  return ma_linear_resampler_process_pcm_frames_f32_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, 2);
++        default: return ma_linear_resampler_process_pcm_frames_f32_upsample_block(pResampler, pIn, pFrameCountIn, pOut, pFrameCountOut, pResampler->config.channels);
++    }
++}
++
+ static ma_result ma_linear_resampler_process_pcm_frames_f32(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
+ {
+     MA_ASSERT(pResampler != NULL);
+@@ -53607,12 +53684,43 @@
+ }
+ 
+ 
++/* With equal rates on whole input frames the output is the input one frame late, sample for sample. */
++static MA_INLINE ma_bool32 ma_linear_resampler_is_delay(const ma_linear_resampler* pResampler)
++{
++    return pResampler->config.sampleRateIn == pResampler->config.sampleRateOut && pResampler->inTimeInt == 1 && pResampler->inTimeFrac == 0;
++}
++
++static ma_result ma_linear_resampler_delay_pcm_frames(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
++{
++    const size_t frameSize = ma_get_bytes_per_frame(pResampler->config.format, pResampler->config.channels);
++    const ma_uint64 frameCount = ma_min(*pFrameCountIn, *pFrameCountOut);
++    void* pX0 = (pResampler->config.format == ma_format_f32) ? (void*)pResampler->x0.f32 : (void*)pResampler->x0.s16;
++    void* pX1 = (pResampler->config.format == ma_format_f32) ? (void*)pResampler->x1.f32 : (void*)pResampler->x1.s16;
++
++    *pFrameCountIn  = frameCount;
++    *pFrameCountOut = frameCount;
++    if (frameCount == 0) {
++        return MA_SUCCESS;
++    }
++
++    MA_COPY_MEMORY(pFramesOut, pX1, frameSize);
++    MA_COPY_MEMORY(ma_offset_ptr(pFramesOut, frameSize), pFramesIn, (size_t)(frameCount - 1) * frameSize);
++    MA_COPY_MEMORY(pX0, (frameCount > 1) ? ma_offset_ptr(pFramesIn, (size_t)(frameCount - 2) * frameSize) : pX1, frameSize);
++    MA_COPY_MEMORY(pX1, ma_offset_ptr(pFramesIn, (size_t)(frameCount - 1) * frameSize), frameSize);
++
++    return MA_SUCCESS;
++}
++
+ MA_API ma_result ma_linear_resampler_process_pcm_frames(ma_linear_resampler* pResampler, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
+ {
+     if (pResampler == NULL) {
+         return MA_INVALID_ARGS;
+     }
+ 
++    if (ma_linear_resampler_is_delay(pResampler) && pFramesIn != NULL && pFramesOut != NULL) {
++        return ma_linear_resampler_delay_pcm_frames(pResampler, pFramesIn, pFrameCountIn, pFramesOut, pFrameCountOut);
++    }
++
+     /*  */ if (pResampler->config.format == ma_format_s16) {
+         return ma_linear_resampler_process_pcm_frames_s16(pResampler, pFramesIn, pFrameCountIn, pFramesOut, pFrameCountOut);
+     } else if (pResampler->config.format == ma_format_f32) {

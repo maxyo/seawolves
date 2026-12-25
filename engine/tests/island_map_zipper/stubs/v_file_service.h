@@ -8,13 +8,9 @@
 struct TestFiles
 {
     std::string root;
-    std::fstream _CreateFile(const char *name, std::ios::openmode mode)
+    std::string ConvertPathResource(const char *name)
     {
-        return std::fstream(root + "/" + name, mode);
-    }
-    bool _ReadFile(std::fstream &file, void *data, std::streamsize size)
-    {
-        return static_cast<bool>(file.read(static_cast<char *>(data), size));
+        return root + "/" + name;
     }
     bool _WriteFile(std::fstream &file, const void *data, std::streamsize size)
     {

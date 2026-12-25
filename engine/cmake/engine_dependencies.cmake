@@ -3,7 +3,7 @@
 # stb_vorbis it bundles (patched: tools/android/patches) for the audio library, and FFmpeg (cmake/ffmpeg.cmake). The
 # licence texts the APK ships of them are written to <build>/engine-licenses (the application's build_apk.py).
 set(storm_miniaudio_patches "")
-foreach(name error-cleanup custom-decoders-last)
+foreach(name error-cleanup custom-decoders-last resampler-blocks)
     get_filename_component(patch "${CMAKE_CURRENT_LIST_DIR}/../tools/android/patches/miniaudio-0.11.23-${name}.patch" ABSOLUTE)
     list(APPEND storm_miniaudio_patches "${patch}")
 endforeach()

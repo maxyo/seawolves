@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <string_view>
+#include <utility>
 
 #include "platform/system.hpp"
 
@@ -29,6 +30,14 @@ uint64_t decoded_bytes(const Layout &layout)
     for (uint32_t level = 0; level < layout.levels; ++level)
         texels += uint64_t(layout.level_width(level)) * layout.level_height(level);
     return texels * layout.faces * 4;
+}
+
+uint64_t texture_key(const Layout &layout, bool bc, std::span<const std::span<const uint8_t>> levels)
+{
+    KeyBuilder key(layout, bc);
+    for (const std::span<const uint8_t> level : levels)
+        key.add(level.data(), level.size());
+    return key.key();
 }
 
 } // namespace
@@ -97,6 +106,52 @@ std::optional<Blob> Service::lookup(uint64_t key, const Layout &layout)
         blob = read_cache_file(config_.directory, key, output_layout(layout));
     ++(blob ? hits_ : misses_);
     return blob;
+}
+
+void Lookahead::settle()
+{
+    int expected = Queued;
+    if (!state.compare_exchange_strong(expected, Dropped) && expected == Running)
+        state.wait(Running);
+}
+
+std::optional<Blob> Service::lookup(const Layout &layout, bool bc, std::span<const std::span<const uint8_t>> levels,
+                                    std::shared_ptr<Lookahead> &ahead, uint64_t &key)
+{
+    const std::shared_ptr<Lookahead> found = std::move(ahead);
+    if (found)
+        found->settle();
+    if (found && found->state == Lookahead::Done && found->layout == layout && found->bc == bc)
+    {
+        key = found->key;
+        ++(found->blob ? hits_ : misses_);
+        return std::exchange(found->blob, std::nullopt);
+    }
+    key = texture_key(layout, bc, levels);
+    return lookup(key, layout);
+}
+
+std::shared_ptr<Lookahead> Service::look_ahead(const Layout &layout, bool bc,
+                                               std::vector<std::span<const uint8_t>> levels)
+{
+    if (config_.directory.empty())
+        return nullptr;
+    auto ahead = std::make_shared<Lookahead>();
+    ahead->layout = layout;
+    ahead->bc = bc;
+    ahead->levels = std::move(levels);
+    post(
+        [ahead, directory = config_.directory] {
+            int expected = Lookahead::Queued;
+            if (!ahead->state.compare_exchange_strong(expected, Lookahead::Running))
+                return;
+            ahead->key = texture_key(ahead->layout, ahead->bc, ahead->levels);
+            ahead->blob = read_cache_file(directory, ahead->key, output_layout(ahead->layout));
+            ahead->state = Lookahead::Done;
+            ahead->state.notify_all();
+        },
+        [ahead] { ahead->settle(); }, Order::BeforeTranscodes);
+    return ahead;
 }
 
 bool Service::has_room() const

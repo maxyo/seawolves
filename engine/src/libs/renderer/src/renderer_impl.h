@@ -18,6 +18,7 @@
 #include "texture/core/texture_file.hpp"
 #include "storm/render/perf_stats.hpp"
 #include "script_libriary.h"
+#include "file_read.hpp"
 
 #include <array>
 #include <fstream>
@@ -110,11 +111,11 @@ class TextureFileReader
     bool open(const char *fn);
     bool read(void *data, size_t bytes);
     bool skip(size_t bytes);
-    std::streamoff size(); // the whole file's, -1 when unknown; the read position stays
+    std::optional<uint64_t> size(); // the whole file's; the read position stays
     void close();
 
   private:
-    std::fstream file_;
+    storm::io::FileReader file_;
     std::shared_ptr<const std::vector<char>> bytes_;
     size_t position_ = 0;
 };

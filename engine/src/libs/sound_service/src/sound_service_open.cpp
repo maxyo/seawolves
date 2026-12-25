@@ -3,6 +3,7 @@
 #include "storm_glm.h"
 #include "v_file_service.h"
 #include "fs.h"
+#include "file_read.hpp"
 #include <format>
 #include <fstream>
 #include <thread>
@@ -271,8 +272,10 @@ void SoundService::LoadSoundBanks()
             continue;
         try
         {
-            std::ifstream in(entry.path(), std::ios::binary);
-            const storm::audio_import::Bytes bytes((std::istreambuf_iterator<char>(in)), {});
+            const auto file = storm::io::ReadFile<storm::audio_import::Bytes>(entry.path());
+            if (!file)
+                throw storm::audio_import::ImportError("the file cannot be read");
+            const storm::audio_import::Bytes &bytes = *file;
             if (entry.path().filename().string().ends_with(".strings.bank"))
             {
                 auto table = storm::audio_import::readStringTable(bytes);

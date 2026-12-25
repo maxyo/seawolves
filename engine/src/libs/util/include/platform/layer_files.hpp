@@ -6,16 +6,15 @@
 // "Where files live".
 
 #include "../fnv_hash.hpp"
+#include "../file_read.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <set>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -39,14 +38,7 @@ class DirectorySource final : public Source
 
     std::optional<std::string> read(const std::string &name) const override
     {
-        std::ifstream file(root_ / name, std::ios::binary);
-        if (!file)
-            return std::nullopt;
-        std::ostringstream buffer;
-        buffer << file.rdbuf();
-        if (file.bad())
-            return std::nullopt;
-        return std::move(buffer).str();
+        return io::ReadFile(root_ / name);
     }
 
     std::string where(const std::string &name) const override

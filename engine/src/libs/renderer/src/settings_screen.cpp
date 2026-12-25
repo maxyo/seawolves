@@ -18,10 +18,10 @@
 
 #include "fs_ocornut_imgui.bin.h"
 #include "vs_ocornut_imgui.bin.h"
+#include "file_read.hpp"
 
 #include <algorithm>
 #include <cstring>
-#include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -69,12 +69,6 @@ void Style()
     c[ImGuiCol_Separator] = Colour(0xe8c771, 0.45f);
     c[ImGuiCol_ScrollbarGrab] = Colour(0xe8c771, 0.45f);
     c[ImGuiCol_NavCursor] = Colour(0xffe696);
-}
-
-std::string ReadFile(const std::string &path)
-{
-    std::ifstream file(path, std::ios::binary);
-    return file ? std::string(std::istreambuf_iterator<char>(file), {}) : std::string();
 }
 
 ImGuiKey KeyOf(SDL_Keycode key)
@@ -273,7 +267,7 @@ class Screen final : public FrameClient
             char *base = SDL_GetBasePath();
             const std::string path = std::string(base ? base : "") + "fonts/SeawolvesText-Regular.ttf";
             SDL_free(base);
-            font_data_ = ReadFile(path);
+            font_data_ = storm::io::ReadFile(path).value_or(std::string());
             if (font_data_.empty())
             {
                 spdlog::error("settings screen: cannot read {} (an incomplete installation); the screen is not shown",

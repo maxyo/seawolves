@@ -1,9 +1,9 @@
 #include "background_read.hpp"
+#include "file_read.hpp"
 
 #include <condition_variable>
 #include <deque>
 #include <filesystem>
-#include <fstream>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
@@ -82,13 +82,12 @@ class BackgroundReader
         read.found_ = read.candidates_.size();
         for (size_t i = 0; i < read.candidates_.size(); ++i)
         {
-            std::ifstream file(std::filesystem::u8path(read.candidates_[i]), std::ios::binary | std::ios::ate);
+            FileReader file(std::filesystem::u8path(read.candidates_[i]));
             if (!file.is_open())
                 continue;
-            const std::streamoff size = file.tellg();
-            auto bytes = std::make_shared<std::vector<char>>(size > 0 ? static_cast<size_t>(size) : 0);
-            file.seekg(0);
-            if (size < 0 || !file.read(bytes->data(), static_cast<std::streamsize>(bytes->size())))
+            const std::optional<uint64_t> size = file.size();
+            auto bytes = std::make_shared<std::vector<char>>(static_cast<size_t>(size.value_or(0)));
+            if (!size || !file.read(bytes->data(), bytes->size()))
             {
                 // The game thread opens it itself and reports what it finds.
                 spdlog::error("background read: {} opened but could not be read", read.candidates_[i]);
@@ -161,10 +160,5 @@ const Prefetched *FindPrefetched(const std::string &resolved)
         return nullptr;
     const auto it = files.find(resolved);
     return it == files.end() ? nullptr : &it->second;
-}
-
-bool AnyPrefetched()
-{
-    return !prefetched().empty();
 }
 } // namespace storm::io

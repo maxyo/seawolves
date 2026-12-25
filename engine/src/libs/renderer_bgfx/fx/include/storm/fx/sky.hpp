@@ -59,6 +59,8 @@ class Sky
   private:
     void EnsureResources();
     bool Textured() const; // the game's base layer's cubes are there
+    // Begins the generated layers this sky lacks, in the background; EnsureGenerated takes them in, waiting if it must.
+    void BeginGenerated();
     void EnsureGenerated();
     // Asks for the generated layers anew every period of their drift, made in the background, and takes them in when
     // ready and the cubes before have faded in (fs_fx_sky.sc fxClouds).
@@ -96,6 +98,11 @@ class Sky
     // them (as generated_cubes_), where those were made; when the making began.
     std::array<glm::vec2, 3> made_shift_{}, asked_shift_{}, taken_shift_{};
     std::array<bool, 3> fading_{};
+    // The layers a new sky begins with while they are made: which, by what seed, where, and the drift then.
+    std::future<GeneratedClouds> first_;
+    CloudLayerSet first_layers_{};
+    uint32_t first_seed_ = 0;
+    std::array<glm::vec2, 3> first_shift_{}, first_asked_{};
     std::future<GeneratedClouds> next_;
     CloudLayerSet next_layers_{};
     float remake_ = 0.0f;

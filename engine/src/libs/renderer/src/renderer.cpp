@@ -1425,8 +1425,7 @@ bool Renderer::Init()
         ini->ReadString(nullptr, "relief_models", str, sizeof(str), "");
         if (*str)
             relief.model = [directory = std::filesystem::u8path(str)](const char *file) {
-                std::ifstream in(directory / file, std::ios::binary);
-                return std::vector<uint8_t>{std::istreambuf_iterator<char>(in), {}};
+                return storm::io::ReadFile<std::vector<uint8_t>>(directory / file).value_or(std::vector<uint8_t>());
             };
 #endif
         storm::render::ConfigureRelief(relief);
@@ -2244,10 +2243,14 @@ std::optional<storm::render::TextureImage> Renderer::ReadTextureImage(const char
         spdlog::error("texture {}: the game has no such file", fname);
         return std::nullopt;
     }
-    std::ifstream stream(std::filesystem::u8path(*file), std::ios::binary);
-    const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
+    const auto bytes = storm::io::ReadFile<std::vector<uint8_t>>(std::filesystem::u8path(*file));
+    if (!bytes)
+    {
+        spdlog::error("texture {}: cannot be read", *file);
+        return std::nullopt;
+    }
     storm::render::TextureImage image;
-    if (const auto problem = storm::texture::DecodeDdsImage(bytes, image.width, image.height, image.rgba))
+    if (const auto problem = storm::texture::DecodeDdsImage(*bytes, image.width, image.height, image.rgba))
     {
         spdlog::error("texture {}: {}", *file, problem->reason);
         return std::nullopt;
@@ -2497,20 +2500,20 @@ bool Renderer::TextureIncReference(int32_t texid)
 
 bool TextureFileReader::open(const char *fn)
 {
-    if (const storm::io::Prefetched *prefetched =
-            storm::io::AnyPrefetched() ? storm::io::FindPrefetched(fio->ConvertPathResource(fn)) : nullptr)
+    const std::string resolved = fio->ConvertPathResource(fn);
+    if (const storm::io::Prefetched *prefetched = storm::io::FindPrefetched(resolved))
     {
         bytes_ = prefetched->bytes; // none: the background read found no such file
         return bytes_ != nullptr;
     }
-    file_ = fio->_CreateFile(fn, std::ios::binary | std::ios::in);
+    file_ = storm::io::FileReader(std::filesystem::u8path(resolved));
     return file_.is_open();
 }
 
 bool TextureFileReader::read(void *data, size_t bytes)
 {
     if (!bytes_)
-        return fio->_ReadFile(file_, data, static_cast<std::streamsize>(bytes));
+        return file_.read(data, bytes);
     if (position_ + bytes > bytes_->size())
     {
         spdlog::error("Failed to ReadFile: a texture file ends {} bytes early", position_ + bytes - bytes_->size());
@@ -2525,32 +2528,20 @@ bool TextureFileReader::read(void *data, size_t bytes)
 bool TextureFileReader::skip(size_t bytes)
 {
     if (!bytes_)
-    {
-        fio->_SetFilePointer(file_, static_cast<std::streamoff>(bytes), std::ios::cur);
-        return file_.good();
-    }
+        return file_.skip(bytes);
     position_ += bytes;
     return position_ <= bytes_->size();
 }
 
-std::streamoff TextureFileReader::size()
+std::optional<uint64_t> TextureFileReader::size()
 {
-    if (bytes_)
-        return static_cast<std::streamoff>(bytes_->size());
-    const std::streamoff position = file_.tellg();
-    file_.seekg(0, std::ios::end);
-    const std::streamoff size = file_.tellg();
-    file_.clear();
-    file_.seekg(position);
-    return size;
+    return bytes_ ? bytes_->size() : file_.size();
 }
 
 void TextureFileReader::close()
 {
-    if (bytes_)
-        bytes_.reset();
-    else
-        fio->_CloseFile(file_);
+    bytes_.reset();
+    file_ = {};
 }
 
 bool Renderer::TextureLoad(int32_t t)
@@ -2599,9 +2590,9 @@ bool Renderer::TextureLoad(int32_t t)
         damaged = storm::texture::tx_header_problem(checked);
         if (!damaged)
         {
-            const std::streamoff size = fileS.size();
-            if (size < 0 || static_cast<uint64_t>(size) < storm::texture::kTxHeaderBytes + storm::texture::tx_payload_bytes(checked))
-                damaged = size < 0 ? "file size unavailable" : "truncated levels";
+            const std::optional<uint64_t> size = fileS.size();
+            if (!size || *size < storm::texture::kTxHeaderBytes + storm::texture::tx_payload_bytes(checked))
+                damaged = !size ? "file size unavailable" : "truncated levels";
         }
     }
     if (damaged)
@@ -2939,8 +2930,8 @@ bool Renderer::TextureLoadFile(int32_t t, const char *fn, TextureFileReader &fil
         return false;
     };
     // The whole file: the header TextureLoad read, then the rest.
-    const std::streamoff size = fileS.size();
-    if (size < static_cast<std::streamoff>(head.size()))
+    const uint64_t size = fileS.size().value_or(0);
+    if (size < head.size())
     {
         fileS.close();
         return fail("file size unavailable");

@@ -59,6 +59,7 @@ struct Layout
     {
         return height >> level ? height >> level : 1;
     }
+    bool operator==(const Layout &) const = default;
 };
 
 inline uint32_t blocks_x(uint32_t width)

@@ -6,6 +6,7 @@
 #include "hex.hpp"
 #include "platform/layer_files.hpp"
 #include "platform/resource_overlay.hpp"
+#include "file_read.hpp"
 
 #include <algorithm>
 #include <array>
@@ -13,10 +14,8 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <set>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -185,14 +184,10 @@ inline bool isId(std::string_view text)
 
 inline bool readFile(const fs::path &path, std::string &out)
 {
-    std::ifstream file(path, std::ios::binary);
-    if (!file)
+    auto bytes = io::ReadFile(path);
+    if (!bytes)
         return false;
-    std::ostringstream buffer;
-    buffer << file.rdbuf();
-    if (file.bad())
-        return false;
-    out = std::move(buffer).str();
+    out = std::move(*bytes);
     return true;
 }
 

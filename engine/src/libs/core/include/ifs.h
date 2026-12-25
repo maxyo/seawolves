@@ -91,6 +91,10 @@ class IFS : public INIFILE
     SECTION *SectionRoot;
     SECTION *SectionTop;
 
+    // Name -> its first section, made by the first lookup after a section came or went.
+    std::unordered_map<std::string, SECTION *> sections_;
+    bool sectionsValid_ = false;
+
     KEY_NODE *FindKey(const char *section_name, const char *key_name, const char *key_value);
     KEY_NODE *FindKey(const char *section_name, const char *key_name);
     SECTION *FindSection(const char *section_name);

@@ -16,6 +16,7 @@
 #include "platform/script_patches.hpp"
 #include "platform/ui_overlay.hpp"
 #include "platform/storage.hpp"
+#include "file_read.hpp"
 
 #include <exception>
 #include <set>
@@ -476,26 +477,21 @@ bool FILE_SERVICE::LoadFile(const char *file_name, char **ppBuffer, uint32_t *dw
         return true;
     }
 
-    auto fileS = fio->_CreateFile(file_name, std::ios::binary | std::ios::in);
-    if (!fileS.is_open())
+    storm::io::FileReader file(std::filesystem::u8path(ConvertPathResource(file_name)));
+    if (!file.is_open())
     {
         spdlog::trace("Can't load file: {}", file_name);
         return false;
     }
-    const auto dwLowSize = _GetFileSize(file_name);
+    const auto size = static_cast<uint32_t>(file.size().value_or(0));
     if (dwSize)
-    {
-        *dwSize = dwLowSize;
-    }
-    if (dwLowSize == 0)
-    {
-        *ppBuffer = nullptr;
+        *dwSize = size;
+    *ppBuffer = nullptr;
+    if (size == 0)
         return false;
-    }
-
-    *ppBuffer = new char[dwLowSize];
-    _ReadFile(fileS, *ppBuffer, dwLowSize);
-    _CloseFile(fileS);
+    *ppBuffer = new char[size];
+    if (!file.read(*ppBuffer, size))
+        spdlog::error("Failed to read '{}'", file_name);
     return true;
 }
 

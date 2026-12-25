@@ -8,6 +8,7 @@
 
 #include "v_file_service.h"
 #include "vma.hpp"
+#include "file_read.hpp"
 
 bool ReadingAlreadyComplete;
 
@@ -34,25 +35,14 @@ void DataCache::CacheSystem(const char *FileName)
     std::ranges::for_each(pathStr, [](char &c) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
     // MessageBoxA(NULL, (LPCSTR)path.c_str(), "", MB_OK); //~!~
 
-    auto sysFile = fio->_CreateFile(pathStr.c_str(), std::ios::binary | std::ios::in);
-
-    if (!sysFile.is_open())
+    auto file = storm::io::ReadFile<std::vector<uint8_t>>(
+        std::filesystem::u8path(fio->ConvertPathResource(pathStr.c_str())));
+    if (!file)
     {
         core.Trace("Particles: '%s' File not found !!!", pathStr.c_str());
         return;
     }
-
-    const auto FileSize = fio->_GetFileSize(pathStr.c_str());
-
-    auto *pMemBuffer = new uint8_t[FileSize];
-    fio->_ReadFile(sysFile, pMemBuffer, FileSize);
-
-    // Create data from file ...
-    CreateDataSource(pMemBuffer, FileSize, pathStr.c_str());
-
-    delete[] pMemBuffer;
-
-    fio->_CloseFile(sysFile);
+    CreateDataSource(file->data(), static_cast<uint32_t>(file->size()), pathStr.c_str());
 }
 
 // Reset cache

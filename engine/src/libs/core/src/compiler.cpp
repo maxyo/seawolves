@@ -33,6 +33,7 @@
 #include "script_cache_files.hpp"
 #include "storm_assert.h"
 #include "platform/module_build_id.hpp"
+#include "file_read.hpp"
 
 #include <SDL_timer.h>
 #include <unordered_map>
@@ -158,15 +159,7 @@ std::optional<std::string> ReadGameFile(const char *path)
 {
     if (auto text = fio->ReadVirtualFile(path))
         return text;
-    auto file = fio->_CreateFile(path, std::ios::binary | std::ios::in);
-    if (!file.is_open())
-        return std::nullopt;
-    std::string text(fio->_GetFileSize(path), '\0');
-    const bool read = fio->_ReadFile(file, text.data(), text.size());
-    fio->_CloseFile(file);
-    if (!read)
-        return std::nullopt;
-    return text;
+    return storm::io::ReadFile(std::filesystem::u8path(fio->ConvertPathResource(path)));
 }
 } // namespace
 

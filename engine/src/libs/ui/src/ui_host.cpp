@@ -4,6 +4,7 @@
 #include "elements.h"
 #include "shadow_element.h"
 #include "text_utf8.h"
+#include "file_read.hpp"
 
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
@@ -21,7 +22,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <map>
 #include <set>
 
@@ -46,12 +46,11 @@ class DirectorySource final : public FileSource
     {
         if (path.find("..") != std::string::npos)
             return false;
-        std::ifstream file(root_ + "/" + path, std::ios::binary);
-        if (!file)
+        auto bytes = io::ReadFile<std::vector<uint8_t>>(root_ + "/" + path);
+        if (!bytes)
             return false;
-        out.resize(static_cast<size_t>(file.seekg(0, std::ios::end).tellg()));
-        file.seekg(0).read(reinterpret_cast<char *>(out.data()), static_cast<std::streamsize>(out.size()));
-        return static_cast<bool>(file);
+        out = std::move(*bytes);
+        return true;
     }
 
   private:

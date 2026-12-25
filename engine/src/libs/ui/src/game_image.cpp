@@ -19,6 +19,7 @@
 #include "picture_lists.hpp"
 #include "string_compare.hpp"
 #include "shadow_element.h"
+#include "file_read.hpp"
 
 #include <RmlUi/Core/StringUtilities.h>
 
@@ -27,7 +28,6 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -142,9 +142,7 @@ class Store
             const std::vector<std::filesystem::path> lists = PictureLists();
             for (const std::filesystem::path &path : lists)
             {
-                std::ostringstream text;
-                text << std::ifstream(path, std::ios::binary).rdbuf();
-                atlas_->Load(std::move(text).str());
+                atlas_->Load(io::ReadFile(path).value_or(std::string()));
             }
             if (lists.empty())
                 atlas_missing_ = root_.empty() ? "no game root to read the picture lists from"

@@ -11,6 +11,7 @@
 #include <bx/readerwriter.h>
 
 #include <algorithm>
+#include <span>
 
 namespace storm::shim
 {
@@ -96,6 +97,8 @@ TexStorePtr make_store(Device *device, TexKind kind, uint32_t width, uint32_t he
 
 TexStore::~TexStore()
 {
+    if (lookahead)
+        lookahead->settle();
     for (const Sub &s : subs)
         perf_resize(&render::PerfCounters::texture_shadow_bytes, s.data.size(), 0);
     texture::Service::instance().release(transcode_job);
@@ -112,6 +115,12 @@ uint8_t *TexStore::lock(uint32_t face, uint32_t level, uint32_t *pitch, uint32_t
 {
     if (face >= faces() || level >= levels)
         return nullptr;
+    if (lookahead)
+    {
+        lookahead->settle();
+        if (!read_only)
+            lookahead.reset(); // of other texels than it will have
+    }
     Sub &s = sub(face, level);
     const uint32_t w = level_width(level), h = level_height(level);
     const uint32_t slice = level_size(format, w, h);
@@ -467,6 +476,19 @@ const bgfx::Memory *make_dds(const TexStore &store, bgfx::TextureFormat::Enum gp
     return memory;
 }
 
+// The texels of every level of every face, none when one is missing.
+std::vector<std::span<const uint8_t>> level_bytes(const TexStore &store)
+{
+    std::vector<std::span<const uint8_t>> levels;
+    for (const TexStore::Sub &sub : store.subs)
+    {
+        if (sub.data.empty())
+            return {};
+        levels.emplace_back(sub.data);
+    }
+    return levels;
+}
+
 // `now`: the caller completes the job at once (Service::complete_now), whatever the queue holds.
 void submit_transcode(TexStore &store, bool bc, bool now = false)
 {
@@ -527,6 +549,9 @@ void TexStore::release_shadow()
 {
     if ((!format_info(format).block_bytes && !immutable) || render_target || (fallback_bytes && !transcode_job))
         return;
+    if (lookahead)
+        lookahead->settle();
+    lookahead.reset();
     for (Sub &s : subs)
     {
         perf_resize(&render::PerfCounters::texture_shadow_bytes, s.data.size(), 0);
@@ -566,18 +591,24 @@ void TexStore::create_sampled()
         release_shadow();
 }
 
+void TexStore::look_ahead()
+{
+    if (!Context::instance().initialised() || system_memory || render_target || depth_stencil || bgfx::isValid(handle))
+        return;
+    const Tier tier = select_tier(*this);
+    if (tier != Tier::Bc && tier != Tier::Etc2)
+        return;
+    if (auto levels = level_bytes(*this); !levels.empty())
+        lookahead = texture::Service::instance().look_ahead(layout_of(*this), tier == Tier::Bc, std::move(levels));
+}
+
 bool TexStore::create_transcoded(bool bc)
 {
-    for (const Sub &s : subs)
-        if (s.data.empty())
-            return false;
-    const texture::Layout layout = layout_of(*this);
-    texture::KeyBuilder key(layout, bc);
-    for (const Sub &s : subs)
-        key.add(s.data.data(), s.data.size());
-    transcode_key = key.key();
+    const std::vector<std::span<const uint8_t>> payload = level_bytes(*this);
+    if (payload.empty())
+        return false;
     texture::Service &service = texture::Service::instance();
-    if (auto blob = service.lookup(transcode_key, layout))
+    if (auto blob = service.lookup(layout_of(*this), bc, payload, lookahead, transcode_key))
     {
         const uint32_t internal_format = blob->data[28] | blob->data[29] << 8;
         handle = bgfx::createTexture(

@@ -5,6 +5,7 @@
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
@@ -320,46 +321,89 @@ LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach
     grid.ny = n[1];
     grid.nz = n[2];
     grid.rgba.assign(static_cast<size_t>(2 * grid.nx) * grid.ny * grid.nz * 4, 0);
-    std::vector<std::pair<float, int>> reach;
-    for (int z = 0; z < grid.nz; ++z)
-        for (int y = 0; y < grid.ny; ++y)
-            for (int x = 0; x < grid.nx; ++x)
+    // The strongest lamps of each cell, by score, then by number; how many reach it.
+    struct Cell
+    {
+        std::array<float, kLampGridCapacity> score;
+        std::array<uint8_t, kLampGridCapacity> lamp;
+        int count = 0;
+    };
+    std::vector<Cell> cells(static_cast<size_t>(grid.nx) * grid.ny * grid.nz);
+    const auto corner = [&](int x, int y, int z) { return lo + grid.cell * glm::vec3(x, y, z); };
+    std::array<std::vector<float>, 3> square; // per axis and cell: the squared distance from the lamp to the cell
+    for (int i = 0; i < static_cast<int>(lamps.size()) && i < 255; ++i)
+    {
+        const Lamp &lamp = lamps[i];
+        // The point of the cell nearest to the lamp: inside its radius = the lamp reaches the cell.
+        const float radius = std::min(lamp.range, reach_of[i]);
+        if (!(radius > 0.0f))
+            continue;
+        int first[3], last[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            square[k].resize(n[k]);
+            first[k] = n[k];
+            last[k] = -1;
+            for (int c = 0; c < n[k]; ++c)
             {
-                const glm::vec3 a = lo + grid.cell * glm::vec3(x, y, z);
-                reach.clear();
-                for (int i = 0; i < static_cast<int>(lamps.size()) && i < 255; ++i)
+                const float a = corner(c, c, c)[k], at = lamp.position[k];
+                const float d = at - glm::clamp(at, a, a + grid.cell[k]);
+                square[k][c] = d * d;
+                if (std::sqrt(square[k][c]) < radius)
                 {
-                    // The point of the cell nearest to the lamp: inside its radius = the lamp reaches the cell.
-                    const glm::vec3 nearest = glm::clamp(lamps[i].position, a, a + grid.cell);
-                    const float distance = glm::distance(nearest, lamps[i].position);
-                    if (distance >= std::min(lamps[i].range, reach_of[i]))
+                    first[k] = std::min(first[k], c);
+                    last[k] = c;
+                }
+            }
+        }
+        for (int z = first[2]; z <= last[2]; ++z)
+            for (int y = first[1]; y <= last[1]; ++y)
+                for (int x = first[0]; x <= last[0]; ++x)
+                {
+                    const float distance = std::sqrt(square[0][x] + square[1][y] + square[2][z]);
+                    if (distance >= radius)
                         continue;
-                    float score =
-                        glm::dot(lamps[i].color, kLumaRec601) * LightFalloffGammaAt(ShapeOf(lamps[i]), distance);
-                    if (const auto *g = lamps[i].aggregate.get())
+                    float score = 0.0f;
+                    if (const auto *g = lamp.aggregate.get())
                     {
-                        score = 0;
+                        const glm::vec3 a = corner(x, y, z);
                         for (uint32_t j = 0; j < g->count; ++j)
                         {
-                            const auto &m = lamps[i].aggregate.snapshot->members[g->first + j];
+                            const auto &m = lamp.aggregate.snapshot->members[g->first + j];
                             const glm::vec3 at = glm::clamp(m.position, a, a + grid.cell);
                             score += glm::dot(m.steady, kLumaRec601) *
                                      LightFalloffGammaAt(g->shape, glm::distance(at, m.position));
                         }
                     }
-                    if (score > 0)
-                        reach.emplace_back(-score, i);
+                    else
+                        score = glm::dot(lamp.color, kLumaRec601) * LightFalloffGammaAt(ShapeOf(lamp), distance);
+                    if (!(score > 0.0f))
+                        continue;
+                    Cell &cell = cells[(static_cast<size_t>(z) * grid.ny + y) * grid.nx + x];
+                    int at = std::min(cell.count++, kLampGridCapacity);
+                    for (; at > 0 && cell.score[at - 1] < score; --at)
+                        if (at < kLampGridCapacity)
+                        {
+                            cell.score[at] = cell.score[at - 1];
+                            cell.lamp[at] = cell.lamp[at - 1];
+                        }
+                    if (at < kLampGridCapacity)
+                    {
+                        cell.score[at] = score;
+                        cell.lamp[at] = static_cast<uint8_t>(i + 1);
+                    }
                 }
-                std::sort(reach.begin(), reach.end());
-                grid.max_lamps = std::max(grid.max_lamps, static_cast<int>(reach.size()));
-                if (static_cast<int>(reach.size()) > kLampGridCapacity)
-                    ++grid.overflow_cells;
-                for (int j = 0; j < kLampGridCapacity && j < static_cast<int>(reach.size()); ++j)
-                {
-                    const size_t texel = (static_cast<size_t>(z) * grid.ny + y) * (2 * grid.nx) + x + (j / 4) * grid.nx;
-                    grid.rgba[texel * 4 + j % 4] = static_cast<uint8_t>(reach[j].second + 1);
-                }
-            }
+    }
+    for (size_t c = 0; c < cells.size(); ++c)
+    {
+        const Cell &cell = cells[c];
+        grid.max_lamps = std::max(grid.max_lamps, cell.count);
+        if (cell.count > kLampGridCapacity)
+            ++grid.overflow_cells;
+        const size_t texel = c / grid.nx * (2 * grid.nx) + c % grid.nx;
+        for (int j = 0; j < kLampGridCapacity && j < cell.count; ++j)
+            grid.rgba[(texel + (j / 4) * grid.nx) * 4 + j % 4] = cell.lamp[j];
+    }
     return grid;
 }
 

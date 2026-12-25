@@ -2,6 +2,7 @@
 
 // Only the platform IO boundary is replaced. Production animation loading,
 // reference counting, frame stepping, bones, cache lookup and eviction run intact.
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -50,18 +51,13 @@ struct TestFiles
         ++iniReads;
         return std::make_unique<INIFILE>();
     }
-    std::fstream _CreateFile(const char *, std::ios::openmode mode)
+    bool LoadFile(const char *, char **data, uint32_t *size)
     {
         ++animationReads;
-        return std::fstream(fixture, mode);
-    }
-    bool _ReadFile(std::fstream &file, void *data, std::streamsize size)
-    {
-        return static_cast<bool>(file.read(static_cast<char *>(data), size));
-    }
-    void _CloseFile(std::fstream &file)
-    {
-        file.close();
+        std::ifstream file(fixture, std::ios::binary | std::ios::ate);
+        *size = static_cast<uint32_t>(file.tellg());
+        *data = new char[*size];
+        return static_cast<bool>(file.seekg(0).read(*data, *size));
     }
 };
 

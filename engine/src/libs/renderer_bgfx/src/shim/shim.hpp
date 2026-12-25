@@ -28,7 +28,8 @@
 namespace storm::texture
 {
 struct Job;
-}
+struct Lookahead;
+} // namespace storm::texture
 namespace storm::fx
 {
 struct AlphaMask;
@@ -118,7 +119,8 @@ struct TexStore
     bool transcoded = false; // the handle is not in `format`; re-locking recreates it
     bool full_chain = false; // the handle holds the rebuilt chain down to 1x1 (texture/core/mips.hpp)
     uint64_t transcode_key = 0;
-    int64_t fallback_bytes = 0; // size of the interim texture, 0 once the transcoded one is in place
+    std::shared_ptr<texture::Lookahead> lookahead; // its cache file, looked for between the load and the first draw
+    int64_t fallback_bytes = 0;                    // size of the interim texture, 0 once the transcoded one is in place
     std::shared_ptr<texture::Job> transcode_job;
     // Effects: the texture's alpha cuts holes into what it covers (foliage, nets, gratings, rigging): its alpha at a
     // small size, made when the game file is loaded (effects/texture_pixels.hpp); null for textures without holes.
@@ -193,6 +195,8 @@ struct TexStore
     void release_shadow();
     void settle();
     bool shadow_released = false;
+    // The file's texels are all here and stay as they are: its first draw finds the cache file read.
+    void look_ahead();
     void create_sampled();
     void destroy_sampled();
     bool create_transcoded(bool bc);
