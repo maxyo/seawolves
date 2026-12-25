@@ -9,8 +9,7 @@
 #event_handler("UiBuild", "TouchTransfer_Build");
 #event_handler("UiTap", "TouchTransfer_Tap");
 
-// The screen's state while its window is open: the ships tab chosen (.ships), the defectors seen (.hired), the goods'
-// order (.sort), the amount set and not yet sent (.draft: {key, amount} of a cargo row or key "crew"), the amount sent
+// The screen's state while its window is open: the ships tab chosen (.ships), the goods' order (.sort), the amount set and not yet sent (.draft: {key, amount} of a cargo row or key "crew"), the amount sent
 // and not yet answered (.sent: {key, from, asked}) and the adapter's state of the last build in .game.
 object TouchTransfer;
 object TouchTransfer_View;
@@ -24,7 +23,7 @@ void TouchTransfer_Build()
 	if (ui.screen != "transfer") return;
 	if (UiFirst() || !CheckAttribute(&TouchTransfer, "ships"))
 	{
-		object fresh = {ships = false, hired = false};
+		object fresh = {ships = false};
 		fresh.sort.by = -1;
 		fresh.sort.descending = true;
 		fresh.draft.key = "";
@@ -485,12 +484,6 @@ void TouchTransfer_Question(aref game, aref view)
 	modal.title = question.title;
 	modal.text = question.text;
 	if (kind == "ship") modal.title = "«" + game.theirs.name + "»: " + UiText("transfer.fate");
-	if (kind == "hire")
-	{
-		TouchTransfer.hired = true;
-		modal.step = "1/2";
-	}
-	if (kind == "crew" && sti(TouchTransfer.hired)) modal.step = "2/2";
 	TouchLib_Copy(modal, "image", question, "image");
 	aref actions;
 	makearef(actions, modal.actions);

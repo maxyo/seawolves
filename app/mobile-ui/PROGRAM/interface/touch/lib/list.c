@@ -426,7 +426,7 @@ void TouchLib_Command(string kind, string field, string value)
 // candidate-<key> and sheet-ok (the appoint). The sheet's kind, title and way out are the caller's.
 void TouchLib_Captains(aref from, aref sheet)
 {
-	sheet.width = 640;
+	sheet.width = 720;
 	sheet.name = from.name;
 	sheet.empty = "";
 	aref candidates;

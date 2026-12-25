@@ -47,3 +47,8 @@ s-transfer c-trade-list .tl-slot, s-transfer .tr-dock { overflow-y: auto; }
 s-transfer .tr-fate { display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; width: 100%; }
 s-transfer .tr-fate-face { flex: 0 0 auto; position: relative; width: 56dp; height: 56dp; }
 s-transfer .tr-fate-text { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height: 1.36; color: @{color.text}; }
+/* a low screen (780 dp at the largest interface size): the captains take its whole height, the defectors' slider with them */
+@media (max-height: 340dp) {
+    s-transfer c-dialog#sheet { padding-bottom: @{space.sm}dp; }
+    s-transfer c-dialog#sheet > .outer > .box, s-transfer c-dialog#amount > .outer > .box { max-height: 96vh; gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; }
+}

@@ -202,6 +202,7 @@
 - Найм команды: ваш экипаж и люди в таверне сравниваются строка за строкой — сколько их, как обучены, какова мораль, —
   и всё это видно, пока вы выбираете, скольких нанять. Рядом — цена матроса и пределы команды корабля.
 - Закупка товаров для казначея: столбцы подписаны словами, выбранный товар и сколько его закупать — справа от списка.
+- Назначение капитана на корабль: все семь морских навыков и сведения о выбранном видны сразу, без прокрутки.
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
 - Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
   есть на борту. Кнопка «Весь корабль» заказывает всё сразу; если мачты не поставить из-за слабого корпуса, экран так и
@@ -427,6 +428,7 @@
 - Hiring a crew: your crew and the men in the tavern compared line by line, how many, how skilled and in what morale, all
   of it in view while you choose how many to hire, with the price of a sailor and the limits of your ship's crew beside.
 - The treasurer's purchase list: its columns are named in words, the chosen goods and how many to buy stand beside the list.
+- Appointing a ship's captain: all seven ship skills of the chosen one and what is known of him are in view at once.
 - Caribbean Legend: the shipyard opens in the new look, with the sum of the purchase after the exchange as the game
   counts it.
 - Self repair: the hull, the masts and the sails show at once how much material they need in all and how far what is

@@ -165,6 +165,17 @@ string GetLoyalityName(int loyalty)
 	return "Good";
 }
 
+// The least and the most men of the hero's ship.
+int GetMinCrewQuantity(ref chr)
+{
+	return 18;
+}
+
+int GetOptCrewQuantity(ref chr)
+{
+	return 90;
+}
+
 int GetCharacterLoyality(ref chr)
 {
 	return 20;

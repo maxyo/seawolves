@@ -178,26 +178,14 @@
     "actions": [],
     "chosen": {
      "described": true,
-     "facts": [
-      {
-       "v": "<goods.hold> 400"
-      }
-     ],
+     "facts": [{"v": "<goods.hold> 400"}],
      "id": "Balls",
-     "image": {
-      "kind": "item",
-      "texture": "atlas:GOODS/Balls"
-     },
+     "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
      "sides": [],
      "text": ""
     },
-    "contraband": {
-     "disabled": false,
-     "label": "Закупать контрабанду",
-     "on": false,
-     "reason": ""
-    },
+    "contraband": {"disabled": false, "label": "Закупать контрабанду", "on": false, "reason": ""},
     "deal": {
      "all": false,
      "disabled": false,
@@ -209,124 +197,67 @@
      "value": 600
     },
     "list": {
-     "cols": [
-      {
-       "icon": "",
-       "label": "<goods.hold>"
-      },
-      {
-       "icon": "",
-       "label": "<goods.order>"
-      }
-     ],
+     "cols": [{"icon": "", "label": "<goods.hold>"}, {"icon": "", "label": "<goods.order>"}],
      "label": "<goods.good>",
      "rows": [
       {
-       "cells": [
-        "400",
-        "600"
-       ],
+       "cells": ["400", "600"],
        "disabled": false,
        "id": "Balls",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Balls"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
        "name": "Ядра",
        "reason": "",
        "selected": true
       },
       {
-       "cells": [
-        "160",
-        "200"
-       ],
+       "cells": ["160", "200"],
        "disabled": false,
        "id": "Food",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Food"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Food"},
        "name": "Провиант",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "60",
-        "100"
-       ],
+       "cells": ["60", "100"],
        "disabled": false,
        "id": "Rum",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Rum"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
        "name": "Ром",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "300",
-        "400"
-       ],
+       "cells": ["300", "400"],
        "disabled": false,
        "id": "Powder",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Powder"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
        "name": "Порох",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "—",
-        "0"
-       ],
+       "cells": ["—", "0"],
        "disabled": false,
        "id": "Planks",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Planks"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Planks"},
        "name": "Доски",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "12",
-        "0"
-       ],
+       "cells": ["12", "0"],
        "disabled": false,
        "id": "Sailcloth",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Sailcloth"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"},
        "name": "Парусина",
        "reason": "",
        "selected": false
       }
      ]
     },
-    "primary": {
-     "busy": false,
-     "disabled": true,
-     "label": "<goods.save>",
-     "reason": "",
-     "sub": ""
-    },
-    "subject": {
-     "label": "Люггер 'Ласточка'",
-     "list": false,
-     "next": true,
-     "prev": false,
-     "sub": "1 <common.of> 2"
-    },
+    "primary": {"busy": false, "disabled": true, "label": "<goods.save>", "reason": "", "sub": ""},
+    "subject": {"label": "Люггер 'Ласточка'", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
     "title": "<goods.title>"
    },
    "events": [
@@ -378,26 +309,14 @@
     ],
     "chosen": {
      "described": true,
-     "facts": [
-      {
-       "v": "<goods.hold> 300"
-      }
-     ],
+     "facts": [{"v": "<goods.hold> 300"}],
      "id": "Powder",
-     "image": {
-      "kind": "item",
-      "texture": "atlas:GOODS/Powder"
-     },
+     "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
      "name": "Порох",
      "sides": [],
      "text": ""
     },
-    "contraband": {
-     "disabled": false,
-     "label": "Закупать контрабанду",
-     "on": false,
-     "reason": ""
-    },
+    "contraband": {"disabled": false, "label": "Закупать контрабанду", "on": false, "reason": ""},
     "deal": {
      "all": false,
      "disabled": false,
@@ -409,124 +328,67 @@
      "value": 520
     },
     "list": {
-     "cols": [
-      {
-       "icon": "",
-       "label": "<goods.hold>"
-      },
-      {
-       "icon": "",
-       "label": "<goods.order>"
-      }
-     ],
+     "cols": [{"icon": "", "label": "<goods.hold>"}, {"icon": "", "label": "<goods.order>"}],
      "label": "<goods.good>",
      "rows": [
       {
-       "cells": [
-        "400",
-        "600"
-       ],
+       "cells": ["400", "600"],
        "disabled": false,
        "id": "Balls",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Balls"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
        "name": "Ядра",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "160",
-        "200"
-       ],
+       "cells": ["160", "200"],
        "disabled": false,
        "id": "Food",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Food"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Food"},
        "name": "Провиант",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "60",
-        "100"
-       ],
+       "cells": ["60", "100"],
        "disabled": false,
        "id": "Rum",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Rum"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
        "name": "Ром",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "300",
-        "520"
-       ],
+       "cells": ["300", "520"],
        "disabled": false,
        "id": "Powder",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Powder"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
        "name": "Порох",
        "reason": "",
        "selected": true
       },
       {
-       "cells": [
-        "—",
-        "0"
-       ],
+       "cells": ["—", "0"],
        "disabled": false,
        "id": "Planks",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Planks"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Planks"},
        "name": "Доски",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "12",
-        "0"
-       ],
+       "cells": ["12", "0"],
        "disabled": false,
        "id": "Sailcloth",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Sailcloth"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"},
        "name": "Парусина",
        "reason": "",
        "selected": false
       }
      ]
     },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "label": "<goods.save> 520",
-     "reason": "",
-     "sub": ""
-    },
-    "subject": {
-     "label": "Люггер 'Ласточка'",
-     "list": false,
-     "next": true,
-     "prev": false,
-     "sub": "1 <common.of> 2"
-    },
+    "primary": {"busy": false, "disabled": false, "label": "<goods.save> 520", "reason": "", "sub": ""},
+    "subject": {"label": "Люггер 'Ласточка'", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
     "title": "<goods.title>"
    }
   },
@@ -759,26 +621,14 @@
     "actions": [],
     "chosen": {
      "described": true,
-     "facts": [
-      {
-       "v": "<goods.hold> 300"
-      }
-     ],
+     "facts": [{"v": "<goods.hold> 300"}],
      "id": "Powder",
-     "image": {
-      "kind": "item",
-      "texture": "atlas:GOODS/Powder"
-     },
+     "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
      "name": "Порох",
      "sides": [],
      "text": ""
     },
-    "contraband": {
-     "disabled": false,
-     "label": "Закупать контрабанду",
-     "on": false,
-     "reason": ""
-    },
+    "contraband": {"disabled": false, "label": "Закупать контрабанду", "on": false, "reason": ""},
     "deal": {
      "all": false,
      "disabled": true,
@@ -790,124 +640,67 @@
      "value": 400
     },
     "list": {
-     "cols": [
-      {
-       "icon": "",
-       "label": "<goods.hold>"
-      },
-      {
-       "icon": "",
-       "label": "<goods.order>"
-      }
-     ],
+     "cols": [{"icon": "", "label": "<goods.hold>"}, {"icon": "", "label": "<goods.order>"}],
      "label": "<goods.good>",
      "rows": [
       {
-       "cells": [
-        "400",
-        "600"
-       ],
+       "cells": ["400", "600"],
        "disabled": true,
        "id": "Balls",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Balls"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
        "name": "Ядра",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "160",
-        "200"
-       ],
+       "cells": ["160", "200"],
        "disabled": true,
        "id": "Food",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Food"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Food"},
        "name": "Провиант",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "60",
-        "100"
-       ],
+       "cells": ["60", "100"],
        "disabled": true,
        "id": "Rum",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Rum"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
        "name": "Ром",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "300",
-        "400"
-       ],
+       "cells": ["300", "400"],
        "disabled": true,
        "id": "Powder",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Powder"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
        "name": "Порох",
        "reason": "",
        "selected": true
       },
       {
-       "cells": [
-        "—",
-        "0"
-       ],
+       "cells": ["—", "0"],
        "disabled": true,
        "id": "Planks",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Planks"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Planks"},
        "name": "Доски",
        "reason": "",
        "selected": false
       },
       {
-       "cells": [
-        "12",
-        "0"
-       ],
+       "cells": ["12", "0"],
        "disabled": true,
        "id": "Sailcloth",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Sailcloth"
-       },
+       "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"},
        "name": "Парусина",
        "reason": "",
        "selected": false
       }
      ]
     },
-    "primary": {
-     "busy": false,
-     "disabled": true,
-     "label": "<goods.save>",
-     "reason": "",
-     "sub": ""
-    },
-    "subject": {
-     "label": "Люггер 'Ласточка'",
-     "list": false,
-     "next": true,
-     "prev": false,
-     "sub": "1 <common.of> 2"
-    },
+    "primary": {"busy": false, "disabled": true, "label": "<goods.save>", "reason": "", "sub": ""},
+    "subject": {"label": "Люггер 'Ласточка'", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
     "title": "<goods.title>"
    },
    "events": [

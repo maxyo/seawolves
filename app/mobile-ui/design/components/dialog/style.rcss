@@ -29,12 +29,8 @@ c-dialog > .outer > .box {
     decorator: image(textures/wood-grain.png repeat), linear-gradient(@{color.woodTop} 0dp, @{color.wood} 64dp);
     shadow: @{color.brassEdge/.55} 0 0 0 1dp, @{color.black/.7} 0 8dp 28dp 2dp;
 }
-c-dialog > .outer > .box > .step, c-dialog > .outer > .box > .head, c-dialog > .outer > .box > .consequence,
+c-dialog > .outer > .box > .head, c-dialog > .outer > .box > .consequence,
 c-dialog > .outer > .box > .actions { flex: 0 0 auto; }
-c-dialog > .outer > .box > .step { display: flex; flex-direction: row; align-items: center; gap: 6dp; font-size: @{spec.font.small}dp; color: @{color.textSecond}; }
-c-dialog > .outer > .box > .step > .dot { flex: 0 0 auto; box-sizing: border-box; width: 8dp; height: 8dp; border-radius: 4dp; border: 1dp @{color.brassLine/.6}; }
-c-dialog > .outer > .box > .step > .dot.on { border-width: 0; background-color: @{color.brass}; }
-c-dialog > .outer > .box > .step > .step-text { margin-left: 4dp; }
 c-dialog > .outer > .box > .head { display: flex; flex-direction: row; align-items: center; gap: 12dp; }
 /* the cross stands in the corner: its glyph as far from the edges as the title is */
 c-dialog > .outer > .box > .head > c-icon-button { margin: -10dp -14dp -10dp 0; }
@@ -56,12 +52,9 @@ c-dialog.tone-parchment > .outer > .box {
     decorator: image(textures/paper-grain.png repeat), linear-gradient(@{color.paperTop}, @{color.paperBottom});
     shadow: @{color.paperEdge/.42} 0 0 26dp 0 inset, @{color.black/.7} 0 8dp 28dp 2dp;
 }
-c-dialog.tone-parchment > .outer > .box > .step,
 c-dialog.tone-parchment > .outer > .box > .head > .titles > .subtitle,
 c-dialog.tone-parchment > .outer > .box > .consequence { color: @{color.inkMuted}; }
 c-dialog.tone-parchment > .outer > .box > .text { color: @{color.ink}; }
-c-dialog.tone-parchment > .outer > .box > .step > .dot { border-color: @{color.inkMuted/.6}; }
-c-dialog.tone-parchment > .outer > .box > .step > .dot.on { background-color: @{color.inkMuted}; }
 
 /* aged: the sheet itself is drawn by ui-paper (torn edge, fibres, foxing, shadow) */
 c-dialog.aged > .outer > .box { color: @{color.inkAged}; decorator: none; shadow: none; }

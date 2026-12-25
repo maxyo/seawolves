@@ -18,7 +18,7 @@
                "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "actions": {"type": "json", "default": [],
                "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]},
-    "modal": {"type": "json", "default": null, "shape": {"$null": {"step": "text", "title": "text", "text": "text", "image": "picture", "actions": {"$of": "c-dialog.actions"}, "q": {"value": "int", "min": "int", "max": "int", "unit": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}}}},
+    "modal": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "text": "text", "image": "picture", "actions": {"$of": "c-dialog.actions"}, "q": {"value": "int", "min": "int", "max": "int", "unit": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}}}},
     "sheet": {"type": "json", "default": null, "shape": {"$null": {"kind": "text", "title": "text", "closable": "bool", "width": "int", "candidates": {"$of": "c-captain-picker.candidates"}, "empty": "text", "name": "text", "facts": {"$of": "c-captain-picker.facts"}, "skills": {"$of": "c-captain-picker.skills"}, "actions": {"$of": "c-captain-picker.actions"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
