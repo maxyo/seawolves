@@ -142,6 +142,7 @@ void FilterCache()
     Recorder backend;
     FrameStats stats;
     FrameRenderer renderer(backend, stats);
+    renderer.Record(true);
     const Rml::CompiledGeometryHandle geometry = Mesh(renderer, 0), other = Mesh(renderer, 50),
                                       mask = Mesh(renderer, 90);
     const Rml::CompiledFilterHandle filter = renderer.CompileFilter("drop-shadow", {});
