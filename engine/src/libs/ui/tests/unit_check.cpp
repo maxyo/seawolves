@@ -276,6 +276,7 @@ static void Helpers(const Json &scope)
     ExpectValue("replace('Удалить {s}?', '{s}', label) + '|' + contains(variant, 'rim') + '|' + ends('Цель?', '?')",
                 scope, "Удалить Купить <1>?|true|true");
     ExpectValue("len(range(int(split('2/3', '/')[1])))", scope, "3");
+    ExpectValue("word('Лёгкое оружие') + ' ' + word('Abc') + ' ' + word('')", scope, "6 3 0");
     const Json images =
         Json::parse(R"({"tok":{"icon":"ship","enamel":"red"},"pic":{"texture":"INTERFACES/items6","cell":3},
         "face":{"kind":"portrait","texture":"x"},"bare":{"icon":"anchor"}})");

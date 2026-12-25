@@ -1453,9 +1453,21 @@ TEST_CASE("the shipyard's script gives the pack screen the props and actions of 
     CheckCases("shipyard", "shipyard_cl");
 }
 
+TEST_CASE("every file of recorded cases is checked by a test here")
+{
+    const std::string tests = Environment("STORM_UI_TESTS");
+    const std::string source = ReadText(tests + "/check.cpp");
+    for (const auto &entry : fs::directory_iterator(tests + "/cases"))
+    {
+        INFO(entry.path().filename().string());
+        CHECK(source.find('"' + entry.path().stem().string() + '"') != std::string::npos);
+    }
+}
+
 TEST_CASE("the table games' script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("table-game", "table");
+    CheckCases("table-game", "table_cl");
 }
 
 TEST_CASE("the ship screen's script gives the pack screen the props and actions of the recorded models")

@@ -1,0 +1,702 @@
+{
+ "$comment": "The dice of a later game's table (a recorded model of boal_dice): its dice are pictures of the window without a name, and it numbers the combinations in an order of its own.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "calls": [
+    "send B_HeroDice2 press ",
+    "send B_PACK press ",
+    "send B_PACK press ",
+    "toast <games.round>"
+   ],
+   "capability": "table_dice",
+   "events": [
+    [
+     "bottom",
+     "mark",
+     "2"
+    ],
+    [
+     "throw",
+     "click",
+     ""
+    ],
+    [
+     "pack",
+     "press",
+     ""
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "game": {
+    "DiceState.Comp.Result.Type": "2",
+    "DiceState.Hero.Result.Type": "4",
+    "DiceState.Hero.d1": "3",
+    "DiceState.Hero.d1.Mix": "0",
+    "DiceState.Hero.d2": "3",
+    "DiceState.Hero.d2.Mix": "0",
+    "DiceState.Hero.d3": "3",
+    "DiceState.Hero.d3.Mix": "0",
+    "DiceState.Hero.d4": "6",
+    "DiceState.Hero.d4.Mix": "1",
+    "DiceState.Hero.d5": "1",
+    "DiceState.Hero.d5.Mix": "1",
+    "bLockClick": 0,
+    "bStartGame": 2,
+    "dir_i": 1,
+    "dir_i_start": 1,
+    "iChest": 2400,
+    "iMoneyP": 7600,
+    "iRate": 200,
+    "openExit": 0
+   },
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 1,
+    "schemaVersion": 2,
+    "screen": "boal_dice",
+    "screenRevision": 3,
+    "widgets": [
+     {
+      "index": -1,
+      "label": "EXIT_BTN",
+      "node": "EXIT_BTN",
+      "order": 777,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_PACK",
+      "node": "B_PACK",
+      "order": 655920,
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "Решай, какие кости бросить ещё раз.",
+      "node": "INFO_TEXT",
+      "order": 3260896,
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "B_ICON_1",
+      "node": "B_ICON_1",
+      "order": 3211974,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_ICON_2",
+      "node": "B_ICON_2",
+      "order": 4096710,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_HeroDice1",
+      "node": "B_HeroDice1",
+      "order": 4055115,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_HeroDice2",
+      "node": "B_HeroDice2",
+      "order": 4055195,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_HeroDice3",
+      "node": "B_HeroDice3",
+      "order": 4055275,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_HeroDice4",
+      "node": "B_HeroDice4",
+      "order": 4055355,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_HeroDice5",
+      "node": "B_HeroDice5",
+      "order": 4055435,
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "DICE",
+         "image": "cup",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "cup",
+      "node": "DiceCup",
+      "order": 328140,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "GOLD",
+         "image": "GOLD",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "GOLD",
+      "node": "GOLD",
+      "order": 3637730,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "silver",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "silver",
+      "node": "Money_0",
+      "order": 2540050,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "silver",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "silver",
+      "node": "Money_1",
+      "order": 2515477,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "silver",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "silver",
+      "node": "Money_2",
+      "order": 2490904,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "silver",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "silver",
+      "node": "Money_3",
+      "order": 2466331,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "silver",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "silver",
+      "node": "Money_4",
+      "order": 2441758,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 700,
+        "imageRevision": 700,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_3_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "HeroDice1",
+      "order": 3981372,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 701,
+        "imageRevision": 701,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_3_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "HeroDice2",
+      "order": 3981452,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 702,
+        "imageRevision": 702,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_3_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "HeroDice3",
+      "order": 3981532,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 703,
+        "imageRevision": 703,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_5_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "CompDice1",
+      "order": 344124,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 704,
+        "imageRevision": 704,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_5_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "CompDice2",
+      "order": 344204,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 705,
+        "imageRevision": 705,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_2_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "CompDice3",
+      "order": 344284,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 706,
+        "imageRevision": 706,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_2_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "CompDice4",
+      "order": 344364,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 707,
+        "imageRevision": 707,
+        "source": {
+         "kind": "atlas",
+         "group": "DICE",
+         "image": "dice_6_1"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "CompDice5",
+      "order": 344444,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "7 600",
+      "node": "Money",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "2 000",
+      "node": "MoneyInChest",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "node": "Beta_TXT",
+      "order": 0,
+      "type": "text"
+     }
+    ]
+   },
+   "name": "dice: pictures without a name; the game's type 2 is four of a kind, 4 a straight",
+   "props": {
+    "bottom": {
+     "label": "",
+     "pieces": [
+      {
+       "action": "mark",
+       "disabled": false,
+       "kind": "die",
+       "pips": [
+        [
+         26.0,
+         26.0
+        ],
+        [
+         50.0,
+         50.0
+        ],
+        [
+         74.0,
+         74.0
+        ]
+       ],
+       "reason": "<games.wait>",
+       "rot": -3,
+       "value": "1"
+      },
+      {
+       "action": "mark",
+       "disabled": false,
+       "kind": "die",
+       "pips": [
+        [
+         26.0,
+         26.0
+        ],
+        [
+         50.0,
+         50.0
+        ],
+        [
+         74.0,
+         74.0
+        ]
+       ],
+       "reason": "<games.wait>",
+       "rot": 2,
+       "value": "2"
+      },
+      {
+       "action": "mark",
+       "disabled": false,
+       "kind": "die",
+       "pips": [
+        [
+         26.0,
+         26.0
+        ],
+        [
+         50.0,
+         50.0
+        ],
+        [
+         74.0,
+         74.0
+        ]
+       ],
+       "reason": "<games.wait>",
+       "rot": -2,
+       "value": "3"
+      },
+      {
+       "kind": "die",
+       "lift": true,
+       "pips": [
+        [
+         28.0,
+         24.0
+        ],
+        [
+         72.0,
+         24.0
+        ],
+        [
+         28.0,
+         50.0
+        ],
+        [
+         72.0,
+         50.0
+        ],
+        [
+         28.0,
+         76.0
+        ],
+        [
+         72.0,
+         76.0
+        ]
+       ],
+       "rot": 3
+      },
+      {
+       "kind": "die",
+       "lift": true,
+       "pips": [
+        [
+         50.0,
+         50.0
+        ]
+       ],
+       "rot": -1
+      }
+     ],
+     "size": 60
+    },
+    "buttons": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "throw",
+      "label": "<games.roll>",
+      "reason": "",
+      "sub": "2 <games.die_many>",
+      "variant": "primary"
+     }
+    ],
+    "kind": "dice",
+    "locked": true,
+    "pack": [
+     {
+      "action": "press",
+      "disabled": false,
+      "kind": "cup",
+      "reason": "<games.wait>",
+      "value": ""
+     }
+    ],
+    "stats": [
+     {
+      "label": "<games.stake>",
+      "value": "200"
+     },
+     {
+      "label": "<games.money>",
+      "value": "7 600"
+     }
+    ],
+    "table": {
+     "bank": "2 400",
+     "coins": "silver",
+     "line": "Решай, какие кости бросить ещё раз.",
+     "opponent": "Passenger",
+     "portrait": "atlas:FACE128_203/face"
+    },
+    "title": "<games.dice>",
+    "top": {
+     "below": true,
+     "label": "<games.combo_four>",
+     "pieces": [
+      {
+       "kind": "die",
+       "pips": [
+        [
+         26.0,
+         26.0
+        ],
+        [
+         74.0,
+         26.0
+        ],
+        [
+         50.0,
+         50.0
+        ],
+        [
+         26.0,
+         74.0
+        ],
+        [
+         74.0,
+         74.0
+        ]
+       ],
+       "rot": 3
+      },
+      {
+       "kind": "die",
+       "pips": [
+        [
+         26.0,
+         26.0
+        ],
+        [
+         74.0,
+         26.0
+        ],
+        [
+         50.0,
+         50.0
+        ],
+        [
+         26.0,
+         74.0
+        ],
+        [
+         74.0,
+         74.0
+        ]
+       ],
+       "rot": -1
+      },
+      {
+       "kind": "die",
+       "pips": [
+        [
+         28.0,
+         28.0
+        ],
+        [
+         72.0,
+         72.0
+        ]
+       ],
+       "rot": 2
+      },
+      {
+       "kind": "die",
+       "pips": [
+        [
+         28.0,
+         28.0
+        ],
+        [
+         72.0,
+         72.0
+        ]
+       ],
+       "rot": -3
+      },
+      {
+       "kind": "die",
+       "pips": [
+        [
+         28.0,
+         24.0
+        ],
+        [
+         72.0,
+         24.0
+        ],
+        [
+         28.0,
+         50.0
+        ],
+        [
+         72.0,
+         50.0
+        ],
+        [
+         28.0,
+         76.0
+        ],
+        [
+         72.0,
+         76.0
+        ]
+       ],
+       "rot": 1
+      }
+     ],
+     "size": 44
+    },
+    "record": "",
+    "balance": ""
+   }
+  }
+ ]
+}

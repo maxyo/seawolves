@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[31];
+object Interfaces[32];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -45,6 +45,7 @@ void Main()
 	Interfaces[28].IniFile = "RESOURCE\INI\INTERFACES\alchemy.ini";
 	Interfaces[29].IniFile = "RESOURCE\INI\INTERFACES\encyclopedia.ini";
 	Interfaces[30].IniFile = "RESOURCE\INI\INTERFACES\itemsbox.ini";
+	Interfaces[31].IniFile = "RESOURCE\INI\INTERFACES\boal_dice.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -55,6 +56,7 @@ void Main()
 	TestCrewHire();
 	TestNationsWindow();
 	TestAlchemyWindow();
+	TestDiceWindow();
 }
 
 // The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
@@ -646,4 +648,24 @@ void TestAlchemyWindow()
 	GameInterface.TABLE_RECIPES.tr1.td2.itemIndex = 9;
 	GameInterface.qty_edit.str = 0;
 	makeref(currentItem, Items[9]);
+}
+
+// The dice window (boal_dice.c): the stake, our money, the bank, the stage and turns, the opponent and the dice; the
+// cases set each recorded state.
+int iRate, iMoneyP, iChest, bStartGame, dir_i, dir_i_start;
+bool openExit, bLockClick;
+ref npchar;
+object DiceState;
+
+void TestDiceWindow()
+{
+	makeref(npchar, Characters[3]);
+	for (int n = 1; n <= 5; n++)
+	{
+		string die = "d" + n;
+		DiceState.Hero.(die) = "";
+		DiceState.Hero.(die).Mix = false;
+	}
+	DiceState.Hero.Result.Type = "";
+	DiceState.Comp.Result.Type = "";
 }
