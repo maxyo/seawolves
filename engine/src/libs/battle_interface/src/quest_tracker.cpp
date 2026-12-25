@@ -30,6 +30,11 @@ BIQuestTracker::BIQuestTracker(VRenderer *rs, ATTRIBUTES *tree) : rs_(rs), fonts
     read("titleLine", title_line_);
 }
 
+bool BIQuestTracker::Tracks(ATTRIBUTES *tree)
+{
+    return tree && !Attribute(tree, "quest_id").empty();
+}
+
 bool BIQuestTracker::Update(ATTRIBUTES *tree, POINT offset)
 {
     if (!tree)

@@ -1,4 +1,5 @@
 #ifdef STORM_TOUCH_UI
+#include <platform/android_gameplay.hpp>
 #include <platform/android_hud_presenter.hpp>
 #endif
 #include <platform/android_ui.hpp>
@@ -114,6 +115,9 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
 #endif
         if (m_bShowCrosshair)
             DrawCrosshair();
+#ifdef STORM_TOUCH_UI
+        storm::android::questTracked = m_questTracker && BIQuestTracker::Tracks(m_questTrackerTree);
+#endif
         if (m_questTracker)
         {
             CONTROL_STATE cs;
@@ -257,6 +261,7 @@ void BATTLE_LAND_INTERFACE::DrawCrosshair()
 void BATTLE_LAND_INTERFACE::Release()
 {
 #ifdef STORM_TOUCH_UI
+    storm::android::questTracked = false;
     storm::android::publishWorldInfo("");
     storm::android::publishVitals(std::nullopt);
 #endif

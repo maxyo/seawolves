@@ -172,6 +172,8 @@
   контрабандиста цены продажи и покупки стоят на своих местах; при обмене с кораблём можно открыть «Орудия»; у
   выловленной бочки свои столбцы и вкладки, как в игре.
 - Caribbean Legend: в окне отдыха способы отдыха больше не двоятся; у зелий и амулетов в снаряжении свои значки.
+- Caribbean Legend: в меню перехода у каждого места свой значок (магазин, верфь, таверна, ворота…), а не один на всех.
+- Кнопка заданий на суше видна, только когда какое-то задание отслеживается: прежде без него она ничего не делала.
 - Тысячи в числах отделяются пробелом везде; длинные названия кораблей и умений не обрезаются и не касаются соседних.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
   пассажира открывает его умения.
@@ -453,6 +455,8 @@
   the guns can be opened when trading with another ship; a barrel picked up at sea has the game's own columns and tabs.
 - Caribbean Legend: the ways to rest are no longer listed twice; potions and amulets have their own icons in the
   equipment.
+- Caribbean Legend: every place in the travel menu has its own icon (store, shipyard, tavern, gate…), not one for all.
+- The quest button ashore is shown only while a quest is tracked: without one it did nothing.
 - Thousands are set apart by a space everywhere; long names of ships and skills are neither cut nor touch their
   neighbours.
 - Officers: all nine posts in one grid, each officer with the skill the post is for; a tap on a passenger opens their
