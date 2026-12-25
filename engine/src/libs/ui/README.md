@@ -57,7 +57,7 @@ each with its reason (a listed screen that a case draws fails too: the entry is 
 (channel=file, in order), then its `interface`, then `answer`; `covers` names the screens it draws that its interface
 does not (a HUD scene of the scripts by its capability, `hud_world_map`); `taps` are element ids (or selectors) tapped after all that (a HUD state a tap opens, a sheet). A case is laid out on a 914 × 411 dp
 phone, or at its `size` ("780x360", dp; such a case adds nothing to the prewarm list), and `language` (a game
-language name) replaces the one its states name; `whole` lists selectors of what
+language name) replaces the one its states and interface name; `whole` lists selectors of what
 the recorded state must show whole: every element found, scrolled into view, lies on the screen and inside every box
 around it, and no text in it is cut (an ellipsis of a `<ui-clamp>`, a box that hides its overflow); `seen` asks
 the same of the state as it opens, without scrolling; `shows` ({selector: text}) that what the selector finds, as

@@ -93,3 +93,8 @@ void TouchAdpSettings_Leave(aref ui)
 {
 	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "BTN_CANCEL"));
 }
+
+void TouchAdpSettings_Answer(aref ui, bool yes)
+{
+	UiError("settings: the game asks nothing here");
+}

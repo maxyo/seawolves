@@ -1090,7 +1090,7 @@
         {
           "capability": "settings", "interface": "option_screen",
           "nodes": [
-            ["BTN_OK", "button"], ["BTN_CANCEL", "button"], ["BTN_INTERFACE", "button"],
+            ["BTN_OK", "button"], ["CONFIRM_EXIT_*", "button|text|image"], ["BTN_CANCEL", "button"], ["BTN_INTERFACE", "button"],
             ["BTN_CONTROLS", "button"], ["BTN_AUDIO", "button"], ["BTN_ACCESSIBILITY", "button"],
             ["LEFTCHANGE_*", "button"], ["RIGHTCHANGE_*", "button"], ["DESCRIP_TEXT_*", "text"], ["TITLES_STR_*", "text"],
             ["PROMO_CONTENT_CHECKBOX", "check"], ["QUESTMARK_CHECKBOX", "check"], ["CHAR_STRING_CHECKBOX", "check"],
@@ -1099,7 +1099,7 @@
             ["DIALOG_SLIDE", "slider"], ["BTN_GRAPHICS", "button"], ["BTN_IMAGE_SETTINGS", "button"],
             ["BTN_GRAPHICS_APPLY", "button"], ["BTN_GRAPHICS_CANCEL", "button"], ["ISLAND_FOLIAGE_DENSITY_SLIDE", "slider"],
             ["ISLAND_FOLIAGE_DENSITY_TITLE", "text"], ["TABBTN_*", "image|button"], ["TABSTR_*", "text"],
-            ["BASIC_GRAPHICS_TITLES", "text"], ["ISLAND_FOLIAGE_DENSITY_VALUE", "text"]
+            ["BASIC_GRAPHICS_TITLES", "text"], ["ISLAND_FOLIAGE_DENSITY_VALUE", "text"], ["HUD_SLIDE", "slider"]
           ]
         }
       ]

@@ -1,6 +1,6 @@
 /* C-Header: the one screen header. Its title is carved.
-   Parts report: section <key>, tab <index>, subject-prev, subject-list, subject-next; the nested icon buttons report `click` under the
-   ids <key>-back, <key>-close, <key>-action-<i>.
+   Parts report: section <key>, tab <index>, subject-prev, subject-list, subject-next; the nested buttons report `click` under the
+   ids <key>-back, <key>-close, <key>-action-<i>, primary.id.
    Every rule is a child chain so that nothing leaks into the nested components. */
 c-header {
     position: relative; z-index: 2; display: flex; flex-direction: row; align-items: center; flex: 0 0 auto;
@@ -31,6 +31,9 @@ c-header.sectioned > .titles > .title { font-size: @{spec.font.titleLong}dp; }
 c-header > .titles > .subtitle { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: @{spec.font.subtitle}dp; color: @{color.textSecond}; }
 c-header > .spacer { flex: 1 1 0; min-width: 0; }
 c-header > .slot { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 12dp; }
+
+/* the one thing the whole screen is done with: as wide in every language as a plate wants, never squeezed by the title */
+c-header > c-button.main { flex: 0 0 auto; min-width: @{spec.mainWidth}dp; }
 
 /* the six sections */
 c-header > .sections { display: flex; flex-direction: row; align-self: stretch; flex: 0 0 auto; }

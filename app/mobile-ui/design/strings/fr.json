@@ -182,6 +182,9 @@
   "settings.volume": "Volume",
   "settings.camera": "Caméra",
   "settings.graphics": "Graphismes",
+  "settings.graphics_quality": "Qualité graphique",
+  "settings.island_vegetation": "Végétation des îles",
+  "settings.preview_open": "Fermez d'abord l'aperçu de l'image : « Terminé » ou la flèche de retour",
   "settings.markers": "Marqueurs",
   "settings.music": "Musique",
   "settings.sound_effects": "Effets sonores",
@@ -789,6 +792,5 @@
   "host.game_data_required": "Fichiers du jeu requis",
   "host.game_start_failed": "Cette version du jeu ne peut pas être lancée",
   "plural.form": "one",
-  "generic.empty": "Cette fenêtre du jeu n’a rien à toucher du doigt ; fermez-la avec la flèche de l’en-tête.",
-  "settings.show": "Ouvrir les réglages du jeu"
+  "generic.empty": "Cette fenêtre du jeu n’a rien à toucher du doigt ; fermez-la avec la flèche de l’en-tête."
 }

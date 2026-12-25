@@ -182,6 +182,9 @@
   "settings.volume": "Volume",
   "settings.camera": "Camera",
   "settings.graphics": "Graphics",
+  "settings.graphics_quality": "Graphics quality",
+  "settings.island_vegetation": "Island vegetation",
+  "settings.preview_open": "Close the picture preview first: \"Done\" or the back arrow",
   "settings.markers": "Markers",
   "settings.music": "Music",
   "settings.sound_effects": "Sound effects",
@@ -789,6 +792,5 @@
   "host.game_data_required": "Game files required",
   "host.game_start_failed": "This game version can't be started",
   "plural.form": "one",
-  "generic.empty": "This game window has nothing a finger can reach; close it with the arrow in the header.",
-  "settings.show": "Open the game's settings"
+  "generic.empty": "This game window has nothing a finger can reach; close it with the arrow in the header."
 }

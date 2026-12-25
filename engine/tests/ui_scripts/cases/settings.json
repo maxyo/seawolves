@@ -326,7 +326,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -353,7 +352,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -375,7 +373,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -392,7 +389,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -409,7 +405,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -425,7 +420,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -438,7 +433,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -458,7 +452,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -480,7 +473,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -504,7 +496,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -521,7 +512,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -538,7 +528,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -558,92 +547,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "id": "DIRECTSAIL_CHECKBOX",
-          "key": "DIRECTSAIL_CHECKBOX",
-          "kind": "toggle",
-          "label": "Директсейл",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "ENHANCEDSAILING_CHECKBOX",
-          "key": "ENHANCEDSAILING_CHECKBOX",
-          "kind": "toggle",
-          "label": "Навигация",
-          "on": false,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "AUTOSAVE_CHECKBOX",
-          "key": "AUTOSAVE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Автозапись",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "SHIPMARK_CHECKBOX",
-          "key": "SHIPMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "Подсказки",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "BATTLE_MODE_CHECKBOX",
-          "key": "BATTLE_MODE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Рамка",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -658,7 +561,88 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-pirate_frequency",
+        "key": "pirate_frequency",
+        "kind": "segment",
+        "label": "Пираты на карте",
+        "on": false,
+        "options": [
+         "Редко",
+         "Иногда",
+         "Часто"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "id": "DIRECTSAIL_CHECKBOX",
+        "key": "DIRECTSAIL_CHECKBOX",
+        "kind": "toggle",
+        "label": "Директсейл",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "ENHANCEDSAILING_CHECKBOX",
+        "key": "ENHANCEDSAILING_CHECKBOX",
+        "kind": "toggle",
+        "label": "Навигация",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "AUTOSAVE_CHECKBOX",
+        "key": "AUTOSAVE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Автозапись",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "SHIPMARK_CHECKBOX",
+        "key": "SHIPMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "Подсказки",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "BATTLE_MODE_CHECKBOX",
+        "key": "BATTLE_MODE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Рамка",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -1011,7 +995,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1038,7 +1021,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1060,7 +1042,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1077,7 +1058,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1094,7 +1074,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1110,7 +1089,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -1123,7 +1102,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1143,7 +1121,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1165,7 +1142,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -1189,7 +1165,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1206,7 +1181,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -1223,7 +1197,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -1243,92 +1216,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "id": "DIRECTSAIL_CHECKBOX",
-          "key": "DIRECTSAIL_CHECKBOX",
-          "kind": "toggle",
-          "label": "Директсейл",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "ENHANCEDSAILING_CHECKBOX",
-          "key": "ENHANCEDSAILING_CHECKBOX",
-          "kind": "toggle",
-          "label": "Навигация",
-          "on": false,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "AUTOSAVE_CHECKBOX",
-          "key": "AUTOSAVE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Автозапись",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "SHIPMARK_CHECKBOX",
-          "key": "SHIPMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "Подсказки",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "BATTLE_MODE_CHECKBOX",
-          "key": "BATTLE_MODE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Рамка",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1343,7 +1230,88 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-pirate_frequency",
+        "key": "pirate_frequency",
+        "kind": "segment",
+        "label": "Пираты на карте",
+        "on": false,
+        "options": [
+         "Редко",
+         "Иногда",
+         "Часто"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "id": "DIRECTSAIL_CHECKBOX",
+        "key": "DIRECTSAIL_CHECKBOX",
+        "kind": "toggle",
+        "label": "Директсейл",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "ENHANCEDSAILING_CHECKBOX",
+        "key": "ENHANCEDSAILING_CHECKBOX",
+        "kind": "toggle",
+        "label": "Навигация",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "AUTOSAVE_CHECKBOX",
+        "key": "AUTOSAVE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Автозапись",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "SHIPMARK_CHECKBOX",
+        "key": "SHIPMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "Подсказки",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "BATTLE_MODE_CHECKBOX",
+        "key": "BATTLE_MODE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Рамка",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -1358,128 +1326,6 @@
     "rebuild"
    ],
    "after": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "sensitivity",
-          "key": "sensitivity",
-          "kind": "slider",
-          "label": "<settings.camera_sensitivity>",
-          "reason": "",
-          "value": 50
-         },
-         {
-          "disabled": false,
-          "id": "INVERT_MOUSE_CHECKBOX",
-          "key": "INVERT_MOUSE_CHECKBOX",
-          "kind": "toggle",
-          "label": "<settings.invert_vertical>",
-          "on": false,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "SEACAMPERSP_SLIDE",
-          "key": "SEACAMPERSP_SLIDE",
-          "kind": "slider",
-          "label": "<settings.sea_camera>",
-          "reason": "",
-          "value": 25
-         },
-         {
-          "disabled": false,
-          "id": "CAMERASWING_CHECKBOX",
-          "key": "CAMERASWING_CHECKBOX",
-          "kind": "toggle",
-          "label": "<settings.door_camera_turn>",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.camera>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-ui_scale",
-          "key": "ui_scale",
-          "kind": "segment",
-          "label": "Размер интерфейса",
-          "on": false,
-          "options": [
-           "100%",
-           "115%"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-hud_transparency",
-          "key": "hud_transparency",
-          "kind": "segment",
-          "label": "Прозрачность кнопок",
-          "on": false,
-          "options": [
-           "Нет",
-           "35%",
-           "60%"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-left_handed",
-          "key": "left_handed",
-          "kind": "toggle",
-          "label": "Под левую руку",
-          "on": false,
-          "options": [],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": false
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-haptics",
-          "key": "haptics",
-          "kind": "toggle",
-          "label": "Вибрация",
-          "on": true,
-          "options": [],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": false
-         }
-        ],
-        "title": "<settings.screen_touch>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1494,7 +1340,121 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "sensitivity",
+        "key": "sensitivity",
+        "kind": "slider",
+        "label": "<settings.camera_sensitivity>",
+        "reason": "",
+        "value": 50
+       },
+       {
+        "disabled": false,
+        "id": "INVERT_MOUSE_CHECKBOX",
+        "key": "INVERT_MOUSE_CHECKBOX",
+        "kind": "toggle",
+        "label": "<settings.invert_vertical>",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "SEACAMPERSP_SLIDE",
+        "key": "SEACAMPERSP_SLIDE",
+        "kind": "slider",
+        "label": "<settings.sea_camera>",
+        "reason": "",
+        "value": 25
+       },
+       {
+        "disabled": false,
+        "id": "CAMERASWING_CHECKBOX",
+        "key": "CAMERASWING_CHECKBOX",
+        "kind": "toggle",
+        "label": "<settings.door_camera_turn>",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.camera>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-ui_scale",
+        "key": "ui_scale",
+        "kind": "segment",
+        "label": "Размер интерфейса",
+        "on": false,
+        "options": [
+         "100%",
+         "115%"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-hud_transparency",
+        "key": "hud_transparency",
+        "kind": "segment",
+        "label": "Прозрачность кнопок",
+        "on": false,
+        "options": [
+         "Нет",
+         "35%",
+         "60%"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-left_handed",
+        "key": "left_handed",
+        "kind": "toggle",
+        "label": "Под левую руку",
+        "on": false,
+        "options": [],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-haptics",
+        "key": "haptics",
+        "kind": "toggle",
+        "label": "Вибрация",
+        "on": true,
+        "options": [],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       }
+      ],
+      "title": "<settings.screen_touch>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    }
   },
   {
@@ -1822,7 +1782,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1849,7 +1808,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1871,7 +1829,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1888,7 +1845,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1905,7 +1861,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1921,7 +1876,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -1934,7 +1889,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1954,7 +1908,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1976,7 +1929,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -2000,7 +1952,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2017,7 +1968,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -2034,7 +1984,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -2054,92 +2003,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "id": "DIRECTSAIL_CHECKBOX",
-          "key": "DIRECTSAIL_CHECKBOX",
-          "kind": "toggle",
-          "label": "Директсейл",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "ENHANCEDSAILING_CHECKBOX",
-          "key": "ENHANCEDSAILING_CHECKBOX",
-          "kind": "toggle",
-          "label": "Навигация",
-          "on": false,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "AUTOSAVE_CHECKBOX",
-          "key": "AUTOSAVE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Автозапись",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "SHIPMARK_CHECKBOX",
-          "key": "SHIPMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "Подсказки",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "BATTLE_MODE_CHECKBOX",
-          "key": "BATTLE_MODE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Рамка",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2154,7 +2017,88 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-pirate_frequency",
+        "key": "pirate_frequency",
+        "kind": "segment",
+        "label": "Пираты на карте",
+        "on": false,
+        "options": [
+         "Редко",
+         "Иногда",
+         "Часто"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "id": "DIRECTSAIL_CHECKBOX",
+        "key": "DIRECTSAIL_CHECKBOX",
+        "kind": "toggle",
+        "label": "Директсейл",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "ENHANCEDSAILING_CHECKBOX",
+        "key": "ENHANCEDSAILING_CHECKBOX",
+        "kind": "toggle",
+        "label": "Навигация",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "AUTOSAVE_CHECKBOX",
+        "key": "AUTOSAVE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Автозапись",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "SHIPMARK_CHECKBOX",
+        "key": "SHIPMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "Подсказки",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "BATTLE_MODE_CHECKBOX",
+        "key": "BATTLE_MODE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Рамка",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -2169,169 +2113,6 @@
     "rebuild"
    ],
    "after": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "MUSIC_SLIDE",
-          "key": "MUSIC_SLIDE",
-          "kind": "slider",
-          "label": "<settings.music>",
-          "reason": "",
-          "value": 70
-         },
-         {
-          "disabled": false,
-          "id": "SOUND_SLIDE",
-          "key": "SOUND_SLIDE",
-          "kind": "slider",
-          "label": "<settings.sound_effects>",
-          "reason": "",
-          "value": 80
-         },
-         {
-          "disabled": false,
-          "id": "DIALOG_SLIDE",
-          "key": "DIALOG_SLIDE",
-          "kind": "slider",
-          "label": "<settings.voices>",
-          "reason": "",
-          "value": 100
-         }
-        ],
-        "title": "<settings.volume>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "Сцена 720 строк",
-          "id": "app-fx_preset",
-          "key": "fx_preset",
-          "kind": "segment",
-          "label": "",
-          "on": false,
-          "options": [
-           "Низкая",
-           "Средняя",
-           "Высокая"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-frame_rate",
-          "key": "frame_rate",
-          "kind": "segment",
-          "label": "Частота кадров",
-          "on": false,
-          "options": [
-           "30",
-           "60"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 1,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-texture_quality",
-          "key": "texture_quality",
-          "kind": "segment",
-          "label": "Качество текстур",
-          "on": false,
-          "options": [
-           "Низкое",
-           "Среднее",
-           "Высокое"
-          ],
-          "reason": "",
-          "restart": true,
-          "selected": 1,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "display": "Очистить",
-          "hint": "",
-          "id": "app-cache-clear",
-          "key": "cache",
-          "kind": "button",
-          "label": "Кэш · 1,4 ГБ",
-          "reason": "Кэш пуст"
-         },
-         {
-          "disabled": false,
-          "id": "texture-processing",
-          "key": "textures",
-          "kind": "heading",
-          "label": "Обработка текстур",
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-texture_normal_maps",
-          "key": "texture_normal_maps",
-          "kind": "toggle",
-          "label": "Карты нормалей",
-          "on": false,
-          "options": [],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": false
-         },
-         {
-          "disabled": true,
-          "hint": "",
-          "id": "app-texture_height_maps",
-          "key": "texture_height_maps",
-          "kind": "toggle",
-          "label": "Параллакс",
-          "on": true,
-          "options": [],
-          "reason": "Параллаксу нужны карты нормалей",
-          "restart": false,
-          "selected": 0,
-          "stack": false
-         },
-         {
-          "disabled": true,
-          "hint": "",
-          "id": "app-texture_upscale",
-          "key": "texture_upscale",
-          "kind": "toggle",
-          "label": "Апскейл текстур ×2",
-          "on": false,
-          "options": [],
-          "reason": "Апскейл ×2: устройство ещё проверяется",
-          "restart": false,
-          "selected": 0,
-          "stack": false
-         }
-        ],
-        "title": "<settings.graphics>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2346,7 +2127,160 @@
       "selected": true
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "MUSIC_SLIDE",
+        "key": "MUSIC_SLIDE",
+        "kind": "slider",
+        "label": "<settings.music>",
+        "reason": "",
+        "value": 70
+       },
+       {
+        "disabled": false,
+        "id": "SOUND_SLIDE",
+        "key": "SOUND_SLIDE",
+        "kind": "slider",
+        "label": "<settings.sound_effects>",
+        "reason": "",
+        "value": 80
+       },
+       {
+        "disabled": false,
+        "id": "DIALOG_SLIDE",
+        "key": "DIALOG_SLIDE",
+        "kind": "slider",
+        "label": "<settings.voices>",
+        "reason": "",
+        "value": 100
+       }
+      ],
+      "title": "<settings.volume>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "Сцена 720 строк",
+        "id": "app-fx_preset",
+        "key": "fx_preset",
+        "kind": "segment",
+        "label": "<settings.graphics_quality>",
+        "on": false,
+        "options": [
+         "Низкая",
+         "Средняя",
+         "Высокая"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-frame_rate",
+        "key": "frame_rate",
+        "kind": "segment",
+        "label": "Частота кадров",
+        "on": false,
+        "options": [
+         "30",
+         "60"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 1
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-texture_quality",
+        "key": "texture_quality",
+        "kind": "segment",
+        "label": "Качество текстур",
+        "on": false,
+        "options": [
+         "Низкое",
+         "Среднее",
+         "Высокое"
+        ],
+        "reason": "",
+        "restart": true,
+        "selected": 1
+       },
+       {
+        "disabled": false,
+        "display": "Очистить",
+        "hint": "",
+        "id": "app-cache-clear",
+        "key": "cache",
+        "kind": "button",
+        "label": "Кэш · 1,4 ГБ",
+        "reason": "Кэш пуст"
+       },
+       {
+        "disabled": false,
+        "id": "texture-processing",
+        "key": "textures",
+        "kind": "heading",
+        "label": "Обработка текстур",
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-texture_normal_maps",
+        "key": "texture_normal_maps",
+        "kind": "toggle",
+        "label": "Карты нормалей",
+        "on": false,
+        "options": [],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": true,
+        "hint": "",
+        "id": "app-texture_height_maps",
+        "key": "texture_height_maps",
+        "kind": "toggle",
+        "label": "Параллакс",
+        "on": true,
+        "options": [],
+        "reason": "Параллаксу нужны карты нормалей",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": true,
+        "hint": "",
+        "id": "app-texture_upscale",
+        "key": "texture_upscale",
+        "kind": "toggle",
+        "label": "Апскейл текстур ×2",
+        "on": false,
+        "options": [],
+        "reason": "Апскейл ×2: устройство ещё проверяется",
+        "restart": false,
+        "selected": 0
+       }
+      ],
+      "title": "<settings.graphics>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    }
   },
   {
@@ -2674,7 +2608,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2701,7 +2634,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2723,7 +2655,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2740,7 +2671,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2757,7 +2687,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2773,7 +2702,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -2786,7 +2715,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2806,7 +2734,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2828,7 +2755,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -2852,7 +2778,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2869,7 +2794,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -2886,7 +2810,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -2917,7 +2840,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2937,92 +2859,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
-         {
-          "disabled": false,
-          "id": "DIRECTSAIL_CHECKBOX",
-          "key": "DIRECTSAIL_CHECKBOX",
-          "kind": "toggle",
-          "label": "Директсейл",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "ENHANCEDSAILING_CHECKBOX",
-          "key": "ENHANCEDSAILING_CHECKBOX",
-          "kind": "toggle",
-          "label": "Навигация",
-          "on": false,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "AUTOSAVE_CHECKBOX",
-          "key": "AUTOSAVE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Автозапись",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "SHIPMARK_CHECKBOX",
-          "key": "SHIPMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "Подсказки",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "BATTLE_MODE_CHECKBOX",
-          "key": "BATTLE_MODE_CHECKBOX",
-          "kind": "toggle",
-          "label": "Рамка",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -3041,7 +2877,88 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-pirate_frequency",
+        "key": "pirate_frequency",
+        "kind": "segment",
+        "label": "Пираты на карте",
+        "on": false,
+        "options": [
+         "Редко",
+         "Иногда",
+         "Часто"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "id": "DIRECTSAIL_CHECKBOX",
+        "key": "DIRECTSAIL_CHECKBOX",
+        "kind": "toggle",
+        "label": "Директсейл",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "ENHANCEDSAILING_CHECKBOX",
+        "key": "ENHANCEDSAILING_CHECKBOX",
+        "kind": "toggle",
+        "label": "Навигация",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "AUTOSAVE_CHECKBOX",
+        "key": "AUTOSAVE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Автозапись",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "SHIPMARK_CHECKBOX",
+        "key": "SHIPMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "Подсказки",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "BATTLE_MODE_CHECKBOX",
+        "key": "BATTLE_MODE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Рамка",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -3056,43 +2973,6 @@
     "rebuild"
    ],
    "after": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-fx_msaa",
-          "key": "fx_msaa",
-          "kind": "segment",
-          "label": "MSAA",
-          "on": false,
-          "options": [
-           "пресет",
-           "выкл",
-           "2x",
-           "4x"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         }
-        ],
-        "title": "Отладка эффектов"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -3111,8 +2991,408 @@
       "selected": true
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-fx_msaa",
+        "key": "fx_msaa",
+        "kind": "segment",
+        "label": "MSAA",
+        "on": false,
+        "options": [
+         "пресет",
+         "выкл",
+         "2x",
+         "4x"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       }
+      ],
+      "title": "Отладка эффектов"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    }
+  },
+  {
+   "name": "the way back while «Готово» waits for the game: the button is busy, nothing of the application goes out",
+   "capability": "settings",
+   "states": {
+    "appOptions": {
+     "groups": [
+      {
+       "id": "map",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "pirate_frequency",
+         "kind": "segment",
+         "label": "Пираты на карте",
+         "options": [
+          "Редко",
+          "Иногда",
+          "Часто"
+         ],
+         "values": [
+          20,
+          50,
+          100
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "screen",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "ui_scale",
+         "kind": "segment",
+         "label": "Размер интерфейса",
+         "options": [
+          "100%",
+          "115%"
+         ],
+         "values": [
+          100,
+          115
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "hud_transparency",
+         "kind": "segment",
+         "label": "Прозрачность кнопок",
+         "options": [
+          "Нет",
+          "35%",
+          "60%"
+         ],
+         "values": [
+          0,
+          35,
+          60
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "left_handed",
+         "kind": "toggle",
+         "label": "Под левую руку",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "haptics",
+         "kind": "toggle",
+         "label": "Вибрация",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "graphics",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "fx_preset",
+         "kind": "segment",
+         "label": "<settings.graphics_quality>",
+         "options": [
+          "Низкая",
+          "Средняя",
+          "Высокая"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": "Сцена 720 строк"
+        },
+        {
+         "key": "frame_rate",
+         "kind": "segment",
+         "label": "Частота кадров",
+         "options": [
+          "30",
+          "60"
+         ],
+         "values": [
+          30,
+          60
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_quality",
+         "kind": "segment",
+         "label": "Качество текстур",
+         "options": [
+          "Низкое",
+          "Среднее",
+          "Высокое"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": true,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "textures",
+       "title": "Обработка текстур",
+       "tab": "",
+       "options": [
+        {
+         "key": "texture_normal_maps",
+         "kind": "toggle",
+         "label": "Карты нормалей",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_height_maps",
+         "kind": "toggle",
+         "label": "Параллакс",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": true,
+         "reason": "Параллаксу нужны карты нормалей",
+         "hint": ""
+        },
+        {
+         "key": "texture_upscale",
+         "kind": "toggle",
+         "label": "Апскейл текстур ×2",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": true,
+         "reason": "Апскейл ×2: устройство ещё проверяется",
+         "hint": ""
+        }
+       ]
+      }
+     ],
+     "cache": {
+      "label": "Кэш · 1,4 ГБ",
+      "hint": "",
+      "display": "Очистить",
+      "disabled": false,
+      "reason": "Кэш пуст",
+      "clear": true
+     }
+    }
+   },
+   "props": {
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-pirate_frequency",
+        "key": "pirate_frequency",
+        "kind": "segment",
+        "label": "Пираты на карте",
+        "on": false,
+        "options": [
+         "Редко",
+         "Иногда",
+         "Часто"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "id": "DIRECTSAIL_CHECKBOX",
+        "key": "DIRECTSAIL_CHECKBOX",
+        "kind": "toggle",
+        "label": "Директсейл",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "ENHANCEDSAILING_CHECKBOX",
+        "key": "ENHANCEDSAILING_CHECKBOX",
+        "kind": "toggle",
+        "label": "Навигация",
+        "on": false,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "AUTOSAVE_CHECKBOX",
+        "key": "AUTOSAVE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Автозапись",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "SHIPMARK_CHECKBOX",
+        "key": "SHIPMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "Подсказки",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "BATTLE_MODE_CHECKBOX",
+        "key": "BATTLE_MODE_CHECKBOX",
+        "kind": "toggle",
+        "label": "Рамка",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": true,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
+   },
+   "modals": [],
+   "events": [
+    [
+     "app-pirate_frequency",
+     "change",
+     "2"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "settings open",
+    "setting pirate_frequency=100",
+    "back BTN_CANCEL"
+   ],
+   "like": 0,
+   "pending": [
+    "done"
+   ]
   }
  ]
 }

@@ -6,7 +6,9 @@ s-generic .sg-split > .sg-left { flex: 62 1 0; }
 s-generic .sg-split > .sg-right { flex: 38 1 0; }
 s-generic .sg-settings-wide > .sg-left { flex: 58 1 0; }
 s-generic .sg-settings-wide > .sg-right { flex: 42 1 0; }
-s-generic .sg-settings > .sg-left { flex: 0 1 560dp; }
+s-generic .sg-settings .sg-flow { padding: @{space.xs}dp 0 @{space.sm}dp 0; }
+/* a window of controls alone has the whole width: two columns of rows where each keeps a name and its control on a line */
+@media (min-width: 1100dp) { s-generic .sg-settings s-block.kind-rows { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; } s-generic .sg-settings s-block.kind-rows > s-control { width: 48.5%; } }
 s-generic .sg-reading > .sg-left { flex: 0 1 640dp; }
 s-generic .sg-flow { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 /* The split's right column scrolls as a whole: the main list keeps the left. */

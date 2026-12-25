@@ -48,7 +48,7 @@ struct Case
     std::vector<std::pair<std::string, std::string>> shows; // selector, text: shown as the state opens, may be cut
     std::vector<std::pair<std::string, std::string>> holds; // selector, text: its long press shows it, sends nothing
     std::vector<std::vector<std::string>> align; // [edge, selectors…]: what shares that edge (top, left, right)
-    std::string language;                        // the game language its states name instead of theirs
+    std::string language;                        // the game language its states and interface name instead of theirs
 };
 
 // The font uses of every document now (src/prewarm.h), for the pack's prewarm list,
@@ -236,7 +236,8 @@ class Session
     }
 
   private:
-    // A state file as the case feeds it: with the case's language when it names one.
+    // A state file as the case feeds it: with the case's language in place of its own. A state that names none is
+    // right beside an interface, whose model names the language then.
     std::string StateText(const fs::path &file)
     {
         if (case_.language.empty())
@@ -244,6 +245,8 @@ class Session
         Json state = Json::parse(Read(file), nullptr, false);
         if (!state.is_object() || !state.contains("language"))
         {
+            if (!case_.interface.empty())
+                return Read(file);
             failures.push_back("state " + file.string() + " names no language for the case's");
             return Read(file);
         }
@@ -257,6 +260,8 @@ class Session
         std::string why;
         if (!ParseInterfaceModel(Read(file), parsed, &why))
             failures.push_back("interface model " + file.string() + " not accepted: " + why);
+        if (!case_.language.empty())
+            parsed.language = case_.language;
         parsed.opening += reopened_ * 1000; // every reopening is an opening of its own
         return parsed;
     }

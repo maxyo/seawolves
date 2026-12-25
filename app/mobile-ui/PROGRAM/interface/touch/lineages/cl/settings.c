@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The settings of Caribbean Legend's set (option_screen): its window shows one page of options at a time (BTN_<page>),
 // an option a switch (*_CHECKBOX), a slider (*_SLIDE) or a ‹ › choice (LEFTCHANGE_<key> / RIGHTCHANGE_<key> around
-// DESCRIP_TEXT_<key>) captioned by a row of the page's caption list; BTN_OK / BTN_CANCEL. The island foliage density
-// is a slider of the game's picture preview (BTN_GRAPHICS, then BTN_IMAGE_SETTINGS), which applies it at once and keeps
-// it with BTN_GRAPHICS_APPLY. Not offered: the keyboard, the rest of the preview (the application's graphics
+// DESCRIP_TEXT_<key>) captioned by a row of the page's caption list; BTN_OK / BTN_CANCEL, and CONFIRM_EXIT_* asked after BTN_OK
+// with a key unset. The island foliage density is a slider of the game's picture preview (BTN_GRAPHICS, then
+// BTN_IMAGE_SETTINGS), which applies it at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard, the rest of the preview (the application's graphics
 // settings), the game's HUD and its hints (the touch HUD replaces them), the autosave counts. Implements
 // contracts/settings.c.
 
@@ -76,6 +76,40 @@ bool TouchClSettings_Row(aref model, aref out, int n)
 	return true;
 }
 
+// The way under way to a group's page, a press at a time (the picture preview lies two buttons deep): goal (the group),
+// node (the button pressed last).
+object TouchClSettings;
+
+// The button that leads on to the page of `group`; "" when the window shows it.
+string TouchClSettings_Next(aref model, string group)
+{
+	for (int n = 0; n < TOUCH_CL_SETTINGS_ROWS; n++)
+	{
+		string key = TouchClSettings_Node[n];
+		if (TouchClSettings_Group[n] != group) continue;
+		if (CheckAttribute(model, key) || CheckAttribute(model, "DESCRIP_TEXT_" + key)) return "";
+	}
+	return TouchClSettings_Page(model, group);
+}
+
+// The game's answer to the last press: the next one, or there.
+void TouchClSettings_Step(aref model)
+{
+	if (UiFirst()) DeleteAttribute(&TouchClSettings, "");
+	if (!CheckAttribute(&TouchClSettings, "goal")) return;
+	string answer = UiAnswer();
+	if (answer == "waiting") return;
+	string next = "";
+	if (answer == "applied") next = TouchClSettings_Next(model, TouchClSettings.goal);
+	if (next == "") { DeleteAttribute(&TouchClSettings, ""); return; }
+	if (next != TouchClSettings.node)
+	{
+		TouchClSettings.node = next;
+		UiSend(next, "press", "");
+	}
+	UiAwait();
+}
+
 // «done» keeps the picture preview while it is open, else the options.
 string TouchClSettings_Done(aref model)
 {
@@ -83,9 +117,29 @@ string TouchClSettings_Done(aref model)
 	return "BTN_OK";
 }
 
+// A group on another page of the window. The picture preview hides the page buttons until the player keeps or drops it.
+void TouchClSettings_Hidden(aref model, aref out, string group)
+{
+	bool preview = CheckAttribute(model, "BTN_GRAPHICS_APPLY");
+	string page = TouchClSettings_Page(model, group);
+	if (!preview && !CheckAttribute(model, page)) return;
+	object hidden = {label = "", can = false, reason = ""};
+	if (group == "graphics") hidden.label = UiText("settings.island_vegetation");
+	if (preview) hidden.reason = UiText("settings.preview_open");
+	else
+	{
+		hidden.can = UiOffers(page, "press");
+		hidden.reason = model.(page).reason;
+	}
+	aref at;
+	makearef(at, out.hidden.(group));
+	CopyAttributes(at, &hidden);
+}
+
 void TouchAdpSettings_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
+	TouchClSettings_Step(model);
 	object shown;
 	for (int n = 0; n < TOUCH_CL_SETTINGS_ROWS; n++)
 	{
@@ -94,12 +148,17 @@ void TouchAdpSettings_State(aref ui, aref out)
 	for (n = 0; n < TOUCH_CL_SETTINGS_ROWS; n++)
 	{
 		string group = TouchClSettings_Group[n];
-		if (!CheckAttribute(&shown, group) && CheckAttribute(model, TouchClSettings_Page(model, group)))
-			out.hidden.(group) = 1;
+		if (CheckAttribute(&shown, group)) continue;
+		TouchClSettings_Hidden(model, out, group);
 	}
 	string done = TouchClSettings_Done(model);
 	out.done.can = UiOffers(done, "press");
 	out.done.reason = model.(done).reason;
+	object set;
+	if (!TouchLegLib_Question(model, &set)) return;
+	out.confirm.question = TouchLegLib_Text(model, set.text);
+	out.confirm.yes = TouchLegLib_Label(model, set.yes);
+	out.confirm.no = TouchLegLib_Label(model, set.no);
 }
 
 void TouchAdpSettings_Toggle(aref ui, string key, bool on)
@@ -121,8 +180,12 @@ void TouchAdpSettings_Step(aref ui, string key, bool right)
 
 void TouchAdpSettings_Show(aref ui, string group)
 {
-	string page = TouchClSettings_Page(TouchLegLib_Model(ui), group);
-	if (UiOffers(page, "press")) UiSend(page, "press", "");
+	string node = TouchClSettings_Next(TouchLegLib_Model(ui), group);
+	if (node == "" || !UiOffers(node, "press")) return;
+	TouchClSettings.goal = group;
+	TouchClSettings.node = node;
+	UiSend(node, "press", "");
+	UiHold();
 }
 
 void TouchAdpSettings_Slide(aref ui, string key, int percent)
@@ -139,4 +202,9 @@ void TouchAdpSettings_Keep(aref ui)
 void TouchAdpSettings_Leave(aref ui)
 {
 	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "BTN_GRAPHICS_CANCEL BTN_CANCEL"));
+}
+
+void TouchAdpSettings_Answer(aref ui, bool yes)
+{
+	UiSend(TouchLegLib_Reply(TouchLegLib_Model(ui), yes), "press", "");
 }

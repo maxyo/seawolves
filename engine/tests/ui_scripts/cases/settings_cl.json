@@ -472,7 +472,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -494,7 +493,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -511,7 +509,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -528,7 +525,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -544,7 +540,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -557,7 +553,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -577,7 +572,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -599,7 +593,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -623,7 +616,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -640,7 +632,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -657,7 +648,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -677,96 +667,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "busy": false,
-          "disabled": false,
-          "id": "show-sea",
-          "kind": "action",
-          "label": "",
-          "reason": "",
-          "selected": 0,
-          "title": "<settings.show>"
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "QUESTMARK_CHECKBOX",
-          "key": "QUESTMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxx xxx xxxxxxxxxx xxxxxxxxxxx",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "CHAR_STRING_CHECKBOX",
-          "key": "CHAR_STRING_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxxxxxxxx xxx xxxxxxxxxxx",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "SHIPMARKS",
-          "kind": "stepper",
-          "label": "xxxxxxx xxxxxxxx xxx xxxxxxxxx x xxxxxxxxxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxx xxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "TARGET",
-          "kind": "stepper",
-          "label": "xxxxxxxxx xxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxx xxx xxx"
-         },
-         {
-          "disabled": false,
-          "id": "MAP_LABELS",
-          "kind": "stepper",
-          "label": "xxxxxxxxx xxxxx xx xxxxxxxxxx xxxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxx xxxxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "TUTORIAL_CHECKBOX",
-          "key": "TUTORIAL_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxxxxxxx xxxxxxxx",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -781,7 +681,91 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-sea",
+        "key": "sea",
+        "kind": "link",
+        "label": "<settings.sea_and_map>",
+        "reason": ""
+       }
+      ],
+      "title": ""
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "QUESTMARK_CHECKBOX",
+        "key": "QUESTMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxx xxx xxxxxxxxxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "CHAR_STRING_CHECKBOX",
+        "key": "CHAR_STRING_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxxx xxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "SHIPMARKS",
+        "kind": "stepper",
+        "label": "xxxxxxx xxxxxxxx xxx xxxxxxxxx x xxxxxxxxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TARGET",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxx xxx"
+       },
+       {
+        "disabled": false,
+        "id": "MAP_LABELS",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxxx xx xxxxxxxxxx xxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxx xxxxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TUTORIAL_CHECKBOX",
+        "key": "TUTORIAL_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxx xxxxxxxx",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -799,7 +783,8 @@
    "calls": [
     "settings open",
     "send RIGHTCHANGE_TARGET press ",
-    "send BTN_ACCESSIBILITY press "
+    "send BTN_ACCESSIBILITY press ",
+    "hold"
    ]
   },
   {
@@ -1150,7 +1135,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1172,7 +1156,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1189,7 +1172,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1206,7 +1188,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1222,7 +1203,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -1235,7 +1216,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1255,7 +1235,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1277,7 +1256,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -1301,7 +1279,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1318,7 +1295,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -1335,7 +1311,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -1355,78 +1330,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "NAVAL_COMBAT",
-          "kind": "stepper",
-          "label": "xxxxxxx xxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "BEST_COURSE",
-          "kind": "stepper",
-          "label": "xxxxxx xxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xx xxxxxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "WORLDMAP_ICONS",
-          "kind": "stepper",
-          "label": "xxxxxxxxx xxxxxxxxx xxxxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "PROMO_CONTENT_CHECKBOX",
-          "key": "PROMO_CONTENT_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxx xxxxxxx",
-          "on": false,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "busy": false,
-          "disabled": false,
-          "id": "show-marks",
-          "kind": "action",
-          "label": "",
-          "reason": "",
-          "selected": 0,
-          "title": "<settings.show>"
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1441,7 +1344,73 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "NAVAL_COMBAT",
+        "kind": "stepper",
+        "label": "xxxxxxx xxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "BEST_COURSE",
+        "kind": "stepper",
+        "label": "xxxxxx xxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xx xxxxxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "WORLDMAP_ICONS",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxxxxxxx xxxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "PROMO_CONTENT_CHECKBOX",
+        "key": "PROMO_CONTENT_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxx xxxxxxx",
+        "on": false,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.sea_and_map>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-marks",
+        "key": "marks",
+        "kind": "link",
+        "label": "<settings.markers>",
+        "reason": ""
+       }
+      ],
+      "title": ""
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -1932,7 +1901,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1954,7 +1922,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1971,7 +1938,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -1988,7 +1954,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2004,7 +1969,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -2017,7 +1982,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2037,7 +2001,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2059,7 +2022,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -2083,7 +2045,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2100,7 +2061,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -2117,7 +2077,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -2137,96 +2096,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [
-         {
-          "busy": false,
-          "disabled": false,
-          "id": "show-sea",
-          "kind": "action",
-          "label": "",
-          "reason": "",
-          "selected": 0,
-          "title": "<settings.show>"
-         }
-        ],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [
-         {
-          "disabled": false,
-          "id": "QUESTMARK_CHECKBOX",
-          "key": "QUESTMARK_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxx xxx xxxxxxxxxx xxxxxxxxxxx",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "CHAR_STRING_CHECKBOX",
-          "key": "CHAR_STRING_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxxxxxxxx xxx xxxxxxxxxxx",
-          "on": true,
-          "reason": ""
-         },
-         {
-          "disabled": false,
-          "id": "SHIPMARKS",
-          "kind": "stepper",
-          "label": "xxxxxxx xxxxxxxx xxx xxxxxxxxx x xxxxxxxxxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxx xxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "TARGET",
-          "kind": "stepper",
-          "label": "xxxxxxxxx xxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxxxxx xxx xxx"
-         },
-         {
-          "disabled": false,
-          "id": "MAP_LABELS",
-          "kind": "stepper",
-          "label": "xxxxxxxxx xxxxx xx xxxxxxxxxx xxxxx",
-          "left": true,
-          "reason": "",
-          "right": true,
-          "text": "xxx xxxxxxxxxxx"
-         },
-         {
-          "disabled": false,
-          "id": "TUTORIAL_CHECKBOX",
-          "key": "TUTORIAL_CHECKBOX",
-          "kind": "toggle",
-          "label": "xxxxxxxxxx xxxxxxxx",
-          "on": true,
-          "reason": ""
-         }
-        ],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2241,7 +2110,91 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-sea",
+        "key": "sea",
+        "kind": "link",
+        "label": "<settings.sea_and_map>",
+        "reason": ""
+       }
+      ],
+      "title": ""
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "QUESTMARK_CHECKBOX",
+        "key": "QUESTMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxx xxx xxxxxxxxxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "CHAR_STRING_CHECKBOX",
+        "key": "CHAR_STRING_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxxx xxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "SHIPMARKS",
+        "kind": "stepper",
+        "label": "xxxxxxx xxxxxxxx xxx xxxxxxxxx x xxxxxxxxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TARGET",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxx xxx"
+       },
+       {
+        "disabled": false,
+        "id": "MAP_LABELS",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxxx xx xxxxxxxxxx xxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxx xxxxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TUTORIAL_CHECKBOX",
+        "key": "TUTORIAL_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxx xxxxxxxx",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -2253,7 +2206,8 @@
    ],
    "calls": [
     "settings open",
-    "send BTN_CONTROLS press "
+    "send BTN_CONTROLS press ",
+    "hold"
    ]
   },
   {
@@ -2800,7 +2754,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2822,7 +2775,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2839,7 +2791,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2856,7 +2807,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2872,7 +2822,7 @@
         {
          "key": "fx_preset",
          "kind": "segment",
-         "label": "<settings.graphics>",
+         "label": "<settings.graphics_quality>",
          "options": [
           "Низкая",
           "Средняя",
@@ -2885,7 +2835,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2905,7 +2854,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2927,7 +2875,6 @@
          ],
          "selected": 1,
          "on": false,
-         "stack": true,
          "restart": true,
          "disabled": false,
          "reason": "",
@@ -2951,7 +2898,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": false,
          "reason": "",
@@ -2968,7 +2914,6 @@
          ],
          "selected": 0,
          "on": true,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Параллаксу нужны карты нормалей",
@@ -2985,7 +2930,6 @@
          ],
          "selected": 0,
          "on": false,
-         "stack": false,
          "restart": false,
          "disabled": true,
          "reason": "Апскейл ×2: устройство ещё проверяется",
@@ -3005,27 +2949,6 @@
     }
    },
    "props": {
-    "done": {
-     "busy": false,
-     "disabled": false,
-     "label": "<settings.done>",
-     "reason": ""
-    },
-    "sections": [
-     {
-      "columns": [
-       {
-        "rows": [],
-        "title": "<settings.sea_and_map>"
-       },
-       {
-        "rows": [],
-        "title": "<settings.markers>"
-       }
-      ],
-      "title": ""
-     }
-    ],
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -3040,7 +2963,42 @@
       "selected": false
      }
     ],
-    "title": "<settings.title>"
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "title": "",
+      "rows": [
+       {
+        "disabled": true,
+        "id": "show-sea",
+        "key": "sea",
+        "kind": "link",
+        "label": "<settings.sea_and_map>",
+        "reason": "<settings.preview_open>"
+       }
+      ]
+     },
+     {
+      "title": "",
+      "rows": [
+       {
+        "disabled": true,
+        "id": "show-marks",
+        "key": "marks",
+        "kind": "link",
+        "label": "<settings.markers>",
+        "reason": "<settings.preview_open>"
+       }
+      ]
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    }
    },
    "modals": [],
    "events": [
@@ -3069,6 +3027,374 @@
     "send ISLAND_FOLIAGE_DENSITY_SLIDE set 50",
     "settings keep",
     "send BTN_GRAPHICS_APPLY press "
+   ]
+  },
+  {
+   "name": "the game asks before it keeps the options (a key unset): its question with its own answers, the player's to give",
+   "capability": "settings",
+   "states": {
+    "appOptions": {
+     "groups": [
+      {
+       "id": "screen",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "ui_scale",
+         "kind": "segment",
+         "label": "Размер интерфейса",
+         "options": [
+          "100%",
+          "115%"
+         ],
+         "values": [
+          100,
+          115
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "hud_transparency",
+         "kind": "segment",
+         "label": "Прозрачность кнопок",
+         "options": [
+          "Нет",
+          "35%",
+          "60%"
+         ],
+         "values": [
+          0,
+          35,
+          60
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "left_handed",
+         "kind": "toggle",
+         "label": "Под левую руку",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "haptics",
+         "kind": "toggle",
+         "label": "Вибрация",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "graphics",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "fx_preset",
+         "kind": "segment",
+         "label": "<settings.graphics_quality>",
+         "options": [
+          "Низкая",
+          "Средняя",
+          "Высокая"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": "Сцена 720 строк"
+        },
+        {
+         "key": "frame_rate",
+         "kind": "segment",
+         "label": "Частота кадров",
+         "options": [
+          "30",
+          "60"
+         ],
+         "values": [
+          30,
+          60
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_quality",
+         "kind": "segment",
+         "label": "Качество текстур",
+         "options": [
+          "Низкое",
+          "Среднее",
+          "Высокое"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": true,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "textures",
+       "title": "Обработка текстур",
+       "tab": "",
+       "options": [
+        {
+         "key": "texture_normal_maps",
+         "kind": "toggle",
+         "label": "Карты нормалей",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_height_maps",
+         "kind": "toggle",
+         "label": "Параллакс",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": true,
+         "reason": "Параллаксу нужны карты нормалей",
+         "hint": ""
+        },
+        {
+         "key": "texture_upscale",
+         "kind": "toggle",
+         "label": "Апскейл текстур ×2",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": true,
+         "reason": "Апскейл ×2: устройство ещё проверяется",
+         "hint": ""
+        }
+       ]
+      }
+     ],
+     "cache": {
+      "label": "Кэш · 1,4 ГБ",
+      "hint": "",
+      "display": "Очистить",
+      "disabled": false,
+      "reason": "Кэш пуст",
+      "clear": true
+     }
+    }
+   },
+   "props": {
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>",
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-sea",
+        "key": "sea",
+        "kind": "link",
+        "label": "<settings.sea_and_map>",
+        "reason": ""
+       }
+      ],
+      "title": ""
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "QUESTMARK_CHECKBOX",
+        "key": "QUESTMARK_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxx xxx xxxxxxxxxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "CHAR_STRING_CHECKBOX",
+        "key": "CHAR_STRING_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxxx xxx xxxxxxxxxxx",
+        "on": true,
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "SHIPMARKS",
+        "kind": "stepper",
+        "label": "xxxxxxx xxxxxxxx xxx xxxxxxxxx x xxxxxxxxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TARGET",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxxxxx xxx xxx"
+       },
+       {
+        "disabled": false,
+        "id": "MAP_LABELS",
+        "kind": "stepper",
+        "label": "xxxxxxxxx xxxxx xx xxxxxxxxxx xxxxx",
+        "left": true,
+        "reason": "",
+        "right": true,
+        "text": "xxx xxxxxxxxxxx"
+       },
+       {
+        "disabled": false,
+        "id": "TUTORIAL_CHECKBOX",
+        "key": "TUTORIAL_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxxxx xxxxxxxx",
+        "on": true,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.markers>"
+     }
+    ],
+    "done": {
+     "id": "done",
+     "busy": false,
+     "disabled": false,
+     "label": "<settings.done>",
+     "reason": ""
+    },
+    "confirm": {
+     "question": "xxxx xxxxx?",
+     "yes": "xx",
+     "no": "xxx"
+    }
+   },
+   "modals": [
+    "confirm confirm-cancel"
+   ],
+   "events": [
+    [
+     "confirm-confirm",
+     "click",
+     ""
+    ],
+    [
+     "confirm-cancel",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "settings open",
+    "send CONFIRM_EXIT_YES press ",
+    "send CONFIRM_EXIT_NO press "
+   ],
+   "like": 0,
+   "with": [
+    {
+     "node": "CONFIRM_EXIT_YES",
+     "type": "button",
+     "label": "xx",
+     "index": -1
+    },
+    {
+     "node": "CONFIRM_EXIT_NO",
+     "type": "button",
+     "label": "xxx",
+     "index": -1
+    },
+    {
+     "node": "CONFIRM_EXIT_TEXT",
+     "type": "text",
+     "index": -1,
+     "enabled": false,
+     "label": "xxxx xxxxx?"
+    }
    ]
   }
  ]

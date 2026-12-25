@@ -212,6 +212,11 @@
 - Если игре не хватило памяти видеокарты, качество текстур можно снизить прямо из этого сообщения, не запуская игру.
 - Если найдено несколько копий игры, рядом со списком видно, что известно о выбранной, а чего не хватает остальным —
   в самом списке.
+- Настройки: строки одной высоты, названия слева, переключатели и ползунки ровным столбцом справа; пустых разделов нет.
+- В настройках «Готово» стоит в заголовке справа, и списку досталась вся высота экрана.
+- Caribbean Legend: растительность островов открывается из настроек одним касанием, а если игра спрашивает перед
+  сохранением настроек, вы видите её вопрос и отвечаете сами.
+- Окно настроек мода занимает весь экран, его ползунки и поля больше не обрезаны.
 
 **English**
 
@@ -431,6 +436,12 @@
   the game.
 - When several copies of the game are found, what is known of the chosen one stands beside the list, and what the others
   lack is said in the list itself.
+- Settings: rows of one height, names at the left, switches and sliders in an even column at the right; no empty
+  sections.
+- "Done" of the settings stands at the right of the header, and the list has the whole height of the screen.
+- Caribbean Legend: the islands' vegetation opens from the settings with one tap, and when the game asks before it keeps
+  the settings, you see its question and answer it yourself.
+- A mod's settings window fills the screen; its sliders and fields are no longer cut.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

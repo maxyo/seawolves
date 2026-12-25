@@ -13,6 +13,7 @@
     "tabs": {"type": "json", "default": [], "shape": [{"badge": "text", "disabled": "bool", "id": "text", "label": "text", "reason": "text", "selected": "bool"}]},
     "stats": {"type": "json", "default": [], "shape": [{"icon": "text", "label": "text", "preview": "text", "previewTone": "text", "tone": "text", "value": "text"}]},
     "actions": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "label": "text"}]},
+    "primary": {"type": "json", "default": null, "shape": {"$null": {"id": "text", "label": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "key": {"type": "text", "default": "header"}
   },
   "classes": {
@@ -28,6 +29,7 @@
     "sectionWidth": @{size.touch},
     "subjectArrow": @{size.touch},
     "subjectArrowNarrow": @{size.touchMin},
+    "mainWidth": 112,
     "subjectWidth": 320,
     "subjectPair": 184,
     "subjectPairNarrow": 160,

@@ -1,4 +1,7 @@
-/* s-control: one control row of a generic block or of the «Прочее» sheet. */
+/* s-control: one control row of a generic block, a screen's own list or the «Прочее» sheet. */
 s-control { display: block; }
-s-control .sc-step { display: flex; flex-direction: row; align-items: center; }
-s-control .sc-value { min-width: 96dp; text-align: center; font-size: @{type.body}dp; font-weight: bold; color: @{color.text}; }
+/* a ‹ › choice spans the zone of c-setting: the arrows of all rows stand under one another whatever the words */
+s-control .sc-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; }
+s-control .sc-value { flex: 1 1 0; min-width: 0; text-align: center; font-size: @{type.body}dp; line-height: 1.15; font-weight: bold; }
+/* the field's own name stands at the row's left */
+s-control c-field > .head { display: none; }

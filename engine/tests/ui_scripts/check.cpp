@@ -1339,6 +1339,65 @@ TEST_CASE("the settings' script gives the pack screen the props and actions of t
     CheckCases("settings", "settings_cl");
 }
 
+// The picture preview of the later game lies two buttons deep and hides the window's own buttons: one tap goes all the
+// way in; there «done» keeps the preview, the way back drops it, and no other page is turned to before that.
+TEST_CASE("the settings reach the picture preview by one tap; done keeps it, the way back drops it")
+{
+    Vm vm(PackList(), "game-cl");
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const Json cases = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/settings_cl.json")).at("cases");
+    const auto widgets = [&](int at) {
+        storm::ui::InterfaceModel model;
+        REQUIRE(storm::ui::ParseInterfaceModel(cases.at(at).at("model").dump(), model));
+        return model.widgets;
+    };
+    const auto button = [&](std::vector<storm::ui::Widget> window, const char *node) {
+        const auto ok = std::find_if(window.begin(), window.end(), [](const auto &w) { return w.node == "BTN_OK"; });
+        REQUIRE(ok != window.end());
+        storm::ui::Widget added = *ok;
+        added.node = node;
+        window.push_back(added);
+        return window;
+    };
+    const auto spec = PackScreen("settings");
+    const auto &screen = Screen(vm, "settings");
+    Calls calls(*spec);
+    calls.states["appOptions"] = cases.at(0).at("states").at("appOptions");
+    calls.widgets = widgets(0);
+    port.Build(screen, calls.Single(), calls);
+    calls.first = false;
+    using Sent = std::vector<std::string>;
+    const auto answered = [&](std::vector<storm::ui::Widget> window) {
+        calls.widgets = std::move(window);
+        calls.answer = "applied";
+        calls.calls.clear();
+        port.Build(screen, calls.Single(), calls);
+        return calls.calls;
+    };
+    const auto tap = [&](const char *id, const char *verb, const char *value) {
+        calls.answer.clear();
+        calls.calls.clear();
+        port.Event(screen, id, verb, value, calls);
+        return calls.calls;
+    };
+    tap("tabs", "select", "2");
+    CHECK(answered(widgets(0)) == Sent{"await"}); // the window has not turned yet: not pressed again
+    calls.answer = "late";
+    port.Build(screen, calls.Single(), calls); // it never did: the page as it is, with its two rows to open
+    CHECK(tap("show-graphics", "click", "") == Sent{"send BTN_GRAPHICS press ", "hold"});
+    const auto graphics = button(widgets(0), "BTN_IMAGE_SETTINGS");
+    CHECK(answered(graphics) == Sent{"send BTN_IMAGE_SETTINGS press ", "await"});
+    CHECK(answered(widgets(3)).empty());
+    CHECK(calls.props["columns"].dump().find("ISLAND_FOLIAGE_DENSITY_SLIDE") != std::string::npos);
+    CHECK(tap("done", "click", "") == Sent{"settings keep", "send BTN_GRAPHICS_APPLY press "});
+    CHECK(tap("header-back", "click", "") == Sent{"back BTN_GRAPHICS_CANCEL"});
+    CHECK(tap("tabs", "select", "0") == Sent{"rebuild"});
+    calls.widgets = graphics;
+    port.Build(screen, calls.Single(), calls);
+    CHECK(tap("done", "click", "") == Sent{"settings keep", "send BTN_OK press "});
+}
+
 TEST_CASE("the items screen's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("items", "items", "items");

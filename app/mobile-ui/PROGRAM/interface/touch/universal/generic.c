@@ -897,8 +897,11 @@ void TouchGeneric_Layout(aref model)
 	if (primary >= 0) TouchGeneric_Button(actions, &TouchGeneric_Acts, model, TouchGeneric_Item(primary), "primary", surface);
 	if (danger >= 0)
 	{
+		// One plate a window: beside the primary the dangerous one is a word.
+		string variant = "danger";
+		if (primary >= 0) variant = "dire";
 		object dangers;
-		aref button = TouchGeneric_Button(&dangers, &TouchGeneric_Acts, model, TouchGeneric_Item(danger), "danger", surface);
+		aref button = TouchGeneric_Button(&dangers, &TouchGeneric_Acts, model, TouchGeneric_Item(danger), variant, surface);
 		TouchGeneric.danger = "";
 		aref dangerView;
 		makearef(dangerView, TouchGeneric.danger);

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Settings: pages on a rail («Игра», «Управление», «Звук и графика», and «Отладка» where the application has it), each
-// in columns of rows; a group of the game's options its window shows on another of its pages is one row that turns
-// there. The game's own options (the adapter) apply as they change and are kept or dropped with «done» or
-// the way back. The application's (the engine's table "appOptions": what each one is, its values and why it cannot
-// be set) are a draft of this opening the engine keeps, handed to the phone with «done».
+// of groups of rows; a group of the game's options its window shows on another of its pages is one row, its name, that
+// turns there. The game's own options (the adapter) act as they change and are kept with «done» or dropped with the way
+// back. The application's (the engine's table "appOptions": what each one is, its values and why it cannot be set) are a
+// draft of this opening the engine keeps, handed to the phone with «done». A question the game asks before it keeps
+// its options is the player's to answer.
 
 #event_handler("UiBuild", "TouchSettings_Build");
 #event_handler("UiTap", "TouchSettings_Tap");
@@ -40,18 +41,23 @@ aref TouchSettings_Row(aref column, string kind, string id, string key, string l
 	return row;
 }
 
-// The game's group `group` of the adapter's state as rows; a group its window shows on another page, one row that
-// turns to it.
+// The game's group `group` of the adapter's state as rows. A group its window shows on another page is one row that
+// turns to it, named by the adapter, else like the group: a column of nothing else has it in place of its title.
 void TouchSettings_GameRows(aref column, aref game, string group)
 {
 	aref row;
-	if (CheckAttribute(game, "hidden." + group))
+	string hidden = "hidden." + group;
+	if (CheckAttribute(game, hidden))
 	{
-		row = TouchSettings_Row(column, "action", "show-" + group, group, "");
-		row.title = UiText("settings.show");
-		row.selected = false;
-		row.busy = false;
-		DeleteAttribute(row, "key"); // a part of the generic layout draws it, whose rows have no key
+		string name = game.(hidden).label;
+		if (name == "")
+		{
+			name = column.title;
+			if (TouchLib_Count(column, "rows") == 0) column.title = "";
+		}
+		row = TouchSettings_Row(column, "link", "show-" + group, group, name);
+		row.disabled = !sti(game.(hidden).can);
+		row.reason = game.(hidden).reason;
 		UiOn(row.id, "");
 		return;
 	}
@@ -83,7 +89,7 @@ void TouchSettings_GameRows(aref column, aref game, string group)
 	}
 }
 
-// The application's group `id` as rows; a row named like its column («Графика» over the preset) shows no label.
+// The application's group `id` as rows.
 void TouchSettings_AppRows(aref column, string id)
 {
 	int g = TouchSettings_Group(id);
@@ -92,13 +98,10 @@ void TouchSettings_AppRows(aref column, string id)
 	for (int k = 0; k < TouchLib_Count(group, "options"); k++)
 	{
 		aref option = TouchLib_Item(group, "options", k);
-		string label = option.label;
-		if (label == column.title) label = "";
-		aref row = TouchSettings_Row(column, option.kind, "app-" + option.key, option.key, label);
+		aref row = TouchSettings_Row(column, option.kind, "app-" + option.key, option.key, option.label);
 		TouchLib_Copy(row, "options", option, "options");
 		row.selected = option.selected;
 		row.on = option.on;
-		row.stack = option.stack;
 		row.restart = option.restart;
 		row.disabled = option.disabled;
 		row.reason = option.reason;
@@ -178,20 +181,30 @@ void TouchSettings_View(aref game)
 		tab.selected = p == TouchSettings_Page;
 	}
 	UiOn("tabs", "select");
-	aref sections;
-	makearef(sections, TouchSettings.sections);
-	aref section = TouchLib_Add(sections, "s");
-	section.title = "";
 	aref columns;
-	makearef(columns, section.columns);
+	makearef(columns, TouchSettings.columns);
 	TouchSettings_Columns(game, columns);
-	object done = {label = UiText("settings.done"), disabled = !sti(game.done.can), reason = game.done.reason,
-	               busy = UiPending("done")};
+	// A group this game has nothing for has no heading either.
+	for (int c = GetAttributesNum(columns) - 1; c >= 0; c--)
+	{
+		aref column = GetAttributeN(columns, c);
+		if (TouchLib_Count(column, "rows") == 0) DeleteAttribute(columns, GetAttributeName(column));
+	}
+	object done = {id = "done", label = UiText("settings.done"), disabled = !sti(game.done.can),
+	               reason = game.done.reason, busy = UiPending("done")};
 	aref at;
 	makearef(at, TouchSettings.done);
 	CopyAttributes(at, &done);
 	UiOn("done", "");
 	UiOn("header-back", "");
+	if (!CheckAttribute(game, "confirm")) return;
+	makearef(at, TouchSettings.confirm);
+	aref asked;
+	makearef(asked, game.confirm);
+	CopyAttributes(at, asked);
+	UiOn("confirm-confirm", "");
+	UiOn("confirm-cancel", "");
+	UiModal("confirm", "confirm-cancel");
 }
 
 void TouchSettings_Build()
@@ -239,7 +252,7 @@ void TouchSettings_Set(string key, string value)
 void TouchSettings_Predict(string key, string field, string value)
 {
 	aref columns;
-	makearef(columns, TouchSettings.sections.s0.columns);
+	makearef(columns, TouchSettings.columns);
 	for (int c = 0; c < GetAttributesNum(columns); c++)
 	{
 		aref column = GetAttributeN(columns, c);
@@ -262,14 +275,18 @@ void TouchSettings_Tap()
 		int pages = 3;
 		if (TouchSettings_Group("debug") >= 0) pages = 4;
 		TouchSettings_Page = TouchLib_TapIndex(value, pages, "the page");
-		// A game that shows its options by pages turns to the first group of ours.
+		// A game that shows its options by pages turns to the first group of ours, unless one is there already.
 		object game;
 		TouchAdpSettings_State(ui, &game);
 		string first = "";
-		if (TouchSettings_Page == 0) first = "sea";
-		if (TouchSettings_Page == 1) first = "camera";
-		if (TouchSettings_Page == 2) first = "sound";
-		if (first != "" && CheckAttribute(&game, "hidden." + first)) TouchAdpSettings_Show(ui, first);
+		string second = ""; // the page's other group, the same where it has one
+		if (TouchSettings_Page == 0) { first = "sea"; second = "marks"; }
+		if (TouchSettings_Page == 1) { first = "camera"; second = "camera"; }
+		if (TouchSettings_Page == 2) { first = "sound"; second = "graphics"; }
+		bool turn = false;
+		if (first != "" && CheckAttribute(&game, "hidden." + first) && !CheckAttribute(&game, "groups." + second))
+			turn = sti(game.hidden.(first).can);
+		if (turn) TouchAdpSettings_Show(ui, first);
 		else UiRebuild();
 		return;
 	}
@@ -280,6 +297,8 @@ void TouchSettings_Tap()
 		TouchAdpSettings_Keep(ui);
 		return;
 	}
+	if (id == "confirm-confirm") { TouchAdpSettings_Answer(ui, true); return; }
+	if (id == "confirm-cancel") { TouchAdpSettings_Answer(ui, false); return; }
 	if (id == "app-cache-clear")
 	{
 		if (sti(TouchSettings_App.cache.clear)) TouchLib_Command("host", "action", "app-cache-clear");

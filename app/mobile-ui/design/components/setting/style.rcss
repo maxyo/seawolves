@@ -1,41 +1,34 @@
-/* C-Setting: one settings row. The whole row is the touch target. */
+/* C-Setting: one settings row of one height: its name at the left in two lines at most, its control at the right. The
+   controls that choose (slider, segment, the caller's own as children) share one width, the zone, so they stand in a
+   column under one another; a switch and a word stand at its right edge. Only in a place narrower than the shortest
+   name and the zone together does the control go under the name. The whole row of a switch or a link is its target. */
 c-setting { display: block; width: 100%; color: @{color.text}; }
 c-setting.disabled { opacity: 0.5; }
-c-setting .set-row { display: block; box-sizing: border-box; width: 100%; min-height: @{spec.minHeight}dp; padding: 6dp 0; }
+c-setting .set-row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12dp; box-sizing: border-box; width: 100%; min-height: @{spec.minHeight}dp; }
 c-setting.line .set-row { border-bottom: 1dp @{color.brassLine/.14}; }
 c-setting.pressed .set-row, c-setting .set-row.pressed { background-color: @{color.brassGlow/.16}; shadow: @{color.brassLine/.3} 0 0 0 1dp inset; }
 c-setting.disabled .set-row.pressed { background-color: transparent; shadow: none; }
 
+c-setting .set-texts { flex: 1 1 @{spec.labelMin}dp; min-width: 0; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-height: @{spec.minHeight}dp; padding: 4dp 0; line-height: 1.2; }
+c-setting .set-title { display: flex; flex-direction: row; align-items: center; gap: 6dp; }
 c-setting .set-label { flex: 0 1 auto; min-width: 0; font-size: @{spec.labelFont}dp; }
 c-setting .set-hint { font-size: @{spec.hintFont}dp; color: @{color.textMuted}; }
-c-setting .set-hint.under { margin-top: 2dp; }
-c-setting .set-grow { flex: 1 1 0; }
+/* the restart mark: long press says what it means */
+c-setting .set-restart { display: flex; align-items: center; justify-content: center; width: 28dp; height: 28dp; margin: -4dp 0; }
 
-/* slider row */
-c-setting .set-head { width: 100%; display: flex; flex-direction: row; align-items: center; gap: 6dp; font-size: @{spec.labelFont}dp; }
-c-setting .set-display { flex: 0 0 auto; margin-left: 6dp; white-space: nowrap; color: @{color.textSelected}; }
-c-setting .set-ctl { width: 100%; margin-top: 6dp; display: flex; flex-direction: row; align-items: center; gap: 8dp; }
-c-setting .set-step { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 48dp; height: 48dp; margin: -10dp 0; }
-c-setting .set-step ui-icon { color: @{color.brass}; pointer-events: none; }
-c-setting .set-step.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.3}, @{color.brass/0} 96%); }
-c-setting .set-step.dim ui-icon { color: @{color.brass/.3}; }
-c-setting .set-slide { position: relative; flex: 1 1 0; height: @{spec.thumb}dp; }
-c-setting .set-hit { position: absolute; left: 0; right: 0; top: -32dp; bottom: -8dp; }
-c-setting .set-track { position: absolute; left: 0; right: 0; top: 11dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.5}; }
-c-setting .set-fill { position: absolute; left: 0; top: 11dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLow}; }
-c-setting .set-at { position: absolute; top: 0; width: 0; height: 0; }
-c-setting .set-thumb { position: absolute; left: -14dp; top: 0; box-sizing: border-box; width: @{spec.thumb}dp; height: @{spec.thumb}dp; border-radius: 14dp; 
+c-setting .set-zone { flex: 0 1 @{spec.zone}dp; min-width: 0; height: @{size.touch}dp; margin-left: auto; box-sizing: border-box; display: flex; flex-direction: row; align-items: center; }
+c-setting .set-own { justify-content: flex-end; }
+c-setting.bare .set-zone { flex: 1 1 0; margin-left: 0; }
+@media (max-width: @{spec.narrowBelow}dp) { c-setting .set-zone { flex-basis: @{spec.zoneNarrow}dp; } }
+
+/* slider: the knob at either end stays inside the zone */
+c-setting .set-slide { position: relative; flex: 1 1 0; height: @{size.touch}dp; margin: 0 14dp; }
+c-setting .set-track { position: absolute; left: 0; right: 0; top: 21dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.5}; }
+c-setting .set-fill { position: absolute; left: 0; top: 21dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLow}; }
+c-setting .set-at { position: absolute; top: 10dp; width: 0; height: 0; }
+c-setting .set-thumb { position: absolute; left: -14dp; top: 0; box-sizing: border-box; width: @{spec.thumb}dp; height: @{spec.thumb}dp; border-radius: 14dp;
     background-color: @{color.woodHead}; shadow: @{color.black/.6} 0 1dp 3dp 0, @{color.brassLine} 0 0 0 2dp inset; }
-
-/* inline row: [check / radio] label + hint [toggle | segment | children]
-   Label / control split: the label keeps at least labelMin dp; a control that does not fit
-   beside it moves under it, right-aligned (wrap), instead of squeezing the label into a
-   column of words. */
-c-setting .set-main { width: 100%; min-height: 40dp; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12dp; row-gap: 6dp; }
-c-setting.control-segment.stack .set-main { min-height: 0; }
-c-setting .set-texts { flex: 1 1 @{spec.labelMin}dp; min-width: 0; display: flex; flex-direction: column; }
-c-setting .set-title { display: flex; flex-direction: row; align-items: center; gap: 6dp; }
-c-setting .set-slot { flex: 0 0 auto; margin-left: auto; display: flex; flex-direction: row; align-items: center; gap: 8dp; }
+c-setting .set-display { flex: 0 0 auto; min-width: @{spec.display}dp; text-align: right; white-space: nowrap; font-size: @{spec.labelFont}dp; color: @{color.textSelected}; }
 
 c-setting .set-toggle { position: relative; flex: 0 0 auto; margin-left: auto; box-sizing: border-box; width: @{spec.toggleWidth}dp; height: @{spec.toggleHeight}dp; border-radius: 15dp;
     border: 1dp @{color.toggleTrackOffEdge}; background-color: @{color.black/.45}; }
@@ -49,35 +42,63 @@ c-setting.control-check .set-box.on { background-color: @{color.brassLine}; }
 c-setting.control-check .set-mark { width: 11dp; height: 5dp; border-left: 2dp @{color.onBrass}; border-bottom: 2dp @{color.onBrass}; transform: rotate(-45deg) translate(1dp, -1dp); }
 c-setting.control-radio .set-mark { width: 12dp; height: 12dp; border-radius: 6dp; background-color: @{color.brass}; }
 
-/* a segment wrapped under its label may be narrower than its cells want: they shrink, their names wrap to two lines and step down (ui-clamp min-size) instead of spilling out of the column */
-c-setting .set-segment { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; display: flex; flex-direction: row; box-sizing: border-box; border: 1dp @{color.brassLine/.45}; border-radius: 2dp; background-color: @{color.woodInset}; }
-c-setting .set-segment.wide { width: 100%; margin-top: 6dp; }
-c-setting .set-cell { flex: 0 1 auto; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: @{spec.segmentHeight}dp; min-width: @{spec.segmentMinWidth}dp;
-    padding: 0 12dp; text-align: center; font-size: @{spec.labelFont}dp; color: @{color.textSecond}; }
-c-setting .set-cell-label { line-height: 1.12; }
-c-setting .set-cell.next { border-left: 1dp @{color.brassLine/.45}; }
-/* A full-width segment shares its width: cells shrink below their minimum rather than spill
-   out of the column; their names wrap and step down. */
-c-setting.stretch .set-cell, c-setting .set-segment.wide .set-cell { flex: 1 1 0; min-width: 0; padding: 0 4dp; overflow: hidden; }
-c-setting.stretch .set-segment { flex: 1 1 0; }
-c-setting .set-cell.selected { decorator: linear-gradient(@{color.brassGlow/.12}, @{color.brassGlow/.44}); color: @{color.textSelected}; shadow: @{color.brassLit} 0 -3dp 0 0 inset; }
-c-setting .set-cell.pressed { background-color: @{color.brassGlow/.3}; color: @{color.text}; }
-/* one option unavailable (its own reason on a tap): dimmed like a disabled row */
+/* segment: the choices share the zone; the bed is lower than the row, a finger has the row's whole height */
+c-setting .set-segment { position: relative; align-items: stretch; }
+c-setting .set-bed { position: absolute; left: 0; right: 0; top: @{spec.bedInset}dp; bottom: @{spec.bedInset}dp; border-radius: 2dp; background-color: @{color.woodInset}; shadow: @{color.brassLine/.45} 0 0 0 1dp inset; }
+c-setting .set-cell { position: relative; flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 0 4dp; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+    text-align: center; font-size: @{spec.labelFont}dp; color: @{color.textSecond}; }
+c-setting .set-cell-label { position: relative; line-height: 1.1; }
+c-setting .set-lit { position: absolute; left: 0; right: 0; top: @{spec.bedInset}dp; bottom: @{spec.bedInset}dp; }
+c-setting .set-cell.next .set-lit { border-left: 1dp @{color.brassLine/.45}; }
+c-setting .set-cell.selected { color: @{color.textSelected}; }
+c-setting .set-cell.selected .set-lit { decorator: linear-gradient(@{color.brassGlow/.12}, @{color.brassGlow/.44}); shadow: @{color.brassLit} 0 -3dp 0 0 inset; }
+c-setting .set-cell.pressed { color: @{color.text}; }
+c-setting .set-cell.pressed .set-lit { background-color: @{color.brassGlow/.3}; }
+/* many options in a narrow place: one smaller size for all of them, so no cell shrinks alone */
+@media (max-width: @{spec.narrowBelow}dp) { c-setting .set-segment.many .set-cell-label { font-size: @{type.caption}dp; } }
+
+/* more options than cells can name (spec.stepsFrom): ‹ the chosen one ›, as the game's own ‹ › choices (s-control) */
+c-setting .set-step { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 48dp; height: 48dp; }
+c-setting .set-step ui-icon { color: @{color.brass}; pointer-events: none; }
+c-setting .set-step.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.3}, @{color.brass/0} 96%); }
+c-setting .set-step.dim ui-icon { color: @{color.brass/.3}; }
+c-setting .set-value { flex: 1 1 0; min-width: 0; text-align: center; font-size: @{type.body}dp; line-height: 1.15; font-weight: bold; }
+
+/* control "link": the row leads to more of its kind, named and drawn as the section head it stands for (c-label) */
+c-setting.control-link .set-label { color: @{color.brass}; font-family: "@{font.carved}"; font-weight: normal; }
 
 /* control "button": the row's own action (its label names what, `display` the verb), a word like c-button */
-c-setting .set-button { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+c-setting .set-button { position: relative; flex: 0 0 auto; margin-left: auto; margin-right: -16dp; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
     min-width: 112dp; height: 48dp; padding: 0 16dp;
     color: @{color.brass}; font-family: "@{font.carved}"; font-weight: normal; font-size: @{spec.labelFont}dp; }
 c-setting .set-button.pressed { color: @{color.textSelected}; decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); }
-/* press and hold to confirm (for destructive actions) */
-c-setting .set-button { position: relative; }
-/* hold to confirm, as c-button: a fill sweeps across the button; released early it shakes (no caption) */
+/* hold to confirm, as c-button: a fill sweeps across the button; released early it shakes (the runtime's class "shake") */
 c-setting .set-button-hold { position: absolute; left: 4dp; right: 4dp; top: 4dp; bottom: 7dp; pointer-events: none; }
 c-setting .set-button-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: @{color.flash/.4}; pointer-events: none; }
+c-setting .set-button.shake { animation: 0.36s cubic-in-out 2 ui-refused; border-color: @{color.dangerLine}; }
 
-/* released before the fill reached the end: nothing happens, the button shakes (the runtime's class "shake") */
-c-setting .set-button.shake { animation: 0.36s cubic-in-out 2 ui-refused; border-color: @{color.dangerLine}; } /* as c-button.shake */
-/* the restart mark: long press says what it means */
-c-setting .set-restart { display: flex; align-items: center; justify-content: center; width: 28dp; height: 28dp; }
-/* four or more options in a row: one smaller label size for all of them, so no cell shrinks alone */
-c-setting .set-segment.many .set-cell-label { font-size: @{type.caption}dp; }
+/* parchment: ink on paper, the choice made is sepia with a wax line */
+c-setting.surface-parchment { color: @{color.ink}; }
+c-setting.surface-parchment.line .set-row { border-bottom-color: @{color.inkMuted/.22}; }
+c-setting.surface-parchment.pressed .set-row, c-setting.surface-parchment .set-row.pressed { background-color: @{color.inkMuted/.16}; shadow: none; }
+c-setting.surface-parchment .set-hint { color: @{color.inkMuted}; }
+c-setting.surface-parchment .set-display { color: @{color.ink}; }
+c-setting.surface-parchment .set-track { background-color: @{color.inkMuted/.3}; }
+c-setting.surface-parchment .set-fill { background-color: @{color.inkMuted}; }
+c-setting.surface-parchment .set-thumb { background-color: @{color.paperTop}; shadow: @{color.black/.35} 0 1dp 3dp 0, @{color.ink} 0 0 0 2dp inset; }
+c-setting.surface-parchment .set-toggle { border-color: @{color.inkMuted}; background-color: @{color.inkMuted/.16}; }
+c-setting.surface-parchment .set-toggle.on { border-color: @{color.ink}; background-color: @{color.inkMuted}; }
+c-setting.surface-parchment .set-knob { background-color: @{color.inkMuted}; }
+c-setting.surface-parchment .set-toggle.on .set-knob { background-color: @{color.paperTop}; }
+c-setting.surface-parchment .set-box { border-color: @{color.ink}; }
+c-setting.surface-parchment.control-check .set-box.on { background-color: @{color.ink}; }
+c-setting.surface-parchment.control-check .set-mark { border-left-color: @{color.paperTop}; border-bottom-color: @{color.paperTop}; }
+c-setting.surface-parchment.control-radio .set-mark { background-color: @{color.ink}; }
+c-setting.surface-parchment .set-bed { background-color: @{color.inkMuted/.08}; shadow: @{color.inkMuted/.45} 0 0 0 1dp inset; }
+c-setting.surface-parchment .set-cell { color: @{color.ink}; }
+c-setting.surface-parchment .set-cell.next .set-lit { border-left-color: @{color.inkMuted/.35}; }
+c-setting.surface-parchment .set-cell.selected .set-lit { decorator: none; background-color: @{color.inkMuted/.18}; shadow: @{color.wax} 0 -3dp 0 0 inset; }
+c-setting.surface-parchment .set-cell.pressed .set-lit { background-color: @{color.inkMuted/.3}; }
+c-setting.surface-parchment .set-step ui-icon { color: @{color.ink}; }
+c-setting.surface-parchment .set-step.dim ui-icon { color: @{color.ink/.35}; }
+c-setting.surface-parchment.control-link .set-label, c-setting.surface-parchment .set-button { color: @{color.ink}; }

@@ -15,6 +15,7 @@
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-header.tabs"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-header.stats"}},
     "actions": {"type": "json", "default": [], "shape": {"$of": "c-header.actions"}},
+    "primary": {"type": "json", "default": null, "shape": {"$of": "c-header.primary"}},
     "key": {"type": "text", "default": "header"}
   },
   "classes": {

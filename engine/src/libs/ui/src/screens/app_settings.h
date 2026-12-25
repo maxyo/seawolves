@@ -11,7 +11,7 @@ namespace storm::ui::screens
 {
 
 // What a script reads with UiState: {groups: [{id, title, tab, options: [{key, kind (segment | toggle), label,
-// options [text], values [int], selected, on, restart, stack, disabled, reason, hint}]}], cache (absent without the
+// options [text], values [int], selected, on, restart, disabled, reason, hint}]}], cache (absent without the
 // host's report): {label, display, hint, disabled, reason, clear (the host can be asked to clear it)}}. Groups: map
 // (absent for a game whose scripts do not ask for its setting), screen, graphics, textures (absent for a game with its
 // own texture maps), debug (a debuggable application only).

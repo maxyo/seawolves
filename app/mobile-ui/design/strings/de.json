@@ -182,6 +182,9 @@
   "settings.volume": "Lautstärke",
   "settings.camera": "Kamera",
   "settings.graphics": "Grafik",
+  "settings.graphics_quality": "Grafikqualität",
+  "settings.island_vegetation": "Inselvegetation",
+  "settings.preview_open": "Zuerst die Bildvorschau schließen: „Fertig“ oder der Zurück-Pfeil",
   "settings.markers": "Markierungen",
   "settings.music": "Musik",
   "settings.sound_effects": "Soundeffekte",
@@ -789,6 +792,5 @@
   "host.game_data_required": "Spieldateien erforderlich",
   "host.game_start_failed": "Diese Spielversion lässt sich nicht starten",
   "plural.form": "one",
-  "generic.empty": "Dieses Spielfenster hat nichts, was ein Finger erreichen kann; schließen Sie es mit dem Pfeil in der Kopfzeile.",
-  "settings.show": "Spieleinstellungen öffnen"
+  "generic.empty": "Dieses Spielfenster hat nichts, was ein Finger erreichen kann; schließen Sie es mit dem Pfeil in der Kopfzeile."
 }

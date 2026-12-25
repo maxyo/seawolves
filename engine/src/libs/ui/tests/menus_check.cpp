@@ -309,7 +309,7 @@ struct SettingsRun
     Router owned{surface};
     Router &router = Scripted(owned);
     const std::string prefix = "widget:option_screen\t";
-    Json page; // the graphics page's sections, from GraphicsPage on
+    Json page; // the graphics page's groups, from GraphicsPage on
 
     void GamePage()
     {
@@ -329,20 +329,20 @@ struct SettingsRun
                    surface.props["tabs"][2]["label"] == "<settings.tab_sound_graphics>" &&
                    surface.props["tabs"][0]["selected"] == true,
                "three pages, the first open; no «Отладка» without debug overrides");
-        Json columns = surface.props["sections"][0]["columns"];
+        Json columns = surface.props["columns"];
         Expect(columns.size() == 2 && columns[0]["title"] == "<settings.sea_and_map>" &&
                    columns[1]["title"] == "<settings.markers>",
                "game page: sea and map, marks");
         // The row is of a game whose scripts ask for the setting: they say so when they load their library.
         const auto offered = [this] {
-            const Json rows = surface.props["sections"][0]["columns"][0]["rows"];
+            const Json rows = surface.props["columns"][0]["rows"];
             return std::any_of(rows.begin(), rows.end(),
                                [](const Json &row) { return row["id"] == "app-pirate_frequency"; });
         };
         Expect(!offered(), "a game that does not ask for the pirate frequency: no row");
         router.SetState("gameSettings", Json{{"pirate_frequency", true}});
         Expect(offered(), "a game that asks for the pirate frequency: its row");
-        columns = surface.props["sections"][0]["columns"];
+        columns = surface.props["columns"];
         const Json pirates = columns[0]["rows"][0];
         Expect(pirates["id"] == "app-pirate_frequency" && pirates["label"] == "<settings.pirate_frequency>" &&
                    pirates["selected"] == 0 && pirates["restart"] == false && pirates["disabled"] == false &&
@@ -362,18 +362,18 @@ struct SettingsRun
                 widget.value = "1";
         router.Answer(surface.last_request, true, "");
         router.SetInterface(answered);
-        Expect(surface.props["sections"][0]["columns"][0]["rows"][2]["on"] == true && surface.errors.empty(),
+        Expect(surface.props["columns"][0]["rows"][2]["on"] == true && surface.errors.empty(),
                "the game's answer shows the switch on");
         surface.commands.clear();
         router.OnEvent({"app-pirate_frequency", "change", "2"});
-        Expect(surface.commands.empty() && surface.props["sections"][0]["columns"][0]["rows"][0]["selected"] == 2,
+        Expect(surface.commands.empty() && surface.props["columns"][0]["rows"][0]["selected"] == 2,
                "the pirate frequency is a draft until «Готово»");
     }
 
     void ControlsPage()
     {
         router.OnEvent({"tabs", "select", "1"});
-        Json controls = surface.props["sections"][0]["columns"];
+        Json controls = surface.props["columns"];
         Expect(controls.size() == 2 && controls[0]["title"] == "<settings.camera>" &&
                    controls[1]["title"] == "<settings.screen_touch>",
                "controls page: the camera, the screen and touch");
@@ -409,67 +409,64 @@ struct SettingsRun
         router.OnEvent({"app-left_handed", "change", "1"});
         router.OnEvent({"app-ui_scale", "change", "1"});
         router.OnEvent({"app-hud_transparency", "change", "2"});
-        Expect(surface.props["sections"][0]["columns"][1]["rows"][0]["selected"] == 1 &&
-                   surface.props["sections"][0]["columns"][1]["rows"][1]["selected"] == 2,
+        Expect(surface.props["columns"][1]["rows"][0]["selected"] == 1 &&
+                   surface.props["columns"][1]["rows"][1]["selected"] == 2,
                "display options are a draft");
     }
 
     void GraphicsPage()
     {
         router.OnEvent({"tabs", "select", "2"});
-        page = surface.props["sections"];
-        Expect(page.size() == 1 && page[0]["columns"].size() == 2 &&
-                   page[0]["columns"][0]["title"] == "<settings.volume>" &&
-                   page[0]["columns"][1]["title"] == "<settings.graphics>",
+        page = surface.props["columns"];
+        Expect(page.size() == 2 && page[0]["title"] == "<settings.volume>" && page[1]["title"] == "<settings.graphics>",
                "sound and graphics page: volumes and the graphics column");
-        const Json volume = page[0]["columns"][0]["rows"];
+        const Json volume = page[0]["rows"];
         Expect(volume.size() == 3 && volume[0]["label"] == "<settings.music>" && volume[0]["value"] == 70,
                "volume sliders with our labels");
         surface.commands.clear();
         router.OnEvent({volume[0]["id"], "commit", "40"});
         ExpectEqual(surface.Last(), prefix + "MUSIC_SLIDE\t-1\tset@12:40", "slider release sets the position");
-        Json preset = page[0]["columns"][1]["rows"][0];
-        Expect(page[0]["columns"][1]["rows"].size() == 11 && preset["id"] == "app-fx_preset" &&
-                   preset["selected"] == 0 && preset["restart"] == false && preset["label"] == "" &&
+        Json preset = page[1]["rows"][0];
+        Expect(page[1]["rows"].size() == 11 && preset["id"] == "app-fx_preset" && preset["selected"] == 0 &&
+                   preset["restart"] == false && preset["label"] == "<settings.graphics_quality>" &&
                    preset["options"] ==
                        Json::array({"<settings.fx_low>", "<settings.fx_medium>", "<settings.fx_high>"}),
                "the quality preset, applied at once; no graphics API row (it is in «О программе»): " + preset.dump());
         Expect(preset["hint"] == "<settings.fx_scene_height>",
                "«Низкая» at a lower measured height shows it under the row: " + preset.dump());
-        const Json rate = page[0]["columns"][1]["rows"][1];
+        const Json rate = page[1]["rows"][1];
         Expect(rate["id"] == "app-frame_rate" && rate["label"] == "<settings.frame_rate>" && rate["selected"] == 1 &&
                    rate["restart"] == false && rate["disabled"] == false &&
                    rate["options"] == Json::array({"30", "60", "90", "120"}),
                "«Частота кадров» offers the display's rates, 60 chosen: " + rate.dump());
-        const Json textures = page[0]["columns"][1]["rows"][2];
+        const Json textures = page[1]["rows"][2];
         Expect(textures["id"] == "app-texture_quality" && textures["selected"] == 2 && textures["restart"] == false &&
                    textures["disabled"] == false &&
                    textures["options"] ==
                        Json::array({"<settings.texture_low>", "<settings.texture_medium>", "<settings.texture_high>"}),
                "«Качество текстур» Низкое/Среднее/Высокое (the resolution only), Высокое chosen: " + textures.dump());
         router.OnEvent({"app-texture_quality", "change", "1"});
-        Expect(surface.props["sections"][0]["columns"][1]["rows"][2]["restart"] == true,
+        Expect(surface.props["columns"][1]["rows"][2]["restart"] == true,
                "a lower resolution applies at the next start");
         router.OnEvent({"app-texture_quality", "change", "2"});
-        Expect(surface.props["sections"][0]["columns"][1]["rows"][2]["restart"] == false,
-               "back to the stored resolution: no restart");
-        const Json every = page[0]["columns"][1]["rows"][3];
+        Expect(surface.props["columns"][1]["rows"][2]["restart"] == false, "back to the stored resolution: no restart");
+        const Json every = page[1]["rows"][3];
         Expect(every["id"] == "app-sun_shadows_every_frame" && every["kind"] == "toggle" &&
                    every["label"] == "<settings.sun_shadows_every_frame>" && every["on"] == false &&
                    every["disabled"] == false,
                "«Тени от солнца каждый кадр», off: " + every.dump());
-        const Json temporal = page[0]["columns"][1]["rows"][4];
+        const Json temporal = page[1]["rows"][4];
         Expect(temporal["id"] == "app-temporal_anti_aliasing" && temporal["kind"] == "toggle" &&
                    temporal["label"] == "<settings.temporal_anti_aliasing>" && temporal["on"] == false &&
                    temporal["disabled"] == false,
                "«Временное сглаживание», off: " + temporal.dump());
-        const Json reflections = page[0]["columns"][1]["rows"][5];
+        const Json reflections = page[1]["rows"][5];
         Expect(reflections["id"] == "app-sea_reflections" && reflections["kind"] == "segment" &&
                    reflections["label"] == "<settings.sea_reflections>" && reflections["options"].size() == 5 &&
                    reflections["selected"] == 0 && reflections["disabled"] == false,
                "«Отражения в воде», the preset's: " + reflections.dump());
         // «Обработка текстур»: a heading and three switches, applied at once with «Готово», apart from the preset.
-        const auto processing = [this](size_t row) { return surface.props["sections"][0]["columns"][1]["rows"][row]; };
+        const auto processing = [this](size_t row) { return surface.props["columns"][1]["rows"][row]; };
         Expect(processing(7)["kind"] == "heading" && processing(7)["label"] == "<settings.texture_processing>" &&
                    processing(8)["kind"] == "toggle" && processing(8)["id"] == "app-texture_normal_maps" &&
                    processing(8)["label"] == "<settings.texture_normal_maps>" && processing(8)["on"] == true &&
@@ -502,7 +499,7 @@ struct SettingsRun
                "a device without ETC2 or BC textures shows the ×2 disabled with that reason: " + processing(10).dump());
         router.OnEvent({"app-texture_height_maps", "change", "1"});
         router.SetState("renderCaps", Json{{"upscale", "unsupported"}, {"texture_processing", false}});
-        const Json &rows = surface.props["sections"][0]["columns"][1]["rows"];
+        const Json &rows = surface.props["columns"][1]["rows"];
         Expect(std::none_of(rows.begin(), rows.end(),
                             [](const Json &row) { return row.value("id", "") == "texture-processing"; }),
                "a game that ships its own texture maps: no «Обработка текстур»: " + rows.dump());
@@ -511,13 +508,13 @@ struct SettingsRun
 
     void Cache()
     {
-        const Json cache = page[0]["columns"][1]["rows"][6];
+        const Json cache = page[1]["rows"][6];
         Expect(cache["kind"] == "button" && cache["id"] == "app-cache-clear" && cache["label"] == "<settings.cache>" &&
                    cache["display"] == "<settings.cache_clear>" && cache["disabled"] == false,
                "«Кэш» with its size and «Очистить»: " + cache.dump());
         surface.commands.clear();
         router.OnEvent({"app-cache-clear", "click", ""});
-        const Json cleared = surface.props["sections"][0]["columns"][1]["rows"][6];
+        const Json cleared = surface.props["columns"][1]["rows"][6];
         Expect(surface.commands.size() == 1 && surface.commands[0] == "host app-cache-clear " &&
                    cleared["display"] == "<settings.cache_clear>",
                "«Очистить» asks the host at once (it clears at the next start): " + Json(surface.commands).dump() +
@@ -528,7 +525,7 @@ struct SettingsRun
             reported["cache_clear_pending"] = true;
             router.SetState("appSettings", reported);
         }
-        const Json pending = surface.props["sections"][0]["columns"][1]["rows"][6];
+        const Json pending = surface.props["columns"][1]["rows"][6];
         Expect(pending["disabled"] == false && pending["display"] == "" &&
                    pending["hint"] == "<settings.cache_pending>",
                "the host's report of the pending clear shows on the open screen: " + pending.dump());
@@ -538,10 +535,10 @@ struct SettingsRun
         surface.commands.clear();
         router.OnEvent({"app-fx_preset", "change", "2"});
         router.OnEvent({"app-frame_rate", "change", "3"});
-        Expect(surface.commands.empty() && surface.props["sections"][0]["columns"][1]["rows"][0]["selected"] == 2 &&
-                   surface.props["sections"][0]["columns"][1]["rows"][1]["selected"] == 3,
+        Expect(surface.commands.empty() && surface.props["columns"][1]["rows"][0]["selected"] == 2 &&
+                   surface.props["columns"][1]["rows"][1]["selected"] == 3,
                "renderer options are a draft");
-        Expect(surface.props["sections"][0]["columns"][1]["rows"][0]["hint"] == "",
+        Expect(surface.props["columns"][1]["rows"][0]["hint"] == "",
                "the measured scene height belongs to «Низкая» only");
         router.OnEvent({"done", "click", ""});
         Expect(
@@ -573,7 +570,7 @@ struct SettingsRun
             small.SetState("appSettings", reported);
             small.SetInterface(Load(models, "settings.json"));
             small.OnEvent({"tabs", "select", "1"});
-            const Json size = small_surface.props["sections"][0]["columns"][1]["rows"][0];
+            const Json size = small_surface.props["columns"][1]["rows"][0];
             Expect(size["id"] == "app-ui_scale" && size["disabled"] == true &&
                        size["reason"] == "<settings.ui_scale_no_room>" && size["options"] == Json::array({"100%"}),
                    "a display without room for a larger UI shows the size row disabled with its reason: " +
@@ -612,10 +609,9 @@ struct SettingsRun
                    "a debuggable host adds the untranslated «Отладка» page");
             debug.OnEvent({"tabs", "select", "3"});
             Json rows = Json::array();
-            for (const Json &section : debug_surface.props["sections"])
-                for (const Json &column : section["columns"])
-                    if (column["title"] == "Отладка эффектов")
-                        rows = column["rows"];
+            for (const Json &column : debug_surface.props["columns"])
+                if (column["title"] == "Отладка эффектов")
+                    rows = column["rows"];
             const auto row = [&](const char *id) {
                 for (const Json &r : rows)
                     if (r["id"] == id)
@@ -672,8 +668,11 @@ struct SettingsRun
 
     void Leaving()
     {
+        router.OnEvent({"app-fx_preset", "change", "0"});
+        surface.commands.clear();
         router.OnEvent({"header-back", "click", ""});
-        ExpectEqual(surface.Last(), prefix + "BTN_CANCEL\t-1\tpress", "← drops the game's changes");
+        Expect(surface.commands.size() == 1 && surface.commands[0] == prefix + "BTN_CANCEL\t-1\tpress",
+               "← drops the game's changes and the app's draft: " + Json(surface.commands).dump());
     }
 
     void Rejected()

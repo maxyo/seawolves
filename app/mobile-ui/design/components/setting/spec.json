@@ -3,7 +3,7 @@
   "props": {
     "label": {"type": "text", "default": ""},
     "hint": {"type": "text", "default": ""},
-    "control": {"type": "enum", "options": ["slider", "toggle", "check", "radio", "segment", "button", "none"], "default": "toggle"},
+    "control": {"type": "enum", "options": ["slider", "toggle", "check", "radio", "segment", "button", "link", "none"], "default": "toggle"},
     "value": {"type": "int", "default": 70},
     "display": {"type": "text", "default": ""},
     "on": {"type": "bool", "default": true},
@@ -12,29 +12,31 @@
     "disabled": {"type": "bool", "default": false},
     "reason": {"type": "text", "default": ""},
     "line": {"type": "bool", "default": true},
-    "stack": {"type": "bool", "default": false},
-    "stretch": {"type": "bool", "default": false},
-    "steps": {"type": "bool", "default": false},
+    "surface": {"type": "enum", "options": ["wood", "parchment"], "default": "wood"},
     "pressed": {"type": "bool", "default": false, "class": false},
     "active": {"type": "bool", "default": false, "class": false},
     "restart": {"type": "bool", "default": false, "class": false}
   },
   "classes": {
-    "pressed": "(pressed || active) && !disabled"
+    "pressed": "(pressed || active) && !disabled",
+    "bare": "!label && !hint"
   },
   "behaviors": ["press", "range"],
   "constants": {
     "pressRoot": false,
-    "minHeight": 52,
+    "minHeight": @{size.touch},
     "labelFont": @{type.body},
     "hintFont": @{type.caption},
-    "segmentHeight": @{size.touch},
-    "segmentMinWidth": @{size.touchMin},
-    "labelMin": 150,
+    "labelMin": 110,
+    "zone": 320,
+    "zoneNarrow": 240,
+    "narrowBelow": 700,
+    "bedInset": 6,
+    "stepsFrom": 5,
     "toggleWidth": 52,
     "toggleHeight": 30,
     "thumb": 28,
-    "sliderStep": 5,
+    "display": 46,
     "box": 24
   }
 }

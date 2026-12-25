@@ -182,6 +182,9 @@
   "settings.volume": "Громкость",
   "settings.camera": "Камера",
   "settings.graphics": "Графика",
+  "settings.graphics_quality": "Качество графики",
+  "settings.island_vegetation": "Растительность островов",
+  "settings.preview_open": "Сначала закройте просмотр картинки: «Готово» или стрелка «Назад»",
   "settings.markers": "Метки",
   "settings.music": "Музыка",
   "settings.sound_effects": "Эффекты",
@@ -789,6 +792,5 @@
   "host.game_data_required": "Нужны файлы игры",
   "host.game_start_failed": "Эту версию игры не удалось запустить",
   "plural.form": "slavic",
-  "generic.empty": "В этом окне игры нечего нажать пальцем; закройте его стрелкой в заголовке.",
-  "settings.show": "Открыть настройки игры"
+  "generic.empty": "В этом окне игры нечего нажать пальцем; закройте его стрелкой в заголовке."
 }

@@ -149,7 +149,6 @@ class Table
                     {"values", std::move(values)},
                     {"selected", selected},
                     {"on", false},
-                    {"stack", true},
                     {"restart", restart && changed},
                     {"disabled", !offered},
                     {"reason", offered ? std::string() : bindings_.Text("settings.app_unavailable")},
@@ -166,7 +165,6 @@ class Table
                     {"values", {0, 1}},
                     {"selected", 0},
                     {"on", Known(key) && draft_[key].get<int>() != 0},
-                    {"stack", false},
                     {"restart", false},
                     {"disabled", !Known(key)},
                     {"reason", Known(key) ? std::string() : bindings_.Text("settings.app_unavailable")},
@@ -232,7 +230,7 @@ class Table
     Json GraphicsOptions() const
     {
         Json options = Json::array();
-        Json preset = Segment(app::setting::fx_preset, bindings_.Text("settings.graphics"), {0, 1, 2},
+        Json preset = Segment(app::setting::fx_preset, bindings_.Text("settings.graphics_quality"), {0, 1, 2},
                               {bindings_.Text("settings.fx_low"), bindings_.Text("settings.fx_medium"),
                                bindings_.Text("settings.fx_high")});
         // The automatic preset's rung below «Низкая»: «Низкая» with the scene at a lower height, which only the
