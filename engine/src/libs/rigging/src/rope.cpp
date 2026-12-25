@@ -1,5 +1,6 @@
 #include "loading_transaction.hpp"
 #include "rope.h"
+#include "rope_shape.hpp"
 #include "entity.h"
 #include "core.h"
 #include "math_inlines.h"
@@ -422,41 +423,11 @@ void ROPE::Move(ROPEDATA *pr, float dtime) const
 
 void ROPE::SetVertexes(const ROPEDATA *pr) const
 {
-    glm::vec3 vDeep(0.f);
+    glm::vec3 sag;
     if (pr->bMakeWave)
-    {
-        const float deepVal = pr->ropeWave * (MIN_DEEP_MUL + VAR_DEEP_MUL * sinf(pr->nowDeep));
-        vDeep.x = deepVal * sinf(VAR_ROTATE_ANGL * sinf(pr->nowRot));
-        vDeep.y = deepVal;
-    }
-
-    int vertnum = pr->sv;
-    glm::vec3 cvb = pr->shipBeg;
-    const glm::vec3 cve = pr->shipEnd;
-
-    // Set the first and last points of the rope
-    vertBuf[vertnum].pos = cvb;
-    vertBuf[vertnum + pr->nv - 1].pos = cve;
-
-    cvb += pr->cv;
-
-    vertnum++;
-
-    const glm::vec3 dtV = (cve - cvb - pr->cv) / static_cast<float>(pr->segquant);
-    const glm::vec3 deepV = vDeep * (4.f / static_cast<float>(pr->segquant * pr->segquant));
-    for (int segn = 0; segn <= pr->segquant; segn++)
-    {
-        glm::vec3 cv = cvb;
-        if (pr->bMakeWave)
-            cv += deepV * static_cast<float>(segn * (pr->segquant - segn));
-
-        // set new coordinates in the current section
-        for (int i = 0; i < ROPE_EDGE; i++)
-            vertBuf[vertnum + i].pos = cv + pr->pos[i];
-
-        cvb += dtV;
-        vertnum += ROPE_EDGE;
-    }
+        sag = storm::rigging::RopeSag(pr->ropeWave, MIN_DEEP_MUL, VAR_DEEP_MUL, VAR_ROTATE_ANGL, pr->nowDeep, pr->nowRot);
+    storm::rigging::SetRopeVertices(vertBuf + pr->sv, pr->shipBeg, pr->shipEnd, pr->cv, pr->pos, pr->segquant,
+                                    pr->bMakeWave ? &sag : nullptr);
 }
 
 void ROPE::AddLabel(GEOS::LABEL &lbl, NODE *nod, bool bDontSage)

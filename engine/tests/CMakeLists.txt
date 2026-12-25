@@ -632,6 +632,15 @@ storm_host_check(sail_normals.picture SOURCES picture_check.cpp INCLUDES ${src}/
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(rope_shape INCLUDES ${src}/libs/rigging/src ${src}/libs/math/include ${glm_headers}
+    OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(foam_square INCLUDES ${src}/libs/sea_foam/src ${src}/libs/math/include ${glm_headers}
+    OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(hull_water_height INCLUDES ${src}/libs/ship/src ${src}/libs/math/include ${glm_headers}
+    OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(particle_curves SOURCES check.cpp ${src}/libs/particles/src/system/data_source/data_graph.cpp
+    INCLUDES ${src}/libs/particles/src ${src}/libs/core/include ${util_include} ${fmt_headers}
+    DEFINES FMT_HEADER_ONLY OPTIONS -O1 ${asan_strict} CATCH2)
 # The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).
 add_library(sea_tree_objects OBJECT "${src}/libs/sea/src/sea_tree.cpp")
 target_include_directories(sea_tree_objects PRIVATE ${src}/libs/sea/src ${glm_headers} ${fmt_headers})

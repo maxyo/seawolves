@@ -1,4 +1,5 @@
 #include "seafoam_ps.h"
+#include "foam_square.hpp"
 
 #include "core.h"
 
@@ -245,30 +246,12 @@ bool SEAFOAM_PS::Init(INIFILE *ini, const char *psname)
 
 void SEAFOAM_PS::UpdateVertexBuffer()
 {
-    auto *pVertex = static_cast<PARTICLE_VERTEX *>(RenderService->LockVertexBuffer(VBuffer));
-    if (!pVertex)
+    auto *squares = static_cast<PARTICLE_VERTEX(*)[VERTEXS_ON_PARTICLE]>(RenderService->LockVertexBuffer(VBuffer));
+    if (!squares)
         return;
-    for (int32_t n = 0; n < ParticlesNum; n++, pVertex += VERTEXS_ON_PARTICLE)
-    {
-        const auto &particle = Particle[n];
-        // the centre in view space, and there the square's corners turned about it
-        const auto centre = storm::math::transformPoint(Matrix, particle.pos);
-
-        const auto halfsize = particle.size / 2.0f;
-        const auto c = halfsize * cosf(particle.angle);
-        const auto s = halfsize * sinf(particle.angle);
-        const auto corner = [&](float x, float y, float tu, float tv) {
-            return PARTICLE_VERTEX{{centre.x + x, centre.y + y, centre.z}, particle.color, tu, tv};
-        };
-        const auto left_up = corner(-c - s, c - s, 0.0f, 0.0f);
-        const auto right_down = corner(c + s, s - c, 1.0f, 1.0f);
-        pVertex[0] = left_up;
-        pVertex[1] = corner(s - c, -s - c, 0.0f, 1.0f);
-        pVertex[2] = right_down;
-        pVertex[3] = left_up;
-        pVertex[4] = right_down;
-        pVertex[5] = corner(c - s, s + c, 1.0f, 0.0f);
-    }
+    for (int32_t n = 0; n < ParticlesNum; n++)
+        storm::sea_foam::SetFoamSquare(squares[n], storm::math::transformPoint(Matrix, Particle[n].pos), Particle[n].size,
+                                       Particle[n].angle, Particle[n].color);
     RenderService->UnLockVertexBuffer(VBuffer);
 }
 
