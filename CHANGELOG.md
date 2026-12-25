@@ -308,6 +308,8 @@
 - Немецкий и испанский: интерфейс везде обращается к игроку на «ты», прежде местами было «вы». Немецкое название
   меткости больше не обрезается при выборе капитана.
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
+- Caribbean Legend: спринт теперь в джойстике: толкни палец за кольцо — герой бежит изо всех сил, верни обратно —
+  перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
 
 **English**
 
@@ -632,6 +634,8 @@
   name of accuracy is no longer cut when a captain is chosen.
 - To Each His Own: the death screen waits for a choice instead of closing by itself after five seconds; back leads to the
   main menu.
+- Caribbean Legend: the sprint is in the walk stick: push the thumb past the ring and the hero sprints, bring it back
+  and he stops. In a fight the same push aside or back is a dodge. The separate button is gone.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

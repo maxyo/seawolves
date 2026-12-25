@@ -581,20 +581,25 @@ void TouchHudLand_Build()
 	UiOn("hero", "click");
 	view.elements.pause = "";
 	UiOn("pause", "click");
-	if (analog) view.elements.move = "";
+	if (analog)
+	{
+		view.elements.move = "";
+		// The sprint is the stick pushed past its ring; in a fight pushed back or aside it dodges (the game's own rule
+		// of its sprint key).
+		if (CheckAttribute(play, "controls.ChrSprint"))
+		{
+			view.controls.move.beyond = "ChrSprint";
+			view.controls.move.flick = melee;
+			view.elements.move.outer = "ahead";
+			if (melee) view.elements.move.outer = "any";
+		}
+	}
 	// The game's quest tracker (drawn by the engine on land), shown and hidden by its control.
 	if (CheckAttribute(play, "controls.ShowQuestTracker"))
 	{
 		view.elements.quests.label = UiText("hud.land.quests");
 		view.controls.quests.kind = "hold";
 		view.controls.quests.control = "ShowQuestTracker";
-	}
-	// The sprint, held; in a fight held with the stick pulled back or aside it dodges (the game's own key rule).
-	if (CheckAttribute(play, "controls.ChrSprint"))
-	{
-		view.elements.sprint.label = UiText("hud.land.sprint");
-		view.controls.sprint.kind = "hold";
-		view.controls.sprint.control = "ChrSprint";
 	}
 	if (menuKnown && sti(menu.available)) TouchHudLand_MenuButtons(view, menu, melee);
 	if (CheckAttribute(combat, "actions.weapon"))
