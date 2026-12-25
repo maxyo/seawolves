@@ -3761,7 +3761,7 @@ static void Games(const std::string &models)
            "our dice: faces from the script pictures, tappable");
     Expect(ours[3]["lift"] == true && ours[3]["pips"].size() == 6 && ours[3].count("action") == 0,
            "a marked die keeps its face, rises and cannot be unmarked");
-    Expect(surface.props["bottom"]["label"] == "" && surface.props["top"]["label"] == "<games.combo_6>",
+    Expect(surface.props["bottom"]["label"] == "" && surface.props["top"]["label"] == "<games.combo_two_pairs>",
            "the combination of a complete row");
     Expect(surface.props["buttons"].size() == 1 && surface.props["buttons"][0]["label"] == "<games.roll>" &&
                surface.props["buttons"][0]["sub"] == "2 <games.die_many>" &&
@@ -3807,7 +3807,7 @@ static void Games(const std::string &models)
     Expect(surface.props["locked"] == false && surface.props["table"]["bank"] == "" &&
                surface.props["table"]["line"] != "",
            "after the round: the game's line, an empty bank");
-    Expect(surface.props["bottom"]["label"] == "<games.combo_4>" &&
+    Expect(surface.props["bottom"]["label"] == "<games.combo_full>" &&
                surface.props["bottom"]["pieces"][0].count("action") == 0,
            "our combination; dice are not tappable between rounds");
     Expect(surface.props["buttons"][1]["id"] == "again" && surface.props["buttons"][1]["variant"] == "primary" &&

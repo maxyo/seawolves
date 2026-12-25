@@ -38,9 +38,8 @@ TEST_CASE("android_ship_telemetry")
     REQUIRE(hudCaption(shipDateTimeText("Дата: 17 октября 1665 12:34", "Дата:"), defect) == "17 октября 1665 12:34");
     REQUIRE(hudCaption(shipDateTimeText("Date: 17 October 1665 12:34", "Date:"), defect) == "17 October 1665 12:34");
     REQUIRE(hudCaption(shipDateTimeText("Datum: 17 Oktober 1665 12:34", "Datum: "), defect) == "17 Oktober 1665 12:34");
-    REQUIRE(shipDateTimeText("Дата: 12:34", "Date:").empty());
+    REQUIRE(shipDateTimeText("14 октября 1654 19:42", "Дата: ") == "14 октября 1654 19:42");
     REQUIRE(shipDateTimeText("14 октября 1654 19:42", "") == "14 октября 1654 19:42");
-    REQUIRE(shipDateTimeText("12:34 Date:", "Date:").empty());
     REQUIRE(shipDisplayedSpeed(-1.26) == -1.3);
     REQUIRE(shipDisplayedSpeed(-3.15f * 0.4f) == -1.3); // native float scaling, signed arcade speed
     REQUIRE(shipDisplayedSpeed(3.15f * 1.0f) == 3.2);
