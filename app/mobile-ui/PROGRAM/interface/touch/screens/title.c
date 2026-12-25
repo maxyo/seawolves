@@ -33,15 +33,15 @@ void TouchTitle_Button(aref game, aref list, string id, string text)
 // The ways to play: one on the main plate, the others beside each other under it.
 void TouchTitle_Play(aref game, aref front)
 {
-	aref main, pairs;
-	makearef(main, front.main);
+	aref plate, pairs;
+	makearef(plate, front.main);
 	makearef(pairs, front.pairs);
 	// Nothing to continue: a dead plate would stand first.
 	bool goes = CheckAttribute(game, "commands.continue") && sti(game.commands.("continue").can);
 	if (goes)
 	{
-		TouchTitle_Button(game, main, "continue", "menu.continue");
-		aref go = GetAttributeN(main, 0);
+		TouchTitle_Button(game, plate, "continue", "menu.continue");
+		aref go = GetAttributeN(plate, 0);
 		go.icon = "play";
 		go.sub = game.last;
 	}
@@ -57,7 +57,7 @@ void TouchTitle_Play(aref game, aref front)
 	if (goes || !CheckAttribute(game, "commands.new") || !sti(game.commands.new.can))
 		TouchTitle_Button(game, pairs, "new", "menu.new_game");
 	else
-		TouchTitle_Button(game, main, "new", "menu.new_game");
+		TouchTitle_Button(game, plate, "new", "menu.new_game");
 }
 
 // An intent of the death screen or the host: its command's name.

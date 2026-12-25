@@ -50,12 +50,12 @@ void TouchMenu_Pause(aref ui)
 	TouchMenu.line = TouchMenu_Line(&game);
 	TouchMenu.hero = game.hero;
 	TouchMenu.front = "";
-	aref at, main, pairs, rare;
-	makearef(main, TouchMenu.front.main);
+	aref at, plate, pairs, rare;
+	makearef(plate, TouchMenu.front.main);
 	makearef(pairs, TouchMenu.front.pairs);
 	makearef(rare, TouchMenu.front.rare);
 	makearef(at, game.resume);
-	at = TouchLib_Button(main, "resume", game.resume.label, "", at);
+	at = TouchLib_Button(plate, "resume", game.resume.label, "", at);
 	at.icon = "play";
 	bool resumes = sti(game.resume.can);
 	bool saves = false;
@@ -116,8 +116,8 @@ void TouchMenu_Over(aref ui)
 	object game;
 	TouchAdpMenu_Over(ui, &game);
 	TouchMenu.front = "";
-	aref main, pairs, rare;
-	makearef(main, TouchMenu.front.main);
+	aref plate, pairs, rare;
+	makearef(plate, TouchMenu.front.main);
 	makearef(pairs, TouchMenu.front.pairs);
 	makearef(rare, TouchMenu.front.rare);
 	if (game.kind == "")
@@ -133,14 +133,14 @@ void TouchMenu_Over(aref ui)
 		{
 			aref way = GetAttributeN(ways, k);
 			// The first is the way on; the others leave.
-			if (k == 0) TouchMenu_Way(main, "way-" + GetAttributeName(way), way.label);
+			if (k == 0) TouchMenu_Way(plate, "way-" + GetAttributeName(way), way.label);
 			else TouchMenu_Way(rare, "way-" + GetAttributeName(way), way.label);
 		}
 		return;
 	}
 	TouchMenu.title = UiText("menu.game_over_" + game.kind);
-	TouchMenu_Way(main, "go-on", UiText("menu.continue"));
-	aref on = GetAttributeN(main, 0);
+	TouchMenu_Way(plate, "go-on", UiText("menu.continue"));
+	aref on = GetAttributeN(plate, 0);
 	on.icon = "play";
 	TouchMenu_Way(pairs, "go-load", UiText("menu.load"));
 	TouchMenu_Way(rare, "go-options", UiText("menu.settings"));
