@@ -453,15 +453,14 @@ bool ModelArray::Moving(int32_t i)
 uint64_t ModelArray::StillSignature()
 {
     uint64_t hash = storm::hash::kFnvOffset;
-    const auto mix = [&hash](const void *data, size_t bytes) { hash = storm::hash::fnv1a(data, bytes, hash); };
     for (int32_t i = 0; i < numModels; i++)
     {
         if (!model[i].isVisible || Moving(i))
             continue;
         auto *mdl = static_cast<MODEL *>(core.GetEntityPointer(model[i].id));
-        mix(&model[i].id, sizeof(model[i].id));
+        hash = storm::hash::fnvRound(hash, model[i].id);
         if (mdl)
-            mix(&mdl->mtx, sizeof(mdl->mtx));
+            hash = storm::hash::fnvFloats({&mdl->mtx[0][0], sizeof(mdl->mtx) / sizeof(float)}, hash);
     }
     return hash;
 }
