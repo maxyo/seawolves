@@ -93,6 +93,7 @@ void TouchLegShip_Facts(aref model, aref out)
 // TABLE_LIST (FillGoodsTable): name, quantity, weight, and where the window writes them, pack and pack weight.
 void TouchLegShip_Goods(aref model, aref out)
 {
+	out.unit = TouchAdpCargoWeight_Unit();
 	object heads = {name = "", count = "", weight = "", pack = "", packWeight = ""};
 	bool packs = CheckAttribute(model, "TABLE_LIST.headers.c4");
 	if (CheckAttribute(model, "TABLE_LIST.headers.c2"))

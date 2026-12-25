@@ -394,7 +394,7 @@ void TouchTrade_Purse(aref figure, aref stats)
 	CopyAttributes(at, &purse);
 }
 
-// The bar's buttons: the place's own, and the deal named in our words with its price and weight; with no amount set the
+// The bar's buttons: the place's own (those that move the whole list stand under it), and the deal named in our words with its price and weight; with no amount set the
 // place's plan of the most valuable or its take-all, and where there is none the deal's button at rest, for the way the
 // row can go; a row that can go neither way has no button.
 void TouchTrade_Primary(aref game, aref deal, aref view)
@@ -405,7 +405,14 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	makearef(primary, view.primary);
 	aref buttons;
 	makearef(buttons, game.buttons);
-	TouchLib_Actions(view, buttons);
+	aref bar;
+	makearef(bar, view.actions);
+	for (int b = 0; b < GetAttributesNum(buttons); b++)
+	{
+		aref own = GetAttributeN(buttons, b);
+		if (sti(own.whole)) makearef(bar, view.list.whole);
+		TouchLib_Button(bar, "action-" + b, own.label, "secondary", own);
+	}
 	if (CheckAttribute(deal, "button"))
 	{
 		aref made;
@@ -419,7 +426,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		object best = {label = game.best.label, sub = "", disabled = !sti(game.best.can), reason = game.best.reason,
 		               busy = UiPending("primary")};
 		if (best.label == "") best.label = UiText("trade.take_best");
-		if (game.best.weight != "") best.sub = game.best.weight + " " + UiText("transfer.cwt");
+		if (game.best.weight != "") best.sub = game.best.weight + game.unit;
 		CopyAttributes(primary, &best);
 		UiOn("primary", "");
 		return;
@@ -468,8 +475,7 @@ string TouchTrade_Sub(aref game, aref deal)
 	if (weight != "")
 	{
 		if (sub != "") sub += " · ";
-		sub += UiDecimal(weight);
-		if (!sti(game.pieces)) sub += " " + UiText("transfer.cwt");
+		sub += UiDecimal(weight) + game.unit;
 	}
 	string note = deal.note;
 	if (note == "") return sub;

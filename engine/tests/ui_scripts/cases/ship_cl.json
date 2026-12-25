@@ -1200,7 +1200,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780 <transfer.cwt>",
+      "rest": " <common.of> 6780",
       "text": "496",
       "value": 7
      }
@@ -2535,7 +2535,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780 <transfer.cwt>",
+      "rest": " <common.of> 6780",
       "text": "496",
       "value": 7
      }

@@ -25,8 +25,8 @@ int TouchLegTrade_Good(string node, aref row)
 	return sti(GameInterface.(node).(tr).index);
 }
 
-// The last State's rows in the game's lists: rows.r<k>.{own, theirs} (the row's position in TABLE_LIST and in the
-// second list, -1 none).
+// The last State's rows in the game's lists: rows.r<k>.{own, theirs (the row's position in TABLE_LIST and in the
+// second list, -1 none), good}.
 object TouchLegTrade_Lists;
 
 aref TouchLegTrade_At(int k)
@@ -140,12 +140,11 @@ void TouchLegTrade_Type(aref types, aref row, aref out)
 	out.type.profit = type.profit;
 }
 
-// The game's goods text ends with the line "Вес 1 ц, пачка 20 шт." (the word is written into its scripts, the same in
-// every language); the screen shows the weight and what the figures are for itself, so that line goes.
-string TouchLegTrade_WithoutPackLine(string text, int units)
+// The game's goods text ends with a line of the good's weight, known by `mark`; the screen shows the weight and what
+// the figures are for itself, so that line goes.
+string TouchLegTrade_WithoutLine(string text, string mark)
 {
-	if (units <= 1) return text;
-	string mark = ", пачка " + units;
+	if (mark == "") return text;
 	string out = "";
 	int begin = 0;
 	int size = strlen(text);
@@ -171,7 +170,7 @@ string TouchLegTrade_WithoutPackLine(string text, int units)
 string TouchLegTrade_PieceWeight(aref data, aref columns, string node, aref row, aref at)
 {
 	if (sti(columns.packWeight) >= 0) return UiOneLine(TouchLegLib_Cell(row, sti(columns.packWeight)));
-	if (sti(data.goods)) return "" + GetGoodWeightByType(TouchLegTrade_Good(node, row), sti(at.pack));
+	if (sti(data.goods)) return TouchAdpCargoWeight_Of(TouchLegTrade_Good(node, row), sti(at.pack));
 	if (!sti(data.items)) return "";
 	int item = TouchLegTrade_Good(node, row);
 	if (!CheckAttribute(&Items[item], "Weight")) UiError("trade: the game's item " + item + " has no weight");
@@ -226,6 +225,7 @@ void TouchLegTrade_List(aref data, aref columns, string node, aref model, aref l
 			place = TouchLib_Add(places, "r");
 			place.own = -1;
 			place.theirs = -1;
+			place.good = TouchLegTrade_Good(node, row);
 			at = TouchLegTrade_Fresh(data, columns, node, headers, row, list);
 			if (GetAttributesNum(types) > 0) TouchLegTrade_Type(types, row, at);
 		}
@@ -250,7 +250,7 @@ aref TouchLegTrade_Fresh(aref data, aref columns, string node, aref headers, are
 	CopyAttributes(at, &fresh);
 	if (sti(columns.pack) >= 0) at.pack = UiAmount(TouchLegLib_Cell(row, sti(columns.pack)), "the pack column");
 	at.weight = TouchLegTrade_PieceWeight(data, columns, node, row, at);
-	if (sti(data.goods)) at.weight = at.weight + " " + UiText("transfer.cwt");
+	if (sti(data.goods)) at.weight = at.weight + TouchAdpCargoWeight_Unit();
 	aref image;
 	makearef(image, at.image);
 	TouchLegLib_Picture(row, sti(columns.name), image);
@@ -313,6 +313,8 @@ aref TouchLegTrade_Words(aref ui)
 }
 
 string TouchLegTrade_Buttons[2] = {"DELBODY_BUTTON", "SKULL_BUTTON"};
+// Those that move every good of the list at once.
+string TouchLegTrade_Whole[4] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_ALL_BUTTON", "LOOT_GOODS_BUTTON"};
 
 // The place's buttons, and its take-all: a chest's is hidden by the game, and the engine runs it in one script call.
 void TouchLegTrade_Places(aref model, aref out)
@@ -320,12 +322,9 @@ void TouchLegTrade_Places(aref model, aref out)
 	aref buttons;
 	makearef(buttons, out.buttons);
 	for (int i, string node: TouchLegTrade_Buttons)
-		if (CheckAttribute(model, node))
-		{
-			aref at = TouchLib_Add(buttons, "b");
-			at.node = node;
-			TouchLegLib_Button(model, node, at);
-		}
+		if (CheckAttribute(model, node)) TouchLegTrade_Button(model, node, buttons, false);
+	for (int w, string whole: TouchLegTrade_Whole)
+		if (CheckAttribute(model, whole)) TouchLegTrade_Button(model, whole, buttons, true);
 	string all = "GETALL_BUTTON";
 	if (!CheckAttribute(model, all)) all = "ANDROID_TAKE_ALL";
 	if (!CheckAttribute(model, all)) return;
@@ -336,10 +335,20 @@ void TouchLegTrade_Places(aref model, aref out)
 	if (all != "GETALL_BUTTON") take.label = "";
 }
 
+void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole)
+{
+	aref at = TouchLib_Add(buttons, "b");
+	at.node = node;
+	at.whole = whole;
+	TouchLegLib_Button(model, node, at);
+}
+
 // The header's figures as the game writes them: what we carry ("Трюм:\n189 / 199", during a deal the game's figure
-// after it), the place's load, else the storage's named by the place ("Склад"), and our money. figures.f<k>.{kind
+// after it), the place's load, else the storage's named by the place or by its own caption ("Склад", its figure in the
+// caption or in STORAGE_CAPACITY; another ship's by its STORE_NAME), and our money, which a window without prices has no
+// room for beside both loads. figures.f<k>.{kind
 // ("carry", "place", "purse"), label, value, currency (purse: the string key of what is paid, "" money)}.
-void TouchLegTrade_Figures(aref model, aref out)
+void TouchLegTrade_Figures(aref data, aref model, aref out)
 {
 	aref figures;
 	makearef(figures, out.figures);
@@ -347,16 +356,25 @@ void TouchLegTrade_Figures(aref model, aref out)
 	if (TouchLib_Figure(TouchLegLib_Label(model, "CAPACITY"), &figure))
 		TouchLegTrade_Figure(figures, "carry", "", figure.value);
 	string place = UiOneLine(TouchLegLib_Label(model, "STORE_CAPACITY"));
-	if (TouchLib_Figure(place, &figure)) TouchLegTrade_Figure(figures, "place", figure.label, figure.value);
+	bool placed = TouchLib_Figure(place, &figure);
+	if (placed)
+	{
+		if (figure.label == "") figure.label = UiOneLine(TouchLegLib_Label(model, "STORE_NAME"));
+	}
 	else
 	{
-		if (TouchLib_Figure(TouchLegLib_Label(model, "STORAGE_INFO"), &figure))
+		string storage = TouchLegLib_Label(model, "STORAGE_INFO");
+		placed = TouchLib_Figure(storage, &figure);
+		if (!placed)
 		{
-			if (place == "") place = figure.label;
-			TouchLegTrade_Figure(figures, "place", place, figure.value);
+			placed = TouchLib_Figure(TouchLegLib_Label(model, "STORAGE_CAPACITY"), &figure);
+			figure.label = UiOneLine(storage);
 		}
+		if (place != "") figure.label = place;
 	}
+	if (placed) TouchLegTrade_Figure(figures, "place", figure.label, figure.value);
 	object purse;
+	if (placed && !TouchLegTrade_Money(data) && TouchLib_Count(out, "figures") > 1) return;
 	if (!TouchLegLib_Purse(model, &purse)) return;
 	aref at = TouchLegTrade_Figure(figures, "purse", "", purse.value);
 	at.currency = purse.currency;
@@ -376,7 +394,12 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	aref row = TouchLib_Item(out, "rows", open);
 	object deal = {row = open, edit = UiOffers(TouchLegLib_Edit(model), "edit"), confirm = false, reason = "",
 	               title = TouchLegLib_Label(model, "QTY_CAPTION"),
-	               text = TouchLegTrade_WithoutPackLine(TouchLegLib_Label(model, "QTY_GOODS_INFO"), sti(row.pack))};
+	               text = TouchLegLib_Label(model, "QTY_GOODS_INFO")};
+	if (sti(data.goods))
+	{
+		aref place = TouchLegTrade_At(open);
+		deal.text = TouchLegTrade_WithoutLine(deal.text, TouchAdpCargoWeight_Line(sti(place.good), sti(row.pack)));
+	}
 	string ok = TouchLegLib_Ok(model);
 	if (ok != "")
 	{
@@ -411,6 +434,7 @@ void TouchLegTrade_Answer(aref data, aref model, aref row, aref deal)
 	int digit = TouchLib_FindDigit(result, from, true);
 	if (digit < 0) UiError("trade: no weight in the game's deal result '" + result + "'");
 	int end = digit;
+	if (digit > 0 && strcut(result, digit - 1, digit - 1) == "<") digit--; // "<1"
 	while (end < strlen(result) && findSubStr("0123456789.", strcut(result, end, end), 0) >= 0) end++;
 	deal.weight = TouchLib_Cut(result, digit, end);
 }
@@ -507,9 +531,12 @@ void TouchAdpTrade_State(aref ui, aref out)
 	DeleteAttribute(out, "");
 	out.title = TouchLegLib_Label(model, "TITLE");
 	if (out.title == "") out.title = UiOneLine(TouchLegLib_Label(model, "STORECAPTION1"));
+	// a window that names its place in another node (a taken ship by her name)
+	if (CheckAttribute(data, "caption")) out.title = UiOneLine(TouchLegLib_Label(model, data.caption));
 	out.money = TouchLegTrade_Money(data);
 	out.weighs = data.goods;
-	out.pieces = data.pieces;
+	out.unit = "";
+	if (!sti(data.pieces)) out.unit = TouchAdpCargoWeight_Unit();
 	aref types;
 	makearef(types, data.types);
 	out.types = GetAttributesNum(types) > 0;
@@ -523,7 +550,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	out.switch = open < 0;
 	if (open >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
-	TouchLegTrade_Figures(model, out);
+	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	out.waits = TouchLegTrade_Follow(ui, out);

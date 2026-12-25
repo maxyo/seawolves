@@ -103,7 +103,7 @@ void TouchShip_Gauges(aref game, aref view)
 	aref capacity = TouchShip_Figure(game, "capacity");
 	if (!CheckAttribute(capacity, "now")) return;
 	TouchShip_Gauge(view, "capacity", UiText("ship.tab_cargo"), "brass", sti(capacity.now), sti(capacity.most),
-	                " " + UiText("transfer.cwt"));
+	                game.unit);
 	aref load = TouchLib_Item(view, "gauges", TouchLib_Count(view, "gauges") - 1);
 	load.low = sti(capacity.now) > sti(capacity.most);
 }
@@ -301,7 +301,7 @@ void TouchShip_Chosen(aref view, string id, aref good, string pack)
 	makearef(facts, chosen.facts);
 	if (id != "open")
 	{
-		TouchLib_Fact(facts, "weight", good.weight + " " + UiText("transfer.cwt"), "");
+		TouchLib_Fact(facts, "weight", good.weight + TouchShip.unit, "");
 		if (pack != "") TouchLib_Fact(facts, "", pack, "");
 		return;
 	}
@@ -453,7 +453,7 @@ void TouchShip_Load(aref game, aref view)
 	int most = sti(capacity.most);
 	if (most <= 0) return;
 	object load = {label = capacity.label, before = "", text = now, value = TouchShip_Percent(now, most), low = now > most,
-	               rest = " " + UiText("common.of") + " " + most + " " + UiText("transfer.cwt")};
+	               rest = " " + UiText("common.of") + " " + most + game.unit};
 	aref to;
 	makearef(to, view.load);
 	CopyAttributes(to, &load);
@@ -662,6 +662,7 @@ void TouchShip_Build()
 	aref game;
 	makearef(game, TouchShip.game);
 	TouchAdpShip_State(ui, game);
+	TouchShip.unit = game.unit;
 	// A squadron ship tapped on the world map opened the screen: the game shows that one.
 	object asked;
 	if (UiTake("ship", &asked))

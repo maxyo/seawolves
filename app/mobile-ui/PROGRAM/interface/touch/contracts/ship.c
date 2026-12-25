@@ -22,6 +22,7 @@
 //   traits.t<k>.{image, title, name, text}: the ship's own traits as the game describes them (absent: none)
 //   supplies.s<k>.{image, name, value}: the ship's supplies as the window writes them (absent: none)
 //   holdPage (the window shows the hold on a page of its own, not shown now: Hold turns to it)
+//   unit (what follows a weight and the hold's load, "" nothing)
 //   heads.{name, count, weight, pack, packWeight}; goods.g<k>.{key, label, image (absent: none), count, weight, pack,
 //     packWeight, can}
 //   drop (absent: no good's window open).{label (the good), total (what the hold had), dropping, can (the amount can

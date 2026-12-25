@@ -61,9 +61,16 @@ string TouchLib_Thousands(int value)
 }
 
 // A caption with a figure, "Трюм:\n189 / 199" or "Дедвейт: 189 / 700": out.label (without its colon) and out.value
-// (on one line); false for a text without a separated value ("Магазин").
+// (on one line), or the figure alone, "189 / 199" or "<1 / 40", its label ""; false for a text without a separated
+// value ("Магазин").
 bool TouchLib_Figure(string text, aref out)
 {
+	if (text != "" && (TouchLib_Digit(text, 0) || strcut(text, 0, 0) == "<"))
+	{
+		out.label = "";
+		out.value = UiOneLine(text);
+		return true;
+	}
 	int line = findSubStr(text, TouchLib_Newline(), 0);
 	if (line < 0)
 	{

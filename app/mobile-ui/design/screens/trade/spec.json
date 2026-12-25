@@ -5,7 +5,7 @@
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "list": {"type": "json", "default": {}, "shape": {"quick": "text", "empty": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}, "filters": {"$of": "c-trade-list.filters"}}},
+    "list": {"type": "json", "default": {}, "shape": {"quick": "text", "empty": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}, "filters": {"$of": "c-trade-list.filters"}, "whole": {"$of": "c-trade-list.whole"}}},
     "chosen": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.chosen"}},
     "deal": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.deal"}},
     "primary": {"type": "json", "default": null,

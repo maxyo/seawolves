@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[22];
+object Interfaces[25];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -36,6 +36,9 @@ void Main()
 	Interfaces[19].IniFile = "RESOURCE\INI\INTERFACES\shipyard.ini";
 	Interfaces[20].IniFile = "RESOURCE\INI\INTERFACES\transfer_main.ini";
 	Interfaces[21].IniFile = "RESOURCE\INI\INTERFACES\hirecrew.ini";
+	Interfaces[22].IniFile = "RESOURCE\INI\INTERFACES\storage.ini";
+	Interfaces[23].IniFile = "RESOURCE\INI\INTERFACES\contraband.ini";
+	Interfaces[24].IniFile = "RESOURCE\INI\INTERFACES\ColonyCapture.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -107,6 +110,14 @@ object Goods[5];
 int GetGoodWeightByType(int good, int quantity)
 {
 	return quantity;
+}
+
+// The game's numbers_formatter.c: a kept weight is shown in tens, one decimal where it has one.
+string XI_CargoWeightExact(float weight)
+{
+	int tenths = makeint(weight);
+	if (tenths % 10 == 0) return "" + (tenths / 10);
+	return "" + (tenths / 10) + "." + (tenths % 10);
 }
 
 int GetGoodQuantityByWeight(int good, int weight)

@@ -211,6 +211,9 @@
 - Закупка товаров для казначея: столбцы подписаны словами, выбранный товар и сколько его закупать — справа от списка.
 - Обмен с кораблём: экипажи сравниваются строка за строкой, с пределами команды каждого корабля — нехватка или избыток
   людей видны красным ещё до обмена. Показатели обоих кораблей видны все сразу, рядом — картина чужого корабля.
+- Caribbean Legend: в магазине снова есть «Продать всё» и «Продать товары», при захвате города или корабля — «Взять всё»
+  и «Взять товары»; склад, контрабандисты и захват открываются в новом виде.
+- Caribbean Legend: вес товаров — тот же, что пишет игра, а не в десять раз больше, и в торговле видна загрузка трюма.
 - Caribbean Legend: обмен с кораблём показывает орудия на своей вкладке, показатели обоих кораблей, золото и запасы;
   каюта и снятие орудий — рядом с кораблём. Наём команды говорит о жалованье и на сколько дней хватит еды, рома и лекарств.
 - Обмен с кораблём: сколько матросов переманить, предлагается верно, а не больше, чем согласны перейти.
@@ -449,6 +452,9 @@
 - The treasurer's purchase list: its columns are named in words, the chosen goods and how many to buy stand beside the list.
 - Exchange with a ship: the crews compared line by line with the limits of each ship's crew, too few or too many men in
   red before you send them. All figures of both ships are in view at once, beside a picture of the other ship.
+- Caribbean Legend: the store has its "Sell all" and "Sell goods" again, a taken town or ship its "Take all" and "Take
+  goods"; the storage, the smugglers and the looting open in the new look.
+- Caribbean Legend: goods weigh what the game says, not ten times as much, and trading shows the load of the hold.
 - Caribbean Legend: the exchange with a ship shows the guns on a tab of their own, the figures of both ships, money and
   supplies; the cabin and taking the guns off stand beside the ship. Hiring tells the wages and how many days food, rum
   and medicine will last.

@@ -246,6 +246,12 @@
       "actions": [
        "press"
       ]
+     },
+     {
+      "node": "CAPACITY",
+      "type": "text",
+      "label": "4 / 40",
+      "index": -1
      }
     ]
    },
@@ -389,6 +395,10 @@
     },
     "primary": null,
     "stats": [
+     {
+      "icon": "capacity",
+      "value": "4 / 40"
+     },
      {
       "icon": "money",
       "tone": "gold",
@@ -645,6 +655,12 @@
       "actions": [
        "press"
       ]
+     },
+     {
+      "node": "CAPACITY",
+      "type": "text",
+      "label": "4 / 40",
+      "index": -1
      }
     ]
    },
@@ -655,7 +671,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "1 <transfer.cwt>"
+       "v": "0.1"
       }
      ],
      "id": "commerce:store:item:0:owner:1:role:0",
@@ -844,6 +860,12 @@
      "sub": ""
     },
     "stats": [
+     {
+      "icon": "capacity",
+      "preview": "4 / 40",
+      "previewTone": "neutral",
+      "value": "4 / 40"
+     },
      {
       "icon": "money",
       "tone": "gold",

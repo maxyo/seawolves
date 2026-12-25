@@ -14,14 +14,14 @@
 //   deal (absent: none open).{row (k), edit (an amount can be set), confirm (it can be confirmed), reason, title, text,
 //     amount (what the game's window holds now, as it clamped what was offered: > 0 taken, < 0 given), total (the
 //     money it writes for it, 0 none), weight (as written, "" none), note (what else it says of it, "" nothing)}
-//   money (deals have prices), weighs (deals have a weight), pieces (single pieces, else packs of goods), types (rows
+//   money (deals have prices), weighs (deals have a weight), unit (what follows a weight, "" nothing), types (rows
 //     may have a trade type)
 //   sides.s<k>.{key, label, selected, can}: whose side (ships, characters); switch: a side can be chosen now
 //   tabs.t<k>.{id, label, selected, can} (absent: the screen's own filters): the game's categories
 //   figures.f<k>.{kind ("carry": what we carry, during a deal the game's figure after it; "place": the place's load;
 //     "purse": our money), label ("" none), value (as written), currency (purse: the string key of what is paid, ""
 //     money)}
-//   buttons.b<k>.{label, can, reason}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
+//   buttons.b<k>.{label, can, reason, whole (it moves every good of the list)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
 //     nothing fits), can, reason}
 extern void TouchAdpTrade_State(aref ui, aref out);

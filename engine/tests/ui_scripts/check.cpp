@@ -1189,6 +1189,7 @@ TEST_CASE("the trade screens' script gives the pack screen the props and actions
     }
     CheckCases("trade", "trade_items_cl", "trade_items");
     CheckCases("trade", "trade_store_cl", "trade_store");
+    CheckCases("trade", "trade_goods_cl", "trade_storage");
 }
 
 TEST_CASE("the nations screen's script gives the pack screen the props and actions of the recorded model")

@@ -14,6 +14,7 @@
     "quick": {"type": "text", "default": ""},
     "foot": {"type": "text", "default": "", "doc": "a footnote of the list, one quiet line under its rows (s-note `footId`, a tap reads it whole)"},
     "footId": {"type": "text", "default": ""},
+    "whole": {"type": "json", "default": [], "doc": "the buttons that move every good of the list, in a row under it", "shape": [{"id": "text", "label": "text", "disabled": "bool", "reason": "text", "busy": "bool", "variant": "text"}]},
     "empty": {"type": "text", "default": "", "doc": "what a list without rows says (c-empty)"}
   },
   "classes": {
