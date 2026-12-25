@@ -1,0 +1,678 @@
+{
+  "languages": ["russian", "english", "german", "french", "spanish", "italian"],
+  "words": {
+    "off": ["Выкл.", "Off", "Aus", "Désactivé", "Desactivado", "Disattivato"],
+    "on": ["Вкл.", "On", "An", "Activé", "Activado", "Attivato"],
+    "restart": [
+      "Применится после перезапуска игры", "Applies after the game is restarted",
+      "Gilt nach einem Neustart des Spiels", "S'applique après le redémarrage du jeu",
+      "Se aplica al reiniciar el juego", "Si applica al riavvio del gioco"
+    ],
+    "unavailable": [
+      "Эта видеокарта или драйвер так не умеет", "This graphics card or its driver cannot do it",
+      "Diese Grafikkarte oder ihr Treiber kann das nicht", "Cette carte graphique ou son pilote ne le permet pas",
+      "Esta tarjeta gráfica o su controlador no lo permite",
+      "Questa scheda grafica o il suo driver non lo permette"
+    ],
+    "tab_general": ["Общие", "General", "Allgemein", "Général", "General", "Generali"],
+    "tab_graphics": ["Графика", "Graphics", "Grafik", "Graphismes", "Gráficos", "Grafica"],
+    "tab_light": [
+      "Свет и тени", "Light and shadow", "Licht und Schatten", "Lumière et ombres", "Luz y sombras", "Luci e ombre"
+    ],
+    "tab_more": ["Дополнительно", "More", "Weiteres", "Plus", "Más", "Altro"]
+  },
+  "headings": {
+    "screen": ["Экран", "Screen", "Bildschirm", "Écran", "Pantalla", "Schermo"],
+    "smoothing": ["Сглаживание", "Anti-aliasing", "Kantenglättung", "Anticrénelage", "Antialiasing", "Antialiasing"],
+    "textures": ["Текстуры", "Textures", "Texturen", "Textures", "Texturas", "Texture"],
+    "water": ["Вода", "Water", "Wasser", "Eau", "Agua", "Acqua"],
+    "effects": ["Эффекты", "Effects", "Effekte", "Effets", "Efectos", "Effetti"],
+    "sun_shadows": "sun_shadows",
+    "lamp_shadows": "lamp_shadows",
+    "shading": "ambient_occlusion",
+    "lights": "point_lights",
+    "colour": "colour_grade",
+    "surroundings": ["Окружение", "Surroundings", "Umgebung", "Environnement", "Entorno", "Ambiente"],
+    "texture_processing": [
+      "Обработка текстур", "Texture processing", "Texturverarbeitung", "Traitement des textures",
+      "Procesado de texturas", "Elaborazione delle texture"
+    ],
+    "map": "pirate_frequency"
+  },
+  "settings": {
+    "screen_size": {
+      "heading": "screen",
+      "label": [
+        "Разрешение экрана", "Screen resolution", "Bildschirmauflösung", "Résolution de l'écran",
+        "Resolución de pantalla", "Risoluzione schermo"
+      ],
+      "hint": [
+        "Размер картинки на экране или размер окна.", "The size of the picture on the screen, or of the window.",
+        "Größe des Bildes oder des Fensters.", "Taille de l'image à l'écran, ou de la fenêtre.",
+        "Tamaño de la imagen en pantalla o de la ventana.",
+        "Dimensione dell'immagine sullo schermo o della finestra."
+      ]
+    },
+    "render_scale": {
+      "heading": "screen",
+      "label": [
+        "Разрешение сцены", "Scene resolution", "Szenenauflösung", "Résolution de la scène",
+        "Resolución de la escena", "Risoluzione scena"
+      ],
+      "hint": [
+        "Меньше — быстрее и мягче. Меню и надписи остаются чёткими.",
+        "Lower is faster and softer. Menus and text stay sharp.",
+        "Weniger ist schneller und weicher. Menüs und Text bleiben scharf.",
+        "Moins, c'est plus rapide et plus doux. Les menus et les textes restent nets.",
+        "Menos es más rápido y más suave. Los menús y los textos siguen nítidos.",
+        "Meno è più veloce e più morbido. Menu e testi restano nitidi."
+      ],
+      "unit": "%",
+      "step": 5
+    },
+    "full_screen": {
+      "heading": "screen",
+      "label": ["Полный экран", "Full screen", "Vollbild", "Plein écran", "Pantalla completa", "Schermo intero"],
+      "hint": [
+        "Игра на весь экран или в окне.", "The game fills the screen or runs in a window.",
+        "Das Spiel füllt den Bildschirm oder läuft im Fenster.", "Le jeu occupe tout l'écran ou une fenêtre.",
+        "El juego ocupa toda la pantalla o una ventana.", "Il gioco occupa tutto lo schermo o una finestra."
+      ]
+    },
+    "vsync": {
+      "heading": "screen",
+      "label": [
+        "Вертикальная синхронизация", "Vertical sync", "Vertikale Synchronisation", "Synchronisation verticale",
+        "Sincronización vertical", "Sincronizzazione verticale"
+      ],
+      "hint": [
+        "Картинка не рвётся при повороте камеры; кадров не больше, чем показывает монитор.",
+        "No tearing when the camera turns; no more frames than the monitor shows.",
+        "Kein Zerreißen beim Schwenken; nicht mehr Bilder, als der Monitor zeigt.",
+        "L'image ne se déchire pas quand la caméra tourne ; pas plus d'images que l'écran n'en montre.",
+        "La imagen no se corta al girar la cámara; no más fotogramas de los que muestra el monitor.",
+        "L'immagine non si spezza quando gira la telecamera; non più fotogrammi di quanti ne mostra il monitor."
+      ]
+    },
+    "run_in_background": {
+      "heading": "screen",
+      "label": [
+        "Работа в фоне", "Run in background", "Im Hintergrund laufen", "Jeu en arrière-plan",
+        "Juego en segundo plano", "Gioco in background"
+      ],
+      "hint": [
+        "Игра не останавливается, когда открыто другое окно.",
+        "The game keeps running while another window is active.",
+        "Das Spiel läuft weiter, wenn ein anderes Fenster aktiv ist.",
+        "Le jeu continue quand une autre fenêtre est active.", "El juego sigue cuando otra ventana está activa.",
+        "Il gioco continua quando è attiva un'altra finestra."
+      ]
+    },
+    "sound_in_background": {
+      "heading": "screen",
+      "label": [
+        "Звук в фоне", "Sound in background", "Ton im Hintergrund", "Son en arrière-plan",
+        "Sonido en segundo plano", "Audio in background"
+      ],
+      "hint": [
+        "Звук слышен, когда открыто другое окно.", "Sound keeps playing while another window is active.",
+        "Der Ton spielt weiter, wenn ein anderes Fenster aktiv ist.",
+        "Le son continue quand une autre fenêtre est active.", "El sonido sigue cuando otra ventana está activa.",
+        "L'audio continua quando è attiva un'altra finestra."
+      ],
+      "needs": {
+        "setting": "run_in_background",
+        "not": 0,
+        "text": [
+          "Работает вместе с «Работой в фоне»", "Works together with Run in background",
+          "Wirkt zusammen mit „Im Hintergrund laufen“", "Fonctionne avec le jeu en arrière-plan",
+          "Funciona junto con el juego en segundo plano", "Funziona insieme al gioco in background"
+        ]
+      }
+    },
+    "sharpen": {
+      "heading": "screen",
+      "label": ["Повышение резкости", "Sharpening", "Schärfen", "Netteté", "Nitidez", "Nitidezza"],
+      "hint": [
+        "Возвращает чёткость сцене, которую рисуют меньше экрана.",
+        "Brings back crispness to a scene drawn smaller than the screen.",
+        "Gibt einer kleiner gezeichneten Szene die Schärfe zurück.",
+        "Rend sa netteté à une scène dessinée plus petite que l'écran.",
+        "Devuelve la nitidez a una escena dibujada más pequeña que la pantalla.",
+        "Ridà nitidezza a una scena disegnata più piccola dello schermo."
+      ],
+      "needs": {
+        "setting": "render_scale",
+        "not": 100,
+        "text": [
+          "Нужна, когда разрешение сцены ниже 100 %", "Needed when the scene resolution is below 100%",
+          "Nötig, wenn die Szenenauflösung unter 100 % liegt",
+          "Utile quand la résolution de la scène est inférieure à 100 %",
+          "Hace falta cuando la resolución de la escena es menor del 100 %",
+          "Serve quando la risoluzione della scena è sotto il 100%"
+        ]
+      }
+    },
+    "anti_aliasing": {
+      "heading": "smoothing",
+      "label": ["Сглаживание", "Anti-aliasing", "Kantenglättung", "Anticrénelage", "Antialiasing", "Antialiasing"],
+      "hint": [
+        "Убирает лесенку на снастях, листве и крышах. TAA — временное сглаживание, работает только с Vulkan.",
+        "Removes jagged edges on rigging, leaves and roofs. TAA is temporal anti-aliasing; it needs Vulkan.",
+        "Entfernt Treppchen an Takelage, Laub und Dächern. TAA ist zeitliche Kantenglättung und braucht Vulkan.",
+        "Adoucit les escaliers sur le gréement, le feuillage et les toits. Le TAA, anticrénelage temporel, demande Vulkan.",
+        "Quita los dientes de sierra en jarcias, hojas y tejados. El TAA, suavizado temporal, necesita Vulkan.",
+        "Toglie le scalettature da sartiame, foglie e tetti. Il TAA, antialiasing temporale, richiede Vulkan."
+      ],
+      "values": {
+        "0": ["Нет", "None", "Keine", "Aucun", "Ninguno", "Nessuno"],
+        "1": ["SMAA", "SMAA", "SMAA", "SMAA", "SMAA", "SMAA"],
+        "2": ["MSAA 2x", "MSAA 2x", "MSAA 2x", "MSAA 2x", "MSAA 2x", "MSAA 2x"],
+        "3": ["MSAA 4x", "MSAA 4x", "MSAA 4x", "MSAA 4x", "MSAA 4x", "MSAA 4x"],
+        "4": ["TAA", "TAA", "TAA", "TAA", "TAA", "TAA"]
+      },
+      "unavailable": [
+        "TAA работает только с Vulkan", "TAA needs Vulkan", "TAA braucht Vulkan", "Le TAA demande Vulkan",
+        "El TAA necesita Vulkan", "Il TAA richiede Vulkan"
+      ]
+    },
+    "texture_quality": {
+      "heading": "textures",
+      "label": [
+        "Качество текстур", "Texture quality", "Texturqualität", "Qualité des textures", "Calidad de texturas",
+        "Qualità delle texture"
+      ],
+      "hint": [
+        "Размер картинок на всех поверхностях. Меньше — меньше видеопамяти.",
+        "The size of the pictures on every surface. Lower takes less video memory.",
+        "Größe der Bilder auf allen Flächen. Weniger braucht weniger Videospeicher.",
+        "La taille des images sur toutes les surfaces. Moins demande moins de mémoire vidéo.",
+        "El tamaño de las imágenes en todas las superficies. Menos ocupa menos memoria de vídeo.",
+        "La dimensione delle immagini su tutte le superfici. Meno richiede meno memoria video."
+      ],
+      "values": {
+        "0": ["Низкое", "Low", "Niedrig", "Faible", "Baja", "Bassa"],
+        "1": ["Среднее", "Medium", "Mittel", "Moyenne", "Media", "Media"],
+        "2": ["Высокое", "High", "Hoch", "Élevée", "Alta", "Alta"]
+      }
+    },
+    "anisotropic_filtering": {
+      "heading": "textures",
+      "label": ["Фильтрация", "Texture filtering", "Texturfilterung", "Filtrage", "Filtrado", "Filtro"],
+      "hint": [
+        "Доски и мостовая не расплываются под острым углом (анизотропная фильтрация).",
+        "Planks and paving stay clear at a low angle (anisotropic filtering).",
+        "Planken und Pflaster bleiben bei flachem Blick klar (anisotrope Filterung).",
+        "Les planches et le pavé restent nets sous un angle rasant (filtrage anisotrope).",
+        "Las tablas y el empedrado siguen nítidos en ángulo rasante (filtrado anisótropo).",
+        "Assi e selciato restano nitidi ad angolo radente (filtro anisotropico)."
+      ],
+      "values": {
+        "1": ["Выкл.", "Off", "Aus", "Non", "No", "No"],
+        "2": ["2x", "2x", "2x", "2x", "2x", "2x"],
+        "4": ["4x", "4x", "4x", "4x", "4x", "4x"],
+        "8": ["8x", "8x", "8x", "8x", "8x", "8x"],
+        "16": ["16x", "16x", "16x", "16x", "16x", "16x"]
+      }
+    },
+    "sea_detail": {
+      "heading": "water",
+      "label": [
+        "Качество воды", "Water quality", "Wasserqualität", "Qualité de l'eau", "Calidad del agua",
+        "Qualità dell'acqua"
+      ],
+      "hint": [
+        "Солнечная дорожка на волнах и мягкая кромка у берега.",
+        "The sun's path on the waves and a soft edge at the shore.",
+        "Die Sonnenbahn auf den Wellen und ein weicher Saum am Ufer.",
+        "Le chemin du soleil sur les vagues et un bord doux au rivage.",
+        "El camino del sol sobre las olas y un borde suave en la orilla.",
+        "La scia del sole sulle onde e un bordo morbido a riva."
+      ],
+      "values": {
+        "0": ["Низкое", "Low", "Niedrig", "Faible", "Baja", "Bassa"],
+        "1": ["Среднее", "Medium", "Mittel", "Moyenne", "Media", "Media"],
+        "2": ["Высокое", "High", "Hoch", "Élevée", "Alta", "Alta"],
+        "3": ["Полное", "Full", "Voll", "Pleine", "Completa", "Completa"]
+      }
+    },
+    "sea_reflections": {
+      "heading": "water",
+      "label": ["Отражения", "Reflections", "Spiegelungen", "Reflets", "Reflejos", "Riflessi"],
+      "alone": [
+        "Отражения в воде", "Water reflections", "Spiegelungen im Wasser", "Reflets dans l'eau",
+        "Reflejos en el agua", "Riflessi nell'acqua"
+      ],
+      "hint": [
+        "Что видно в воде: только небо, берег с парусами или всё у воды.",
+        "What the water shows: the sky alone, shore and sails, or everything near the water.",
+        "Was das Wasser zeigt: nur Himmel, Küste und Segel oder alles am Wasser.",
+        "Ce que montre l'eau : le ciel seul, le rivage et les voiles, ou tout ce qui est près de l'eau.",
+        "Lo que muestra el agua: solo el cielo, la orilla y las velas, o todo lo cercano al agua.",
+        "Che cosa mostra l'acqua: solo il cielo, la riva e le vele, o tutto ciò che è vicino all'acqua."
+      ],
+      "values": {
+        "0": ["Низкие", "Low", "Niedrig", "Bas", "Bajos", "Bassi"],
+        "1": ["Средние", "Medium", "Mittel", "Moyens", "Medios", "Medi"],
+        "2": ["Высокие", "High", "Hoch", "Élevés", "Altos", "Alti"],
+        "3": ["Полные", "Full", "Voll", "Complets", "Completos", "Completi"]
+      }
+    },
+    "sea_wakes": {
+      "heading": "water",
+      "label": ["Следы кораблей", "Ship wakes", "Kielwasser", "Sillages", "Estelas", "Scie delle navi"],
+      "hint": [
+        "След за кормой и пена у носа.", "The trail astern and the foam at the bow.",
+        "Die Spur am Heck und der Schaum am Bug.", "La traînée à l'arrière et l'écume à la proue.",
+        "La estela en la popa y la espuma en la proa.", "La scia a poppa e la schiuma a prua."
+      ]
+    },
+    "sun_shafts": {
+      "heading": "effects",
+      "label": ["Лучи солнца", "Sun rays", "Sonnenstrahlen", "Rayons du soleil", "Rayos de sol", "Raggi del sole"],
+      "hint": [
+        "Лучи сквозь пальмы, снасти и облака; ночью — от яркой луны.",
+        "Rays through palms, rigging and clouds; at night from a bright moon.",
+        "Strahlen durch Palmen, Takelage und Wolken; nachts vom hellen Mond.",
+        "Des rayons à travers les palmiers, le gréement et les nuages ; la nuit, ceux d'une lune vive.",
+        "Rayos entre palmeras, jarcias y nubes; de noche, los de una luna brillante.",
+        "Raggi tra palme, sartiame e nuvole; di notte, quelli di una luna chiara."
+      ]
+    },
+    "aerial_perspective": {
+      "heading": "effects",
+      "label": [
+        "Дымка вдали", "Distant haze", "Dunst in der Ferne", "Brume au loin", "Bruma lejana", "Foschia lontana"
+      ],
+      "hint": [
+        "Дальние берега тают в воздухе. Выключено — обычный туман игры.",
+        "Far shores melt into the air. Off is the game's plain fog.",
+        "Ferne Küsten verschwimmen in der Luft. Aus: der einfache Nebel des Spiels.",
+        "Les rivages lointains se fondent dans l'air. Sans elle, le simple brouillard du jeu.",
+        "Las costas lejanas se funden en el aire. Sin ella, la niebla normal del juego.",
+        "Le coste lontane sfumano nell'aria. Senza, la semplice nebbia del gioco."
+      ]
+    },
+    "lens_flare": {
+      "heading": "effects",
+      "label": [
+        "Блики объектива", "Lens flare", "Linseneffekt", "Reflets d'objectif", "Destellos de lente",
+        "Riflesso di lente"
+      ],
+      "hint": [
+        "Кружки и полоса света, когда смотришь на солнце.",
+        "Rings and a streak of light when you look at the sun.",
+        "Ringe und ein Lichtstreif beim Blick in die Sonne.",
+        "Des cercles et un trait de lumière quand on regarde le soleil.",
+        "Círculos y una línea de luz al mirar al sol.", "Cerchi e una striscia di luce quando si guarda il sole."
+      ]
+    },
+    "bloom": {
+      "heading": "effects",
+      "label": ["Свечение", "Glow", "Leuchten", "Lueur", "Resplandor", "Bagliore"],
+      "hint": [
+        "Лёгкий ореол вокруг огней, солнца и ярких облаков.",
+        "A faint halo round fires, the sun and bright clouds.",
+        "Ein zarter Schein um Feuer, Sonne und helle Wolken.",
+        "Un léger halo autour des feux, du soleil et des nuages clairs.",
+        "Un leve halo alrededor de los fuegos, el sol y las nubes claras.",
+        "Un lieve alone intorno ai fuochi, al sole e alle nuvole chiare."
+      ]
+    },
+    "sun_shadows": {
+      "heading": "sun_shadows",
+      "label": [
+        "Тени от солнца", "Sun shadows", "Sonnenschatten", "Ombres du soleil", "Sombras del sol", "Ombre del sole"
+      ],
+      "hint": [
+        "Тени домов, деревьев, людей и кораблей.", "Shadows of houses, trees, people and ships.",
+        "Schatten von Häusern, Bäumen, Menschen und Schiffen.",
+        "Les ombres des maisons, des arbres, des gens et des navires.",
+        "Sombras de casas, árboles, personas y barcos.", "Le ombre di case, alberi, persone e navi."
+      ],
+      "values": {
+        "0": ["Нет", "None", "Keine", "Aucune", "Ninguna", "Nessuna"],
+        "1": ["Низкие", "Low", "Niedrig", "Faibles", "Bajas", "Basse"],
+        "2": ["Мягкие", "Soft", "Weich", "Douces", "Suaves", "Morbide"]
+      }
+    },
+    "sun_shadows_every_frame": {
+      "heading": "sun_shadows",
+      "label": [
+        "Тени от солнца каждый кадр", "Sun shadows every frame", "Sonnenschatten jedes Bild",
+        "Ombres du soleil à chaque image", "Sombras del sol en cada fotograma", "Ombre del sole a ogni fotogramma"
+      ],
+      "hint": [
+        "Тени ползут за солнцем плавно, без едва заметных шагов.",
+        "Shadows follow the sun smoothly, without the faint steps.",
+        "Schatten folgen der Sonne fließend, ohne feine Schritte.",
+        "Les ombres suivent le soleil sans à-coups à peine visibles.",
+        "Las sombras siguen al sol con suavidad, sin saltos apenas visibles.",
+        "Le ombre seguono il sole con fluidità, senza lievi scatti."
+      ],
+      "needs": {
+        "setting": "sun_shadows",
+        "not": 0,
+        "text": [
+          "Работает, когда включены тени от солнца", "Works while sun shadows are on",
+          "Wirkt, wenn Sonnenschatten eingeschaltet sind", "Fonctionne avec les ombres du soleil",
+          "Funciona con las sombras del sol", "Funziona con le ombre del sole"
+        ]
+      }
+    },
+    "lamp_shadows": {
+      "heading": "lamp_shadows",
+      "label": [
+        "Тени от ламп", "Lamp shadows", "Lampenschatten", "Ombres des lampes", "Sombras de las lámparas",
+        "Ombre delle lampade"
+      ],
+      "hint": [
+        "Сколько ближних фонарей и свечей отбрасывают тени.", "How many nearby lamps and candles cast shadows.",
+        "Wie viele nahe Laternen und Kerzen Schatten werfen.",
+        "Combien de lampes et de bougies proches projettent des ombres.",
+        "Cuántas lámparas y velas cercanas proyectan sombras.", "Quante lampade e candele vicine proiettano ombre."
+      ],
+      "values": {
+        "0": ["Нет", "None", "Keine", "Aucune", "Ninguna", "Nessuna"],
+        "4": ["Чуть-чуть", "Very few", "Sehr wenige", "Très peu", "Muy pocas", "Pochissime"],
+        "8": ["Мало", "Few", "Wenige", "Peu", "Pocas", "Poche"],
+        "16": ["Много", "Many", "Viele", "Beaucoup", "Muchas", "Molte"]
+      }
+    },
+    "lamps_per_pixel": {
+      "heading": "lamp_shadows",
+      "label": [
+        "Наложение теней", "Shadow overlap", "Schattenüberlagerung", "Superposition des ombres",
+        "Superposición de sombras", "Sovrapposizione ombre"
+      ],
+      "hint": [
+        "Сколько фонарей с тенями могут освещать одно и то же место.",
+        "How many shadowed lamps may light the same spot.",
+        "Wie viele Laternen mit Schatten dieselbe Stelle beleuchten.",
+        "Combien de lampes avec ombres peuvent éclairer un même endroit.",
+        "Cuántas lámparas con sombra pueden iluminar un mismo lugar.",
+        "Quante lampade con ombra possono illuminare lo stesso punto."
+      ],
+      "needs": {
+        "setting": "lamp_shadows",
+        "not": 0,
+        "text": [
+          "Работает, когда включены тени от ламп", "Works while lamp shadows are on",
+          "Wirkt, wenn Lampenschatten eingeschaltet sind", "Fonctionne avec les ombres des lampes",
+          "Funciona con las sombras de las lámparas", "Funziona con le ombre delle lampade"
+        ]
+      }
+    },
+    "ambient_occlusion": {
+      "heading": "shading",
+      "label": ["Затенение", "Ambient shading", "Umgebungsschatten", "Ombrage", "Sombreado", "Ombreggiatura"],
+      "hint": [
+        "Углы и ниши темнее, помещения объёмнее. Если темно, выберите «Слабое».",
+        "Darker corners, rooms with more depth. If it is too dark, choose Weak.",
+        "Dunklere Ecken, Räume mit mehr Tiefe. Zu dunkel? „Schwach“ wählen.",
+        "Des coins plus sombres, des pièces plus profondes. Si c'est trop sombre, choisissez « Faible ».",
+        "Rincones más oscuros, salas con más profundidad. Si está muy oscuro, elija «Débil».",
+        "Angoli più scuri, stanze più profonde. Se è troppo buio, scegliete «Debole»."
+      ],
+      "values": {
+        "0": ["Нет", "None", "Keine", "Aucun", "Ninguno", "Nessuno"],
+        "1": ["Слабое", "Weak", "Schwach", "Faible", "Débil", "Debole"],
+        "2": ["Среднее", "Medium", "Mittel", "Moyen", "Medio", "Medio"],
+        "3": ["Сильное", "Strong", "Stark", "Fort", "Fuerte", "Forte"]
+      }
+    },
+    "point_lights": {
+      "heading": "lights",
+      "label": [
+        "Источники света", "Light sources", "Lichtquellen", "Sources de lumière", "Fuentes de luz", "Fonti di luce"
+      ],
+      "hint": [
+        "Сколько огней освещают один предмет: лицо у костра, стену у факела.",
+        "How many lights reach one object: a face by a fire, a wall by a torch.",
+        "Wie viele Lichter ein Objekt treffen: ein Gesicht am Feuer, eine Wand an der Fackel.",
+        "Combien de lumières éclairent un objet : un visage près d'un feu, un mur près d'une torche.",
+        "Cuántas luces iluminan un objeto: una cara junto al fuego, una pared junto a una antorcha.",
+        "Quante luci illuminano un oggetto: un volto vicino al fuoco, un muro vicino a una torcia."
+      ],
+      "values": {
+        "0": ["Мало", "Few", "Wenige", "Peu", "Pocas", "Poche"],
+        "4": ["Средне", "Some", "Mittel", "Assez", "Algunas", "Alcune"],
+        "8": ["Много", "Many", "Viele", "Beaucoup", "Muchas", "Molte"]
+      }
+    },
+    "flash_lights": {
+      "heading": "lights",
+      "label": [
+        "Вспышки выстрелов", "Gun flashes", "Mündungsblitze", "Éclairs de tir", "Destellos de disparo",
+        "Lampi di spari"
+      ],
+      "hint": [
+        "Сколько выстрелов и взрывов освещают всё вокруг одновременно.",
+        "How many shots and explosions light the scene at once.",
+        "Wie viele Schüsse und Explosionen gleichzeitig die Umgebung erhellen.",
+        "Combien de tirs et d'explosions éclairent la scène à la fois.",
+        "Cuántos disparos y explosiones iluminan la escena a la vez.",
+        "Quanti spari ed esplosioni illuminano la scena insieme."
+      ]
+    },
+    "specular": {
+      "heading": "lights",
+      "label": [
+        "Блики на поверхностях", "Surface highlights", "Glanz auf Oberflächen", "Reflets sur les surfaces",
+        "Brillos en superficies", "Riflessi sulle superfici"
+      ],
+      "hint": [
+        "Металл, мокрое дерево и камень блестят на солнце и у огня.",
+        "Metal, wet wood and stone shine in the sun and by firelight.",
+        "Metall, nasses Holz und Stein glänzen in Sonne und Feuerschein.",
+        "Le métal, le bois mouillé et la pierre brillent au soleil et près du feu.",
+        "El metal, la madera mojada y la piedra brillan al sol y junto al fuego.",
+        "Metallo, legno bagnato e pietra brillano al sole e vicino al fuoco."
+      ]
+    },
+    "town_light": {
+      "heading": "lights",
+      "label": [
+        "Освещение городов", "Town lighting", "Stadtbeleuchtung", "Éclairage des villes", "Luz de las ciudades",
+        "Luce delle città"
+      ],
+      "hint": [
+        "Стены домов светлеют и темнеют вслед за солнцем.", "House walls brighten and darken with the sun.",
+        "Hauswände werden mit der Sonne heller und dunkler.",
+        "Les murs des maisons s'éclairent et s'assombrissent avec le soleil.",
+        "Las paredes de las casas se aclaran y oscurecen con el sol.",
+        "I muri delle case si schiariscono e scuriscono con il sole."
+      ]
+    },
+    "colour_grade": {
+      "heading": "colour",
+      "label": ["Цветовая гамма", "Colour tone", "Farbton", "Teinte", "Tono de color", "Tono di colore"],
+      "hint": [
+        "Общее настроение картинки: как в оригинале, солнечное или пасмурное.",
+        "The mood of the picture: original, sunny or overcast.",
+        "Die Stimmung des Bildes: Original, sonnig oder bewölkt.",
+        "L'humeur de l'image : d'origine, ensoleillée ou couverte.",
+        "El ambiente de la imagen: original, soleado o nublado.",
+        "L'atmosfera dell'immagine: originale, soleggiata o nuvolosa."
+      ],
+      "values": {
+        "0": ["Оригинал", "Original", "Original", "D'origine", "Original", "Originale"],
+        "1": ["Карибы", "Caribbean", "Karibik", "Caraïbes", "Caribe", "Caraibi"],
+        "2": ["Пасмурно", "Overcast", "Bewölkt", "Couvert", "Nublado", "Nuvoloso"]
+      }
+    },
+    "colour_temperature": {
+      "heading": "colour",
+      "label": ["Теплота", "Warmth", "Wärme", "Chaleur", "Calidez", "Calore"],
+      "hint": [
+        "Левее — холоднее, правее — теплее. 100 — как задумано.",
+        "Left is cooler, right is warmer. 100 is as designed.",
+        "Links kühler, rechts wärmer. 100 ist wie vorgesehen.",
+        "À gauche plus froid, à droite plus chaud. 100, comme prévu.",
+        "A la izquierda más frío, a la derecha más cálido. 100 es lo previsto.",
+        "A sinistra più freddo, a destra più caldo. 100 è come previsto."
+      ],
+      "step": 5
+    },
+    "colour_saturation": {
+      "heading": "colour",
+      "label": ["Насыщенность", "Saturation", "Sättigung", "Saturation", "Saturación", "Saturazione"],
+      "hint": [
+        "Сила цвета: 0 — серая картинка, 100 — как задумано.",
+        "The strength of colour: 0 is grey, 100 is as designed.", "Farbstärke: 0 ist grau, 100 wie vorgesehen.",
+        "La force des couleurs : 0, image grise ; 100, comme prévu.",
+        "La fuerza del color: 0 es gris, 100 es lo previsto.",
+        "La forza del colore: 0 è grigio, 100 è come previsto."
+      ],
+      "unit": "%",
+      "step": 5
+    },
+    "tone_mapping": {
+      "heading": "colour",
+      "label": [
+        "Тональная коррекция", "Tone mapping", "Tonwertkorrektur", "Correction des tons", "Corrección tonal",
+        "Correzione tonale"
+      ],
+      "hint": [
+        "Яркое небо и паруса не превращаются в белые пятна (тональная кривая).",
+        "Bright sky and sails do not turn into white patches (tone curve).",
+        "Heller Himmel und Segel werden nicht zu weißen Flecken (Tonkurve).",
+        "Le ciel clair et les voiles ne deviennent pas des taches blanches (courbe de tons).",
+        "El cielo claro y las velas no se vuelven manchas blancas (curva tonal).",
+        "Il cielo chiaro e le vele non diventano macchie bianche (curva tonale)."
+      ]
+    },
+    "wet_surfaces": {
+      "heading": "surroundings",
+      "label": [
+        "Мокрые поверхности", "Wet surfaces", "Nasse Oberflächen", "Surfaces mouillées", "Superficies mojadas",
+        "Superfici bagnate"
+      ],
+      "hint": [
+        "В дождь камень и доски темнеют и блестят, собираются лужи.",
+        "In the rain stone and planks darken and shine, and puddles form.",
+        "Im Regen werden Stein und Planken dunkel und glänzend, Pfützen entstehen.",
+        "Sous la pluie, la pierre et les planches s'assombrissent et brillent, des flaques se forment.",
+        "Con la lluvia la piedra y las tablas se oscurecen y brillan, y se forman charcos.",
+        "Con la pioggia pietra e assi si scuriscono e brillano, e si formano pozzanghere."
+      ],
+      "values": {
+        "0": ["Нет", "None", "Keine", "Aucune", "Ninguna", "Nessuna"],
+        "1": ["Влажные", "Damp", "Feucht", "Humides", "Húmedas", "Umide"],
+        "2": ["С лужами", "Puddles", "Pfützen", "Flaques", "Charcos", "Pozzanghere"]
+      }
+    },
+    "far_lod": {
+      "heading": "surroundings",
+      "label": [
+        "Детализация вдали", "Distant detail", "Fernsicht-Details", "Détails au loin", "Detalle lejano",
+        "Dettagli lontani"
+      ],
+      "hint": [
+        "Как подробно рисуются дальние дома и корабли.", "How detailed far houses and ships are.",
+        "Wie genau ferne Häuser und Schiffe gezeichnet werden.", "Le détail des maisons et des navires lointains.",
+        "El detalle de las casas y los barcos lejanos.", "Il dettaglio delle case e delle navi lontane."
+      ],
+      "values": {
+        "4": ["Минимальная", "Minimal", "Minimal", "Minimaux", "Mínimo", "Minimi"],
+        "3": ["Низкая", "Low", "Niedrig", "Faibles", "Bajo", "Bassi"],
+        "2": ["Средняя", "Medium", "Mittel", "Moyens", "Medio", "Medi"],
+        "1": ["Высокая", "High", "Hoch", "Élevés", "Alto", "Alti"],
+        "0": ["Полная", "Full", "Voll", "Complets", "Completo", "Completi"]
+      }
+    },
+    "vegetation_sway": {
+      "heading": "surroundings",
+      "label": [
+        "Растения на ветру", "Plants in the wind", "Pflanzen im Wind", "Plantes au vent", "Plantas al viento",
+        "Piante al vento"
+      ],
+      "hint": [
+        "Пальмы и трава клонятся от ветра. Движок угадывает растения сам и может ошибиться.",
+        "Palms and grass bend in the wind. The engine guesses the plants and may be wrong.",
+        "Palmen und Gras neigen sich im Wind. Die Engine errät die Pflanzen und kann irren.",
+        "Les palmiers et l'herbe plient sous le vent. Le moteur devine les plantes et peut se tromper.",
+        "Las palmeras y la hierba se inclinan con el viento. El motor adivina las plantas y puede equivocarse.",
+        "Palme ed erba si piegano al vento. Il motore indovina le piante e può sbagliare."
+      ]
+    },
+    "texture_normal_maps": {
+      "heading": "texture_processing",
+      "label": [
+        "Карты нормалей", "Normal maps", "Normal Maps", "Cartes de normales", "Mapas de normales", "Mappe normali"
+      ],
+      "hint": [
+        "Движок делает рельеф из текстур игры: камень и доски ловят свет.",
+        "The engine makes relief from the game's textures: stone and planks catch the light.",
+        "Die Engine formt aus den Texturen ein Relief: Stein und Holz fangen Licht.",
+        "Le moteur tire un relief des textures du jeu : la pierre et les planches accrochent la lumière.",
+        "El motor saca relieve de las texturas del juego: la piedra y las tablas reciben la luz.",
+        "Il motore ricava il rilievo dalle texture del gioco: pietra e assi prendono la luce."
+      ]
+    },
+    "texture_height_maps": {
+      "heading": "texture_processing",
+      "label": ["Параллакс", "Parallax", "Parallax", "Parallaxe", "Paralaje", "Parallasse"],
+      "hint": [
+        "Рельеф получает глубину: швы кладки уходят внутрь.",
+        "The relief gains depth: the joints in stonework sink in.",
+        "Das Relief bekommt Tiefe: Mauerfugen treten zurück.",
+        "Le relief gagne en profondeur : les joints de la pierre s'enfoncent.",
+        "El relieve gana profundidad: las juntas de la piedra se hunden.",
+        "Il rilievo acquista profondità: le fughe della pietra rientrano."
+      ],
+      "needs": {
+        "setting": "texture_normal_maps",
+        "not": 0,
+        "text": [
+          "Параллаксу нужны карты нормалей: включите их", "Parallax needs normal maps: turn them on",
+          "Parallax braucht Normal Maps: zuerst einschalten",
+          "La parallaxe a besoin des cartes de normales : activez-les",
+          "El paralaje necesita los mapas de normales: actívalos",
+          "La parallasse richiede le mappe normali: attivale"
+        ]
+      }
+    },
+    "texture_upscale": {
+      "heading": "texture_processing",
+      "label": [
+        "Апскейл текстур ×2", "Texture upscaling ×2", "Textur-Upscaling ×2", "Upscaling des textures ×2",
+        "Escalado de texturas ×2", "Upscaling delle texture ×2"
+      ],
+      "hint": [
+        "Нейросеть удваивает размер текстур рядом с камерой.",
+        "A neural network doubles the textures near the camera.",
+        "Ein neuronales Netz verdoppelt die Texturen nahe der Kamera.",
+        "Un réseau de neurones double la taille des textures près de la caméra.",
+        "Una red neuronal duplica el tamaño de las texturas cercanas a la cámara.",
+        "Una rete neurale raddoppia la dimensione delle texture vicine alla telecamera."
+      ]
+    },
+    "pirate_frequency": {
+      "heading": "map",
+      "label": [
+        "Частота пиратов на карте", "Pirates on the world map", "Piraten auf der Weltkarte",
+        "Pirates sur la carte", "Piratas en el mapa", "Pirati sulla mappa"
+      ],
+      "hint": [
+        "Как часто на карте мира встречаются пираты.", "How often pirates appear on the world map.",
+        "Wie oft Piraten auf der Weltkarte auftauchen.",
+        "À quelle fréquence les pirates apparaissent sur la carte du monde.",
+        "Con qué frecuencia aparecen piratas en el mapa del mundo.",
+        "Quanto spesso i pirati compaiono sulla mappa del mondo."
+      ],
+      "values": {
+        "20": ["Редко", "Rare", "Selten", "Rares", "Raros", "Rari"],
+        "50": ["Иногда", "Sometimes", "Manchmal", "Parfois", "A veces", "A volte"],
+        "100": ["Часто", "Often", "Oft", "Souvent", "A menudo", "Spesso"]
+      }
+    },
+    "temporal_anti_aliasing": {
+      "heading": "smoothing",
+      "label": [
+        "Временное сглаживание (TAA)", "Temporal anti-aliasing (TAA)", "Zeitliche Kantenglättung (TAA)",
+        "Anticrénelage temporel (TAA)", "Suavizado temporal (TAA)", "Antialiasing temporale (TAA)"
+      ]
+    }
+  }
+}

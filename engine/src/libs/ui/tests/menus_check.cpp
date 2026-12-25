@@ -346,8 +346,9 @@ struct SettingsRun
         const Json pirates = columns[0]["rows"][0];
         Expect(pirates["id"] == "app-pirate_frequency" && pirates["label"] == "<settings.pirate_frequency>" &&
                    pirates["selected"] == 0 && pirates["restart"] == false && pirates["disabled"] == false &&
-                   pirates["options"] == Json::array({"<settings.pirates_rare>", "<settings.pirates_sometimes>",
-                                                      "<settings.pirates_often>"}),
+                   pirates["options"] ==
+                       Json::array({"<settings.pirate_frequency.v20>", "<settings.pirate_frequency.v50>",
+                                    "<settings.pirate_frequency.v100>"}),
                "«Частота пиратов на карте» first, from the host, 20% («Редко») chosen, applied without a restart: " +
                    pirates.dump());
         Expect(columns[0]["rows"].size() == 4 && columns[0]["rows"][3]["label"] == "Автозапись",
@@ -444,8 +445,8 @@ struct SettingsRun
         const Json textures = page[0]["columns"][1]["rows"][2];
         Expect(textures["id"] == "app-texture_quality" && textures["selected"] == 2 && textures["restart"] == false &&
                    textures["disabled"] == false &&
-                   textures["options"] ==
-                       Json::array({"<settings.texture_low>", "<settings.texture_medium>", "<settings.texture_high>"}),
+                   textures["options"] == Json::array({"<settings.texture_quality.v0>", "<settings.texture_quality.v1>",
+                                                       "<settings.texture_quality.v2>"}),
                "«Качество текстур» Низкое/Среднее/Высокое (the resolution only), Высокое chosen: " + textures.dump());
         router.OnEvent({"app-texture_quality", "change", "1"});
         Expect(surface.props["sections"][0]["columns"][1]["rows"][2]["restart"] == true,
@@ -465,12 +466,13 @@ struct SettingsRun
                "«Временное сглаживание», off: " + temporal.dump());
         const Json reflections = page[0]["columns"][1]["rows"][5];
         Expect(reflections["id"] == "app-sea_reflections" && reflections["kind"] == "segment" &&
-                   reflections["label"] == "<settings.sea_reflections>" && reflections["options"].size() == 5 &&
+                   reflections["label"] == "<settings.sea_reflections.alone>" && reflections["options"].size() == 5 &&
                    reflections["selected"] == 0 && reflections["disabled"] == false,
                "«Отражения в воде», the preset's: " + reflections.dump());
         // «Обработка текстур»: a heading and three switches, applied at once with «Готово», apart from the preset.
         const auto processing = [this](size_t row) { return surface.props["sections"][0]["columns"][1]["rows"][row]; };
-        Expect(processing(7)["kind"] == "heading" && processing(7)["label"] == "<settings.texture_processing>" &&
+        Expect(processing(7)["kind"] == "heading" &&
+                   processing(7)["label"] == "<settings.heading.texture_processing>" &&
                    processing(8)["kind"] == "toggle" && processing(8)["id"] == "app-texture_normal_maps" &&
                    processing(8)["label"] == "<settings.texture_normal_maps>" && processing(8)["on"] == true &&
                    processing(8)["disabled"] == false && processing(9)["id"] == "app-texture_height_maps" &&
@@ -484,7 +486,7 @@ struct SettingsRun
                    processing(10).dump());
         router.OnEvent({"app-texture_normal_maps", "change", "0"});
         Expect(processing(8)["on"] == false && processing(9)["disabled"] == true && processing(9)["on"] == true &&
-                   processing(9)["reason"] == "<settings.texture_height_maps_need_normals>",
+                   processing(9)["reason"] == "<settings.texture_height_maps.needs>",
                "without the normal maps «Параллакс» is disabled with its stored value and the reason: " +
                    processing(9).dump());
         router.OnEvent({"app-texture_normal_maps", "change", "1"});

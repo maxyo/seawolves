@@ -19,6 +19,7 @@ or magnet link.
 | `app/android/game/res`, `icon` | the platform resources and the launcher icon ([PLATFORM_ICONS.md](../../android/game/PLATFORM_ICONS.md)) |
 | `app/mobile-ui/design` | the interface pack the engine's UI runtime draws ([its README](../../mobile-ui/design/README.md)) |
 | `app/mobile-ui/PROGRAM` | interface scripts that run with the game's scripts |
+| `app/game-settings` | our settings, their words and the rows added to the games' own options screens |
 | `app/script-patches` | fixes to the game's scripts ([its README](../../script-patches/README.md)) |
 | `app/tools/android` | the build, packaging and release scripts described here |
 | `app/tests`, `app/tools/android/tests` | the host checks |

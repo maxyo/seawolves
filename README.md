@@ -155,6 +155,7 @@ files. More in [CONTRIBUTING.md](CONTRIBUTING.md), the [application guide](app/t
 |---|---|
 | `app/android/` | the Android shell: launcher, game import, the game activity |
 | `app/mobile-ui/` | the touch interface and its scripts |
+| `app/game-settings/` | our settings and their words; the rows added to the games' own options screens |
 | `app/script-patches/` | fixes to the game's scripts, as diffs |
 | `app/tools/android/`, `app/tests/` | packaging, release tools, checks |
 | `engine/` | the native engine: C++, the renderer and its shaders, tests and tools |
