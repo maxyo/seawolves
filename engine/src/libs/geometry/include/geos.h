@@ -38,6 +38,8 @@ namespace storm::scene_data
 struct MeshLodProfile;
 struct TextLocator;
 struct HullDecor;
+struct ModelSidecar;
+struct Report;
 }
 namespace storm::geometry
 {
@@ -445,8 +447,9 @@ class GEOM_SERVICE
     virtual void SetMaterial(const GEOS::MATERIAL &mt) = 0;
     // The game's models draw with their own materials (core's game profile: a game that ships its texture maps).
     virtual bool ModelMaterials() const = 0;
-    // The text of the material file beside the model `model` (its .gm name with .json); empty when there is none.
-    virtual std::string ReadMaterialFile(const char *model) = 0;
+    // The material file beside the model `model` (its .gm name with .json), its problems in `report`; nothing in it when
+    // there is none.
+    virtual storm::scene_data::ModelSidecar ReadMaterials(const char *model, storm::scene_data::Report &report) = 0;
     // The game's mesh LOD profile `name` (resource\ini\mesh_lod_profiles.json); null when the game has none of that
     // name (logged once): the model's chains then draw their finest level.
     virtual const storm::scene_data::MeshLodProfile *MeshLodProfile(const std::string &name) = 0;

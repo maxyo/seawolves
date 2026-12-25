@@ -51,9 +51,6 @@ constexpr std::array<PresetBands, 3> kPresets{{
 }};
 // An asset without billboards ends where it takes this share of the screen's height (7 of 720 lines).
 constexpr float kLeastScreenHeight = 0.01f;
-// Textures come without the top mip levels nobody sees (UnseenLevels): a metre a metre away takes this much of a screen
-// of 1080 lines with the locations' camera (its vertical scale 2.375); in Jungle2 of the 2.0.3 files 438 MB become 310.
-constexpr float kPixelsPerMetre = 1283.f;
 // The cross-fades between levels and at the far end, a share of their distance.
 constexpr float kFadeShare = 0.1f;
 // The impostor's quad: corners in a_position.xy (render/instances.hpp).

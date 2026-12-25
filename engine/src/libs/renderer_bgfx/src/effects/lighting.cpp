@@ -1671,7 +1671,7 @@ void Lighting::prepare_material(DrawPrep &p)
             draw.pbr_maps = {};
         }
     }
-    else if (surface.layers && surface.layer_mask)
+    else if (surface.layers)
     {
         if (second_coordinates(p))
             prepare_layers(p, normal);
@@ -2073,8 +2073,10 @@ void Lighting::bind_layers(const FfDraw &draw)
         empty_layers_ = bgfx::createTexture2D(1, 1, false, 3, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_NONE, texels);
     }
     bgfx::setUniform(u_layer_, draw.layer_uniform.data(), 4);
-    if (bgfx::isValid(draw.layer_mask))
-        bgfx::setTexture(1, s_layer_[0], draw.layer_mask, draw.layer_mask_flags);
+    // Without a mask no layer has a share (GEOM::LoadLayers): any texture satisfies the sampler.
+    bgfx::setTexture(1, s_layer_[0],
+                     bgfx::isValid(draw.layer_mask) ? draw.layer_mask : shim::Context::instance().missing_texture(),
+                     draw.layer_mask_flags);
     for (size_t k = 0; k < draw.layer_arrays.size(); ++k)
         bgfx::setTexture(uint8_t(2 + k), s_layer_[k + 1],
                          bgfx::isValid(draw.layer_arrays[k]) ? draw.layer_arrays[k] : empty_layers_, draw.layer_flags);

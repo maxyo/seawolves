@@ -563,10 +563,8 @@ void GEOM::LoadSurfaces(const char *fname)
         return;
     namespace scene = storm::scene_data;
     scene::Report report;
-    const std::string text = srv.ReadMaterialFile(fname);
-    scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
+    scene::ModelSidecar file = srv.ReadMaterials(fname, report);
     lod_profile_name_ = file.lod_profile;
-    light_group_ = file.light_group;
     material_file_ = fname;
     texture_presets_ = file.texture_presets;
     decor_paint_atlas_ = file.decor_paint_atlas;
@@ -712,7 +710,7 @@ void GEOM::LoadSurfaces(const char *fname)
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,
-                .group = light_group_,
+                .group = entry.light_group,
                 .emitter = emitter});
         }
         if (entry.layer_material)
@@ -814,10 +812,18 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
                       const std::function<ID(const std::string &, bool)> &texture, const char *fname)
 {
     namespace scene = storm::scene_data;
-    surface.layer_mask = texture(entry.mask_texture, true);
+    // One of neither mask nor layers is its base by intent (the sand of Trinidad's beaches).
+    if (entry.mask_texture.empty() && std::ranges::any_of(entry.layers, [](const scene::LayerTextures &layer) {
+            return !layer.albedo.empty() || !layer.normal.empty() || !layer.rma.empty();
+        }))
+        spdlog::error("materials: a layered material of {} names layers but no mask: drawn as its base", fname);
+    surface.layer_mask = texture(entry.mask_texture, true); // a missing file is reported there
+    surface.layer_tiling[0] = entry.base_tiling;
+    surface.normal_strength = entry.normal_strength;
     if (surface.layer_mask < 0)
     {
-        spdlog::error("materials: a layered material of {} has no mask: drawn as its base", fname);
+        // Every weight is zero, as in Caribbean Legend: the base alone, still with its tiling and its normals' strength.
+        surface.layers = srv.CreateLayerSet({}, fname);
         return;
     }
     std::array<std::array<std::string, 3>, 3> names;
@@ -836,8 +842,6 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
             }
         surface.layer_tiling[layer + 1] = files.tiling;
     }
-    surface.layer_tiling[0] = entry.base_tiling;
-    surface.normal_strength = entry.normal_strength;
     surface.layers = srv.CreateLayerSet(names, fname);
 }
 

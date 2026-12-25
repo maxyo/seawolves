@@ -166,9 +166,10 @@ bgfx::ProgramHandle TerrainClip::draw_ground(shim::Device &device, const ShadowC
     }
     u[21] = surface.vertex_occlusion && caster.texcoords >= 2 ? 1.0f : 0.0f;
     shim::TexStore *mask = shim::store_of(surface.layer_mask);
+    if (surface.layers && caster.texcoords >= 2)
+        std::copy(surface.layer_tiling.begin(), surface.layer_tiling.end(), u.begin());
     if (surface.layers && caster.texcoords >= 2 && ready(mask))
     {
-        std::copy(surface.layer_tiling.begin(), surface.layer_tiling.end(), u.begin());
         u[7] = 1.0f;
         bgfx::setTexture(1, s_mask_, mask->handle, device.sampler_flags(0, *mask));
         const uint32_t tiling = device.sampler_flags(0, *colour); // the layers tile as the base

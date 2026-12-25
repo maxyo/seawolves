@@ -1220,18 +1220,9 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
 {
     if (!objectLibrary)
     {
-        constexpr const char *file = "resource\\ini\\location_objects.json";
-        char *data = nullptr;
-        uint32_t size = 0;
-        if (!fio->LoadFile(file, &data, &size))
-            objectLibrary = storm::location::ObjectLibrary{{}, {"object library not found"}, false};
-        else
-        {
-            const std::unique_ptr<char[]> owned(data);
-            objectLibrary = storm::location::ParseObjectLibrary(std::string_view(data, size));
-        }
+        objectLibrary = storm::location::LoadObjectLibrary();
         for (const auto &error : objectLibrary->errors)
-            spdlog::error("LocationObjects: {}: {}", file, error);
+            spdlog::error("LocationObjects: {}: {}", storm::location::kObjectLibraryFile, error);
         if (objectLibrary->valid)
             spdlog::info("LocationObjects: loaded {} object definitions", objectLibrary->models.size());
     }
@@ -1257,17 +1248,7 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         spdlog::error("LocationObjects: cannot load container '{}'", containerPath);
         return false;
     }
-    std::vector<storm::location::ContainerLocator> locatorsOfContainer;
-    GEOS::INFO info;
-    container->GetInfo(info);
-    for (int32_t i = 0; i < info.nlabels; i++)
-    {
-        GEOS::LABEL label;
-        container->GetLabel(i, label);
-        if (label.group_name && label.group_name[0])
-            locatorsOfContainer.push_back(
-                {label.group_name, label.name ? label.name : "", *reinterpret_cast<const glm::mat4 *>(label.m)});
-    }
+    const auto locatorsOfContainer = storm::location::ContainerLocators(*container);
     gs->DeleteGeometry(container);
 
     StartDynamicObjects();
@@ -1275,7 +1256,7 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     const auto expansion = storm::location::ExpandContainer(locatorsOfContainer, *objectLibrary);
     for (const auto &problem : expansion.problems)
         spdlog::error("LocationObjects: container '{}': {}", name, problem);
-    const nlohmann::json state = ContainerState(containerPath);
+    const nlohmann::json state = storm::location::LoadContainerState(containerPath);
     const std::set<std::string> absent = AbsentPlacements(containerPath, state);
     // The props live in the shared models\object folder, not in the location's.
     const std::string locationModels = model.modelspath;
@@ -1302,16 +1283,10 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         placed.push_back(model.ID(im));
         const auto own = state.find(id);
         AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im), own == state.end() ? nullptr : &*own);
-        if (own != state.end() && own->is_object() && own->contains("texture_preset"))
-        {
-            const auto &preset = own->at("texture_preset");
-            if (!preset.is_string())
-                spdlog::error("LocationObjects: container '{}': placement {}: texture_preset is not a name", name, id);
-            else
-                for (int32_t n = 0; NODE *node = model[im]->GetNode(n); n++)
-                    if (node->geo)
-                        node->geo->SetTexturePreset(preset.get<std::string>());
-        }
+        if (const auto preset = storm::location::PlacementPreset(state, name, id))
+            for (int32_t n = 0; NODE *node = model[im]->GetNode(n); n++)
+                if (node->geo)
+                    node->geo->SetTexturePreset(*preset);
         AddPropLighting(model.ID(im), instance);
     }
     propsDirty_ = true;
@@ -1341,25 +1316,6 @@ std::optional<entid_t> Location::CreateDynamicObjectModel(const std::string &pre
     AddPropLighting(model.ID(im), {modelName, prefab, prefab, transform});
     propsDirty_ = true;
     return model.ID(im);
-}
-
-nlohmann::json Location::ContainerState(const std::string &containerPath)
-{
-    const std::string file = "resource\\models\\" + containerPath + ".gm";
-    char *data = nullptr;
-    uint32_t size = 0;
-    if (!fio->LoadFile(file.c_str(), &data, &size))
-    {
-        spdlog::error("LocationObjects: cannot read the state of container '{}'", file);
-        return nlohmann::json::object();
-    }
-    const std::unique_ptr<char[]> owned(data);
-    auto error = storm::location::ContainerStateError::none;
-    nlohmann::json state = storm::location::ReadContainerState(std::string_view(data, size), error);
-    if (error != storm::location::ContainerStateError::none)
-        spdlog::error("LocationObjects: {}: {}; its placements start without their saved state", file,
-                      storm::location::Describe(error));
-    return state;
 }
 
 std::set<std::string> Location::AbsentPlacements(const std::string &containerPath, const nlohmann::json &state)
