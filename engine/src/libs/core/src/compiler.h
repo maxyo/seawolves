@@ -193,6 +193,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool ArgumentAsDeclared(const FuncInfo &function, uint32_t n, DATA *pV);
     bool BC_CallFunction(uint32_t func_code, uint32_t arguments, DATA *&pVResult);
     const storm::script::DecodedFunction *DecodedCode(uint32_t function_code, const FuncInfo &function);
+    const storm::script::DecodedFunction &SeparateCode(const FuncInfo &function);
     static const storm::script::Instruction *StopAtNextLine(FuncFrame &frame, const storm::script::Instruction *next);
     // `@a = n` and SetArraySize: the array and, for a global, its declared size in the variable table.
     void ResizeArray(DATA &array, uint32_t elements);
@@ -211,6 +212,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool ReadIndex(DATA &value, int32_t &index);
 
     uint32_t execute_depth_ = 0;  // nested BC_Execute frames
+    bool keepsRegister_ = false; // a function with a stray else runs: ExpressionResult is read after any statement
 
   private:
     // "script work:" in the log every 30 s: where the script time of a frame comes from, and the segments read from the

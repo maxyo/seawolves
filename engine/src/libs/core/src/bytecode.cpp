@@ -142,7 +142,7 @@ class Decoder
     {
     }
 
-    std::vector<Instruction> Run()
+    std::vector<Instruction> Run(bool join)
     {
         // Where the function ends: at the first return or jump no jump leads beyond.
         Reader reader(segment_, start_);
@@ -171,9 +171,16 @@ class Decoder
             if (Ends(instruction.code) && (reader.Position() > reached || reader.Position() >= segment_.size()))
                 break;
         }
-        Join();
+        stray_else_ = HasStrayElse();
+        if (join && !stray_else_)
+            Join();
         Jumps();
         return std::move(code_);
+    }
+
+    [[nodiscard]] bool StrayElse() const
+    {
+        return stray_else_;
     }
 
     [[nodiscard]] std::vector<Name> Names()
@@ -182,6 +189,29 @@ class Decoder
     }
 
   private:
+    // JUMP_NZ is an `||`, right after its left operand is read into the register, or an else. An else's if ends with
+    // POP_EXPRESULT, the condition it kept on the stack; the only other way to it is the else before it in a chain.
+    // `else { else ...` tests again what the first one tested.
+    [[nodiscard]] bool HasStrayElse() const
+    {
+        std::vector<uint32_t> targets; // of the other jumps
+        for (const Instruction &at : code_)
+            if (at.code == JUMP || at.code == JUMP_Z)
+                targets.push_back(at.value);
+        std::ranges::sort(targets);
+        for (size_t n = 0; n < code_.size(); n++)
+        {
+            if (code_[n].code != JUMP_NZ || (n != 0 && code_[n - 1].code == STACK_READ))
+                continue;
+            if (n == 0 || (code_[n - 1].code != POP_EXPRESULT && code_[n - 1].code != JUMP_NZ))
+                return true;
+            const auto target = std::ranges::upper_bound(targets, starts_[n - 1]);
+            if (target != targets.end() && *target <= starts_[n])
+                return true;
+        }
+        return false;
+    }
+
     // Rows of instructions become one (DecodedOnly). A row is broken by a jump into its middle and by a new source line
     // (an error names its line).
     void Join()
@@ -586,15 +616,17 @@ class Decoder
     std::vector<Name> names_;
     std::vector<Instruction> code_;
     std::vector<uint32_t> starts_; // of the instructions in the bytecode
+    bool stray_else_ = false;
 };
 } // namespace
 
 std::unique_ptr<DecodedFunction> Decode(const std::vector<char> &segment, uint32_t offset, const FuncInfo &function,
-                                        size_t variables, uint32_t check_attribute)
+                                        size_t variables, uint32_t check_attribute, bool join)
 {
     auto decoded = std::make_unique<DecodedFunction>();
     Decoder decoder(segment, offset, function, variables, check_attribute);
-    decoded->code = decoder.Run();
+    decoded->code = decoder.Run(join);
+    decoded->strayElse = decoder.StrayElse();
     decoded->names = decoder.Names();
     for (size_t n = function.arguments; n < function.local_vars.size(); n++)
     {

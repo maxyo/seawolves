@@ -2366,7 +2366,8 @@ bool COMPILER::ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean)
 bool COMPILER::WriteAttribute(ATTRIBUTES &attribute, DATA *value)
 {
     char digits[24];
-    switch (const storm::script::Value plain = value->Plain(); plain.type)
+    // a stray else tests the text the register below holds
+    switch (const storm::script::Value plain = keepsRegister_ ? storm::script::Value{} : value->Plain(); plain.type)
     {
     case VAR_INTEGER:
         attribute.SetValue(std::string_view(digits, std::to_chars(digits, std::end(digits), plain.integer).ptr));

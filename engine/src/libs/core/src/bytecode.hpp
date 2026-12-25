@@ -90,10 +90,14 @@ struct DecodedFunction
     std::vector<Instruction> code;   // ends with an instruction that does not go on to the next one
     std::vector<Local> locals;       // the variables after the arguments
     mutable std::vector<Name> names; // their codes stay as long as the segment does (COMPILER::Release drops both)
+    // An `else` stands without an `if` (`if (x); { ... } else ...`, which the games' scripts have): it tests what the
+    // statements before it left in the expression register, so nothing is joined here, nor in what this function calls.
+    bool strayElse = false;
+    mutable std::unique_ptr<DecodedFunction> separate; // this function without joined instructions, when one calls it
 };
 
 // The function at `offset` of a segment's bytecode. `variables`: how many globals are declared; `check_attribute`: the
-// function code of that built-in.
+// function code of that built-in. `join`: rows of instructions become one (DecodedOnly).
 std::unique_ptr<DecodedFunction> Decode(const std::vector<char> &segment, uint32_t offset, const FuncInfo &function,
-                                        size_t variables, uint32_t check_attribute);
+                                        size_t variables, uint32_t check_attribute, bool join);
 } // namespace storm::script

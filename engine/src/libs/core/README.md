@@ -24,6 +24,11 @@ leaves the numbers its pushes would have left above the stack's top, because a s
 value starts with whatever its place on the stack held. A `STORM_VM_VERIFY` build compares every such result with
 `DATA`'s own operation, and every call's decoded function with its bytecode (`tools/vm_verify/README.md`).
 
+An `else` can stand without an `if`: `if (x); { ... } else ...`, a semicolon too many, compiles, and both games ship such
+lines. The `else` then tests what the last statement before it left in the expression register, a joined instruction's
+leftovers included. A function with one (`DecodedFunction::strayElse`) runs without joined instructions, and so does
+everything it calls (`COMPILER::keepsRegister_`).
+
 An instruction's `position` is where the bytecode after it starts: `RunningPosition()` gives it to the error reports.
 The limit of one engine call (`scriptCallLimit_`) counts decoded instructions, a straight run at a time.
 

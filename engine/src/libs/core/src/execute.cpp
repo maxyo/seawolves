@@ -173,10 +173,20 @@ const DecodedFunction *COMPILER::DecodedCode(uint32_t function_code, const FuncI
         SetError("Segment (%s) not loaded", segment.name.c_str());
         return nullptr;
     }
-    segment.decoded.push_back(
-        storm::script::Decode(segment.code, function.offset, function, VarTab.GetVarNum(), checkAttributeFunction()));
+    segment.decoded.push_back(storm::script::Decode(segment.code, function.offset, function, VarTab.GetVarNum(),
+                                                    checkAttributeFunction(), true));
     FuncTab.SetDecoded(function_code, segment.decoded.back().get());
     return function.decoded;
+}
+
+// The same without joined instructions, for a caller with a stray else (DecodedFunction::strayElse).
+const DecodedFunction &COMPILER::SeparateCode(const FuncInfo &function)
+{
+    std::unique_ptr<DecodedFunction> &separate = function.decoded->separate;
+    if (!separate)
+        separate = storm::script::Decode(SegmentTable[GetSegmentIndex(function.segment_id)].code, function.offset,
+                                         function, VarTab.GetVarNum(), checkAttributeFunction(), false);
+    return *separate;
 }
 
 #ifdef STORM_VM_VERIFY
@@ -185,7 +195,7 @@ void COMPILER::VerifyDecoded(const FuncInfo &function)
     storm::vm_verify::Count(storm::vm_verify::Check::DecodedFunction);
     const auto &segment = SegmentTable[GetSegmentIndex(function.segment_id)].code;
     const auto now =
-        storm::script::Decode(segment, function.offset, function, VarTab.GetVarNum(), checkAttributeFunction());
+        storm::script::Decode(segment, function.offset, function, VarTab.GetVarNum(), checkAttributeFunction(), true);
     if (now->code.size() != function.decoded->code.size() || now->locals.size() != function.decoded->locals.size() ||
         std::memcmp(now->code.data(), function.decoded->code.data(), now->code.size() * sizeof(Instruction)) != 0)
         storm::vm_verify::Mismatch("function %s differs from its bytecode", function.name.c_str());
@@ -345,6 +355,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         const FuncFrame &frame;
         FuncFrame *const caller = compiler.pRun_fi;
         const uint32_t segment = compiler.RunningSegmentID;
+        const bool keeps_register = compiler.keepsRegister_;
         Running(COMPILER &c, const FuncFrame &f) : compiler(c), frame(f)
         {
             if (compiler.execute_depth_++ != 0)
@@ -357,6 +368,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         {
             compiler.pRun_fi = caller;
             compiler.RunningSegmentID = segment;
+            compiler.keepsRegister_ = keeps_register;
             if (--compiler.execute_depth_ != 0)
                 return;
             storm::ScriptRunning(false);
@@ -379,9 +391,12 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         SetError("Invalid function: %s", "");
         return false;
     }
-    const DecodedFunction *const decoded = DecodedCode(function_code, *function);
+    const DecodedFunction *decoded = DecodedCode(function_code, *function);
     if (decoded == nullptr)
         return false;
+    keepsRegister_ |= decoded->strayElse;
+    if (keepsRegister_ && !decoded->strayElse) [[unlikely]]
+        decoded = &SeparateCode(*function);
 #ifdef STORM_VM_VERIFY
     VerifyDecoded(*function);
 #endif
@@ -407,7 +422,6 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         else
             variable->SetType(local.type, local.elements);
     }
-    DATA *const variables = SStack.Frame(frame.stack_offset);
     pRun_fi = &frame; // set pointer to 'this' function info
 
     // The instruction executed next, and where the run of instructions without a taken jump that it ends began: such
@@ -429,8 +443,15 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
     if (core_internal.Exit_flag) [[unlikely]]
         run = next = StopAtNextLine(frame, next);
 
+    // After an expression that reported an error the stack may be short: a local variable then lies above its top,
+    // where the next push goes.
+    const auto local = [&](uint32_t slot) { return SStack.Read(frame.stack_offset, slot); };
     const auto operand = [&](uint8_t kind, uint32_t value) {
-        return kind == LOCAL_VARIABLE ? variables + value : Operand(kind, value);
+        return kind == LOCAL_VARIABLE ? local(value) : Operand(kind, value);
+    };
+    // The same for a joined instruction, which reads it before the pushes it does without; nullptr: the plain way.
+    const auto operandInPlace = [&](uint8_t kind, uint32_t value) {
+        return kind == LOCAL_VARIABLE ? SStack.Inside(frame.stack_offset + value) : Operand(kind, value);
     };
     LeftOperand left;
     // The variable the statement assigns to (not its element or attribute); nullptr, reported.
@@ -478,6 +499,13 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         return true;
     };
 
+    // An assignment that has no use for the register itself still leaves its value there, for a stray else.
+    const auto keepInRegister = [&](DATA &value) {
+        if (!keepsRegister_)
+            return;
+        ExpressionResult.ClearType();
+        ExpressionResult.Copy(&value);
+    };
     // The assignment of the value on the stack's top (`hold`: obj.attr := value); false when the frame ends.
     const auto assign = [&](DATA *pVSrc, bool hold) {
         if (left.element)
@@ -501,6 +529,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         {
             if (hold)
             {
+                keepInRegister(*pVSrc);
                 if (!HoldInAttribute(*left.attribute, pVSrc))
                     return false;
             }
@@ -508,6 +537,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             // replaces the attribute's value and children with a copy of the object's tree
             else if (DATA *object = Deref(pVSrc); object && object->GetType() == VAR_OBJECT && !object->IsArray())
             {
+                keepInRegister(*pVSrc);
                 if (!object->GetAClass())
                 {
                     SetError("object without attributes assigned to an attribute");
@@ -833,8 +863,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             return Value::Number(at.number);
         case STRING:
             return Value::Text(std::string_view(at.text, value));
-        case LOCAL_VARIABLE:
-            return variables[value].Plain();
+        case LOCAL_VARIABLE: {
+            const DATA *const variable = SStack.Inside(frame.stack_offset + value);
+            return variable ? variable->Plain() : Value{};
+        }
         case VARIABLE: {
             const DATA *const variable = VarTab.Value(value);
             return variable ? variable->Plain() : Value{};
@@ -1301,7 +1333,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         case storm::script::kCheckAttribute: {
             // the pushes and the call, when nothing can go wrong in them: an object's tree or a live aref's
             DATA *const place = unpushed(0);
-            const DATA *variable = operand(at.operand, at.value);
+            const DATA *variable = operandInPlace(at.operand, at.value);
             const DATA *object = variable;
             while (object && object->Data_type == VAR_REFERENCE && !object->bArray)
                 object = object->pReference;
@@ -1436,7 +1468,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             left.Set(at); // `a = b = x`: the second assignment is to `a` again
             DATA *const place = unpushed(0);
             const storm::script::Value value = plain(at, at.operand2, at.value2);
-            DATA *const variable = operand(at.operand, at.value);
+            DATA *const variable = operandInPlace(at.operand, at.value);
             if (place && variable && store(*variable, value))
             {
                 leaveNumber(place, value);
@@ -1595,6 +1627,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                     VerifyOperation(OP_CAST, from, {.type = target}, result);
 #endif
                     leaveNumber(place, fallback);
+                    leaveNumber(top, from); // copied there, then converted
                     top->Become(result);
                     break;
                 }
@@ -1697,9 +1730,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             // container, position, item, index (locals): the next element or attribute, EX = 0 at the end
             uint32_t slots[4];
             memcpy(slots, at.text, sizeof(slots));
-            DATA *container = variables + slots[0];
-            DATA *position = variables + slots[1];
-            DATA *item = variables + slots[2];
+            DATA *container = local(slots[0]);
+            DATA *position = local(slots[1]);
+            DATA *item = local(slots[2]);
             const int32_t at = position->GetInt();
             DATA *array = container->GetType() == VAR_REFERENCE ? Deref(container) : nullptr;
             ATTRIBUTES *attributes = array ? nullptr : AttributesOf(container);
@@ -1725,7 +1758,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             if (slots[3] != INVALID_VAR_CODE)
             {
                 // the key: the position, or for attributes into a string key the attribute's name
-                DATA *key = variables + slots[3];
+                DATA *key = local(slots[3]);
                 if (!array && key->GetType() == VAR_STRING)
                     key->Set(attributes->GetAttributeClass(static_cast<uint32_t>(at))->GetThisName());
                 else

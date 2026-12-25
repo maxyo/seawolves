@@ -7,7 +7,7 @@
 #define STACK_BUFFER_LIMIT 65536
 
 // The values lie in one row, reserved whole and made a block at a time, so that none of them ever moves: a script `ref`
-// to a local variable is its address, and the VM reaches a frame's variables from the first one's.
+// to a local variable is its address.
 class S_STACK final : public VS_STACK
 {
     DATA *values_ = nullptr;
@@ -58,10 +58,10 @@ class S_STACK final : public VS_STACK
         return values_ + Data_num - 1;
     }
 
-    // A frame's variables: they stay where they are while it runs.
-    DATA *Frame(uint32_t offset)
+    // nullptr: not on the stack.
+    DATA *Inside(uint32_t place)
     {
-        return values_ + offset;
+        return place < Data_num ? values_ + place : nullptr;
     }
 
     // The place the n-th next push takes; nullptr: not made yet.
