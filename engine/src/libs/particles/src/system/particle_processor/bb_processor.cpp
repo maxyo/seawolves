@@ -322,7 +322,8 @@ void BillBoardProcessor::Draw()
         return;
     ParticleSorter.QSort(CompareFunction, &Particles[0], Particles.size());
 
-    auto *pVerts = static_cast<RECT_VERTEX *>(pRS->LockVertexBuffer(pVBuffer, D3DLOCK_DISCARD));
+    auto *pVerts = static_cast<RECT_VERTEX *>(pRS->LockVertexBufferPart(
+        pVBuffer, static_cast<uint32_t>(Particles.size() * sizeof(RECT_VERTEX) * 4), D3DLOCK_DISCARD));
 
     int32_t Index = 0;
     uint32_t ParticlesCount = 0;
