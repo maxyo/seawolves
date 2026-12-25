@@ -134,6 +134,7 @@ struct Runtime
         host->Frame();
         Expect(!host->LastFrameStats().mispredicted,
                "a frame Prepare called unchanged draws the same as the frame shown");
+        Expect(!host->LastFrameStats().mislaid, "a layout kept from an earlier one is what a new one gives");
     }
     void Explore()
     {

@@ -1,0 +1,879 @@
+Formatting an element is remembered with it, instead of for one layout pass: what was measured of its contents
+(shrink-to-fit width, max-content size, formatted height; this part follows upstream pull request #1038 for RmlUi 6.3,
+"Fix exponential layout time with nested flex containers", not merged there), and the inputs its current layout was made
+from. An element to be formatted as it already is keeps its boxes. Element::DirtyLayout, and a change of a property that
+decides layout without asking for one, forget it from the element up to the root, so a pass after a small change formats
+only the elements around it.
+
+diff --git a/Include/RmlUi/Core/Element.h b/Include/RmlUi/Core/Element.h
+index 0747e76..6d3bd8d 100644
+--- a/Include/RmlUi/Core/Element.h
++++ b/Include/RmlUi/Core/Element.h
+@@ -26,6 +26,7 @@ class ElementBackgroundBorder;
+ class ElementDefinition;
+ class ElementDocument;
+ class ElementScroll;
++class LayoutCache;
+ class ElementStyle;
+ class LayoutEngine;
+ class ContainerBox;
+@@ -570,6 +571,11 @@ public:
+ 	ElementBackgroundBorder* GetElementBackgroundBorder() const;
+ 	/// Returns the element's scrollbar functionality.
+ 	ElementScroll* GetElementScroll() const;
++	/// What the layout engine keeps of this element between layouts.
++	LayoutCache* GetLayoutCache() const;
++	/// What is known of the layout of this element, and of every element around it, no longer holds: the next layout that comes to them formats them
++	/// again. It does not ask for that layout, see DirtyLayout.
++	void ClearLayoutCache();
+ 	/// Returns the element's nearest scroll container that can be scrolled, if any.
+ 	Element* GetClosestScrollableContainer();
+ 	/// Returns the element's transform state.
+diff --git a/Source/Core/Element.cpp b/Source/Core/Element.cpp
+index 0c9af7a..fdacbe1 100644
+--- a/Source/Core/Element.cpp
++++ b/Source/Core/Element.cpp
+@@ -1662,6 +1662,11 @@ ElementBackgroundBorder* Element::GetElementBackgroundBorder() const
+ 	return &meta->background_border;
+ }
+ 
++LayoutCache* Element::GetLayoutCache() const
++{
++	return &meta->layout_cache;
++}
++
+ ElementScroll* Element::GetElementScroll() const
+ {
+ 	return &meta->scroll;
+@@ -1817,40 +1822,43 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
+ 	);
+ 
+ 	// See if the document layout needs to be updated.
+-	if (!IsLayoutDirty())
+-	{
+-		// Force a relayout if any of the changed properties require it.
+-		const PropertyIdSet changed_properties_forcing_layout =
+-			(changed_properties & StyleSheetSpecification::GetRegisteredPropertiesForcingLayout());
++	// Force a relayout if any of the changed properties require it.
++	const PropertyIdSet changed_properties_forcing_layout =
++		(changed_properties & StyleSheetSpecification::GetRegisteredPropertiesForcingLayout());
+ 
+-		if (!changed_properties_forcing_layout.Empty())
+-		{
+-			// A property of a layout boundary itself may change its size: not only its contents.
+-			if (HasAttribute("rmlui-layout-boundary"))
+-			{
+-				if (ElementDocument* document = GetOwnerDocument())
+-					document->DirtyLayout();
+-			}
+-			else
+-				DirtyLayout();
+-		}
+-		else if (top_right_bottom_left_changed)
++	if (!changed_properties_forcing_layout.Empty())
++	{
++		// A property of a layout boundary itself may change its size: not only its contents.
++		if (HasAttribute("rmlui-layout-boundary"))
+ 		{
+-			// Normally, the position properties only affect the position of the element and not the layout. Thus, these properties are not registered
+-			// as affecting layout. However, when absolutely positioned elements with both left & right, or top & bottom are set to definite values,
+-			// they affect the size of the element and thereby also the layout. This layout-dirtying condition needs to be registered manually.
+-			using namespace Style;
+-			const ComputedValues& computed = GetComputedValues();
+-			const bool absolutely_positioned = (computed.position() == Position::Absolute || computed.position() == Position::Fixed);
+-			const bool sized_width =
+-				(computed.width().type == Width::Auto && computed.left().type != Left::Auto && computed.right().type != Right::Auto);
+-			const bool sized_height =
+-				(computed.height().type == Height::Auto && computed.top().type != Top::Auto && computed.bottom().type != Bottom::Auto);
+-
+-			if (absolutely_positioned && (sized_width || sized_height))
+-				DirtyLayout();
++			ClearLayoutCache();
++			if (ElementDocument* document = GetOwnerDocument())
++				document->DirtyLayout();
+ 		}
++		else
++			DirtyLayout();
+ 	}
++	else if (top_right_bottom_left_changed)
++	{
++		// Normally, the position properties only affect the position of the element and not the layout. Thus, these properties are not registered
++		// as affecting layout. However, when absolutely positioned elements with both left & right, or top & bottom are set to definite values,
++		// they affect the size of the element and thereby also the layout. This layout-dirtying condition needs to be registered manually.
++		using namespace Style;
++		const ComputedValues& computed = GetComputedValues();
++		const bool absolutely_positioned = (computed.position() == Position::Absolute || computed.position() == Position::Fixed);
++		const bool sized_width =
++			(computed.width().type == Width::Auto && computed.left().type != Left::Auto && computed.right().type != Right::Auto);
++		const bool sized_height =
++			(computed.height().type == Height::Auto && computed.top().type != Top::Auto && computed.bottom().type != Bottom::Auto);
++
++		if (absolutely_positioned && (sized_width || sized_height))
++			DirtyLayout();
++	}
++	// These decide what positioned contents are placed by, or how text is cut, whenever the next layout comes: they do not ask for one.
++	if (top_right_bottom_left_changed || changed_properties.Contains(PropertyId::Transform) || changed_properties.Contains(PropertyId::Perspective) ||
++		changed_properties.Contains(PropertyId::Filter) || changed_properties.Contains(PropertyId::BackdropFilter) ||
++		changed_properties.Contains(PropertyId::MaskImage) || changed_properties.Contains(PropertyId::TextOverflow))
++		ClearLayoutCache();
+ 
+ 	// Update the position.
+ 	if (top_right_bottom_left_changed)
+@@ -1989,8 +1997,15 @@ void Element::OnChildAdd(Element* /*child*/) {}
+ 
+ void Element::OnChildRemove(Element* /*child*/) {}
+ 
++void Element::ClearLayoutCache()
++{
++	for (Element* element = this; element; element = element->parent)
++		element->meta->layout_cache.Clear();
++}
++
+ void Element::DirtyLayout()
+ {
++	ClearLayoutCache();
+ 	ElementDocument* document = GetOwnerDocument();
+ 	if (!document)
+ 		return;
+diff --git a/Source/Core/ElementDocument.cpp b/Source/Core/ElementDocument.cpp
+index 3933478..8c6fea0 100644
+--- a/Source/Core/ElementDocument.cpp
++++ b/Source/Core/ElementDocument.cpp
+@@ -592,6 +592,7 @@ void ElementDocument::DirtyPosition()
+ 
+ void ElementDocument::DirtyLayout()
+ {
++	ClearLayoutCache();
+ 	layout_dirty = true;
+ }
+ 
+diff --git a/Source/Core/ElementMeta.h b/Source/Core/ElementMeta.h
+index 112b6dd..0f8d70f 100644
+--- a/Source/Core/ElementMeta.h
++++ b/Source/Core/ElementMeta.h
+@@ -10,6 +10,7 @@
+ #include "ElementEffects.h"
+ #include "ElementStyle.h"
+ #include "EventDispatcher.h"
++#include "Layout/LayoutCache.h"
+ #include "Pool.h"
+ 
+ namespace Rml {
+@@ -24,6 +25,7 @@ struct ElementMeta {
+ 	ElementEffects effects;
+ 	ElementScroll scroll;
+ 	Style::ComputedValues computed_values;
++	LayoutCache layout_cache;
+ };
+ 
+ struct ElementMetaPool {
+diff --git a/Source/Core/Layout/CMakeLists.txt b/Source/Core/Layout/CMakeLists.txt
+index 42bc958..c402f4d 100644
+--- a/Source/Core/Layout/CMakeLists.txt
++++ b/Source/Core/Layout/CMakeLists.txt
+@@ -23,6 +23,8 @@ target_sources(rmlui_core PRIVATE
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/InlineTypes.h"
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutBox.cpp"
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutBox.h"
++	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutCache.cpp"
++	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutCache.h"
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutDetails.cpp"
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutDetails.h"
+ 	"${CMAKE_CURRENT_SOURCE_DIR}/LayoutEngine.cpp"
+diff --git a/Source/Core/Layout/ContainerBox.cpp b/Source/Core/Layout/ContainerBox.cpp
+index db670ef..bf208c2 100644
+--- a/Source/Core/Layout/ContainerBox.cpp
++++ b/Source/Core/Layout/ContainerBox.cpp
+@@ -5,6 +5,7 @@
+ #include "../../../Include/RmlUi/Core/Profiling.h"
+ #include "FlexFormattingContext.h"
+ #include "FormattingContext.h"
++#include "LayoutCache.h"
+ #include "LayoutDetails.h"
+ #include <algorithm>
+ #include <cmath>
+@@ -29,6 +30,9 @@ void ContainerBox::AddAbsoluteElement(Element* element, Vector2f static_position
+ {
+ 	// We may possibly be adding the same element from a previous layout iteration. If so, this ensures it is updated with the latest static position.
+ 	absolute_elements[element] = AbsoluteElement{static_position, static_relative_offset_parent};
++
++	for (Element* ancestor = element->GetParentNode(); ancestor && ancestor != this->element; ancestor = ancestor->GetParentNode())
++		ancestor->GetLayoutCache()->contents_escape = true;
+ }
+ 
+ void ContainerBox::AddRelativeElement(Element* element)
+@@ -267,7 +271,7 @@ float FlexContainer::GetShrinkToFitWidth() const
+ 		return box.GetSize().x;
+ 
+ 	// Infer shrink-to-fit width from the intrinsic width of the element.
+-	return FlexFormattingContext::GetMaxContentSize(element).x;
++	return LayoutDetails::GetFlexMaxContentSize(element).x;
+ }
+ 
+ String FlexContainer::DebugDumpTree(int depth) const
+diff --git a/Source/Core/Layout/FlexFormattingContext.cpp b/Source/Core/Layout/FlexFormattingContext.cpp
+index 68ec692..cdd84d0 100644
+--- a/Source/Core/Layout/FlexFormattingContext.cpp
++++ b/Source/Core/Layout/FlexFormattingContext.cpp
+@@ -16,35 +16,15 @@ UniquePtr<LayoutBox> FlexFormattingContext::Format(ContainerBox* parent_containe
+ {
+ 	RMLUI_ZoneScopedC(0xAFAF4F);
+ 	auto flex_container_box = MakeUnique<FlexContainer>(element, parent_container);
+-
++	const Box& box = flex_container_box->GetBox();
+ 	ElementScroll* element_scroll = element->GetElementScroll();
+-	const ComputedValues& computed = element->GetComputedValues();
+-
+-	const Vector2f containing_block = LayoutDetails::GetContainingBlock(parent_container, element->GetPosition()).size;
+-	RMLUI_ASSERT(containing_block.x >= 0.f);
+-
+-	// Build the initial box as specified by the flex's style, as if it was a normal block element.
+-	Box& box = flex_container_box->GetBox();
+-	if (override_initial_box)
+-		box = *override_initial_box;
+-	else
+-		LayoutDetails::BuildBox(box, containing_block, element, BuildBoxMode::Block);
+-
+-	// Start with any auto-scrollbars off.
+-	flex_container_box->ResetScrollbars(box);
+ 
+ 	FlexFormattingContext context;
+-	context.flex_container_box = flex_container_box.get();
+-	context.element_flex = element;
+-
+-	LayoutDetails::GetMinMaxWidth(context.flex_min_size.x, context.flex_max_size.x, computed, box, containing_block.x);
+-	LayoutDetails::GetMinMaxHeight(context.flex_min_size.y, context.flex_max_size.y, computed, box, containing_block.y);
++	const Vector2f containing_block = context.Open(flex_container_box.get(), parent_container, element, override_initial_box);
+ 
+ 	const Vector2f box_content_size = box.GetSize();
+ 	const bool auto_height = (box_content_size.y < 0.0f);
+ 
+-	context.flex_content_offset = box.GetPosition();
+-
+ 	for (int layout_iteration = 0; layout_iteration < 3; layout_iteration++)
+ 	{
+ 		// One or both scrollbars can be enabled between iterations.
+@@ -92,6 +72,56 @@ UniquePtr<LayoutBox> FlexFormattingContext::Format(ContainerBox* parent_containe
+ 	return flex_container_box;
+ }
+ 
++Vector2f FlexFormattingContext::Open(FlexContainer* container, ContainerBox* parent_container, Element* element, const Box* override_initial_box)
++{
++	const ComputedValues& computed = element->GetComputedValues();
++
++	const Vector2f containing_block = LayoutDetails::GetContainingBlock(parent_container, element->GetPosition()).size;
++	RMLUI_ASSERT(containing_block.x >= 0.f);
++
++	// Build the initial box as specified by the flex's style, as if it was a normal block element.
++	Box& box = container->GetBox();
++	if (override_initial_box)
++		box = *override_initial_box;
++	else
++		LayoutDetails::BuildBox(box, containing_block, element, BuildBoxMode::Block);
++
++	// Start with any auto-scrollbars off.
++	container->ResetScrollbars(box);
++
++	flex_container_box = container;
++	element_flex = element;
++
++	LayoutDetails::GetMinMaxWidth(flex_min_size.x, flex_max_size.x, computed, box, containing_block.x);
++	LayoutDetails::GetMinMaxHeight(flex_min_size.y, flex_max_size.y, computed, box, containing_block.y);
++
++	flex_content_offset = box.GetPosition();
++
++	return containing_block;
++}
++
++float FlexFormattingContext::GetHeight(ContainerBox* parent_container, Element* element, const Box* override_initial_box)
++{
++	RMLUI_ASSERT(!LayoutDetails::IsScrollContainer(element->GetComputedValues().overflow_x(), element->GetComputedValues().overflow_y()));
++	FlexContainer container(element, parent_container);
++
++	FlexFormattingContext context;
++	const Vector2f containing_block = context.Open(&container, parent_container, element, override_initial_box);
++
++	const Vector2f box_content_size = container.GetBox().GetSize();
++	if (box_content_size.y >= 0.f)
++		return box_content_size.y;
++
++	context.measure_only = true;
++	context.flex_available_content_size = Vector2f(Math::Max(box_content_size.x, 0.f), -1.f);
++	context.flex_content_containing_block = Vector2f(context.flex_available_content_size.x, containing_block.y);
++
++	Vector2f flex_resulting_content_size, visible_overflow_size, scrollable_content_size;
++	float flex_baseline = 0.f;
++	context.Format(flex_resulting_content_size, visible_overflow_size, scrollable_content_size, flex_baseline);
++	return flex_resulting_content_size.y;
++}
++
+ Vector2f FlexFormattingContext::GetMaxContentSize(Element* element)
+ {
+ 	// A large but finite number is used here, since layouting doesn't always work well with infinities.
+@@ -105,8 +135,8 @@ Vector2f FlexFormattingContext::GetMaxContentSize(Element* element)
+ 	context.flex_available_content_size = Vector2f(-1, -1);
+ 	context.flex_content_containing_block = infinity;
+ 	context.flex_max_size = Vector2f(FLT_MAX, FLT_MAX);
++	context.measure_only = true;
+ 
+-	// Format the flexbox and all its children.
+ 	Vector2f flex_resulting_content_size, visible_overflow_size, scrollable_content_size;
+ 	float flex_baseline = 0.f;
+ 	context.Format(flex_resulting_content_size, visible_overflow_size, scrollable_content_size, flex_baseline);
+@@ -337,9 +367,8 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
+ 			if (initial_box_size.x < 0.f && flex_available_content_size.x >= 0.f)
+ 				format_box.SetContent(Vector2f(flex_available_content_size.x - item.cross.sum_edges, initial_box_size.y));
+ 
+-			FormattingContext::FormatIndependent(flex_container_box, element, (format_box.GetSize().x >= 0 ? &format_box : nullptr),
+-				FormattingContextType::Block);
+-			item.inner_flex_base_size = element->GetBox().GetSize().y;
++			item.inner_flex_base_size =
++				LayoutDetails::GetFormattedHeight(flex_container_box, element, (format_box.GetSize().x >= 0 ? &format_box : nullptr));
+ 
+ 			// Apply the automatic block size as minimum size (§4.5). Strictly speaking, we should also apply this to
+ 			// the other branches in column mode (and inline min-content size in row mode). However, the formatting step
+@@ -680,8 +709,8 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
+ 				if (content_size.y < 0.0f)
+ 				{
+ 					item.box.SetContent(Vector2f(GetInnerUsedMainSize(item), content_size.y));
+-					FormattingContext::FormatIndependent(flex_container_box, item.element, &item.box, FormattingContextType::Block);
+-					item.hypothetical_cross_size = item.element->GetBox().GetSize().y + item.cross.sum_edges;
++					item.hypothetical_cross_size =
++						LayoutDetails::GetFormattedHeight(flex_container_box, item.element, &item.box) + item.cross.sum_edges;
+ 				}
+ 				else
+ 				{
+@@ -940,6 +969,10 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
+ 		return main_axis_horizontal ? Vector2f(v_main, v_cross) : Vector2f(v_cross, v_main);
+ 	};
+ 
++	flex_resulting_content_size = MainCrossToVec2(used_main_size, used_cross_size);
++	if (measure_only)
++		return;
++
+ 	bool baseline_set = false;
+ 
+ 	// -- Format items --
+@@ -976,8 +1009,6 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
+ 			flex_scrollable_content_size = Math::Max(flex_scrollable_content_size, item_scrollable_content_size);
+ 		}
+ 	}
+-
+-	flex_resulting_content_size = MainCrossToVec2(used_main_size, used_cross_size);
+ }
+ 
+ } // namespace Rml
+diff --git a/Source/Core/Layout/FlexFormattingContext.h b/Source/Core/Layout/FlexFormattingContext.h
+index d14fa87..79b0f46 100644
+--- a/Source/Core/Layout/FlexFormattingContext.h
++++ b/Source/Core/Layout/FlexFormattingContext.h
+@@ -20,9 +20,17 @@ public:
+ 	/// Computes max-content size for a flex container.
+ 	static Vector2f GetMaxContentSize(Element* element);
+ 
++	/// Computes the height of the content box that Format would give a flex container that is not a scroll container: its size comes from the sizes of
++	/// its items alone, whatever is in them stays as it was.
++	static float GetHeight(ContainerBox* parent_container, Element* element, const Box* override_initial_box);
++
+ private:
+ 	FlexFormattingContext() = default;
+ 
++	/// Builds the container's box, with its scrollbars off, and takes the limits of its size.
++	/// @return The size of its containing block.
++	Vector2f Open(FlexContainer* container, ContainerBox* parent_container, Element* element, const Box* override_initial_box);
++
+ 	/// Format the flexbox and its children.
+ 	/// @param[out] flex_resulting_content_size The final content size of the flex container.
+ 	/// @param[out] flex_visible_overflow_size Border-box overflow in case flex items or their contents overflow the container.
+@@ -37,6 +45,8 @@ private:
+ 	Vector2f flex_min_size;
+ 	Vector2f flex_max_size;
+ 
++	bool measure_only = false; // Only the resulting content size is wanted, no item is formatted for its place.
++
+ 	Element* element_flex = nullptr;
+ 	FlexContainer* flex_container_box = nullptr;
+ };
+diff --git a/Source/Core/Layout/FormattingContext.cpp b/Source/Core/Layout/FormattingContext.cpp
+index bc80967..c59caf6 100644
+--- a/Source/Core/Layout/FormattingContext.cpp
++++ b/Source/Core/Layout/FormattingContext.cpp
+@@ -3,13 +3,72 @@
+ #include "../../../Include/RmlUi/Core/Element.h"
+ #include "../../../Include/RmlUi/Core/Profiling.h"
+ #include "BlockFormattingContext.h"
++#include "ContainerBox.h"
+ #include "FlexFormattingContext.h"
+ #include "LayoutBox.h"
++#include "LayoutCache.h"
++#include "LayoutDetails.h"
+ #include "ReplacedFormattingContext.h"
+ #include "TableFormattingContext.h"
+ 
+ namespace Rml {
+ 
++// The boxes inside every element around this one are about to change, for good or for a measurement: none of them has its layout any more, unless this
++// is part of its own formatting, after which it has.
++static void ForgetLayoutsAround(Element* element)
++{
++	for (Element* ancestor = element->GetParentNode(); ancestor; ancestor = ancestor->GetParentNode())
++		ancestor->GetLayoutCache()->has_layout = false;
++}
++
++// Stands for an element that already has the layout asked for.
++class CachedLayoutBox final : public LayoutBox {
++public:
++	CachedLayoutBox(Element* element, const LayoutCache::Formatted& layout) : LayoutBox(Type::Cached), element(element), layout(layout)
++	{
++		SetVisibleOverflowSize(layout.visible_overflow_size);
++	}
++
++	const Box* GetIfBox() const override { return &element->GetBox(); }
++	bool GetBaselineOfLastLine(float& out_baseline) const override
++	{
++		if (layout.has_baseline)
++			out_baseline = layout.baseline;
++		return layout.has_baseline;
++	}
++	// Read of the boxes inside, which are gone. It is asked for only while a box around this one is measured, so it is not worth keeping for every
++	// layout: the element is formatted to what it is.
++	float GetShrinkToFitWidth() const override
++	{
++		RootBox root(layout.containing_block);
++		return FormattingContext::Format(layout.type, &root, element, layout.override_box ? &layout.initial_box : nullptr)->GetShrinkToFitWidth();
++	}
++	String DebugDumpTree(int depth) const override
++	{
++		return String(depth * 2, ' ') + "CachedLayoutBox" + " | " + LayoutDetails::GetDebugElementName(element);
++	}
++
++private:
++	Element* element;
++	LayoutCache::Formatted layout;
++};
++
++static_assert(sizeof(CachedLayoutBox) <= sizeof(FlexContainer), "Shares the pool of the containers, see LayoutPools.");
++
++UniquePtr<LayoutBox> FormattingContext::Format(FormattingContextType type, ContainerBox* parent_container, Element* element,
++	const Box* override_initial_box)
++{
++	switch (type)
++	{
++	case FormattingContextType::Block: return BlockFormattingContext::Format(parent_container, element, override_initial_box);
++	case FormattingContextType::Table: return TableFormattingContext::Format(parent_container, element, override_initial_box);
++	case FormattingContextType::Flex: return FlexFormattingContext::Format(parent_container, element, override_initial_box);
++	case FormattingContextType::None: break;
++	}
++
++	return nullptr;
++}
++
+ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_container, Element* element, const Box* override_initial_box,
+ 	FormattingContextType backup_context)
+ {
+@@ -17,7 +76,10 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_c
+ 	using namespace Style;
+ 
+ 	if (element->IsReplaced())
++	{
++		ForgetLayoutsAround(element);
+ 		return ReplacedFormattingContext::Format(parent_container, element, override_initial_box);
++	}
+ 
+ 	FormattingContextType type = backup_context;
+ 
+@@ -38,15 +100,29 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_c
+ 		type = FormattingContextType::Block;
+ 	}
+ 
+-	switch (type)
++	if (type == FormattingContextType::None)
++		return nullptr;
++
++	const Vector2f containing_block = LayoutDetails::GetContainingBlock(parent_container, computed.position()).size;
++	const bool override_box = (override_initial_box != nullptr);
++	LayoutCache& cache = *element->GetLayoutCache();
++	if (cache.has_layout && cache.layout.type == type && cache.layout.override_box == override_box &&
++		cache.layout.containing_block == containing_block && (!override_box || cache.layout.initial_box == *override_initial_box))
++		return MakeUnique<CachedLayoutBox>(element, cache.layout);
++
++	ForgetLayoutsAround(element);
++	cache.has_layout = false;
++	cache.contents_escape = false;
++
++	UniquePtr<LayoutBox> layout_box;
++	const bool unchanged = cache.Run([&] { layout_box = Format(type, parent_container, element, override_initial_box); });
++	if (unchanged && !cache.contents_escape)
+ 	{
+-	case FormattingContextType::Block: return BlockFormattingContext::Format(parent_container, element, override_initial_box);
+-	case FormattingContextType::Table: return TableFormattingContext::Format(parent_container, element, override_initial_box);
+-	case FormattingContextType::Flex: return FlexFormattingContext::Format(parent_container, element, override_initial_box);
+-	case FormattingContextType::None: break;
++		cache.has_layout = true;
++		cache.layout = {type, override_box, override_box ? *override_initial_box : Box(), containing_block, layout_box->GetVisibleOverflowSize()};
++		cache.layout.has_baseline = layout_box->GetBaselineOfLastLine(cache.layout.baseline);
+ 	}
+-
+-	return nullptr;
++	return layout_box;
+ }
+ 
+ } // namespace Rml
+diff --git a/Source/Core/Layout/FormattingContext.h b/Source/Core/Layout/FormattingContext.h
+index ea36334..dad73e5 100644
+--- a/Source/Core/Layout/FormattingContext.h
++++ b/Source/Core/Layout/FormattingContext.h
+@@ -29,6 +29,9 @@ public:
+ 	static UniquePtr<LayoutBox> FormatIndependent(ContainerBox* parent_container, Element* element, const Box* override_initial_box,
+ 		FormattingContextType backup_context);
+ 
++	/// Formats the element in a context of the given type, whatever layout it has.
++	static UniquePtr<LayoutBox> Format(FormattingContextType type, ContainerBox* parent_container, Element* element, const Box* override_initial_box);
++
+ protected:
+ 	FormattingContext() = default;
+ 	~FormattingContext() = default;
+diff --git a/Source/Core/Layout/LayoutBox.h b/Source/Core/Layout/LayoutBox.h
+index a98cf01..27b3ae6 100644
+--- a/Source/Core/Layout/LayoutBox.h
++++ b/Source/Core/Layout/LayoutBox.h
+@@ -10,7 +10,7 @@ namespace Rml {
+ */
+ class LayoutBox {
+ public:
+-	enum class Type { Root, BlockContainer, InlineContainer, FlexContainer, TableWrapper, Replaced };
++	enum class Type { Root, BlockContainer, InlineContainer, FlexContainer, TableWrapper, Replaced, Cached };
+ 
+ 	virtual ~LayoutBox() = default;
+ 
+diff --git a/Source/Core/Layout/LayoutCache.cpp b/Source/Core/Layout/LayoutCache.cpp
+new file mode 100644
+index 0000000..f005eba
+--- /dev/null
++++ b/Source/Core/Layout/LayoutCache.cpp
+@@ -0,0 +1,43 @@
++#include "LayoutCache.h"
++
++namespace Rml {
++
++static unsigned current_pass = 0;
++
++void LayoutCache::BeginPass()
++{
++	current_pass += 1;
++}
++
++void LayoutCache::Clear()
++{
++	has_layout = false;
++	shrink_to_fit_widths.clear();
++	formatted_heights.clear();
++	has_max_content_size = false;
++	changed = true;
++}
++
++void LayoutCache::Add(const ShrinkToFitWidth& measured)
++{
++	MakeRoom();
++	shrink_to_fit_widths.push_back(measured);
++}
++
++void LayoutCache::Add(const FormattedHeight& measured)
++{
++	MakeRoom();
++	formatted_heights.push_back(measured);
++}
++
++void LayoutCache::MakeRoom()
++{
++	if (measured_in_pass != current_pass)
++	{
++		shrink_to_fit_widths.clear();
++		formatted_heights.clear();
++		measured_in_pass = current_pass;
++	}
++}
++
++} // namespace Rml
+diff --git a/Source/Core/Layout/LayoutCache.h b/Source/Core/Layout/LayoutCache.h
+new file mode 100644
+index 0000000..1933449
+--- /dev/null
++++ b/Source/Core/Layout/LayoutCache.h
+@@ -0,0 +1,81 @@
++#pragma once
++
++#include "../../../Include/RmlUi/Core/Box.h"
++#include "../../../Include/RmlUi/Core/Types.h"
++#include "FormattingContext.h"
++
++namespace Rml {
++
++/**
++    What the layout engine knows of one element from formatting it before: the sizes measured of its contents, and the inputs its current layout was
++    made from. An element asked for what it knows, or to be formatted as it already is, is not formatted again.
++
++    It holds until something the layout of the element or of anything below it depends on changes: Element::ClearLayoutCache, which every
++    Element::DirtyLayout calls.
++ */
++class LayoutCache {
++public:
++	/// One formatting of the element as an independent formatting context: its inputs, and what the box around it reads of the result besides the
++	/// element's own box.
++	struct Formatted {
++		FormattingContextType type = FormattingContextType::None;
++		bool override_box = false;
++		Box initial_box;
++		Vector2f containing_block;
++
++		Vector2f visible_overflow_size;
++		bool has_baseline = false;
++		float baseline = 0.f;
++	};
++	struct ShrinkToFitWidth {
++		Vector2f containing_block;
++		float width;
++	};
++	struct FormattedHeight {
++		bool override_box;
++		Box box;
++		Vector2f containing_block;
++		float height;
++	};
++
++	/// A new layout pass: sizes an element was measured at in earlier passes make room when it is measured at others.
++	static void BeginPass();
++
++	/// Forgets everything. During a formatting of the element, what that comes to is not kept either.
++	void Clear();
++
++	void Add(const ShrinkToFitWidth& measured);
++	void Add(const FormattedHeight& measured);
++
++	/// Runs one formatting or measurement of the element.
++	/// @return True if nothing it was made from changed during it: its result may be kept.
++	template <typename Function>
++	bool Run(Function&& function)
++	{
++		const bool changed_before = changed;
++		changed = false;
++		function();
++		const bool unchanged = !changed;
++		changed = changed || changed_before;
++		return unchanged;
++	}
++
++	/// The boxes of the element and of everything below it are those that this formatting gives.
++	bool has_layout = false;
++	Formatted layout;
++	/// An absolutely positioned element below this one is placed by a box around this one, which learns of it only while this one is formatted.
++	bool contents_escape = false;
++
++	Vector<ShrinkToFitWidth> shrink_to_fit_widths;
++	Vector<FormattedHeight> formatted_heights;
++	bool has_max_content_size = false;
++	Vector2f max_content_size;
++
++private:
++	void MakeRoom();
++
++	bool changed = false;
++	unsigned measured_in_pass = 0;
++};
++
++} // namespace Rml
+diff --git a/Source/Core/Layout/LayoutDetails.cpp b/Source/Core/Layout/LayoutDetails.cpp
+index c39dbbf..2bd68f6 100644
+--- a/Source/Core/Layout/LayoutDetails.cpp
++++ b/Source/Core/Layout/LayoutDetails.cpp
+@@ -6,7 +6,9 @@
+ #include "../../../Include/RmlUi/Core/Math.h"
+ #include "../../../Include/RmlUi/Core/Profiling.h"
+ #include "ContainerBox.h"
++#include "FlexFormattingContext.h"
+ #include "FormattingContext.h"
++#include "LayoutCache.h"
+ #include "LayoutEngine.h"
+ #include <float.h>
+ 
+@@ -214,10 +216,24 @@ void LayoutDetails::BuildBoxSizeAndMargins(Box& box, Vector2f min_size, Vector2f
+ 	}
+ }
+ 
++// Formatted by a flex formatting context, see FormattingContext::FormatIndependent.
++static bool IsFlexContainer(Element* element)
++{
++	const Style::Display display = element->GetDisplay();
++	return !element->IsReplaced() && (display == Style::Display::Flex || display == Style::Display::InlineFlex);
++}
++
+ float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_block)
+ {
+ 	RMLUI_ASSERT(element);
+ 
++	LayoutCache& cache = *element->GetLayoutCache();
++	for (const LayoutCache::ShrinkToFitWidth& cached : cache.shrink_to_fit_widths)
++	{
++		if (cached.containing_block == containing_block)
++			return cached.width;
++	}
++
+ 	// @performance Can we lay out the elements directly using a fit-content size mode, instead of fetching the
+ 	// shrink-to-fit width first? Use a non-definite placeholder for the box content width, and available width as a
+ 	// maximum constraint.
+@@ -249,18 +265,81 @@ float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_b
+ 	// @performance. Some formatting can be simplified, e.g. absolute elements do not contribute to the shrink-to-fit
+ 	// width. Also, children of elements with a fixed width and height don't need to be formatted further.
+ 	RootBox root(Math::Max(containing_block, Vector2f(0.f)));
+-	UniquePtr<LayoutBox> layout_box = FormattingContext::FormatIndependent(&root, element, &box, FormattingContextType::Block);
+-
+-	float shrink_to_fit_width = layout_box->GetShrinkToFitWidth();
++	float shrink_to_fit_width = 0.f;
++	const bool unchanged = cache.Run([&] {
++		// A flex container's comes from the sizes of its items, whatever box it is formatted in.
++		if (IsFlexContainer(element))
++			shrink_to_fit_width = GetFlexMaxContentSize(element).x;
++		else
++			shrink_to_fit_width =
++				FormattingContext::FormatIndependent(&root, element, &box, FormattingContextType::Block)->GetShrinkToFitWidth();
++	});
+ 	if (containing_block.x >= 0)
+ 	{
+ 		const float available_width =
+ 			Math::Max(0.f, containing_block.x - box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Margin, BoxArea::Padding));
+ 		shrink_to_fit_width = Math::Min(shrink_to_fit_width, available_width);
+ 	}
++
++	if (unchanged)
++		cache.Add(LayoutCache::ShrinkToFitWidth{containing_block, shrink_to_fit_width});
++
+ 	return shrink_to_fit_width;
+ }
+ 
++Vector2f LayoutDetails::GetFlexMaxContentSize(Element* element)
++{
++	RMLUI_ASSERT(element);
++
++	LayoutCache& cache = *element->GetLayoutCache();
++	if (cache.has_max_content_size)
++		return cache.max_content_size;
++
++	Vector2f max_content_size;
++	if (cache.Run([&] { max_content_size = FlexFormattingContext::GetMaxContentSize(element); }))
++	{
++		cache.has_max_content_size = true;
++		cache.max_content_size = max_content_size;
++	}
++
++	return max_content_size;
++}
++
++float LayoutDetails::GetFormattedHeight(ContainerBox* parent_container, Element* element, const Box* override_initial_box)
++{
++	RMLUI_ASSERT(element);
++
++	const Vector2f containing_block = GetContainingBlock(parent_container, element->GetPosition()).size;
++	const bool override_box = (override_initial_box != nullptr);
++	const Box box = (override_box ? *override_initial_box : Box());
++
++	LayoutCache& cache = *element->GetLayoutCache();
++	for (const LayoutCache::FormattedHeight& cached : cache.formatted_heights)
++	{
++		if (cached.override_box == override_box && cached.box == box && cached.containing_block == containing_block)
++			return cached.height;
++	}
++
++	float height = 0.f;
++	const bool unchanged = cache.Run([&] {
++		const ComputedValues& computed = element->GetComputedValues();
++		if (IsFlexContainer(element) && !IsScrollContainer(computed.overflow_x(), computed.overflow_y()))
++		{
++			height = FlexFormattingContext::GetHeight(parent_container, element, override_initial_box);
++		}
++		else
++		{
++			FormattingContext::FormatIndependent(parent_container, element, override_initial_box, FormattingContextType::Block);
++			height = element->GetBox().GetSize().y;
++		}
++	});
++
++	if (unchanged)
++		cache.Add(LayoutCache::FormattedHeight{override_box, box, containing_block, height});
++
++	return height;
++}
++
+ ComputedAxisSize LayoutDetails::BuildComputedHorizontalSize(const ComputedValues& computed)
+ {
+ 	return ComputedAxisSize{computed.width(), computed.min_width(), computed.max_width(), computed.padding_left(), computed.padding_right(),
+diff --git a/Source/Core/Layout/LayoutDetails.h b/Source/Core/Layout/LayoutDetails.h
+index 18a9ccc..53b42d2 100644
+--- a/Source/Core/Layout/LayoutDetails.h
++++ b/Source/Core/Layout/LayoutDetails.h
+@@ -1,11 +1,11 @@
+ #pragma once
+ 
++#include "../../../Include/RmlUi/Core/Box.h"
+ #include "../../../Include/RmlUi/Core/StyleTypes.h"
+ #include "../../../Include/RmlUi/Core/Types.h"
+ 
+ namespace Rml {
+ 
+-class Box;
+ class BlockContainer;
+ class ContainerBox;
+ 
+@@ -78,8 +78,18 @@ public:
+ 		BuildBoxMode box_context, bool replaced_element);
+ 
+ 	/// Formats the element and returns the width of its contents.
++	/// @note The result is cached for the element and containing block, see LayoutCache.
+ 	static float GetShrinkToFitWidth(Element* element, Vector2f containing_block);
+ 
++	/// Returns the max-content size of a flex container, see FlexFormattingContext::GetMaxContentSize.
++	/// @note The result is cached for the element, see LayoutCache.
++	static Vector2f GetFlexMaxContentSize(Element* element);
++
++	/// Formats the element independently, and returns the resulting height of its content box. Only for measuring, since the element is not
++	/// formatted when the height is cached, so it must be formatted for its final layout afterwards.
++	/// @note The result is cached for the element, initial box, and containing block, see LayoutCache.
++	static float GetFormattedHeight(ContainerBox* parent_container, Element* element, const Box* override_initial_box);
++
+ 	/// Build computed axis size along the horizontal direction (width and friends).
+ 	static ComputedAxisSize BuildComputedHorizontalSize(const ComputedValues& computed);
+ 	/// Build computed axis size along the vertical direction (height and friends).
+diff --git a/Source/Core/Layout/LayoutEngine.cpp b/Source/Core/Layout/LayoutEngine.cpp
+index 08e969a..78c68a8 100644
+--- a/Source/Core/Layout/LayoutEngine.cpp
++++ b/Source/Core/Layout/LayoutEngine.cpp
+@@ -1,5 +1,4 @@
+ #include "LayoutEngine.h"
+-#include "LayoutDetails.h" // GetShrinkToFitWidth (FormatBoundary)
+ #include "../../../Include/RmlUi/Core/ComputedValues.h"
+ #include "../../../Include/RmlUi/Core/Element.h"
+ #include "../../../Include/RmlUi/Core/Math.h"
+@@ -7,6 +6,8 @@
+ #include "../../../Include/RmlUi/Core/Profiling.h"
+ #include "ContainerBox.h"
+ #include "FormattingContext.h"
++#include "LayoutCache.h"
++#include "LayoutDetails.h"
+ 
+ namespace Rml {
+ 
+@@ -15,6 +16,7 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
+ 	RMLUI_ASSERT(element && containing_block.x >= 0 && containing_block.y >= 0);
+ 
+ 	RootBox root(containing_block);
++	LayoutCache::BeginPass();
+ 
+ 	auto layout_box = FormattingContext::FormatIndependent(&root, element, nullptr, FormattingContextType::Block);
+ 	if (!layout_box)
+@@ -36,6 +38,7 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
+ bool LayoutEngine::FormatBoundary(Element* element)
+ {
+ 	RMLUI_ASSERT(element);
++	LayoutCache::BeginPass();
+ 	Box box = element->GetBox();
+ 	const Vector2f before = box.GetSize(BoxArea::Border);
+ 	// Nothing around an absolutely positioned element depends on its box: it is built anew, and moves by its margins and

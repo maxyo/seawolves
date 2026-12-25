@@ -265,6 +265,8 @@ Rml::ElementPtr HostImpl::CreateHudElement(const hud::LayoutElement &element)
     created->SetId(element.id);
     if (!element.behavior.empty())
         created->SetAttribute("data-behavior", element.behavior);
+    if (!element.rcss.empty()) // placed: absolute in the layer, which its contents never stretch
+        created->SetAttribute("rmlui-layout-boundary", "");
     for (const auto &item : element.data.items())
         created->SetAttribute("data-" + item.key(), ToText(item.value()));
     return created;

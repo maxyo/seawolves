@@ -107,6 +107,19 @@ class CountedDocument final : public Rml::ElementDocument
     {
     }
 
+    // Lays everything out with nothing kept from the layouts before (patches/rmlui-layout-cache.patch).
+    void LayOutAnew()
+    {
+        const std::function<void(Rml::Element *)> forget = [&](Rml::Element *element) {
+            element->ClearLayoutCache();
+            for (int i = 0; i < element->GetNumChildren(); ++i)
+                forget(element->GetChild(i));
+        };
+        forget(this);
+        Rml::Element::DirtyLayout();
+        UpdateDocument();
+    }
+
   protected:
     void OnLayoutStart() override // patches/rmlui-document-layout-start.patch
     {
@@ -835,6 +848,54 @@ void HostImpl::UpdateContext()
                                             (counters_.layout_ms - laid_out));
 }
 
+// Config::verify_unchanged: the layout just drawn, much of it kept from the layouts before, is the one that laying
+// everything out anew gives.
+void HostImpl::VerifyLayout()
+{
+    struct Laid
+    {
+        Rml::Element *element;
+        Rml::Vector2f position, size, scroll_size;
+    };
+    const FrameStats counters = counters_;
+    bool mislaid = false;
+    for (int i = 0; i < context_->GetNumDocuments(); ++i)
+    {
+        auto *document = static_cast<CountedDocument *>(context_->GetDocument(i));
+        std::vector<Laid> kept;
+        const std::function<void(Rml::Element *)> note = [&](Rml::Element *element) {
+            if (element->GetDisplay() == Rml::Style::Display::None)
+                return;
+            kept.push_back({element,
+                            element->GetAbsoluteOffset(Rml::BoxArea::Border),
+                            element->GetBox().GetSize(Rml::BoxArea::Border),
+                            {element->GetScrollWidth(), element->GetScrollHeight()}});
+            for (int child = 0; child < element->GetNumChildren(); ++child)
+                note(element->GetChild(child));
+        };
+        note(document);
+        document->LayOutAnew();
+        for (const Laid &laid : kept)
+        {
+            const Rml::Vector2f position = laid.element->GetAbsoluteOffset(Rml::BoxArea::Border);
+            const Rml::Vector2f size = laid.element->GetBox().GetSize(Rml::BoxArea::Border);
+            const Rml::Vector2f scroll_size(laid.element->GetScrollWidth(), laid.element->GetScrollHeight());
+            if (position == laid.position && size == laid.size && scroll_size == laid.scroll_size)
+                continue;
+            Error("UI layout kept from an earlier one is not what a new one gives: " +
+                  laid.element->GetAddress(true, true) +
+                  Rml::CreateString(" at %g,%g size %g,%g contents %g,%g; anew at %g,%g size %g,%g contents %g,%g",
+                                    laid.position.x, laid.position.y, laid.size.x, laid.size.y, laid.scroll_size.x,
+                                    laid.scroll_size.y, position.x, position.y, size.x, size.y, scroll_size.x,
+                                    scroll_size.y));
+            mislaid = true;
+            break;
+        }
+    }
+    counters_ = counters;
+    counters_.mislaid = mislaid;
+}
+
 double HostImpl::Frame()
 {
     double delay = 0.0;
@@ -862,6 +923,8 @@ void HostImpl::Draw()
     // clip state in the next frame: that frame is drawn too.
     changed_ = counters_.textures > 0;
     drawn_ = true;
+    if (config_.verify_unchanged && counters_.laid_out > 0)
+        VerifyLayout();
     counters_.number = last_frame_.number + 1;
     counters_.shown = Shown();
     if (tracer_.Active())

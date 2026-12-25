@@ -76,7 +76,8 @@ struct Config
     // Standalone application screens (launcher, downloads, gallery) disable this.
     bool game_hud = true;
     // Checks every prediction of Prepare: a frame it called unchanged that draws other
-    // commands than the frame shown is an error (host checks and captures turn this on).
+    // commands than the frame shown is an error (host checks and captures turn this on). So is a layout kept from
+    // earlier ones that a new one does not give.
     bool verify_unchanged = false;
     // Contract hosts (checks, captures): every tap a game interface's screen draws is checked against its mappings
     // when it is drawn, not first when the player makes it.
@@ -126,6 +127,9 @@ struct FrameStats
     // With Config::verify_unchanged: this frame was predicted unchanged by Prepare but drew
     // other commands than the frame shown (also an error in the log).
     bool mispredicted = false;
+    // With Config::verify_unchanged: an element kept a layout that laying everything out anew does not give (also an
+    // error in the log).
+    bool mislaid = false;
     uint64_t number = 0; // which Frame this was (1, 2, …): a frame composited unchanged keeps the last one's
     // What the frame showed, for the frame timeline of a platform host: the mounted screen with the
     // interface model it was built from ("s-store store#12.3" = pack screen, interface id, opening,

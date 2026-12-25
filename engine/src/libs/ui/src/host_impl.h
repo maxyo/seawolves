@@ -135,6 +135,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void MoveTo(Capture &capture, int pointer, Rml::Vector2f at, double time, bool sampled);
     bool Prepare(double &delay) override;
     void UpdateContext();
+    void VerifyLayout();
     double Frame() override;
     void Draw() override;
     FrameStats LastFrameStats() const override;
