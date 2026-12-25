@@ -1,0 +1,122 @@
+The kerning of a pair of characters is kept for every script, once the face was asked for it. It was kept for ASCII
+alone, asked for in advance at every size of every face (about nine thousand questions each), and Cyrillic text asked
+FreeType for each of its pairs again each time it was measured or drawn.
+
+diff --git a/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp b/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
+index 44cd18a..155710b 100644
+--- a/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
++++ b/Source/Core/FontEngineDefault/FontFaceHandleDefault.cpp
+@@ -12,9 +12,6 @@
+ 
+ namespace Rml {
+ 
+-static constexpr char32_t KerningCache_AsciiSubsetBegin = 32;
+-static constexpr char32_t KerningCache_AsciiSubsetLast = 126;
+-
+ FontFaceHandleDefault::FontFaceHandleDefault()
+ {
+ 	base_layer = nullptr;
+@@ -46,7 +43,6 @@ bool FontFaceHandleDefault::Initialize(FontFaceHandleFreetype face, int font_siz
+ 				FreeType::AppendGlyph(ft_face, font_size, (Character)code, glyphs);
+ 
+ 	has_kerning = FreeType::HasKerning(ft_face);
+-	FillKerningPairCache();
+ 
+ 	// Generate the default layer and layer configuration.
+ 	base_layer = GetOrCreateLayer(nullptr);
+@@ -309,28 +305,7 @@ bool FontFaceHandleDefault::AppendGlyph(Character character)
+ 	return true;
+ }
+ 
+-void FontFaceHandleDefault::FillKerningPairCache()
+-{
+-	if (!has_kerning)
+-		return;
+-
+-	for (char32_t i = KerningCache_AsciiSubsetBegin; i <= KerningCache_AsciiSubsetLast; i++)
+-	{
+-		for (char32_t j = KerningCache_AsciiSubsetBegin; j <= KerningCache_AsciiSubsetLast; j++)
+-		{
+-			const bool first_iteration = (i == KerningCache_AsciiSubsetBegin && j == KerningCache_AsciiSubsetBegin);
+-
+-			// Fetch the kerning from the font face. Submit zero font size on subsequent iterations for performance reasons.
+-			const int kerning = FreeType::GetKerning(ft_face, first_iteration ? metrics.size : 0, Character(i), Character(j));
+-			if (kerning != 0)
+-			{
+-				kerning_pair_cache.emplace(AsciiPair((i << 8) | j), KerningIntType(kerning));
+-			}
+-		}
+-	}
+-}
+-
+-int FontFaceHandleDefault::GetKerning(Character lhs, Character rhs, bool& has_set_size) const
++int FontFaceHandleDefault::GetKerning(Character lhs, Character rhs, bool& has_set_size)
+ {
+ 	static_assert(' ' == 32, "Only ASCII/UTF8 character set supported.");
+ 
+@@ -338,28 +313,17 @@ int FontFaceHandleDefault::GetKerning(Character lhs, Character rhs, bool& has_se
+ 	if (!has_kerning || char32_t(lhs) < ' ' || char32_t(rhs) < ' ')
+ 		return 0;
+ 
+-	// See if the kerning pair has been cached.
+-	const bool lhs_in_cache = (char32_t(lhs) >= KerningCache_AsciiSubsetBegin && char32_t(lhs) <= KerningCache_AsciiSubsetLast);
+-	const bool rhs_in_cache = (char32_t(rhs) >= KerningCache_AsciiSubsetBegin && char32_t(rhs) <= KerningCache_AsciiSubsetLast);
+-
+-	if (lhs_in_cache && rhs_in_cache)
+-	{
+-		const auto it = kerning_pair_cache.find(AsciiPair((int(lhs) << 8) | int(rhs)));
+-
+-		if (it != kerning_pair_cache.end())
+-		{
+-			return it->second;
+-		}
+-
+-		return 0;
+-	}
++	const auto inserted = kerning_pair_cache.emplace((CharacterPair(lhs) << 32) | CharacterPair(rhs), 0);
++	if (!inserted.second)
++		return inserted.first->second;
+ 
+-	// Fetch it from the font face instead.
++	// Fetch it from the font face.
+ 	const int result = FreeType::GetKerning(ft_face, has_set_size ? 0 : metrics.size, lhs, rhs);
+ 
+ 	// This is purely an optimization to avoid repeatedly setting the font size in FreeType, which can be a measurable performance hit.
+ 	has_set_size = true;
+ 
++	inserted.first->second = result;
+ 	return result;
+ }
+ 
+diff --git a/Source/Core/FontEngineDefault/FontFaceHandleDefault.h b/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
+index cf05181..bb24461 100644
+--- a/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
++++ b/Source/Core/FontEngineDefault/FontFaceHandleDefault.h
+@@ -65,11 +65,8 @@ private:
+ 	// Build and append glyph to 'glyphs'
+ 	bool AppendGlyph(Character character);
+ 
+-	// Build a kerning cache for common characters.
+-	void FillKerningPairCache();
+-
+ 	// Return the kerning for a character pair.
+-	int GetKerning(Character lhs, Character rhs, bool& has_set_size) const;
++	int GetKerning(Character lhs, Character rhs, bool& has_set_size);
+ 
+ 	// Returns whether kerning is enabled based on the text-shaping context.
+ 	bool IsKerningEnabled(const TextShapingContext& text_shaping_context) const;
+@@ -106,11 +103,9 @@ private:
+ 	// Each font layer that generated geometry or textures, indexed by the font-effect's fingerprint key.
+ 	FontLayerCache layer_cache;
+ 
+-	// Pre-cache kerning pairs for some ascii subset of all characters.
+-	using AsciiPair = uint16_t;
+-	using KerningIntType = int16_t;
+-	using KerningPairs = UnorderedMap<AsciiPair, KerningIntType>;
+-	KerningPairs kerning_pair_cache;
++	// The kerning of every pair of characters met so far, in any script: the face is asked for each once.
++	using CharacterPair = uint64_t;
++	UnorderedMap<CharacterPair, int> kerning_pair_cache;
+ 
+ 	bool has_kerning = false;
+ 	bool is_layers_dirty = false;
