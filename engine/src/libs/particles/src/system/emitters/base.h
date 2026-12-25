@@ -51,12 +51,11 @@ class BaseEmitter : public IEmitter
 
     uint32_t Unique_GUID;
 
-    glm::mat4 matWorldTransform;
     bool OldMatrixNotInitialized;
     glm::mat4 matWorldTransformOld;
     glm::mat4 matWorldTransformNew;
 
-    void BlendMatrix(glm::mat4 &result, const glm::mat4 &mat1, const glm::mat4 &mat2, float BlendK);
+    glm::mat4 TransformAt(float BlendK) const;
 
     void IncreaseTime(float DeltaTime);
 

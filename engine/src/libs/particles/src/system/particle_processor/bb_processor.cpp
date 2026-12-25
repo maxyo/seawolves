@@ -29,16 +29,9 @@ Must be > 0
 #define PLOD 5.0f
 
 
-BillBoardProcessor::BillBoardProcessor()
+BillBoardProcessor::BillBoardProcessor() : Slots(MAX_BILLBOARDS)
 {
     Particles.reserve(MAX_BILLBOARDS);
-    pMemArray = new MemArrayItem[MAX_BILLBOARDS];
-
-    for (uint32_t n = 0; n < MAX_BILLBOARDS; n++)
-    {
-        pMemArray[n].Free = true;
-    }
-
     pRS = static_cast<VRenderer *>(core.GetService("renderer"));
     Assert(pRS);
 
@@ -68,8 +61,6 @@ BillBoardProcessor::BillBoardProcessor()
 
 BillBoardProcessor::~BillBoardProcessor()
 {
-    delete[] pMemArray;
-
     pRS = static_cast<VRenderer *>(core.GetService("renderer"));
     if (pRS != nullptr)
     {
@@ -81,39 +72,11 @@ BillBoardProcessor::~BillBoardProcessor()
     pIBuffer = -1;
 }
 
-// Allocate memory for particle storage
-BB_ParticleData *BillBoardProcessor::AllocParticle() const
-{
-    for (uint32_t n = 0; n < MAX_BILLBOARDS; n++)
-    {
-        if (pMemArray[n].Free)
-        {
-            pMemArray[n].Free = false;
-            return &pMemArray[n].pData;
-        }
-    }
-
-    return nullptr;
-}
-
-// "Kill" the particle
-void BillBoardProcessor::FreeParticle(BB_ParticleData *pItem) const
-{
-    for (uint32_t n = 0; n < MAX_BILLBOARDS; n++)
-    {
-        if (&pMemArray[n].pData == pItem)
-        {
-            pMemArray[n].Free = true;
-            return;
-        }
-    }
-}
-
 void BillBoardProcessor::AddParticle(ParticleSystem *pSystem, const glm::vec3 &velocity_dir, const glm::vec3 &pos,
                                      const glm::mat4 &matWorld, float EmitterTime, float EmitterLifeTime,
                                      FieldList *pFields, uint32_t *pActiveCount, uint32_t dwGUID)
 {
-    auto *pData = AllocParticle();
+    auto *pData = Slots.Take();
 
     // It will work if there are particles > MAX_BILLBOARDS, there should not be so many of them
     if (!pData)
@@ -202,54 +165,55 @@ void BillBoardProcessor::Process(float DeltaTime)
 
     for (uint32_t n = 0; n < Particles.size(); n++)
     {
-        Particles[n]->ElapsedTime += DeltaTime;
+        auto &P = *Particles[n];
+        P.ElapsedTime += DeltaTime;
 
-        const auto Time = Particles[n]->ElapsedTime;
-        const auto LifeTime = Particles[n]->LifeTime;
+        const auto Time = P.ElapsedTime;
+        const auto LifeTime = P.LifeTime;
 
 
         // immediately kill the dead
         if (Time > LifeTime)
         {
-            *(Particles[n]->ActiveCount) = (*(Particles[n]->ActiveCount) - 1);
-            FreeParticle(Particles[n]);
+            *(P.ActiveCount) = (*(P.ActiveCount) - 1);
+            Slots.Return(&P);
             Particles[n] = Particles.back();
             Particles.pop_back();
             n--;
             continue;
         }
 
-        auto Drag = Particles[n]->Graph_Drag->GetValue(Time, LifeTime, Particles[n]->DragK);
+        auto Drag = P.Graph_Drag->GetValue(Time, LifeTime, P.DragK);
         Drag = 1.0f - (Drag * 0.01f);
         if (Drag < 0.0f)
             Drag = 0.0f;
         if (Drag > 1.0f)
             Drag = 1.0f;
 
-        const auto GravK = Particles[n]->graph_GravK->GetValue(Time, LifeTime, Particles[n]->GravKK);
+        const auto GravK = P.graph_GravK->GetValue(Time, LifeTime, P.GravKK);
 
-        AddGravityForce(Particles[n]->ExternalForce, Particles[n]->Mass, GravK);
-        SolvePhysic(Particles[n]->PhysPos, Particles[n]->Velocity, Particles[n]->ExternalForce, Particles[n]->UMass,
+        AddGravityForce(P.ExternalForce, P.Mass, GravK);
+        SolvePhysic(P.PhysPos, P.Velocity, P.ExternalForce, P.UMass,
                     Drag, DeltaTime);
-        Particles[n]->ExternalForce = glm::vec3(0.0f);
+        P.ExternalForce = glm::vec3(0.0f);
 
         // FIX ME !!!
-        auto SpinDrag = Particles[n]->Graph_SpinDrag->GetValue(Time, LifeTime, Particles[n]->SpinDragK);
+        auto SpinDrag = P.Graph_SpinDrag->GetValue(Time, LifeTime, P.SpinDragK);
         SpinDrag = 1.0f - (SpinDrag * 0.01f);
         if (SpinDrag < 0.0f)
             SpinDrag = 0.0f;
         if (SpinDrag > 1.0f)
             SpinDrag = 1.0f;
-        Particles[n]->Angle += (Particles[n]->Spin * SpinDrag) * DeltaTime;
+        P.Angle += (P.Spin * SpinDrag) * DeltaTime;
 
         glm::vec3 TrackPos;
-        TrackPos.x = Particles[n]->Graph_TrackX->GetValue(Time, LifeTime, Particles[n]->KTrackX);
-        TrackPos.y = Particles[n]->Graph_TrackY->GetValue(Time, LifeTime, Particles[n]->KTrackY);
-        TrackPos.z = Particles[n]->Graph_TrackZ->GetValue(Time, LifeTime, Particles[n]->KTrackZ);
-        TrackPos = storm::math::transformPoint(Particles[n]->matWorld, TrackPos);
+        TrackPos.x = P.Graph_TrackX->GetValue(Time, LifeTime, P.KTrackX);
+        TrackPos.y = P.Graph_TrackY->GetValue(Time, LifeTime, P.KTrackY);
+        TrackPos.z = P.Graph_TrackZ->GetValue(Time, LifeTime, P.KTrackZ);
+        TrackPos = storm::math::transformPoint(P.matWorld, TrackPos);
 
         // FIX ME !!!
-        auto BlendPhys = Particles[n]->Graph_PhysBlend->GetValue(Time, LifeTime, Particles[n]->KPhysBlend);
+        auto BlendPhys = P.Graph_PhysBlend->GetValue(Time, LifeTime, P.KPhysBlend);
         BlendPhys = 1.0f - (BlendPhys * DeltaTime);
         if (BlendPhys < 0.0f)
             BlendPhys = 0.0f;
@@ -257,12 +221,12 @@ void BillBoardProcessor::Process(float DeltaTime)
             BlendPhys = 1.0f;
 
         // Save old positions
-        Particles[n]->OldRenderPos = Particles[n]->RenderPos;
+        P.OldRenderPos = P.RenderPos;
 
-        Particles[n]->RenderPos = storm::math::lerp(TrackPos, Particles[n]->PhysPos, BlendPhys);
-        Particles[n]->PhysPos = Particles[n]->RenderPos;
+        P.RenderPos = storm::math::lerp(TrackPos, P.PhysPos, BlendPhys);
+        P.PhysPos = P.RenderPos;
 
-        Particles[n]->RenderAngle = Particles[n]->Angle;
+        P.RenderAngle = P.Angle;
     }
 
     // emit particles that are attached to our particle
@@ -307,22 +271,19 @@ uint32_t BillBoardProcessor::CalcDistanceToCamera()
     return VisParticles;
 }
 
-// Compare function when sorting
-BOOL BillBoardProcessor::CompareFunction(BB_ParticleData *e1, BB_ParticleData *e2)
-{
-    if (e1->CamDistance > e2->CamDistance)
-        return true;
-    return false;
-}
-
 // Draws all the billboards
 void BillBoardProcessor::Draw()
 {
     if (CalcDistanceToCamera() == 0)
         return;
-    ParticleSorter.QSort(CompareFunction, &Particles[0], Particles.size());
+    // far to near
+    ParticleSorter.QSort([](const BB_ParticleData *a, const BB_ParticleData *b) { return a->CamDistance > b->CamDistance; },
+                         Particles.data(), Particles.size());
 
     auto *pVerts = static_cast<RECT_VERTEX *>(pRS->LockVertexBuffer(pVBuffer, D3DLOCK_DISCARD));
+
+    glm::mat4 matView;
+    pRS->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(matView));
 
     int32_t Index = 0;
     uint32_t ParticlesCount = 0;
@@ -380,8 +341,6 @@ void BillBoardProcessor::Draw()
 
         if (SpeedOriented)
         {
-            glm::mat4 matView;
-            pRS->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(matView));
             auto SpeedVector = pR->Velocity;
             SpeedVector = glm::mat3(matView) * SpeedVector;
             storm::math::normalizeInPlace(SpeedVector);
@@ -489,8 +448,7 @@ void BillBoardProcessor::Draw()
     pRS->SetVertexShaderConstantF(2, &const3.x, 1);
     pRS->SetVertexShaderConstantF(13, &cGlobal.x, 1);
 
-    glm::mat4 matOldView, matView, matProjection;
-    pRS->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(matView));
+    glm::mat4 matOldView, matProjection;
     pRS->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(matProjection));
 
     matOldView = matView;
@@ -521,7 +479,7 @@ void BillBoardProcessor::DeleteWithGUID(uint32_t dwGUID, uint32_t GUIDRange)
         if (Particles[j]->EmitterGUID >= dwGUID && Particles[j]->EmitterGUID < dwGUID + GUIDRange)
         {
             *(Particles[j]->ActiveCount) = (*(Particles[j]->ActiveCount) - 1);
-            FreeParticle(Particles[j]);
+            Slots.Return(Particles[j]);
             Particles[j] = Particles.back();
             Particles.pop_back();
             j--;
@@ -534,7 +492,7 @@ void BillBoardProcessor::Clear()
     for (uint32_t j = 0; j < Particles.size(); j++)
     {
         *(Particles[j]->ActiveCount) = (*(Particles[j]->ActiveCount) - 1);
-        FreeParticle(Particles[j]);
+        Slots.Return(Particles[j]);
     }
     Particles.clear();
 }
