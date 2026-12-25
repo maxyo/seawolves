@@ -39,7 +39,7 @@ void TouchTradebook_Places(aref game, aref view)
 void TouchTradebook_Column(aref view, string slot, string word)
 {
 	view.columns.(slot).label = UiText("trade." + word);
-	view.columns.(slot).w = "62px";
+	view.columns.(slot).w = "56px";
 	view.columns.(slot).align = "right";
 }
 

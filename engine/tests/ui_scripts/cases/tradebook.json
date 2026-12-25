@@ -435,17 +435,17 @@
      {
       "align": "right",
       "label": "<trade.head_store>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_sell>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_buy>",
-      "w": "62px"
+      "w": "56px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",
@@ -947,17 +947,17 @@
      {
       "align": "right",
       "label": "<trade.head_store>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_sell>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_buy>",
-      "w": "62px"
+      "w": "56px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",
@@ -1253,17 +1253,17 @@
      {
       "align": "right",
       "label": "<trade.head_store>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_sell>",
-      "w": "62px"
+      "w": "56px"
      },
      {
       "align": "right",
       "label": "<trade.head_buy>",
-      "w": "62px"
+      "w": "56px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",

@@ -99,6 +99,11 @@ c-header > .stat > .stat-row > .stat-preview.pv-danger { color: @{color.danger};
 c-header > .stat > .stat-row.still > .stat-icon, c-header > .stat > .stat-row.still > .stat-value, c-header > .stat > .stat-row.still .stat-arrow { visibility: hidden; }
 c-header > .stat > .stat-row.still > .stat-preview { color: @{color.text}; }
 c-header > .stat > .stat-row.still .stat-near { margin-left: -8dp; }
+/* a narrow row has no room for both: what will be stands alone, in its tone */
+@media (max-width: @{spec.titleAbove}dp) {
+    c-header > .stat > .stat-row.next > .stat-value, c-header > .stat > .stat-row.next .stat-arrow, c-header > .stat > .stat-row.still > .stat-icon { display: none; }
+    c-header > .stat > .stat-row.still .stat-near { margin-left: 0; }
+}
 /* the body font has no arrow glyph: the "back" icon turned round */
 c-header > .stat > .stat-row > .stat-preview > .stat-arrow { transform: rotate(180deg); }
 c-header > .stat > .stat-row > .stat-preview > .stat-arrow ui-icon { color: @{color.textSelected}; }

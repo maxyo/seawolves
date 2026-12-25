@@ -4,3 +4,5 @@ s-tradebook .tk-towns { flex: 0 0 35%; height: 100%; }
 s-tradebook .tk-towns.alone { flex: 1 1 0; }
 s-tradebook .tk-prices { flex: 1 1 0; min-width: 0; height: 100%; }
 s-tradebook .tk-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp; }
+/* on a narrow phone what a price is for wraps under the good's name */
+@media (max-width: 700dp) { s-tradebook .tk-prices .tb-sub { white-space: normal; line-height: 1.1; } s-tradebook .tk-prices .tb-row { padding-top: 3dp; padding-bottom: 3dp; } }

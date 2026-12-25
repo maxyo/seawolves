@@ -12,3 +12,5 @@ s-saves .sv-side c-object-header .oh-sub { white-space: nowrap; overflow: hidden
 /* Why the chosen record cannot be loaded, said above the button it disables. */
 s-saves .sv-reason { flex: 0 0 auto; font-size: @{type.caption}dp; font-style: italic; color: @{color.textReason}; }
 s-saves .sv-actions { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; }
+/* on a narrow phone the records' names come first */
+@media (max-width: 700dp) { s-saves .sv-side { flex-basis: 240dp; } }
