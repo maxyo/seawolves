@@ -240,6 +240,15 @@ void TouchLegMap_Special(aref model, aref sections)
 	at.lines.l0.text = special;
 }
 
+// A line of the colony's window ("Расстояние до колонии: 3 дня.") in our few words, what it says after its colon placed
+// in them; a line without one as the game writes it.
+string TouchLegMap_Short(aref model, string node, string words)
+{
+	string text = UiOneLine(TouchLegLib_Label(model, node));
+	if (findSubStr(text, ":", 0) < 0) return text;
+	return UiFill(UiText(words), TouchLib_Trim(TouchLib_Unpad(TouchLib_AfterColon(text), ".")));
+}
+
 void TouchLegMap_Colony(aref model, aref data, aref out)
 {
 	string caption = TouchLegLib_Label(model, "INFO_CAPTION");
@@ -253,18 +262,12 @@ void TouchLegMap_Colony(aref model, aref data, aref out)
 	colony.nation = "";
 	if (TouchLegLib_NodeImage(model, "INFO_NATION_PICTURE", &flag)) colony.nation = TouchLegLib_FlagOf(&flag);
 	if (colony.nation == "") UiError("map: the colony " + caption + " has no nation flag the interface knows");
-	object travel;
-	TouchLegLib_Lines(model, "COLONY_TRAVEL_INFO", &travel, "l");
-	TouchLegLib_Lines(model, "COLONY_TIME_INFO", &travel, "l");
-	colony.sub = "";
+	string way = TouchLegMap_Short(model, "COLONY_TRAVEL_INFO", "map.away");
+	string news = TouchLegMap_Short(model, "COLONY_TIME_INFO", "map.news");
+	colony.sub = way + news;
+	if (way != "" && news != "") colony.sub = way + " · " + news;
 	int k;
 	aref at;
-	for (k = 0; k < GetAttributesNum(&travel); k++)
-	{
-		at = GetAttributeN(&travel, k);
-		if (k > 0) colony.sub = colony.sub + " · ";
-		colony.sub = colony.sub + at.text;
-	}
 	// The window's facts are two columns of lines: the names and their values.
 	object names, values;
 	TouchLegLib_Lines(model, "COLONY_INFO_TEXT", &names, "l");

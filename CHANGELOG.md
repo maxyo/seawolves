@@ -271,6 +271,12 @@
 - Приказ «Уплыть на ..»: стороны света стоят розой ветров, у каждой своя стрелка, все восемь видны без прокрутки.
 - Корабль: «Содержание» и крупная сумма жалованья помещаются в строку; «Кол-во» над товарами трюма больше не рвётся по
   дефису на две строки.
+- Верфь: при обмене на кнопке «Купить» стоит итог — сколько доплатить или сколько вам вернут.
+- Торговля и обыск: разделы списка — под палец, а то, что не поместилось, уходит в тень, а не обрывается на полуслове.
+- Карта: у колонии коротко — сколько дней пути и от какого числа сведения; товары видны сразу.
+- Нации на узком телефоне: подписаны все три значка отношений.
+- Записи: пока запись удаляется, знак ожидания больше не крутится на «Загрузить».
+- Недоступная кнопка на пергаменте («Выплатить», «Взять») читается.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
 - Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
@@ -563,6 +569,13 @@
   scrolling.
 - Ship: the word "Upkeep" and a large sum both fit their line; a short hyphenated caption over the goods of the hold is no
   longer broken in two.
+- Shipyard: with a ship given in exchange, "Buy" carries the sum of the deal: what you pay on top or what you get back.
+- Trading and searching: the sections of the list fit a finger, and what does not fit fades out instead of being cut
+  in the middle of a word.
+- Maps: a colony says shortly how many days away it is and how old the news are; its goods are in view at once.
+- Nations on a narrow phone: all three signs of relations are explained.
+- Saves: while a record is being deleted, the waiting sign no longer turns on "Load".
+- A button that is not available on parchment ("Pay", "Take") is readable.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
 - Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.

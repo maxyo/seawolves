@@ -57,7 +57,7 @@ void TouchAdpShipyard_State(aref ui, aref out)
 		aref shown = TouchLib_Item(out, "offers", chosen);
 		TouchLegShipyard_Card(ui, shown.name, true, out);
 		out.card.tradeIn = tradeIn;
-		if (tradedIn) out.card.total = TouchLegShipyard_Line(model);
+		if (tradedIn) out.card.total = TouchLegShipyard_Total(model, shown.value, tradeIn);
 		TouchLegShipyard_Button(model, "buy", "BUTTON_BUY", shown.value, deals);
 	}
 	else if (TouchLegShipyard_Owned(fleet))
@@ -111,6 +111,15 @@ string TouchLegShipyard_Line(aref model)
 {
 	if (!CheckAttribute(model, "BUYSELL_PRICE")) return "";
 	return TouchLib_AfterColon(model.BUYSELL_PRICE.label);
+}
+
+// What is left to pay for an offer with our ship traded in: the window's line of it, else, where the game says it only
+// in its question, the difference of the two prices it shows ("" while one is not shown).
+string TouchLegShipyard_Total(aref model, string price, string tradeIn)
+{
+	string line = TouchLegShipyard_Line(model);
+	if (line != "" || !UiHasAmount(price) || !UiHasAmount(tradeIn)) return line;
+	return "" + (UiAmount(price, "the offer's price") - UiAmount(tradeIn, "our ship's price"));
 }
 
 // A place of our ships' scroll: a ship of ours, a captain without one ("Нет корабля") or a free place.

@@ -1577,7 +1577,7 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "160 290",
+       "sub": "<yard.to_pay> 160 290",
        "variant": "primary"
       }
      ],

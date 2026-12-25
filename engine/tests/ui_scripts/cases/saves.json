@@ -354,7 +354,8 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета"
+     "title": "Бухта Бета",
+     "deleting": false
     },
     "rows": [
      {
@@ -804,7 +805,8 @@
      "primary": "<save.save>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Порт Дельта"
+     "title": "Порт Дельта",
+     "deleting": false
     },
     "rows": [
      {
@@ -1272,7 +1274,8 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета"
+     "title": "Бухта Бета",
+     "deleting": false
     },
     "rows": [
      {
@@ -1739,7 +1742,8 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета"
+     "title": "Бухта Бета",
+     "deleting": false
     },
     "rows": [
      {

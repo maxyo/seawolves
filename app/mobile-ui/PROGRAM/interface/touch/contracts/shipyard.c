@@ -14,8 +14,8 @@
 //   card (absent: no ship to look at).{offer (an offer of the yard, else our chosen ship), type, name, rank (its class),
 //     image, text, facts.f<k>.{key, label, value}, traits.t<k>.{image, title, name, text} (her own traits as the game
 //     describes them, absent: none), tradeIn (an offer: what the yard pays for our ship it takes in,
-//     "" none), total (an offer our ship is traded in for: what is left to pay as the game says it, "" where it says it
-//     only in its question)}
+//     "" none), total (an offer our ship is traded in for: what is left to pay, below zero what the yard gives back,
+//     "" not known)}
 //   deals.d<k>.{key ("repair", "guns", "sell", "buy"), label, sub (its price, "" none), can, reason}: what can be done
 //     with the card's ship
 //   window (absent: none of the game's is open).{kind, title, text, ok.{label, can, reason}, cancel.{label, can}}:
