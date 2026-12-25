@@ -7,7 +7,8 @@
 
 namespace storm::ui
 {
-// The text files of a fixture game (tests/ui_scripts) as the scripts read them: every key of every file is there, its text is its name.
+// The text files of a fixture game (tests/ui_scripts) as the scripts read them: every key of every file is there, its
+// text is its name.
 struct FixtureTexts : storm::texts::TextTemplates
 {
     FixtureTexts()

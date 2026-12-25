@@ -146,18 +146,18 @@ static void Maps(const std::string &models)
     Expect(router.Using() == "mapview" && surface.tag == "s-map", "the atlas is a ported screen");
     Expect(surface.errors.empty() && surface.props["extras"]["rows"].empty(), "every node of the atlas is known");
     const Json &map = surface.props["map"];
-    Expect(map["texture"] == "interfaces/maps/martinica" && map["base"] == Json::array({2048, 2048}) &&
-               map["view"] == Json::array({0, 0, 2048, 2048}) && map["markers"].empty() &&
+    Expect(map["texture"] == "interfaces/maps/martinica" && map["base"] == Json::array({2048, 1835}) &&
+               map["view"] == Json::array({0, 0, 2048, 1835}) && map["markers"].empty() &&
                surface.props["places"].empty(),
-           "the atlas map: the game's texture, its base size and view; no colony on it, no list of them");
+           "the atlas map: the game's texture in the shape the window shows it; no colony on it, no list of them");
     Expect(surface.props["maps"].size() == 5 && surface.props["maps"][1]["selected"] == true &&
                surface.props["maps"][1]["cells"][0]["text"] == "Карта Мартиники" && surface.props["info"].is_null(),
            "the atlas lists the hero's maps, the shown one selected");
     router.OnEvent({"maps", "row", Drawn(surface, "/maps", 2)});
     ExpectEqual(surface.Last(), "widget:mapview\tTABLE_MAPS\t3\tselect@7:mapview:item:62", "a map row selects it");
     router.OnEvent({"map", "point", "1024.0,900.5"});
-    ExpectEqual(surface.Last(), "widget:mapview\tMAP\t-1\tpoint@7:1024.0,900.5",
-                "a tap on the map is the game's right click there");
+    ExpectEqual(surface.Last(), "widget:mapview\tMAP\t-1\tpoint@7:1024,1005",
+                "a tap on the map is the game's right click there, in the units of its square picture");
     router.OnEvent({"header-back", "click", ""});
     ExpectEqual(surface.Last(), "widget:mapview\tEXIT_BTN\t-1\tpress", "← is the exit button");
 
@@ -173,8 +173,9 @@ static void Maps(const std::string &models)
     Expect(surface.props["map"]["texture"] == "interfaces/maps/map_good" && surface.errors.empty(),
            "the excellent map's picture is MAIN_BACK under its transparent MAP");
     Expect(router.Using() == "mapbest" && markers.size() == 8 && markers[0]["texture"] == "atlas:NATIONS/France" &&
-               markers[0]["x"] == 1530 && markers[0]["w"] == 16 && markers[7]["id"] == "PShip",
-           "the excellent map carries the game's markers in base units");
+               markers[0]["x"] == 1581 && markers[0]["y"] == 1119 && markers[0]["w"] == 16 &&
+               markers[7]["id"] == "PShip",
+           "the excellent map carries the game's markers on the sheet it lies on");
     Expect(markers[0]["target"] == true && markers[7]["target"] == false && surface.props["map"]["home"] == "PShip",
            "a colony answers a tap, the hero's ship is where the map opens");
     const Json &places = surface.props["places"];
