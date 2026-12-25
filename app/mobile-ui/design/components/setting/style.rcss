@@ -23,7 +23,7 @@ c-setting.bare .set-zone { flex: 1 1 0; margin-left: 0; }
 
 /* slider: the knob at either end stays inside the zone */
 c-setting .set-slide { position: relative; flex: 1 1 0; height: @{size.touch}dp; margin: 0 14dp; }
-c-setting .set-track { position: absolute; left: 0; right: 0; top: 21dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.5}; }
+c-setting .set-track { position: absolute; left: 0; right: 0; top: 21dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLine/.3}; }
 c-setting .set-fill { position: absolute; left: 0; top: 21dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLow}; }
 c-setting .set-at { position: absolute; top: 10dp; width: 0; height: 0; }
 c-setting .set-thumb { position: absolute; left: -14dp; top: 0; box-sizing: border-box; width: @{spec.thumb}dp; height: @{spec.thumb}dp; border-radius: 14dp;
