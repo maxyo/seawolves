@@ -892,6 +892,11 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
     };
     // The conditional jump after a joined condition; false when the program stops.
     const auto branch = [&](bool truth) {
+        // the jump may lead to another one that tests the same register (`else if`, `else`)
+        if (ExpressionResult.Data_type == VAR_INTEGER && !ExpressionResult.bArray)
+            ExpressionResult.lValue = truth;
+        else
+            ExpressionResult.SetFresh(truth);
         const Instruction &conditional = *next++;
         if (truth != (conditional.code == JUMP_NZ) || jump(conditional))
             return true;
@@ -1088,6 +1093,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             {
                 // the value moves down to where the call's result belongs
                 countRun(at);
+#ifdef STORM_VM_VERIFY
+                ExpressionResult.ClearType(); // not the value: a condition that read it now would be an error
+#endif
                 const int64_t integer = value->lValue;
                 const double number = value->fValue;
                 std::string text = std::move(value->sValue);
