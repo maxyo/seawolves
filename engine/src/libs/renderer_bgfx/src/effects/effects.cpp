@@ -1191,13 +1191,14 @@ void DeclareEmissionMap(storm::shim::BaseTexture *texture)
         store->emission = effects::texture_level(*store, kLevel);
 }
 
-std::optional<fx::HaloEmitter> MeasureHaloEmitter(storm::shim::BaseTexture *texture,
-                                                  std::span<const fx::HaloTriangle> triangles, float strength)
+std::optional<std::vector<fx::HaloEmitter>> MeasureHaloEmitters(storm::shim::BaseTexture *texture,
+                                                                std::span<const fx::HaloTriangle> triangles,
+                                                                float strength, float apart)
 {
     const shim::TexStore *store = shim::store_of(texture);
     if (!store || !store->emission)
         return std::nullopt;
-    return fx::MeasureHaloEmitter(triangles, *store->emission, strength);
+    return fx::MeasureHaloEmitters(triangles, *store->emission, strength, apart);
 }
 
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
@@ -1392,7 +1393,7 @@ void SetEffectsUnlitLightTypes(std::span<const std::string> types)
 void DrawEffectsHalos(std::span<const EffectsHalo> halos)
 {
     if (shim::Device *device = shim::Device::current)
-        effects::Host::instance().lighting().draw_halos(*device, halos);
+        effects::Host::instance().lighting().add_halos(*device, halos);
 }
 
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights)

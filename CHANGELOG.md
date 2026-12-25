@@ -27,6 +27,9 @@
   — солнце туда не попадает.
 - Caribbean Legend: сияние вокруг факела, свечи, фонаря и камина — по величине того, что у них светится: факелы больше
   не заливают склепы сплошным жёлтым.
+- Caribbean Legend: сияние стоит у самого пламени факела и у стекла фонаря, а не у середины их ручки или столба, у
+  фонарей с несколькими лампами — у каждой, у подсвечников — у свечей; оно круглое, плавно сходит на нет и больше не
+  обрывается прямой линией у соседней стены.
 - Caribbean Legend: на «Низкой» графике комнаты больше не выбелены: солнце не светит сквозь стены, а яркость комнаты —
   та, что задала игра.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
@@ -73,6 +76,9 @@
   расстояния, в волнах отражаются и они.
 - Caribbean Legend: с моря у гавани Тринидада галька, для которой игра не поставляет карту слоёв, и песок берегов —
   того же масштаба и рельефа, что в самой игре.
+- Caribbean Legend: снасти и ванты кораблей освещены солнцем и небом, как и весь корабль, и сделаны из каната, который
+  задала игра; прежде они были плоскими и жёлто-зелёными.
+- Акулы в открытом море плавают: прежде вдали от островов все они неподвижно висели в одной точке, целиком над водой.
 - Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 - Caribbean Legend: в новой сборке земля джунглей, гротов и берегов нарисована так, как её раскрасила игра: трава,
   глина, камни и песок плавно переходят друг в друга, а тропы лежат на земле с мягкими краями. Прежде вместо неё была
@@ -119,6 +125,10 @@
   were stretched across the screen before. This also fixes some of the hero's outfits in the previous build.
 - Caribbean Legend: in the new build moths circle the lamps at night again, and characters sit down on benches and
   stand up without being pushed off their seats.
+- Caribbean Legend: the ships' ropes and shrouds are lit by the sun and the sky like the rest of the ship, and are made
+  of the rope the game sets; they were flat and yellow-green before.
+- Sharks in the open sea swim: away from the islands all of them hung motionless in one spot before, their whole bodies
+  above the water.
 - Caribbean Legend: in the new build ships leave foam again: patches at the bow and behind the stern that spread,
   stretch and melt away on the water as in the game itself (not on Low graphics).
 - Caribbean Legend: build 2.0.3 is no longer harsh and oversaturated, and its shadows no longer sink into black: the
@@ -134,6 +144,9 @@
   joint of floor and walls any more: no sun gets in there.
 - Caribbean Legend: the glow round a torch, a candle, a lantern or a fireplace follows the size of what shines in it:
   torches no longer flood crypts with solid yellow.
+- Caribbean Legend: the glow stands at a torch's flame and a lantern's glass, not at the middle of the stick or the
+  post, a post of several lanterns has one at each and a candlestick at its candles; it is round, fades out softly and
+  no longer ends in a straight line at the wall beside it.
 - Caribbean Legend: on Low graphics rooms are no longer bleached: the sun does not shine through the walls, and a room is
   as bright as the game sets it.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays

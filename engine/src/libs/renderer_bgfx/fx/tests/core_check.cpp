@@ -2937,11 +2937,29 @@ void CheckHaloShape()
     std::fill_n(map.srgb.begin(), 8 * 4 * 3, uint8_t(255));
     const HaloTriangle square[] = {{{glm::vec3{0, 0, 0}, {1, 0, 0}, {1, 1, 0}}, {glm::vec2{0, 0}, {1, 0}, {1, 1}}},
                                    {{glm::vec3{0, 0, 0}, {1, 1, 0}, {0, 1, 0}}, {glm::vec2{0, 0}, {1, 1}, {0, 1}}}};
-    const HaloEmitter lit = MeasureHaloEmitter(square, map, 2.0f);
+    const std::vector<HaloEmitter> pieces = MeasureHaloEmitters(square, map, 2.0f, 0.5f);
+    CHECK(pieces.size() == 1);
+    const HaloEmitter lit = pieces.empty() ? HaloEmitter{} : pieces[0];
+    // The glow stands on what shines, the half of the square the map lights, not on the square's middle.
+    CHECK(glm::length(lit.middle - glm::vec3(0.5f, 0.25f, 0.0f)) < 0.02f);
     CHECK(Near(lit.area, 1.0f, 0.02f)); // half a square metre at twice the light
     CHECK(Near(lit.variance, (1.0f / 12.0f + 0.25f / 12.0f) / 3.0f, 2e-3f));
     std::ranges::fill(map.srgb, uint8_t(0));
-    CHECK(MeasureHaloEmitter(square, map, 2.0f).area == 0.0f);
+    CHECK(MeasureHaloEmitters(square, map, 2.0f, 0.5f).empty());
+    // A post of two lanterns, lit strips at the square's two ends: two glows, one on each; near enough, one.
+    for (int y = 0; y < 8; ++y)
+        for (const int x : {0, 7})
+            std::fill_n(map.srgb.begin() + (y * 8 + x) * 3, 3, uint8_t(255));
+    std::vector<HaloEmitter> lanterns = MeasureHaloEmitters(square, map, 1.0f, 0.2f);
+    std::ranges::sort(lanterns, {}, [](const HaloEmitter &e) { return e.middle.x; });
+    CHECK(lanterns.size() == 2);
+    if (lanterns.size() == 2)
+    {
+        CHECK(glm::length(lanterns[0].middle - glm::vec3(1.0f / 16.0f, 0.5f, 0.0f)) < 0.03f);
+        CHECK(glm::length(lanterns[1].middle - glm::vec3(15.0f / 16.0f, 0.5f, 0.0f)) < 0.03f);
+        CHECK(Near(lanterns[0].area, 0.125f, 0.02f));
+    }
+    CHECK(MeasureHaloEmitters(square, map, 1.0f, 1.0f).size() == 1);
     const auto glow = [](const HaloShape &h, float d) {
         return h.core * std::exp(-h.core_rate * d * d) + h.wide * std::exp(-h.wide_rate * d * d);
     };
@@ -2951,16 +2969,21 @@ void CheckHaloShape()
     CHECK(Near(glow(point, 0.74f), std::exp(-3.0f) + 0.16f * std::exp(-0.5f), 1e-6f));
     // A flame of 0.01 m2 in a glow of 0.74 m: hardly any light beside it. The glow holds the light the camera sees of
     // the surface (a quarter of its area) times 0.85 + 0.22, however wide it is.
-    const HaloShape torch = MakeHaloShape(0.74f, HaloEmitter{0.01f, 0.0012f});
+    const HaloShape torch = MakeHaloShape(0.74f, HaloEmitter{{}, 0.01f, 0.0012f});
     CHECK(glow(torch, 0.0f) < 0.01f);
     CHECK(glow(torch, 0.0f) > 0.002f);
     for (const float size : {0.16f, 0.74f})
     {
-        const HaloShape h = MakeHaloShape(size, HaloEmitter{0.01f, 0.0012f});
+        const HaloShape h = MakeHaloShape(size, HaloEmitter{{}, 0.01f, 0.0012f});
         const float whole = glm::pi<float>() * (h.core / h.core_rate + h.wide / h.wide_rate);
         CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
     }
-    CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+    CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{{}, 0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+    // A candelabrum's three candles, each near its neighbour, glow as one, in their middle; two ends of a stand apart.
+    const std::array<glm::vec3, 3> candles{{{0.0f, 0.4f, 0.0f}, {0.2f, 0.4f, 0.0f}, {-0.2f, 0.4f, 0.0f}}};
+    const std::vector<glm::vec3> one = HaloPoints(candles, 0.25f), apart = HaloPoints(candles, 0.1f);
+    CHECK((one.size() == 1 && glm::distance(one[0], glm::vec3(0.0f, 0.4f, 0.0f)) < 1e-6f));
+    CHECK((apart.size() == 3 && HaloPoints({}, 0.25f).empty()));
 }
 
 void CheckLampShadows()

@@ -301,8 +301,9 @@ class Service final : public GEOM_SERVICE
     void DeclareEmissionMap(GEOS::ID) override
     {
     }
-    std::optional<storm::fx::HaloEmitter> MeasureHaloEmitter(GEOS::ID, std::span<const storm::fx::HaloTriangle>,
-                                                             float) override
+    std::optional<std::vector<storm::fx::HaloEmitter>> MeasureHaloEmitters(GEOS::ID,
+                                                                           std::span<const storm::fx::HaloTriangle>,
+                                                                           float, float) override
     {
         return std::nullopt;
     }

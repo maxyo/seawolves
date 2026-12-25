@@ -7,7 +7,7 @@ storm_host_check(far_lod.open_edges SOURCES open_edges_check.cpp OPTIONS ${warni
 storm_host_check(far_lod.runtime SOURCES runtime_check.cpp ${src}/libs/geometry/src/geom_far_lod.cpp
         ${src}/libs/geometry/src/geom_static.cpp ${src}/libs/geometry/src/geom_painted.cpp
         ${src}/libs/geometry/src/geom_text.cpp
-        ${src}/libs/geometry/src/collide.cpp
+        ${src}/libs/geometry/src/collide.cpp ${src}/libs/renderer_bgfx/fx/src/halo_shape.cpp
     INCLUDES ${glm_headers} ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/core/include
              ${src}/libs/renderer_bgfx/include ${src}/libs/renderer_bgfx/fx/include
              ${src}/libs/renderer_bgfx/log/include ${src}/libs/scene_environment/include ${src}/libs/util/include

@@ -468,11 +468,11 @@ class GEOM_SERVICE
                                         const char *requester) = 0;
     // The eye of the view being drawn, in the space of the model being drawn.
     virtual glm::vec3 EyeInModel() const = 0;
-    // An emission map just made: a lamp's shining surface is measured on it (MeasureHaloEmitter: null when its colours
+    // An emission map just made: a lamp's shining surface is measured on it (MeasureHaloEmitters: null when its colours
     // cannot be read).
     virtual void DeclareEmissionMap(GEOS::ID texture) = 0;
-    virtual std::optional<storm::fx::HaloEmitter> MeasureHaloEmitter(
-        GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength) = 0;
+    virtual std::optional<std::vector<storm::fx::HaloEmitter>> MeasureHaloEmitters(
+        GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength, float apart) = 0;
     // The layers of a layered material from the textures a material file names ([kind albedo, rma, normal][layer r, g,
     // b], relative to resource\textures; empty: none). A texture the game does not have is named once in the log and
     // its layer drawn from the base. Null without a renderer.

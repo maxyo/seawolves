@@ -327,11 +327,15 @@ class Lighting
     {
         return terrain_clip_;
     }
-    // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
-    void submit_halo(uint16_t view, const std::array<float, 4> &scene_out);
-    // The glows of lights (render::DrawEffectsHalos), world space, at once into the device's current view when it
-    // draws the game picture.
-    void draw_halos(shim::Device &device, std::span<const render::EffectsHalo> halos);
+    // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), joins the frame's.
+    void submit_halo();
+    // The glows of lights (render::DrawEffectsHalos), world space, seen by the device's camera, join the frame's when
+    // it draws into the game picture.
+    void add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos);
+    // The end of the scene (Device::scene_complete): which of the frame's lamps are seen, over the scene's depth; then
+    // the glows, over the picture the post chain made (they are colours of the shown picture, not light of the scene).
+    void ask_halos(shim::Device &device);
+    void draw_halos(shim::Device &device);
     // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow
     // of such a type is not drawn.
     void set_unlit_groups(std::span<const std::string> groups)
@@ -549,6 +553,7 @@ class Lighting
     // Right before every bgfx::frame() (Context::set_before_frame): frame uniforms that depend on the frame's casters.
     void before_frame()
     {
+        frame_halos_.clear(); // of a frame whose world never ended
         lamps_.before_frame();
     }
     void end_frame();
@@ -786,15 +791,9 @@ class Lighting
     ViewToVolume visibility_transform_;
     bgfx::UniformHandle u_coverage_ = BGFX_INVALID_HANDLE;
     Counts frame_{}, last_frame_{};
-    struct PendingHalo
-    {
-        std::array<float, 3> centre; // view space
-        fx::HaloShape shape;
-        std::array<float, 3> color; // at the exposure
-        std::array<float, 16> projection;
-    };
-    std::optional<PendingHalo> halo_pending_;
-    std::vector<std::string> unlit_groups_; // the glow of the draw prepare() took last
+    std::vector<fx::Halo> halo_pending_; // the glows of the draw prepare() took last
+    std::vector<fx::Halo> frame_halos_;
+    std::vector<std::string> unlit_groups_;
     fx::Halos halos_;
     uint32_t census_frames_ = 0, logged_parallax_ = 0;
     std::array<uint32_t, kParallaxMisses> logged_miss_{};

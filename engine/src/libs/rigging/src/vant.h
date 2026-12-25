@@ -5,20 +5,13 @@
 #include <storm/render/motion.hpp>
 #include "geos.h"
 #include "vma.hpp"
+#include "rigging_material.hpp"
 
 #include <filesystem>
 
 class NODE;
 
 #define VANT_EDGE 5 // number of edges in the rope section
-
-#define VANTVERTEX_FORMAT (D3DFVF_XYZ | D3DFVF_TEX1 | D3DFVF_TEXTUREFORMAT2)
-
-struct VANTVERTEX
-{
-    glm::vec3 pos;
-    float tu, tv;
-};
 
 class VANT_BASE : public Entity
 {
@@ -84,6 +77,7 @@ class VANT_BASE : public Entity
     int wVantLast;
     char *TextureName;
     int32_t texl;
+    storm::rigging::Material material_;
     int VantId;
 
     struct VANTDATA
@@ -121,6 +115,9 @@ class VANT_BASE : public Entity
     GROUPDATA *gdata;
 
     void SetVertexes() const;
+    // The positions and normals of a shroud between its top and its two feet (in the ship's coordinates).
+    void PlaceVertices(const storm::rigging::Vertices &vertices, const VANTDATA &vant, const glm::vec3 &uPos,
+                       const glm::vec3 &lPos, const glm::vec3 &rPos) const;
     void SetIndex() const;
     void AddLabel(GEOS::LABEL &lbl, NODE *nod);
     void SetAdd(int firstNum);
@@ -128,8 +125,6 @@ class VANT_BASE : public Entity
     bool VectCmp(glm::vec3 v1, glm::vec3 v2, float minCmpVal);
     void FirstRun();
     void DoSTORM_DELETE();
-
-    VANTVERTEX *vertBuf;
 
     int32_t vBuf, iBuf;
     uint32_t nVert, nIndx;

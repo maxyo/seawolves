@@ -27,7 +27,7 @@
 //     included.
 //   * a plate whose material casts no lamp shadows (render::EffectsSurfaceMaterial::point_shadow false: a lamp's own
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
-//   * a light's glow (render::DrawEffectsHalos, its centre absolute world) is drawn at its light for a camera far from
+//   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
 //     the world's origin, as the renderer hands it over: the device's world is relative to the camera.
 #include "device.hpp"
 #include "check_backend.hpp"
@@ -50,6 +50,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -188,25 +189,45 @@ class Harness
         return pixels;
     }
 
-    // The glows of `halos` alone on black, from 5 m over (camera.x, camera.z) looking down as render() does, the
-    // device's world relative to the camera (Renderer::SetCamera).
-    std::vector<uint8_t> render_glows(const glm::vec3 &camera, std::span<const render::EffectsHalo> halos)
+    // The glows of `halos` alone on black, from 5 m over (camera.x, camera.z) looking down on 6 x 6 m of the ground,
+    // the device's world relative to the camera (Renderer::SetCamera). With `wall`, a black plate 1 m over the ground
+    // from that x to the picture's right side.
+    std::vector<uint8_t> render_glows(const glm::vec3 &camera, std::span<const render::EffectsHalo> halos,
+                                      std::optional<float> wall = std::nullopt)
     {
         check(d_.BeginScene(), "BeginScene");
         check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000, 1.0f, 0), "Clear");
+        D3DMATRIX identity{};
+        identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
         D3DMATRIX view{};
         view.m[0][0] = 1.0f;
         view.m[1][2] = -1.0f;
         view.m[2][1] = 1.0f;
         view.m[3][3] = 1.0f;
+        constexpr float kNear = 0.1f, kFar = 100.0f;
         D3DMATRIX projection{};
-        projection.m[0][0] = projection.m[1][1] = 1.0f / 3.0f;
-        projection.m[2][2] = 0.1f;
-        projection.m[3][3] = 1.0f;
+        projection.m[0][0] = projection.m[1][1] = 5.0f / 3.0f;
+        projection.m[2][2] = kFar / (kFar - kNear);
+        projection.m[2][3] = 1.0f;
+        projection.m[3][2] = -kNear * kFar / (kFar - kNear);
         render::SetEffectsWorldOrigin(camera);
+        d_.SetTransform(D3DTS_WORLD, &identity);
         d_.SetTransform(D3DTS_VIEW, &view);
         d_.SetTransform(D3DTS_PROJECTION, &projection);
+        d_.SetRenderState(D3DRS_LIGHTING, FALSE);
+        const auto plate = [&](float left, float y) {
+            const auto corner = [&](float x, float z) {
+                return Vertex{{x, y - camera.y, z}, {0.0f, 1.0f, 0.0f}, 0xFF000000u, {0.0f, 0.0f}};
+            };
+            const Vertex quad[6] = {corner(left, -9.0f), corner(9.0f, -9.0f), corner(9.0f, 9.0f),
+                                    corner(left, -9.0f), corner(9.0f, 9.0f),  corner(left, 9.0f)};
+            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(Vertex)), "draw a black plate");
+        };
+        plate(-9.0f, -1.0f);
+        if (wall)
+            plate(*wall - camera.x, 1.0f);
         render::DrawEffectsHalos(halos);
+        render::EffectsSceneComplete();
         check(d_.EndScene(), "EndScene");
         std::vector<uint8_t> pixels = read_back();
         check(d_.Present(), "Present");
@@ -774,28 +795,57 @@ int main()
             // origin (there it is out of the picture).
             render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_lamp_halos", 1}});
             const glm::vec3 camera{40.0f, 5.0f, -25.0f};
-            const render::EffectsHalo glow{{41.0f, 0.0f, -26.0f}, 0.3f, {1.0f, 1.0f, 1.0f}, 30.0f, {}};
-            std::vector<uint8_t> glows;
+            // Bright, so that the least light at its edge would show.
+            const render::EffectsHalo glow{.points = {{41.0f, 0.0f, -26.0f}},
+                                           .size = 0.4f,
+                                           .body = 0.04f,
+                                           .color = {40.0f, 40.0f, 40.0f},
+                                           .max_distance = 30.0f,
+                                           .group = {}};
+            // The picture of the glow once it follows the wall: its lamp's visibility is known some frames later.
+            const auto settled = [&](std::optional<float> wall, int frames) {
+                std::vector<uint8_t> picture;
+                for (int frame = 0; frame < frames; ++frame)
+                {
+                    render::SetSceneEnvironment(weather);
+                    picture = harness.render_glows(camera, std::span(&glow, 1), wall);
+                    SDL_Delay(5);
+                }
+                return picture;
+            };
+            const std::vector<uint8_t> alone = settled(std::nullopt, 200); // with the loading of the glow's program
             double weight = 0.0, gx = 0.0, gy = 0.0;
-            for (int frame = 0; frame < 200 && weight == 0.0; ++frame) // until the glow's program is loaded
-            {
-                render::SetSceneEnvironment(weather);
-                glows = harness.render_glows(camera, std::span(&glow, 1));
-                for (uint32_t y = 0; y < kSize; ++y)
-                    for (uint32_t x = 0; x < kSize; ++x)
-                    {
-                        const double g = glows[(static_cast<size_t>(y) * kSize + x) * 4 + 1];
-                        weight += g;
-                        gx += g * (x + 0.5);
-                        gy += g * (y + 0.5);
-                    }
-                SDL_Delay(5);
-            }
+            for (uint32_t y = 0; y < kSize; ++y)
+                for (uint32_t x = 0; x < kSize; ++x)
+                {
+                    const double g = alone[(static_cast<size_t>(y) * kSize + x) * 4 + 1];
+                    weight += g;
+                    gx += g * (x + 0.5);
+                    gy += g * (y + 0.5);
+                }
             const double px = weight > 0.0 ? gx / weight : -1.0, py = weight > 0.0 ? gy / weight : -1.0;
             std::snprintf(detail, sizeof(detail), "the glow's middle at (%.1f, %.1f) of %u, expected (64, 64)", px, py,
                           kSize);
             expect(std::fabs(px - 64.0) < 1.5 && std::fabs(py - 64.0) < 1.5,
                    "a light's glow is drawn at its light for a camera away from the world's origin", detail);
+
+            // It falls to nothing before its shape ends: no step at the border of what is drawn.
+            const float reach = fx::HaloReach(fx::MakeHaloShape(glow.size, std::nullopt));
+            const float inside = floor_at(alone, 1.0f + 0.7f * reach, -1.0f),
+                        border = floor_at(alone, 1.0f + 0.96f * reach, -1.0f);
+            std::snprintf(detail, sizeof(detail), "%.1f at 0.7 of its reach, %.1f at its border", inside, border);
+            expect(inside > 20.0f && border < 1.5f, "a glow ends in nothing, not in an edge", detail);
+
+            // A wall beside the lamp and nearer than it does not cut the glow; one before the lamp takes it all.
+            const std::vector<uint8_t> beside = settled(41.3f, 60), hidden = settled(40.0f, 60);
+            size_t lit = 0;
+            for (size_t i = 1; i < hidden.size(); i += 4)
+                lit += hidden[i] > 0;
+            std::snprintf(detail, sizeof(detail),
+                          "%zu pixels differ with a wall beside the lamp; %zu lit with one before it",
+                          differing(alone, beside), lit);
+            expect(weight > 0.0 && differing(alone, beside) == 0 && lit == 0,
+                   "a glow is whole while its lamp is seen and gone when the lamp is hidden", detail);
 
             render::SetEffectsDynamicLights({});
             host_check::SetLamps({});
