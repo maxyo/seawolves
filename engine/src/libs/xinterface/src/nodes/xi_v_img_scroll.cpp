@@ -1663,7 +1663,7 @@ int32_t CXI_VIMAGESCROLL::GetMousePointedPictureNum()
 bool CXI_VIMAGESCROLL::MobileOfficerRows(storm::mobile::OfficerListIdentity &state,
                                       std::vector<MobileWidget> &rows) const
 {
-    if (m_nodeName && m_bUse && storm::mobile::OwnerField(storm::android::mobileScreen, m_nodeName, true))
+    if (m_nodeName && m_bUse && storm::mobile::OwnerList(m_nodeName, true))
     {
         const char *empty = pStringService->GetString(pStringService->GetStringNum("NoneBoat"));
         auto *attrs = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);

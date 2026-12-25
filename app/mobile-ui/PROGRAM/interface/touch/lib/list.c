@@ -286,6 +286,17 @@ int TouchLib_StepTap(string verb, int shown, int count, string what)
 	return TouchLib_TapIndex("" + k, count, what);
 }
 
+// The header's way to the neighbouring window (an adapter's next), when there is one: header action "next".
+void TouchLib_Next(aref view, aref game)
+{
+	if (!CheckAttribute(game, "next") || !sti(game.next.can)) return;
+	object next = {id = "next", icon = game.next.icon, label = game.next.label};
+	aref at;
+	makearef(at, view.next);
+	CopyAttributes(at, &next);
+	UiOn("next", "");
+}
+
 // The header's switch over the people a screen shows one of: `people` entries {key (the game's identity of the
 // person), label, meta, image ("" none: a picture {kind, group, image})}, k `shown`, its list open or not. Its events
 // (TouchLib_SubjectOn in a build): header subject-prev, subject-next, subject-list, header-subject-<key>, the list's ✕

@@ -7,7 +7,7 @@ s-nations .na-side { flex: 0 0 auto; width: 34%; min-width: 312dp; max-width: 42
 s-nations .na-grid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 @{space.md}dp; }
 s-nations .na-row { flex: 1 1 0; min-height: 34dp; max-height: 72dp; display: flex; flex-direction: row; align-items: stretch; border-bottom: 1dp @{color.brassLine/.22}; }
 s-nations .na-head { flex: 0 0 auto; min-height: 48dp; border-bottom: 1dp @{color.brassLine/.35}; }
-s-nations .na-axis { flex: 1.6 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
+s-nations .na-axis { flex: 2.1 1 0; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
 s-nations .na-name { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; color: @{color.text}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 s-nations .na-cell { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
 s-nations .na-cell.self { background-color: @{color.black/.25}; }

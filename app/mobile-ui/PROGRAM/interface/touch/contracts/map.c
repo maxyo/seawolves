@@ -17,6 +17,7 @@
 //     none)}, lines.l<k>.{text}}}
 extern void TouchAdpMap_State(aref ui, aref out);
 extern void TouchAdpMap_Point(aref ui, string at); // "x,y" in the map's units: the game shows what is there
+extern void TouchAdpMap_Pick(aref ui, string id);  // markers' id: the game shows what is at that marker
 extern void TouchAdpMap_Release(aref ui);          // the colony shown let go
 extern void TouchAdpMap_Choose(aref ui, int map);  // maps m<k>
 extern void TouchAdpMap_Leave(aref ui);

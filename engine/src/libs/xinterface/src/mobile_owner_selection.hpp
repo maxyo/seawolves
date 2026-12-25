@@ -4,27 +4,32 @@
 
 namespace storm::mobile
 {
-inline const char *OwnerField(std::string_view screen, std::string_view node, bool vertical)
+// The lists of a window that choose whose side it shows: the attribute the game writes each owner's index in, read
+// from the list's own entries ("companionIndex" where the window looks at a ship of the squadron, else "character").
+// nullptr: not such a list, or its entries name nobody. A vertical list of people has labels of its own
+// (CXI_VIMAGESCROLL::MobileOfficerRows).
+inline bool OwnerList(std::string_view node, bool vertical)
 {
-    if (vertical)
-        return node == "SHIPS_SCROLL" && (screen == "ship" || screen == "shipyard") ? "character" : nullptr;
-    if (node == "SHIPS_SCROLL" && (screen == "store" || screen == "storage" || screen == "contraband" ||
-                                   screen == "cannons" || screen == "hirecrew" || screen == "repair"))
-        return "companionIndex";
-    if (node == "CHARACTERS_SCROLL" && (screen == "itemstrade" || screen == "itemsbox"))
-        return "character";
-    if (node == "PASSENGERSLIST" && (screen == "shipyard" || screen == "ship" || screen == "character" ||
-                                     screen == "lscchar_all" || screen == "transfer_main"))
-        return "character";
+    return node == "SHIPS_SCROLL" || (!vertical && (node == "CHARACTERS_SCROLL" || node == "PASSENGERSLIST"));
+}
+
+inline const char *OwnerField(std::string_view node, bool vertical, ATTRIBUTES *attrs)
+{
+    if (!OwnerList(node, vertical) || !attrs)
+        return nullptr;
+    const auto count = InventoryNumber(attrs->GetAttribute("ListSize"));
+    for (const char *field : {"companionIndex", "character"})
+        for (uint32_t i = 1; count && i <= *count; ++i)
+            if (auto *entry = attrs->GetAttributeClass("pic" + std::to_string(i)); entry && entry->GetAttribute(field))
+                return field;
     return nullptr;
 }
 
 // Why a game's owner list with rows exports none for its `current` (missing or past the list), "" when it is valid
 // or the list is none of the owner lists: the screen would show no selector at all.
-inline std::string OwnerCurrentDefect(std::string_view screen, std::string_view node, bool vertical, ATTRIBUTES *attrs,
-                                      size_t capacity)
+inline std::string OwnerCurrentDefect(std::string_view node, bool vertical, ATTRIBUTES *attrs, size_t capacity)
 {
-    if (!OwnerField(screen, node, vertical) || !attrs)
+    if (!OwnerField(node, vertical, attrs))
         return {};
     const auto count = InventoryNumber(attrs->GetAttribute("ListSize"));
     if (!count || !*count || *count > 1000 || *count > capacity)
@@ -45,15 +50,15 @@ bool OwnerRows(std::string_view screen, std::string_view node, bool vertical, AT
                uint64_t revision, const char *profile, bool enabled, int order, Resolve resolve,
                const std::string &emptyShip, OfficerListIdentity &state, std::vector<MobileWidget> &rows)
 {
-    const char *field = OwnerField(screen, node, vertical);
-    if (!field || !attrs || !revision || !profile || !*profile)
+    state = {};
+    rows.clear();
+    const char *field = OwnerField(node, vertical, attrs);
+    if (!field || !revision || !profile || !*profile)
         return false;
     const auto count = InventoryNumber(attrs->GetAttribute("ListSize"));
     const auto selected = InventoryNumber(attrs->GetAttribute("current"));
     if (!count || !*count || *count > 1000 || *count > capacity || !selected || *selected >= *count)
         return false;
-    state = {};
-    rows.clear();
     state.revision = revision;
     state.profile = std::string(profile) + "\n" + std::string(screen) + "\n" + std::string(node);
     for (uint32_t i = 0; i < *count; ++i)
@@ -76,7 +81,9 @@ bool OwnerRows(std::string_view screen, std::string_view node, bool vertical, AT
             continue;
         }
         const char *raw = entry->GetAttribute(field);
-        const bool empty = screen == "shipyard" && node == "SHIPS_SCROLL" && raw && std::string(raw) == "-1";
+        // a free place among the squadron's (a list of the ships' captains; a list of companions has none)
+        const bool empty =
+            node == "SHIPS_SCROLL" && std::string_view(field) == "character" && raw && std::string_view(raw) == "-1";
         auto owner = InventoryNumber(raw);
         if (!empty && !owner)
             return false;

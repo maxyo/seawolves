@@ -13,7 +13,9 @@
 //     type.{word, tone, profit ("buy", "sell": the price that pays here, "" neither)} (absent: plain goods)}
 //   deal (absent: none open).{row (k), edit (an amount can be set), confirm (it can be confirmed), reason, title, text,
 //     amount (what the game's window holds now, as it clamped what was offered: > 0 taken, < 0 given), total (the
-//     money it writes for it, 0 none), weight (as written, "" none), note (what else it says of it, "" nothing)}
+//     money it writes for it, 0 none), weight (as written, "" none), note (what else it says of it, "" nothing), kind
+//     (what kind of thing the window says it is, "" nothing), stats.s<k>.{value, image} (its figures there; absent: none)}
+//   next (absent: none).{label, can, reason, icon}: the neighbouring window the game's button leads to (the ships)
 //   money (deals have prices), weighs (deals have a weight), unit (what follows a weight, "" nothing), types (rows
 //     may have a trade type)
 //   sides.s<k>.{key, label, selected, can}: whose side (ships, characters); switch: a side can be chosen now
@@ -35,4 +37,5 @@ extern void TouchAdpTrade_Category(aref ui, int tab);              // tabs t<k>
 extern void TouchAdpTrade_Press(aref ui, int button);              // buttons b<k>
 extern void TouchAdpTrade_TakeAll(aref ui);
 extern void TouchAdpTrade_TakeBest(aref ui); // the plan of `best` carried out
+extern void TouchAdpTrade_Next(aref ui);                           // to the window next to this one (next)
 extern void TouchAdpTrade_Leave(aref ui);

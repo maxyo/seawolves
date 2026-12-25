@@ -1,0 +1,331 @@
+{
+ "$comment": "The rest window of a game that also rests until night or morning and, in a tavern, for days (a recorded model, its texts placeholders).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "half a day chosen: the kinds of rest, the days not here, the dates; morning, one hour (the slider counts from one)",
+   "capability": "rest",
+   "game": {
+    "iHourWait": 12
+   },
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "go",
+      "label": "<rest.go>",
+      "reason": "",
+      "variant": "primary"
+     }
+    ],
+    "hours": [
+     {
+      "id": "1",
+      "label": "<rest.h1>",
+      "selected": false
+     },
+     {
+      "id": "3",
+      "label": "<rest.h3>",
+      "selected": false
+     },
+     {
+      "id": "6",
+      "label": "<rest.h6>",
+      "selected": false
+     },
+     {
+      "id": "12",
+      "label": "<rest.h12>",
+      "selected": true
+     },
+     {
+      "id": "24",
+      "label": "<rest.day>",
+      "selected": false
+     }
+    ],
+    "kinds": [
+     {
+      "disabled": false,
+      "id": "night",
+      "label": "<rest.night>",
+      "reason": "",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "morning",
+      "label": "<rest.morning>",
+      "reason": "",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "hours",
+      "label": "<rest.hours>",
+      "reason": "",
+      "selected": true
+     },
+     {
+      "disabled": true,
+      "id": "days",
+      "label": "<rest.days>",
+      "reason": "xxxxxx x xxxxxxx",
+      "selected": false
+     }
+    ],
+    "times": [
+     {
+      "k": "<rest.now>",
+      "v": "1 октября 1654 11:30"
+     },
+     {
+      "k": "<rest.until>",
+      "v": "1 октября 1654 23:30"
+     }
+    ],
+    "title": "<rest.title>"
+   },
+   "modals": [
+    "rest rest-close"
+   ],
+   "events": [
+    [
+     "kinds",
+     "select",
+     "morning"
+    ],
+    [
+     "hours",
+     "select",
+     "1"
+    ],
+    [
+     "go",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send TIME_CHECK#1 toggle 1",
+    "hold",
+    "send HOURS_SLIDE set 0",
+    "hold",
+    "send OK_BTN press "
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 195,
+    "schemaVersion": 2,
+    "screen": "tavernwait",
+    "screenRevision": 44,
+    "widgets": [
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 528,
+        "height": 0,
+        "imageRevision": 528,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        },
+        "tintArgb": 2155905152,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "FADER",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxx xxxxxxx xx xxxxxx xxxxxxxxx?",
+      "node": "ADD_TEXT",
+      "rowId": "",
+      "type": "text",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 1,
+      "label": "xxxxxx:",
+      "node": "ADD_TEXT",
+      "rowId": "",
+      "type": "text",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "exclusive": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxxx xx xxxx",
+      "node": "TIME_CHECK",
+      "rowId": "",
+      "type": "check",
+      "value": "0"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "exclusive": true,
+      "images": [],
+      "index": 1,
+      "label": "xxxxxxxxx xx xxxx",
+      "node": "TIME_CHECK",
+      "rowId": "",
+      "type": "check",
+      "value": "0"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "exclusive": true,
+      "images": [],
+      "index": 2,
+      "label": "xxxxxxxxx xxxxxxxxx xxxxx",
+      "node": "TIME_CHECK",
+      "rowId": "",
+      "type": "check",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "exclusive": true,
+      "images": [],
+      "index": 3,
+      "label": "xxxxxxxxx xxxxxxxxx xxxx",
+      "node": "TIME_CHECK",
+      "rowId": "",
+      "type": "check",
+      "value": "0"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "1 октября 1654 11:30",
+      "node": "CURRENT_DATE_CAPTION",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 2,
+      "label": "xxxxxxxxx xx:",
+      "node": "ADD_TEXT",
+      "rowId": "",
+      "type": "text",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "1 октября 1654 23:30",
+      "node": "RESTTIME_TEXT",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "(xxxxxx x xxxxxxx)",
+      "node": "DAYS_INFO",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xx xxxxx",
+      "node": "TIME_TEXT",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [
+       "set"
+      ],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "",
+      "max": 23,
+      "min": 0,
+      "node": "HOURS_SLIDE",
+      "rowId": "",
+      "step": 1,
+      "type": "slider",
+      "value": "11"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xx",
+      "node": "OK_BTN",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxx",
+      "node": "CANCEL_BTN",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     }
+    ]
+   }
+  }
+ ]
+}

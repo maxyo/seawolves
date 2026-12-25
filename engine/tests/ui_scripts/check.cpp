@@ -519,7 +519,7 @@ TEST_CASE("the pack's segments are attached after Main, each on its own")
     const auto &rest = Screen(vm, "rest");
     CHECK(rest.interface == "tavernwait"); // from the adapter's binding
     CHECK(rest.component == "s-rest");
-    CHECK(rest.nodes.size() == 5);
+    CHECK(rest.nodes.size() == 12);
     // The game's adapters need the game's scripts, which this program does not have: left out, loudly, the rest kept.
     CHECK_FALSE(vm.Loaded("interface/android_ui_bootstrap.c"));
     CHECK(log.Has("UI script interface/android_ui_bootstrap.c is off: does not compile"));
@@ -1458,9 +1458,15 @@ TEST_CASE("the generic layout and the Other sheet give their pack screens the pr
     CheckCases("generic", "generic");
 }
 
+TEST_CASE("the rest screen's script offers the kinds of rest a window has besides its hours")
+{
+    CheckCases("rest", "rest_cl");
+}
+
 TEST_CASE("the alchemy screen's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("alchemy", "alchemy");
+    CheckCases("alchemy", "alchemy_cl");
 }
 
 TEST_CASE("a screen's script gets the admitted widgets in its object, a table's rows with their cells")

@@ -340,7 +340,7 @@ void CXI_SCROLLEDPICTURE::SetScale(float fsx, float fsy)
 #ifdef STORM_TOUCH_UI
 // The scrolled picture as a map for touch (type "map"): the whole picture as a texture source,
 // context "base" (the size the scripts measure it in, ini basesize) and "view" (the part the
-// game shows now, in the same units), then one "map_marker" widget per imagelist entry with
+// game shows now, in the same units) and the node's place on the screen, then one "map_marker" widget per imagelist entry with
 // its centre and size in base units. The portable UI pans and zooms the picture itself; a tap
 // comes back as a "point" of "<x>,<y>" in base units and "release" ends the hold.
 void CXI_SCROLLEDPICTURE::MobileCollect(std::vector<MobileWidget> &widgets) const
@@ -361,6 +361,7 @@ void CXI_SCROLLEDPICTURE::MobileCollect(std::vector<MobileWidget> &widgets) cons
     map.context["base"] = MobileNumber(m_fpBaseSize.x) + "," + MobileNumber(m_fpBaseSize.y);
     map.context["view"] = MobileNumber(m_v[0].tu * m_fpBaseSize.x) + "," + MobileNumber(m_v[0].tv * m_fpBaseSize.y) + "," +
                           MobileNumber(m_v[3].tu * m_fpBaseSize.x) + "," + MobileNumber(m_v[3].tv * m_fpBaseSize.y);
+    MobilePlace(map, m_rect);
     if (map.enabled && m_pCommands[RClickCommand()].bUse && m_pCommands[RClickCommand()].sEventName)
         map.actions = {"point", "release"};
     widgets.push_back(std::move(map));

@@ -248,7 +248,10 @@ aref TouchLegTrade_Fresh(aref data, aref columns, string node, aref headers, are
 	                otherText = "", buyText = "", sellText = "", can = false, reason = row.reason, selected = false,
 	                pack = 1};
 	CopyAttributes(at, &fresh);
-	if (sti(columns.pack) >= 0) at.pack = UiAmount(TouchLegLib_Cell(row, sti(columns.pack)), "the pack column");
+	// a window that moves packs without writing how much one holds: the good's own pack
+	if (CheckAttribute(columns, "packs") && !CheckAttribute(row, "cells.c" + columns.pack))
+		at.pack = sti(Goods[TouchLegTrade_Good(node, row)].Units);
+	else if (sti(columns.pack) >= 0) at.pack = UiAmount(TouchLegLib_Cell(row, sti(columns.pack)), "the pack column");
 	at.weight = TouchLegTrade_PieceWeight(data, columns, node, row, at);
 	if (sti(data.goods)) at.weight = at.weight + TouchAdpCargoWeight_Unit();
 	aref image;
@@ -409,7 +412,29 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	aref at;
 	makearef(at, out.deal);
 	CopyAttributes(at, &deal);
+	at.kind = "";
+	if (CheckAttribute(data, "kinds"))
+	{
+		aref kinds;
+		makearef(kinds, data.kinds);
+		at.kind = TouchLegTrade_Kinds(model, kinds);
+	}
+	if (CheckAttribute(data, "stats")) TouchLegLib_Figures(model, data.stats, at);
 	TouchLegTrade_Answer(data, model, row, at);
+}
+
+// What the window says the item is: its nodes <prefix>1<suffix>, <prefix>2<suffix>…, a word each, as one line.
+string TouchLegTrade_Kinds(aref model, aref kinds)
+{
+	string line = "";
+	for (int k = 1; CheckAttribute(model, kinds.prefix + k + kinds.suffix); k++)
+	{
+		string word = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, kinds.prefix + k + kinds.suffix)));
+		if (word == "") continue;
+		if (line != "") line += " · ";
+		line += word;
+	}
+	return line;
 }
 
 // What the game's window holds now, as its ChangeQTY_EDIT has clamped and counted it: our side after the deal
@@ -553,6 +578,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
+	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	out.waits = TouchLegTrade_Follow(ui, out);
 	if (sti(out.waits)) UiAwait();
@@ -725,6 +751,12 @@ void TouchAdpTrade_TakeBest(aref ui)
 	if (TouchLegTrade_Best.plan == "") UiError("trade: the most valuable is taken with no plan");
 	TouchLegTrade_Cancel(ui);
 	UiSend("ANDROID_LOOT", "take", TouchLegTrade_Best.plan);
+}
+
+void TouchAdpTrade_Next(aref ui)
+{
+	TouchLegTrade_Step("", "", "", -1);
+	UiSend(ui.data.next.node, "press", "");
 }
 
 // The game's exit closes its amount window when one is open and leaves only when none is (a window without a cancel

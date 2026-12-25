@@ -64,6 +64,32 @@ void MobileButtonCollect(const Button &b, std::string_view screen, std::vector<M
         if (label && !b.m_bUse)
             return;
     }
+    // These icon/hit-area nodes deliberately keep text in STR_BUTTONS. Export
+    // the actual command-bearing node, using the same localized resource key.
+    // Before the icon buttons below: a window's sections have the game's words on every screen.
+    if ((!label || !*label) && b.pStringService)
+    {
+        std::string baseName = name;
+        if (baseName.size() > 2 && baseName.compare(baseName.size() - 2, 2, "_2") == 0)
+            baseName.resize(baseName.size() - 2);
+        static constexpr struct
+        {
+            const char *node;
+            const char *key;
+        } navigation[] = {{"I_SHIP", "buttonShip"},      {"I_QUESTBOOK", "buttonQuestBook"},
+                          {"I_NATIONS", "buttonNation"}, {"I_TRADEBOOK", "buttonTradeBook"},
+                          {"I_ITEMS", "Sel Items"},      {"I_CHARACTER", "buttonCharacter"},
+                          {"I_INVENTORY", "buttonInventory"}, {"I_ECONOMICS", "buttonEconomics"},
+                          {"I_ABILITIES", "buttonAbilities"}};
+        for (const auto &entry : navigation)
+            if (baseName == entry.node)
+            {
+                const auto id = b.pStringService->GetStringNum(entry.key);
+                if (id != -1)
+                    label = b.pStringService->GetString(id);
+                break;
+            }
+    }
     // Screens ported to the portable UI that work through icon buttons without text: the
     // tavern mini-games (cup, deck, dice, pass), repair (amount arrows), the loot / exchange
     // screen (ship and crew arrows, quantity arrows), sail emblems, purchase list,
@@ -76,29 +102,6 @@ void MobileButtonCollect(const Button &b, std::string_view screen, std::vector<M
     for (const char *id : iconScreens)
         if ((!label || !*label) && screen == id)
             label = b.m_nodeName;
-    // These icon/hit-area nodes deliberately keep text in STR_BUTTONS. Export
-    // the actual command-bearing node, using the same localized resource key.
-    if ((!label || !*label) && b.pStringService)
-    {
-        std::string baseName = name;
-        if (baseName.size() > 2 && baseName.compare(baseName.size() - 2, 2, "_2") == 0)
-            baseName.resize(baseName.size() - 2);
-        static constexpr struct
-        {
-            const char *node;
-            const char *key;
-        } navigation[] = {{"I_SHIP", "buttonShip"},      {"I_QUESTBOOK", "buttonQuestBook"},
-                          {"I_NATIONS", "buttonNation"}, {"I_TRADEBOOK", "buttonTradeBook"},
-                          {"I_ITEMS", "Sel Items"},      {"I_CHARACTER", "buttonCharacter"}};
-        for (const auto &entry : navigation)
-            if (baseName == entry.node)
-            {
-                const auto id = b.pStringService->GetStringNum(entry.key);
-                if (id != -1)
-                    label = b.pStringService->GetString(id);
-                break;
-            }
-    }
     if (label && *label)
         widgets.push_back({name, "button", label, "", -1, b.m_rect.top * 8192 + b.m_rect.left,
                            b.m_bUse && b.m_bClickable && !b.m_bLockedNode && !b.m_bLockStatus &&

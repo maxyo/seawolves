@@ -36,15 +36,18 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 	if (CheckAttribute(model, "LOYALITY_STR")) at.standing.caption = TouchLib_Trim(TouchLegLib_Label(model, "LOYALITY_STR"));
 	at.standing.value = "";
 	at.standing.authority = false;
+	bool named = at.standing.caption != ""; // the skills' window names no figure of its own
 	if (sti(chr.index) == GetMainCharacterIndex())
 	{
 		if (CheckAttribute(chr, "reputation.authority"))
 		{
+			if (!named) at.standing.caption = XI_ConvertString("Authority");
 			at.standing.value = chr.reputation.authority;
 			at.standing.authority = true;
 		}
 		return;
 	}
+	if (!named) at.standing.caption = XI_ConvertString("Loyality");
 	at.standing.value = TouchLegLib_Loyalty(chr);
 	at.salary = GetMoneyForOfficerFull(chr);
 }

@@ -7,7 +7,7 @@
 "widgets":[
 {"node":"TITLE","type":"heading","label":"Картографический атлас","index":-1,"order":1},
 {"node":"EXIT_BTN","type":"button","index":-1,"order":2,"actions":["press"]},
-{"node":"MAP","type":"map","index":-1,"order":3,"images":[{"handle":1,"imageRevision":1,"tintArgb":4286611584,"source":{"kind":"texture","image":"interfaces/maps/martinica"}}],"actions":["point","release"],"context":{"base":"2048,2048","view":"0,0,2048,2048"}},
+{"node":"MAP","type":"map","index":-1,"order":3,"images":[{"handle":1,"imageRevision":1,"tintArgb":4286611584,"source":{"kind":"texture","image":"interfaces/maps/martinica"}}],"actions":["point","release"],"context":{"base":"2048,2048","view":"0,0,2048,2048","left":"6","top":"44","right":"611","bottom":"586"}},
 {"node":"STR_1","type":"text","label":"Выберите карту","index":-1,"order":4},
 {"node":"TABLE_MAPS","type":"choice","label":"Отличная карта","value":"0","index":1,"order":10,"rowId":"mapview:item:60","actions":["select"],"cells":[{"text":"Отличная карта"}]},
 {"node":"TABLE_MAPS","type":"choice","label":"Карта Мартиники","value":"1","index":2,"order":11,"rowId":"mapview:item:61","actions":["select"],"cells":[{"text":"Карта Мартиники"}]},

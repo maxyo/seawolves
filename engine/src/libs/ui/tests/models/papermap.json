@@ -7,7 +7,7 @@
 "widgets":[
 {"node":"MAIN_BACK","type":"image","index":-1,"enabled":false,"images":[{"handle":191,"imageRevision":191,"tintArgb":4286611584,"source":{"kind":"texture","image":"interfaces/card_desk"}}]},
 {"node":"TITLE","type":"heading","label":"  Карта ","index":-1},
-{"node":"MAP","type":"map","index":-1,"images":[{"handle":192,"imageRevision":192,"tintArgb":4286611584,"source":{"kind":"texture","image":"interfaces/map"}}],"actions":["point","release"],"context":{"base":"2048,2048","view":"0,0,1024,1024"}},
+{"node":"MAP","type":"map","index":-1,"images":[{"handle":192,"imageRevision":192,"tintArgb":4286611584,"source":{"kind":"texture","image":"interfaces/map"}}],"actions":["point","release"],"context":{"base":"2048,2048","view":"0,0,1024,1024","left":"6","top":"50","right":"630","bottom":"594"}},
 {"node":"MAP","type":"map_marker","index":0,"enabled":false,"rowId":"FortFrance","images":[{"handle":193,"imageRevision":193,"tintArgb":4286611584,"source":{"kind":"atlas","group":"MAIN_ICONS","image":"France"}}],"context":{"x":"1530","y":"1548","width":"12","height":"12"}},
 {"node":"MAP","type":"map_marker","index":1,"enabled":false,"rowId":"LeFransua","images":[{"handle":194,"imageRevision":194,"tintArgb":4286611584,"source":{"kind":"atlas","group":"MAIN_ICONS","image":"Pirate"}}],"context":{"x":"1600","y":"1508","width":"12","height":"12"}},
 {"node":"MAP","type":"map_marker","index":2,"enabled":false,"rowId":"Bridgetown","images":[{"handle":195,"imageRevision":195,"tintArgb":4286611584,"source":{"kind":"atlas","group":"MAIN_ICONS","image":"England"}}],"context":{"x":"1700","y":"1658","width":"12","height":"12"}},

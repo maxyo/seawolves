@@ -5,17 +5,25 @@
 
 #include <cassert>
 #include <iostream>
+#include <utility>
 
-// The interface's strings: "Ship" under buttonShip.
+// The interface's strings: the words of some window sections.
 struct Strings
 {
-    const char *GetString(int) const
+    static constexpr const char *rows[][2] = {{"buttonShip", "Ship"},
+                                              {"buttonInventory", "Equipment"},
+                                              {"buttonEconomics", "Colonies"},
+                                              {"buttonAbilities", "Skills"}};
+    const char *GetString(int id) const
     {
-        return "Ship";
+        return rows[id][1];
     }
     int GetStringNum(const char *key) const
     {
-        return std::string(key) == "buttonShip" ? 0 : -1;
+        for (int id = 0; id < 4; ++id)
+            if (std::string(key) == rows[id][0])
+                return id;
+        return -1;
     }
 };
 // The members of CXI_BUTTON that MobileButtonCollect reads.
@@ -79,6 +87,17 @@ int main()
         widgets = collect();
         assert(widgets.size() == 1 && widgets[0].label == "Ship" && widgets[0].actions.empty());
     }
+    // Caribbean Legend's sections, in the game's words on the icon screens too (its ship window).
+    for (const char *window : {"abilities", "ship"})
+        for (const auto &[node, label] : {std::pair{"I_INVENTORY_2", "Equipment"}, std::pair{"I_ECONOMICS_2", "Colonies"},
+                                          std::pair{"I_ABILITIES_2", "Skills"}, std::pair{"I_SHIP_2", "Ship"}})
+        {
+            screen = window;
+            button.m_nodeName = node;
+            widgets = collect();
+            assert(widgets.size() == 1 && widgets[0].label == label);
+        }
+    screen = "items";
     button.m_nodeName = "I_QUESTBOOK"; // no such string: not shown
     assert(collect().empty());
     button.pStringService = nullptr;

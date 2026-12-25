@@ -108,39 +108,8 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 	TouchLegLib_Crew(model, "TABLE_CREW", "", chr, quality);
 	TouchLegLib_ButtonAs(model, "CREW_MORALE_BUTTON", out, "morale");
 	TouchLegLib_ButtonAs(model, "CREW_EXP_BUTTON", out, "training");
-	TouchClShipFigures_Traits(model, chr, out);
+	TouchLegLib_Traits(model, "SetShipPerksTooltip", chr, out);
 	TouchClShipFigures_Supplies(model, out);
-}
-
-// The ship's speciality and trait (SHIP_PERK1, SHIP_PERK2), described by the window's tooltip function.
-void TouchClShipFigures_Traits(aref model, ref chr, aref out)
-{
-	aref traits;
-	makearef(traits, out.traits);
-	for (int n = 1; n <= 2; n++)
-	{
-		string node = "SHIP_PERK" + n;
-		object image;
-		if (!TouchLegLib_NodeImage(model, node, &image)) continue;
-		string header = "";
-		string text = "";
-		string more = "";
-		string last = "";
-		string picture = "";
-		string group = "";
-		string groupPicture = "";
-		call ("SetShipPerksTooltip")(chr, node, &header, &text, &more, &last, &picture, &group, &groupPicture);
-		aref at = TouchLib_Add(traits, "t");
-		aref shown;
-		makearef(shown, at.image);
-		CopyAttributes(shown, &image);
-		at.title = TouchLib_Trim(UiPlainText(header));
-		string plain = TouchLib_Trim(UiPlainText(text));
-		int line = findSubStr(plain, TouchLib_Newline(), 0);
-		at.name = plain;
-		if (line > 0) at.name = TouchLib_Cut(plain, 0, line);
-		at.text = TouchLegLib_StockText(UiPlainText(text + TouchLib_Newline() + last));
-	}
 }
 
 // The supplies TABLE_SUPPLIES writes: each cell a good's picture and its stock as the window writes it, named as the

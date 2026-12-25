@@ -26,6 +26,8 @@ void TouchAdpAlchemy_State(aref ui, aref out)
 	DeleteAttribute(out, "");
 	out.title = TouchLib_Trim(TouchLegLib_Label(model, "STORECAPTION1"));
 	out.batches = 0;
+	out.working = false; // made in the tap
+	out.work = "";
 	if (!CheckAttribute(model, "ANDROID_ALCHEMY_RECIPE.rows")) UiError("alchemy: the engine lists no recipes");
 	aref recipes;
 	makearef(recipes, out.recipes);
@@ -75,7 +77,7 @@ void TouchAdpAlchemy_State(aref ui, aref out)
 		int part = TouchLegAlchemy_Item(component.id);
 		object entry = {key = component.id, label = GetConvertStr(Items[part].name, "ItemsDescribe.txt"),
 		                have = GetCharacterFreeItem(hero, component.id) + GetCharacterFreeItem(pot, component.id),
-		                per = sti(component.qty), catalyst = component.use != "component"};
+		                per = sti(component.qty), catalyst = component.use != "component", returns = false};
 		aref at2 = TouchLib_Add(parts, "p");
 		CopyAttributes(at2, &entry);
 		aref image2;

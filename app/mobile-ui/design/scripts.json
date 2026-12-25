@@ -13,6 +13,9 @@
       ["I_CHARACTER", "button"], ["I_SHIP", "button"], ["I_QUESTBOOK", "button"], ["I_TRADEBOOK", "button"],
       ["I_NATIONS", "button"], ["I_ITEMS", "button"], ["STR_BUTTONS", "text"]
     ],
+    "item-figures": [
+      ["TABLE_ITEM_STATS", "choice|table"], ["ITEM_WEIGHT_VALUE", "text"], ["DESCRIPTOR_*", "text"]
+    ],
     "qty-window": [
       ["QTY_EDIT", "edit"], ["QTY_OK_BUTTON", "button"], ["QTY_CANCEL_BUTTON", "button"], ["QTY_ADD_BUTTON", "button"],
       ["QTY_REMOVE_BUTTON", "button"], ["QTY_ADD_ALL_BUTTON", "button"], ["QTY_REMOVE_ALL_BUTTON", "button"],
@@ -24,7 +27,7 @@
       ["INFO_BORDERS", "image"], ["STATICIMAGES", "image"]
     ],
     "map": [
-      ["MAP", "map|map_marker"], ["STR_NOMAP", "text"], ["TITLE", "heading|text"], ["EXIT_BTN", "button"], ["OK", "button"],
+      ["MAP", "map|map_marker"], ["MAPS", "map"], ["MAIN_MAP", "image"], ["STR_NOMAP", "text"], ["TITLE", "heading|text"], ["EXIT_BTN", "button"], ["OK", "button"],
       ["TABLE_MAPS", "choice"], ["STR_1", "text"], ["MAPS_LIST", "text"], ["INFO_CAPTION", "text|heading"],
       ["INFO_NATION_PICTURE", "image"], ["COLONY_*", "text"], ["IMPORT*", "text|image"], ["EXPORT*", "text|image"],
       ["CONTRABAND_CAPTION", "text"], ["AGGRESSIVE_CAPTION", "text"], ["TRADEASSISTANT_*", "text"],
@@ -116,7 +119,9 @@
           "interface": "tavernwait",
           "nodes": [
             ["HOURS_SLIDE", "slider", true], ["OK_BTN", "button", true], ["CANCEL_BTN", "button"],
-            ["EXIT_BTN", "button"], ["INFO_TEXT", "text"]
+            ["EXIT_BTN", "button"], ["INFO_TEXT", "text"], ["TIME_CHECK", "check"],
+            ["CURRENT_DATE_CAPTION", "text"], ["RESTTIME_TEXT", "text"], ["DAYS_INFO", "text"],
+            ["ADD_TEXT", "text"], ["TIME_TEXT", "text"], ["FADER", "image"]
           ]
         }
       ]
@@ -275,7 +280,7 @@
             ["SPA_THR", "image"], ["HOL_THR", "image"], ["PIR_THR", "image"], ["LICENSE_TEXT", "text"],
             ["LICENSE_VIOLATION_*", "check"], ["INFO_FLAG", "text"], ["POINTER_*", "image"], ["STR_TITLES", "text"],
             ["STR_NATIONS", "text"], ["BARS_STR", "text"], ["HELP_*", "image"], ["MONEY", "text"], ["WEIGHT", "text"],
-            ["Dublon", "text"], ["STR_TITLE", "text"]
+            ["Dublon", "text"], ["STR_TITLE", "text"], ["KEY_STRS", "text"]
           ],
           "data": {
             "raise": "FLAGS CHANGEFLAG", "standing": "_Text _REP",
@@ -363,7 +368,7 @@
             ["REPAIR_QTY_*", "text"], ["REPAIR_HULL_CAPTION", "text"], ["REPAIR_MAST_CAPTION", "text"],
             ["REPAIR_SAIL_CAPTION", "text"], ["REPAIR_WINDOW_CAPTION", "text|heading"], ["REPAIR_SHIP_NAME", "text"],
             ["REPAIR_ALL_SHIP", "button"], ["REPAIR_ALL_SQUADRON", "button"], ["REPAIR_CANCEL", "button"],
-            ["EXIT_BTN", "button"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
+            ["TITLE", "heading"], ["EXIT_BTN", "button"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
             ["NAME_STR", "text"], ["LOCATION_STR", "text"], ["TIME_STR", "text"], ["REPAIR_*", "image"],
             ["MAIN_CHARACTER_*", "image"], ["OTHER_*", "image"]
           ]
@@ -430,11 +435,11 @@
       "provides": ["adapter:map"],
       "optional": ["adapter:goods_sections", "adapter:map_supplies"],
       "binds": [
-        {"capability": "map_atlas", "interface": "mapview", "nodes": ["@map"], "data": {"exit": "EXIT_BTN", "backdrop": ""}},
+        {"capability": "map_atlas", "interface": "mapview", "nodes": ["@map"], "data": {"exit": "EXIT_BTN", "backdrop": "MAIN_MAP", "chart": "MAPS"}},
         {
           "capability": "map_best", "interface": "mapbest", "nodes": ["@map"],
           "data": {
-            "exit": "EXIT_BTN", "backdrop": "MAIN_BACK", "supplies": "1",
+            "exit": "EXIT_BTN", "backdrop": "MAIN_MAP MAIN_BACK", "supplies": "1",
             "pictures": {
               "node": "GOODS_PICTURES",
               "sections": {
@@ -774,10 +779,13 @@
             ["CANCEL_ADD_OFFICER", "button"], ["OFFICER_EXIT_BTN", "button"], ["RPG_*", "text|heading|choice|table"],
             ["CANNONS_CAPTION", "text|heading"], ["CANNONS_TEXT", "text"], ["CANNONS_QTY_*", "text"],
             ["CANNONS_CANCEL", "button"], ["CANNONS_EXIT_BTN", "button"], ["CANNONS_SHIP", "image"],
-            ["CANNONS_PIC", "image"], ["TOOLTIP_*", "text|heading|image"]
+            ["CANNONS_PIC", "image"], ["TOOLTIP_*", "text|heading|image"], ["BUY_CANNONS", "button"],
+            ["CHARACTER_NAME", "text"], ["STORE_CAPACITY", "text"], ["SHIP_PERK*", "image"]
           ],
           "data": {"title": "TITLE STORECAPTION", "money": "MONEY_TEXT OUR_GOLD",
-                   "caption": "FRAME_INFO_CAPTION INFO_CAPTION", "repairPrice": "REPAIR_WINDOW_TEXT REPAIR_MONEY_TEXT"}
+                   "caption": "FRAME_INFO_CAPTION INFO_CAPTION", "repairPrice": "REPAIR_WINDOW_TEXT REPAIR_MONEY_TEXT",
+                   "next": {"node": "BUY_CANNONS", "icon": "cannon"},
+                   "traits": {"describe": "SetShipPerksTooltip", "ours": "refCharacter", "offer": "refNPCShipyard"}}
         }
       ]
     },
@@ -845,7 +853,7 @@
             ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
             ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
           ],
-          "data": {"own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 5, "packWeight": -1,
+          "data": {"own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 5, "packs": true, "packWeight": -1,
                    "items": false, "goods": true, "pieces": false, "types": false,
                    "second": {"node": "TABLE_LIST_CANNONS", "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": -1,
                               "packWeight": -1}}
@@ -1034,6 +1042,30 @@
             ["TABLE_REMOVE_ALL_BUTTON", "button"]
           ],
           "data": {"kinds": {"ammo": "alchemy.kind_ammo", "tool": "alchemy.kind_tool", "talisman": "alchemy.kind_talisman"}}
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/alchemy.c",
+      "set": "caribbean_legend",
+      "requires": [
+        "fn:ALCH_HasTool/1", "fn:ALCH_GetTools/0", "fn:PCharItemsTotal/1", "fn:GetItemIndex/1", "fn:GetConvertStr/2",
+        "fn:GetCharacterFreeItem/2", "fn:GetMainCharacter/0", "var:Items", "var:GameInterface"
+      ],
+      "provides": ["adapter:alchemy"],
+      "binds": [
+        {
+          "capability": "alchemy",
+          "interface": "alchemy",
+          "nodes": [
+            ["TABLE_RECIPES", "choice", true], ["CREATE_BUTTON", "button", true], ["QTY_EDIT", "edit", true],
+            ["QTY_REMOVE_BUTTON", "button", true], ["QTY_ADD_BUTTON", "button"], ["TITLE", "heading"],
+            ["EXIT_BTN", "button"], ["ITEM_NAME", "text"], ["ITEM_PICTURE", "image"], ["TITLE_TOOLS", "text"],
+            ["TABLE_TOOLS", "choice|table"], ["TOOL_*", "image"], ["DESCRIPTOR_*", "text"],
+            ["ITEM_WEIGHT_VALUE", "text"], ["TABLE_ITEM_STATS", "choice|table"],
+            ["TABLE_INGREDIENTS", "choice|table"], ["QTY_EDIT_BOX", "image"], ["CHECKBOX_SORT", "check"],
+            ["HELP", "image"], ["FADER", "image"], ["OPERATION_*", "text|image"]
+          ]
         }
       ]
     },
@@ -1327,11 +1359,14 @@
           "nodes": [
             "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
             ["TABSTR_*", "text"], ["OUR_GOLD", "text"], ["STORE_GOLD", "text"], ["STORE_CAPACITY", "text"],
-            ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"]
+            ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"],
+            "@item-figures", ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"], ["FOOD_SHIP", "text"],
+            ["KEY_STRS", "text"]
           ],
           "data": {
             "own": 1, "other": -1, "name": 0, "buy": -1, "sell": 3, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": true, "types": false, "owners": "CHARACTERS_SCROLL",
+            "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "second": {
               "node": "TABLE_LIST2", "own": -1, "other": 1, "name": 0, "buy": 3, "sell": -1, "pack": -1, "packWeight": -1
             }
@@ -1362,12 +1397,14 @@
           "capability": "trade_cannons",
           "interface": "cannons",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"]
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window",
+            ["QTY_BUYSELL_BUTTON", "button"], ["BUY_SHIPS", "button"], ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"],
+            ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"], ["FOOD_SHIP", "text"], ["KEY_STRS", "text"]
           ],
           "data": {
             "own": 0, "other": 4, "name": 2, "buy": 3, "sell": 1, "pack": -1, "packWeight": 8, "items": false,
             "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL", "panel": true,
-            "details": {"d1": 5, "d2": 6, "d3": 7}
+            "details": {"d1": 5, "d2": 6, "d3": 7}, "next": {"node": "BUY_SHIPS", "icon": "ship"}
           }
         }
       ]
@@ -1384,11 +1421,12 @@
             ["MAIN_CHARACTER_WEIGHT", "text"], ["OTHER_WEIGHT", "text"], ["LEFTSCROLLBUTTON", "button"],
             ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
             ["OTHER_TABLE_CAPTION", "text"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"],
-            ["ITEM_WEIGHT_VALUE", "text"], ["KEY_STRS", "text"], "@qty-window"
+            "@item-figures", ["KEY_STRS", "text"], "@qty-window"
           ],
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
+            "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         }
@@ -1559,6 +1597,7 @@
           "nodes": [
             ["EXIT_BTN", "button", true], ["ANDROID_GOODS_ORDER", "choice"], ["BTN_CHOOSESHIP_LEFT", "button"],
             ["BTN_CHOOSESHIP_RIGHT", "button"], ["CHECK_BUYCONTRABAND", "check"], ["MAIN_BACK", "image"],
+            ["TITLE", "heading"],
             ["TG_*", "text|edit|button|image"], ["GOODS_ICONS", "map|map_marker"]
           ]
         }
@@ -1763,7 +1802,6 @@
     },
     {
       "file": "interface/touch/screens/alchemy.c",
-      "set": "legacy",
       "uses": ["adapter:alchemy"],
       "screens": [{"capability": "alchemy", "component": "s-alchemy"}]
     },

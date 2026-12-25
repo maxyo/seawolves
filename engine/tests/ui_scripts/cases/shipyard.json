@@ -978,7 +978,8 @@
      ],
      "image": null,
      "sub": "Кеч · <yard.class> 5",
-     "title": "Марта"
+     "title": "Марта",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -2050,7 +2051,8 @@
      ],
      "image": null,
      "sub": "Шлюпка · <yard.class> 6",
-     "title": "Чайка"
+     "title": "Чайка",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -3133,7 +3135,8 @@
      ],
      "image": null,
      "sub": "Шлюпка · <yard.class> 6",
-     "title": "Чайка"
+     "title": "Чайка",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -4277,7 +4280,8 @@
      ],
      "image": null,
      "sub": "Кеч · <yard.class> 5",
-     "title": "Марта"
+     "title": "Марта",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -5380,7 +5384,8 @@
      ],
      "image": null,
      "sub": "Кеч · <yard.class> 5",
-     "title": "Марта"
+     "title": "Марта",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -7226,7 +7231,8 @@
      ],
      "image": null,
      "sub": "Кеч · <yard.class> 5",
-     "title": "Марта"
+     "title": "Марта",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -8513,7 +8519,8 @@
      ],
      "image": null,
      "sub": "Кеч · <yard.class> 5",
-     "title": "Марта"
+     "title": "Марта",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -9059,7 +9066,8 @@
      ],
      "image": null,
      "sub": "Шлюпка · <yard.class> 6",
-     "title": "Чайка"
+     "title": "Чайка",
+     "traits": []
     },
     "empty": "",
     "fleet": [

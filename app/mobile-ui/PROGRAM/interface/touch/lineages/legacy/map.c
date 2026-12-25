@@ -2,7 +2,7 @@
 // The maps of this lineage (mapview, MapBest, PaperMap): the scrolled picture MAP the engine exports with its base
 // size, view and imagelist markers, a point given back as the right click the scripts read, and the colony window
 // they fill while it is held. The binding's data: exit (the node that leaves), backdrop (the picture under a
-// transparent MAP, "" none), and pictures (absent: the window names its goods by nodes), MapBest's goods drawn as
+// transparent MAP, the first of these nodes the window has, "" none), chart (absent: every map is MAP), and pictures (absent: the window names its goods by nodes), MapBest's goods drawn as
 // pictures of `node`: sections.s<k>.{drawn (the game's name of the list, as goods_sections gives it), caption, page,
 // prices (the node of the profits beside its goods)}; without that script fix, the lists by the pictures' places:
 // colonyFrom (x of the colony's goods), bands.b<k>.{caption, from, to} (their y bands), returnFrom (x of the trade
@@ -314,6 +314,79 @@ void TouchLegMap_Colony(aref model, aref data, aref out)
 	TouchLegMap_Section(model, "TRADEASSISTANT", "assistant", sections);
 }
 
+// The node of the map shown now, "" none: MAP, the one its points are given to, or where the window keeps the plain
+// charts of its atlas apart from the map of the whole archipelago, their picture (data.chart).
+string TouchLegMap_Node(aref model, aref data)
+{
+	if (CheckAttribute(model, "MAP")) return "MAP";
+	if (CheckAttribute(data, "chart") && CheckAttribute(model, data.chart)) return data.chart;
+	return "";
+}
+
+int TouchLegMap_Whole(float value)
+{
+	if (value < 0.0) return makeint(value - 0.5);
+	return makeint(value + 0.5);
+}
+
+// The node that draws the picture of the map `node`, and the picture: its own, else the backdrop's.
+string TouchLegMap_Sheet(aref model, aref data, string node, aref image)
+{
+	if (TouchLegLib_NodeImage(model, node, image)) return node;
+	string backdrop = TouchLegLib_Exit(model, data.backdrop);
+	if (!TouchLegLib_NodeImage(model, backdrop, image)) UiError("map: no picture for " + node + " (nor its backdrop)");
+	return backdrop;
+}
+
+// The game's map as it is drawn: `node` holds the points in units of its own (base), `sheet` the picture, which may
+// stand out round the node (a frame drawn in the paper), and both are stretched on the screen. Ours measures the whole
+// sheet in the points' units across: .base (the size of the sheet), .x, .y (where the points begin on it), .tall (how much
+// longer a unit of theirs is down than across), .view (the part the game shows).
+void TouchLegMap_Frame(aref model, string node, string sheet, aref out)
+{
+	aref at, paper;
+	makearef(at, model.(node).context);
+	makearef(paper, model.(sheet).context);
+	object base, view;
+	TouchLib_Numbers(at.base, &base);
+	TouchLib_Numbers(at.view, &view);
+	float across = (stf(at.right) - stf(at.left)) / (stf(view.n2) - stf(view.n0));
+	float down = (stf(at.bottom) - stf(at.top)) / (stf(view.n3) - stf(view.n1));
+	if (across <= 0.0 || down <= 0.0) UiError("map: " + node + " has no size on the screen");
+	float tall = down / across;
+	float x = 0.0;
+	float y = 0.0;
+	float w = stf(base.n0);
+	float h = stf(base.n1) * tall;
+	if (sheet != node)
+	{
+		x = (stf(at.left) - stf(paper.left)) / across - stf(view.n0);
+		y = (stf(at.top) - stf(paper.top)) / across - stf(view.n1) * tall;
+		w = (stf(paper.right) - stf(paper.left)) / across;
+		h = (stf(paper.bottom) - stf(paper.top)) / across;
+	}
+	object frame = {x = x, y = y, tall = tall};
+	CopyAttributes(out, &frame);
+	out.base = TouchLegMap_Whole(w) + "," + TouchLegMap_Whole(h);
+	out.view = TouchLegMap_Whole(x + stf(view.n0)) + "," + TouchLegMap_Whole(y + stf(view.n1) * tall) + "," +
+	           TouchLegMap_Whole(x + stf(view.n2)) + "," + TouchLegMap_Whole(y + stf(view.n3) * tall);
+	if (sheet != node) out.view = "0,0," + out.base; // the frame of the paper with it
+}
+
+// A point of our map ("x,y") in the units of the game's node.
+string TouchLegMap_At(aref ui, string at)
+{
+	aref model = TouchLegLib_Model(ui);
+	aref data;
+	makearef(data, ui.data);
+	string node = TouchLegMap_Node(model, data);
+	object image, frame, point;
+	TouchLegMap_Frame(model, node, TouchLegMap_Sheet(model, data, node, &image), &frame);
+	TouchLib_Numbers(at, &point);
+	return TouchLegMap_Whole(stf(point.n0) - stf(frame.x)) + "," +
+	       TouchLegMap_Whole((stf(point.n1) - stf(frame.y)) / stf(frame.tall));
+}
+
 void TouchAdpMap_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -322,7 +395,8 @@ void TouchAdpMap_State(aref ui, aref out)
 	out.title = TouchLegLib_Label(model, "TITLE");
 	out.empty = "";
 	// The game hides its map and says so in STR_NOMAP when the hero carries none (Caribbean Legend's atlas).
-	if (!CheckAttribute(model, "MAP"))
+	string node = TouchLegMap_Node(model, data);
+	if (node == "")
 	{
 		out.empty = TouchLegLib_Text(model, "STR_NOMAP");
 		if (out.empty == "") UiError("map: the window has no MAP and says nothing of it (STR_NOMAP)");
@@ -331,22 +405,22 @@ void TouchAdpMap_State(aref ui, aref out)
 	aref map, image;
 	makearef(map, out.map);
 	makearef(image, map.image);
-	if (!TouchLegLib_NodeImage(model, "MAP", image))
-		if (!TouchLegLib_NodeImage(model, data.backdrop, image)) UiError("map: no picture for MAP (nor its backdrop)");
-	if (!CheckAttribute(model, "MAP.context.base")) UiError("map: MAP has no base size");
-	map.base = model.MAP.context.base;
-	map.view = model.MAP.context.view;
+	object frame;
+	TouchLegMap_Frame(model, node, TouchLegMap_Sheet(model, data, node, image), &frame);
+	map.base = frame.base;
+	map.view = frame.view;
 	out.ship = "";
 	aref markers;
 	makearef(markers, out.markers);
 	int k;
-	for (k = 0; k < TouchLib_Count(model, "MAP.rows"); k++)
+	for (k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
 	{
-		aref row = TouchLib_Item(model, "MAP.rows", k);
+		aref row = TouchLib_Item(model, node + ".rows", k);
 		if (CheckAttribute(row, "images.i0"))
 		{
 			aref marker = TouchLib_Add(markers, "m");
-			object place = {id = row.id, x = row.context.x, y = row.context.y, w = row.context.width,
+			object place = {id = row.id, x = TouchLegMap_Whole(stf(frame.x) + stf(row.context.x)),
+			                y = TouchLegMap_Whole(stf(frame.y) + stf(row.context.y) * stf(frame.tall)), w = row.context.width,
 			                h = row.context.height};
 			CopyAttributes(marker, &place);
 			TouchLib_Copy(marker, "image", row, "images.i0");
@@ -401,11 +475,25 @@ void TouchLegMap_Follow()
 
 void TouchAdpMap_Point(aref ui, string at)
 {
-	if (UiOffers("MAP", "point")) { UiSend("MAP", "point", at); return; }
+	TouchLegMap_Send(ui, TouchLegMap_At(ui, at));
+}
+
+void TouchAdpMap_Pick(aref ui, string id)
+{
+	aref model = TouchLegLib_Model(ui);
+	int k = TouchLib_Find(model, "MAP.rows", "id", id);
+	if (k < 0) return; // the game took the marker off its map
+	aref row = TouchLib_Item(model, "MAP.rows", k);
+	TouchLegMap_Send(ui, row.context.x + "," + row.context.y);
+}
+
+void TouchLegMap_Send(aref ui, string point)
+{
+	if (UiOffers("MAP", "point")) { UiSend("MAP", "point", point); return; }
 	// The colony window the game opens for a point locks its map (MapBest SelectRColony / HideRColony): a point at
 	// another place on our map, which stays open beside the colony, lets that colony go first.
 	if (TouchLegLib_Label(TouchLegLib_Model(ui), "INFO_CAPTION") == "") return;
-	TouchLegMap.point = at;
+	TouchLegMap.point = point;
 	UiSend("MAP", "release", "");
 	UiHold();
 }

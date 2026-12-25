@@ -14,6 +14,7 @@ void TouchAdpShipyard_State(aref ui, aref out)
 	DeleteAttribute(out, "");
 	out.title = TouchLib_Trim(TouchLegLib_Label(model, TouchLegLib_Exit(model, ui.data.title)));
 	out.money = TouchLib_Trim(TouchLegLib_Label(model, TouchLegLib_Exit(model, ui.data.money)));
+	TouchLegLib_Next(ui, model, out);
 	aref fleet;
 	makearef(fleet, out.fleet);
 	string tradeIn = "";
@@ -83,11 +84,13 @@ string TouchLegShipyard_Alone(aref model, aref fleet)
 	// The price and class lines are our ship's while no offer is chosen (then they are the offer's).
 	bool offered = TouchLegShipyard_Offered(model);
 	if (!offered) place.value = TouchLegShipyard_Line(model);
-	if (!offered && CheckAttribute(model, "SHIP_RANK")) place.meta = TouchLib_Trim(model.SHIP_RANK.label);
+	if (!offered && CheckAttribute(model, "SHIP_RANK"))
+		place.meta = TouchLegShipyard_Class(TouchLib_Trim(model.SHIP_RANK.label));
 	CopyAttributes(ship, &place);
 	aref image;
 	makearef(image, ship.image);
-	TouchLegLib_NodeImage(model, "MAIN_CHARACTER_PICTURE", image);
+	if (offered || !TouchLegLib_NodeImage(model, "SHIP_BIG_PICTURE", image))
+		TouchLegLib_NodeImage(model, "MAIN_CHARACTER_PICTURE", image);
 	return place.value;
 }
 
@@ -127,15 +130,20 @@ void TouchLegShipyard_Place(aref row, aref at)
 	               selected = row.value == "1", can = CheckAttribute(row, "offers.select")};
 	if (owned)
 	{
-		ship.meta = TouchLib_Trim(TouchLegShipyard_Literal(place.str1));
-		// a later game writes the class alone ("# 4") and no price
-		if (strlen(ship.meta) == 1) ship.meta = UiText("yard.class") + " " + ship.meta;
+		ship.meta = TouchLegShipyard_Class(TouchLib_Trim(TouchLegShipyard_Literal(place.str1)));
 		if (CheckAttribute(place, "str3")) ship.value = TouchLegShipyard_Literal(place.str3);
 	}
 	CopyAttributes(at, &ship);
 	aref image;
 	makearef(image, at.image);
 	if (!free) TouchLegLib_Image(row, image);
+}
+
+// A ship's class as the window writes it: a later game writes the figure alone ("# 4"), said here with its word.
+string TouchLegShipyard_Class(string text)
+{
+	if (strlen(text) == 1) return UiText("yard.class") + " " + text;
+	return text;
 }
 
 // The scroll's own texts are "#"-marked as written, not keys of its strings.
@@ -199,6 +207,15 @@ void TouchLegShipyard_Card(aref ui, string name, bool isOffer, aref out)
 	aref image;
 	makearef(image, card.image);
 	TouchLegLib_NodeImage(model, "SHIP_BIG_PICTURE", image);
+	if (CheckAttribute(ui, "data.traits") && CheckAttribute(model, "SHIP_PERK1"))
+	{
+		// the captain of the ship shown, as the window's own hints take him: the yard's keeper has the offer
+		string captain = ui.data.traits.ours;
+		if (isOffer) captain = ui.data.traits.offer;
+		object holder;
+		holder.Ship.Type = UiGameInt(captain + ".Ship.Type");
+		TouchLegLib_Traits(model, ui.data.traits.describe, &holder, card);
+	}
 	aref facts;
 	makearef(facts, card.facts);
 	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
@@ -471,6 +488,11 @@ void TouchAdpShipyard_Close(aref ui)
 	string node = TouchLegShipyard_CancelNode(model, kind);
 	if (node == "") UiBack("");
 	else UiSend(node, "press", "");
+}
+
+void TouchAdpShipyard_Next(aref ui)
+{
+	UiSend(ui.data.next.node, "press", "");
 }
 
 void TouchAdpShipyard_Leave(aref ui)

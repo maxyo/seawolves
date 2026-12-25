@@ -339,32 +339,6 @@ string TouchLegItems_Text(aref ui, int index, bool described)
 	return TouchLegLib_StockText(text);
 }
 
-// The figures of the item as the window's own table writes them, each under the game's picture of its kind.
-void TouchLegItems_Stats(aref model, string node, aref detail)
-{
-	aref stats;
-	makearef(stats, detail.stats);
-	for (int k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
-	{
-		aref row = TouchLib_Item(model, node + ".rows", k);
-		aref cells;
-		makearef(cells, row.cells);
-		for (int n = 0; n < GetAttributesNum(cells); n++)
-		{
-			aref cell = GetAttributeN(cells, n);
-			string value = TouchLib_Trim(UiOneLine(cell.text));
-			if (value != "")
-			{
-				aref at = TouchLib_Add(stats, "s");
-				at.value = value;
-				aref image;
-				makearef(image, at.image);
-				if (!TouchLegLib_Image(cell, image)) UiError("items: a figure of " + node + " without its picture: " + value);
-			}
-		}
-	}
-}
-
 // `described`: the game's window tells of row k now; else only what the items themselves hold is written.
 void TouchLegItems_Detail(aref ui, ref chr, aref out, int k, bool described)
 {
@@ -401,7 +375,7 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k, bool described)
 	if (CheckAttribute(&Items[index], "Weight")) detail.weight = Items[index].Weight;
 	detail.against = "";
 	TouchLegItems_Figures(ui, chr, index, out, detail);
-	if (described && CheckAttribute(data, "stats")) TouchLegItems_Stats(model, data.stats, detail);
+	if (described && CheckAttribute(data, "stats")) TouchLegLib_Figures(model, data.stats, detail);
 	detail.text = TouchLegItems_Text(ui, index, described);
 	detail.term = "";
 	detail.left = "";

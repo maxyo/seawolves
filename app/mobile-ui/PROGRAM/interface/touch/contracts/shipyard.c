@@ -6,12 +6,14 @@
 //
 // State(ui, out), once a build:
 //   title ("" none), money (our purse as the game writes it)
+//   next (absent: none).{label, can, reason, icon}: the neighbouring window the game's button leads to (the cannons)
 //   fleet.f<k>.{key, label, meta (its class), value (what the yard pays for it), image, free (a place with no ship),
 //     selected (where a purchase goes), can}
 //   offers.o<k>.{key, label, type, name, meta (its class), guns (how many it carries, with the game's word: "орудия 12",
 //     "" not said), value (its price), image, selected, can, reason}
 //   card (absent: no ship to look at).{offer (an offer of the yard, else our chosen ship), type, name, rank (its class),
-//     image, text, facts.f<k>.{key, label, value}, tradeIn (an offer: what the yard pays for our ship it takes in,
+//     image, text, facts.f<k>.{key, label, value}, traits.t<k>.{image, title, name, text} (her own traits as the game
+//     describes them, absent: none), tradeIn (an offer: what the yard pays for our ship it takes in,
 //     "" none), total (an offer our ship is traded in for: what is left to pay as the game says it, "" where it says it
 //     only in its question)}
 //   deals.d<k>.{key ("repair", "guns", "sell", "buy"), label, sub (its price, "" none), can, reason}: what can be done
@@ -33,4 +35,5 @@ extern void TouchAdpShipyard_RepairAll(aref ui);
 extern void TouchAdpShipyard_Candidate(aref ui, int candidate);    // window candidates c<k>
 extern void TouchAdpShipyard_Ok(aref ui);                          // the open window's ok
 extern void TouchAdpShipyard_Close(aref ui);                       // the open window closed
+extern void TouchAdpShipyard_Next(aref ui);                        // to the window next to this one (next)
 extern void TouchAdpShipyard_Leave(aref ui);
