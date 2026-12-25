@@ -885,5 +885,8 @@ bool ATTRIBUTES::ReorderAttributes(const std::vector<size_t> &order)
     for (const size_t from : order)
         reordered.push_back(std::move(attributes_[from]));
     attributes_ = std::move(reordered);
+    for (size_t n = 0; n < attributes_.size(); n++)
+        codes_[n] = attributes_[n]->nameCode_;
+    ChildrenReordered();
     return true;
 }
