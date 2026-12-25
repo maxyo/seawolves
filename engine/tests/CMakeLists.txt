@@ -231,6 +231,9 @@ foreach(program strings desktop android_queue)
 endforeach()
 storm_host_check(island_impact INCLUDES ${src}/libs/touch/src
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
+storm_host_check(ini_sections SOURCES check.cpp ${src}/libs/core/src/ifs.cpp ${core_fake_sources}
+    INCLUDES ${core_fake_includes} ${util_include} DEFINES ${core_fake_defines}
+    OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(island_map_zipper SOURCES check.cpp ${src}/libs/island/src/map_zipper.cpp
     INCLUDES stubs ${src}/libs/island/src ${util_include} ${fmt_headers}
     DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS -O1 -g ${warnings} -Wno-deprecated-declarations ${asan_strict} -pthread CATCH2)
