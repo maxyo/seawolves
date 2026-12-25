@@ -270,7 +270,7 @@ void TouchLegShip_Calibre(aref model, aref row, aref at)
 		if (CheckAttribute(model, "CANNONS_TABLE.headers." + head)) heading = UiOneLine(model.CANNONS_TABLE.headers.(head));
 		if (sub != "") sub += " · ";
 		if (heading != "") sub += heading + " ";
-		sub += value;
+		sub += UiDecimal(value);
 	}
 	// The game's row tr<n> of the table holds the good of its guns (ship.c FillCannonsTable).
 	string tr = "tr" + (sti(row.index) + 1);

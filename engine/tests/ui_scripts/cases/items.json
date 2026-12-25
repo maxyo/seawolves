@@ -423,7 +423,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -431,7 +431,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -448,7 +448,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -595,7 +595,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -1066,20 +1066,20 @@
      "discard": null,
      "figures": [
       {
-       "d": "−25.5",
+       "d": "−25,5",
        "dTone": "danger",
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "34.5"
+       "v": "34,5"
       },
       {
-       "d": "+0.6",
+       "d": "+0,6",
        "dTone": "",
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "2.0"
+       "v": "2,0"
       }
      ],
      "id": "dagger",
@@ -1093,10 +1093,10 @@
      "title": "Dagger",
      "turn": null,
      "weight": {
-      "d": "−0.9",
+      "d": "−0,9",
       "dTone": "ok",
       "of": "",
-      "v": "1.5"
+      "v": "1,5"
      },
      "worn": false
     },
@@ -1243,7 +1243,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -1711,7 +1711,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -1719,7 +1719,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -1736,7 +1736,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -1883,7 +1883,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -2346,7 +2346,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -2354,7 +2354,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -2371,7 +2371,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -2518,7 +2518,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -2933,7 +2933,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -2941,7 +2941,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -2958,7 +2958,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -3093,7 +3093,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "5.4 / 120"
+      "value": "5,4 / 120"
      }
     ],
     "subject": {
@@ -3550,7 +3550,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "0.5"
+      "v": "0,5"
      },
      "worn": true
     },
@@ -3689,7 +3689,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -4655,7 +4655,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -4663,7 +4663,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -4680,7 +4680,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -4851,7 +4851,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -4947,7 +4947,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "15.0"
+      "v": "15,0"
      },
      "worn": false
     },
@@ -5074,7 +5074,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -5173,7 +5173,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -5181,7 +5181,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -5198,7 +5198,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -5345,7 +5345,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -5447,20 +5447,20 @@
      "discard": null,
      "figures": [
       {
-       "d": "−25.5",
+       "d": "−25,5",
        "dTone": "danger",
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "34.5"
+       "v": "34,5"
       },
       {
-       "d": "+0.6",
+       "d": "+0,6",
        "dTone": "",
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "2.0"
+       "v": "2,0"
       }
      ],
      "id": "dagger",
@@ -5474,10 +5474,10 @@
      "title": "Dagger",
      "turn": null,
      "weight": {
-      "d": "−0.9",
+      "d": "−0,9",
       "dTone": "ok",
       "of": "",
-      "v": "1.5"
+      "v": "1,5"
      },
      "worn": false
     },
@@ -5624,7 +5624,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -5710,20 +5710,20 @@
      "discard": null,
      "figures": [
       {
-       "d": "−25.5",
+       "d": "−25,5",
        "dTone": "danger",
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "34.5"
+       "v": "34,5"
       },
       {
-       "d": "+0.6",
+       "d": "+0,6",
        "dTone": "",
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "2.0"
+       "v": "2,0"
       }
      ],
      "id": "dagger",
@@ -5737,10 +5737,10 @@
      "title": "Dagger",
      "turn": null,
      "weight": {
-      "d": "−0.9",
+      "d": "−0,9",
       "dTone": "ok",
       "of": "",
-      "v": "1.5"
+      "v": "1,5"
      },
      "worn": false
     },
@@ -5887,7 +5887,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -6077,7 +6077,7 @@
     "stats": [
      {
       "icon": "weight",
-      "value": "4.6 / 140"
+      "value": "4,6 / 140"
      }
     ],
     "subject": {
@@ -6176,7 +6176,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.attack>",
-       "v": "60.0"
+       "v": "60,0"
       },
       {
        "d": "",
@@ -6184,7 +6184,7 @@
        "e": "",
        "eTone": "",
        "k": "<items.balance>",
-       "v": "1.4"
+       "v": "1,4"
       }
      ],
      "id": "rapier",
@@ -6201,7 +6201,7 @@
       "d": "",
       "dTone": "",
       "of": "",
-      "v": "2.4"
+      "v": "2,4"
      },
      "worn": true
     },
@@ -6349,7 +6349,7 @@
      {
       "icon": "weight",
       "tone": "danger",
-      "value": "152.4 / 140"
+      "value": "152,4 / 140"
      }
     ],
     "subject": {

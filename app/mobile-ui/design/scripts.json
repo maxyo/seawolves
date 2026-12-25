@@ -264,7 +264,8 @@
           "interface": "nationrelation",
           "nodes": [
             ["TITLE", "heading"], ["FlagPic", "image", true], ["LEFTCHANGE_NATION", "button"],
-            ["RIGHTCHANGE_NATION", "button"], ["FLAGS", "button"], ["EXIT_BTN", "button"], "@hero-sections",
+            ["RIGHTCHANGE_NATION", "button"], ["FLAGS", "button"], ["EXIT_BTN", "button"], ["EB", "button"],
+            "@hero-sections", ["I_*", "button"],
             ["ENG_TEXT", "text"], ["FRA_TEXT", "text"], ["SPA_TEXT", "text"], ["HOL_TEXT", "text"],
             ["INFO_CLICK", "text"], ["INFO_CLICK2", "text"], ["ICON_*", "image"], ["CHANGEFLAG", "button"],
             ["ENG_REP", "text"], ["FRA_REP", "text"], ["SPA_REP", "text"], ["HOL_REP", "text"],
@@ -498,7 +499,7 @@
             ["QUEST_TITLE", "choice|text"], ["QUEST_TEXT", "text"], ["QUEST_TRACK", "text"], ["CURRENT_DATE_CAPTION", "text"],
             ["TABLE_*", "choice|table"], ["TRADEBOOK_TABLE_CITY", "choice|table"], ["TRADEBOOK_TABLE_GOODS", "choice|table"],
             ["DIFFICULTY", "text"], ["HEROTYPE", "text"], ["MAIN_BACK", "image"], ["EXIT_BTN", "button"], "@hero-sections",
-            ["I_*", "button"]
+            ["I_*", "button"], ["MONEY", "text"], ["Dublon", "text"], ["KEY_STRS", "text"]
           ],
           "data": {
             "pages": {
@@ -911,7 +912,7 @@
             ["16x9_BACKGROUND", "image"], ["SHIP_BIG_PICTURE", "image"], ["MAIN_CHARACTER_PICTURE", "image"],
             ["TABLE_CREW", "choice|table"], ["TEXT_MONEY_SHIP", "text"], ["TEXT_SHIP_POWER", "text"],
             ["NODE_TITLES", "text"], ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["QTY_*", "text|button|edit|image"],
-            ["REMOVE_*", "text|button"], ["I_*", "button"], ["A_*", "image"], ["STR_BUTTONS", "text"],
+            ["REMOVE_*", "text|button"], ["EB", "button"], ["I_*", "button"], ["A_*", "image"], ["STR_BUTTONS", "text"],
             ["MONEY", "text"], ["WEIGHT", "text"], ["Dublon", "text"], ["KEY_STRS", "text"],
             ["CREW_EXP_BUTTON", "button"], ["CREW_MORALE_BUTTON", "button"], ["CANNONS_BUTTON", "button"],
             ["SHIP_PERK*", "image"], ["TABLE_SUPPLIES", "choice|table"], ["SUPPLYGOLD", "image"], ["BAR_Crew*", "image"],
@@ -1140,7 +1141,12 @@
             ["DIALOG_SLIDE", "slider"], ["BTN_GRAPHICS", "button"], ["BTN_IMAGE_SETTINGS", "button"],
             ["BTN_GRAPHICS_APPLY", "button"], ["BTN_GRAPHICS_CANCEL", "button"], ["ISLAND_FOLIAGE_DENSITY_SLIDE", "slider"],
             ["ISLAND_FOLIAGE_DENSITY_TITLE", "text"], ["TABBTN_*", "image|button"], ["TABSTR_*", "text"],
-            ["BASIC_GRAPHICS_TITLES", "text"], ["ISLAND_FOLIAGE_DENSITY_VALUE", "text"], ["HUD_SLIDE", "slider"]
+            ["BASIC_GRAPHICS_TITLES", "text"], ["ISLAND_FOLIAGE_DENSITY_VALUE", "text"], ["HUD_SLIDE", "slider"],
+            ["BTN_OTHER", "button"], ["WARMTH_SLIDE", "slider"], ["SATURATION_SLIDE", "slider"], ["GAMMA_SLIDE", "slider"],
+            ["BRIGHT_SLIDE", "slider"], ["CONTRAST_SLIDE", "slider"], ["GRASS_DRAW_DISTANCE_SLIDE", "slider"],
+            ["GRASS_DESCRIP_TEXT", "text"], ["CLOUD_RESOLUTION_*", "text"], ["SIMPLIFIED_LIGHTING_CHECKBOX", "check"],
+            ["CREWONDECK_CHECKBOX", "check"], ["CHARACTER_SHADOW_CHECKBOX", "check"], ["VSYNC_CHECKBOX", "check"],
+            ["BTN_GRAPHICS_COMPARE", "button"], ["BTN_GRAPHICS_DEFAULT", "button"]
           ]
         }
       ]
@@ -1496,7 +1502,8 @@
           "capability": "colonies", "interface": "tradebook",
           "nodes": [
             ["STR_TITLE", "text", true], ["TABLE_COLONIES", "choice|table"], ["TABLE_COLONIES_PROXY", "choice|table"],
-            ["EB", "button"], "@hero-sections", ["I_*", "button"], ["INTERFACE_NULL_STATE_TEXT", "text"],
+            ["EB", "button"], "@hero-sections", ["I_*", "button"], ["MONEY", "text"], ["WEIGHT", "text"], ["Dublon", "text"],
+            ["INTERFACE_NULL_STATE_TEXT", "text"],
             ["COLONIES_COUNTER", "text"], ["COLONY_NAME", "text"], ["COLONY_FOUND_AT_TEXT", "text"],
             ["COLONY_TABLE", "choice|table"], ["COLONY_STATUS_TABLE", "choice|table"], ["TABBTN_*", "image|button|text"],
             ["NULL_STATE_TEXT", "text"], ["DESCRIPTION_TEXT", "text"], ["BUSINESS_*", "text|image|button|choice|table"],

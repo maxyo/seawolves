@@ -42,7 +42,7 @@ aref TouchShip_Figure(aref game, string key)
 aref TouchShip_Paper(aref papers, string icon, string label, string value, string rest)
 {
 	aref paper = TouchLib_Add(papers, "p");
-	object line = {icon = icon, image = "", label = label, value = value, rest = rest};
+	object line = {icon = icon, image = "", label = label, value = UiDecimal(value), rest = UiDecimal(rest)};
 	CopyAttributes(paper, &line);
 	return paper;
 }

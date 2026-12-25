@@ -132,6 +132,7 @@ void TouchSettings_Columns(aref game, aref columns)
 		TouchSettings_AppRows(column, "map");
 		TouchSettings_GameRows(column, game, "sea");
 		TouchSettings_GameRows(TouchSettings_Column(columns, UiText("settings.markers")), game, "marks");
+		TouchSettings_GameRows(TouchSettings_Column(columns, UiText("settings.autosaves")), game, "autosaves");
 		return;
 	}
 	if (TouchSettings_Page == 1)

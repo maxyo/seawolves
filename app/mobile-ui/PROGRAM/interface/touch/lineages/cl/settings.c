@@ -3,25 +3,30 @@
 // an option a switch (*_CHECKBOX), a slider (*_SLIDE) or a ‹ › choice (LEFTCHANGE_<key> / RIGHTCHANGE_<key> around
 // DESCRIP_TEXT_<key>) captioned by a row of the page's caption list; BTN_OK / BTN_CANCEL, and CONFIRM_EXIT_* asked after BTN_OK
 // with a key unset. The island foliage density is a slider of the game's picture preview (BTN_GRAPHICS, then
-// BTN_IMAGE_SETTINGS), which applies it at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard, the rest of the preview (the application's graphics
-// settings), the game's HUD and its hints (the touch HUD replaces them), the autosave counts. Implements
-// contracts/settings.c.
+// BTN_IMAGE_SETTINGS), which applies it at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard,
+// the rest of the preview (the application's graphics settings), the game's HUD and its hints (the touch HUD replaces
+// them). Implements contracts/settings.c.
 
-#define TOUCH_CL_SETTINGS_ROWS 17
+#define TOUCH_CL_SETTINGS_ROWS 31
 string TouchClSettings_Node[TOUCH_CL_SETTINGS_ROWS] = {
 	"NAVAL_COMBAT", "BEST_COURSE", "WORLDMAP_ICONS", "PROMO_CONTENT_CHECKBOX", "QUESTMARK_CHECKBOX",
 	"CHAR_STRING_CHECKBOX", "SHIPMARKS", "TARGET", "MAP_LABELS", "TUTORIAL_CHECKBOX", "LOC_MOUSE_SENSITIVITY_SLIDE",
 	"SEA_MOUSE_SENSITIVITY_SLIDE", "INVERT_MOUSE_CHECKBOX", "MUSIC_SLIDE", "SOUND_SLIDE", "DIALOG_SLIDE",
-	"ISLAND_FOLIAGE_DENSITY_SLIDE"};
+	"ISLAND_FOLIAGE_DENSITY_SLIDE", "AUTOSAVE_RANK", "AUTOSAVE_PERK", "AUTOSAVE_LANDTOSEA", "AUTOSAVE_MAPTOSEA",
+	"AUTOSAVE_MAP", "AUTOSAVE_MOOR", "AUTOSAVE_BEFOREBOARDING", "AUTOSAVE_AFTERBOARDING", "AUTOSAVE_FORT",
+	"AUTOSAVE_TAVERNREST", "AUTOSAVE_BROTHELREST", "AUTOSAVE_LOVE", "AUTOSAVE_QUESTRECORD", "QUICKSAVES"};
 string TouchClSettings_Group[TOUCH_CL_SETTINGS_ROWS] = {
 	"sea", "sea", "sea", "sea", "marks", "marks", "marks", "marks", "marks", "marks", "camera", "camera", "camera",
-	"sound", "sound", "sound", "graphics"};
+	"sound", "sound", "sound", "graphics", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves",
+	"autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves"};
 // The caption: "" the switch's own, "<node>:<k>" row k of the page's caption list, else a caption node.
 string TouchClSettings_Caption[TOUCH_CL_SETTINGS_ROWS] = {
 	"TITLES_STR_ACCESSIBILITY:1", "TITLES_STR_ACCESSIBILITY:4", "TITLES_STR_ACCESSIBILITY:6", "", "", "",
 	"TITLES_STR_INTERFACE:8", "TITLES_STR_INTERFACE:10", "TITLES_STR_INTERFACE:12", "", "TITLES_STR_CONTROLS:2",
 	"TITLES_STR_CONTROLS:3", "", "TITLES_STR_AUDIO:1", "TITLES_STR_AUDIO:2", "TITLES_STR_AUDIO:3",
-	"ISLAND_FOLIAGE_DENSITY_TITLE"};
+	"ISLAND_FOLIAGE_DENSITY_TITLE", "TITLES_STR_OTHER:1", "TITLES_STR_OTHER:2", "TITLES_STR_OTHER:3", "TITLES_STR_OTHER:4",
+	"TITLES_STR_OTHER:5", "TITLES_STR_OTHER:6", "TITLES_STR_OTHER:7", "TITLES_STR_OTHER:8", "TITLES_STR_OTHER:9",
+	"TITLES_STR_OTHER:10", "TITLES_STR_OTHER:11", "TITLES_STR_OTHER:12", "TITLES_STR_OTHER:13", "TITLES_STR_OTHER:14"};
 
 // The button that turns the window to a group's page.
 string TouchClSettings_Page(aref model, string group)
@@ -35,6 +40,7 @@ string TouchClSettings_Page(aref model, string group)
 	if (group == "marks") return "BTN_INTERFACE";
 	if (group == "camera") return "BTN_CONTROLS";
 	if (group == "sound") return "BTN_AUDIO";
+	if (group == "autosaves") return "BTN_OTHER";
 	UiError("settings: no page of the group " + group);
 	return "";
 }

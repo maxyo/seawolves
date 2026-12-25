@@ -8,7 +8,7 @@
 //     value (slider: 0..100 of its range), options.o<k> (segment: the names of its choices), selected (segment: k),
 //     text, left, right (step: the choice shown, whether the game steps it back or on), can, reason}; group: sea
 //     (sailing and the map), marks (the marks and hints over the scene), camera, sound, graphics (the game's own
-//     picture options); a group the game has none of is absent
+//     picture options), autosaves (how many of each kind are kept); a group the game has none of is absent
 //   hidden.<group> {label, can, reason}: a group of the game's options its window shows on another of its pages (Show
 //     turns to it), the name of what is there where the group's own does not say it (""), whether the window turns now
 //   done {can, reason}

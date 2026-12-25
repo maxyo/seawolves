@@ -105,6 +105,7 @@ add_library(storm_ui STATIC
     src/host_reports.cpp
     src/host_screens.cpp
     src/interface_model.cpp
+    src/screens/admission.cpp
     src/screens/router.cpp
     src/screens/deal.cpp
     src/format.cpp

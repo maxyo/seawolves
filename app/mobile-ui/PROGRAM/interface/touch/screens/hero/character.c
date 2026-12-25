@@ -119,7 +119,7 @@ void TouchCharacter_Card(aref game, aref view)
 		if (fact.caption == from.rank) continue; // stands under the name
 		aref known = TouchLib_Add(facts, "f");
 		known.k = fact.caption;
-		known.v = fact.value;
+		known.v = UiDecimal(fact.value);
 	}
 	if (from.reputation != "")
 	{

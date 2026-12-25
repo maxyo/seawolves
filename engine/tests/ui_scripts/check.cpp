@@ -12,6 +12,7 @@
 #include "script_libriary.h"
 #include "script_port.hpp"
 #include "numbers.h"
+#include "screens/admission.h"
 #include "screens/script_props.h"
 #include "storm_ui/interface_model.h"
 #include "v_s_stack.h"
@@ -211,6 +212,7 @@ struct Calls final : storm::ui::ScriptCall
     std::map<std::string, Json> states;               // UiState, by channel
     std::string answer;                               // of the hold the build is for
     std::vector<std::string> pending;                 // the presses waiting for the game (UiPending)
+    std::optional<int> offered;                       // the amount the player set on the control, not the game's answer
 
     explicit Calls(const storm::ui::ComponentSpec &component) : spec(component)
     {
@@ -348,7 +350,7 @@ struct Calls final : storm::ui::ScriptCall
     }
     std::string Decimal(const std::string &text) const override
     {
-        return text;
+        return storm::ui::Decimal(text, "russian");
     }
     // As the engine's (screens/controls.cpp OneLine, which this check cannot link): line breaks and tabs are spaces.
     std::string OneLine(const std::string &text) const override
@@ -370,7 +372,20 @@ struct Calls final : storm::ui::ScriptCall
                         " answer " + std::to_string(spec.answer));
         bound.push_back(spec.offer + " ");
         bound.push_back(spec.commit + " ");
-        return {.value = spec.answer, .change = spec.answer - spec.origin};
+        const int value = offered.value_or(spec.answer);
+        storm::ui::DealView view{.value = value, .change = value - spec.origin};
+        if (offered && view.change != 0) // the button a set amount has (screens::AmountDraft::Buttons)
+        {
+            view.button.name = "button";
+            view.button.children = {
+                {"label",
+                 "<" + (view.change > 0 ? spec.more : spec.less) + "> " + std::to_string(std::abs(view.change)),
+                 {}},
+                {"disabled", "0", {}},
+                {"reason", "", {}},
+                {"busy", "0", {}}};
+        }
+        return view;
     }
     void Back(const std::string &node) override
     {
@@ -400,11 +415,21 @@ struct Calls final : storm::ui::ScriptCall
     {
         return "<" + key + ">";
     }
-    std::vector<const storm::ui::Widget *> Single() const
+    // What the runtime gives the screen of the window: the nodes its binding names, with the types it expects. A
+    // screen that names none (the generic layout, a probe) is given the whole window.
+    std::vector<const storm::ui::Widget *> Admitted(const storm::ui::ScriptScreen &screen) const
     {
+        storm::ui::InterfaceModel window;
+        window.widgets = widgets;
+        std::vector<storm::ui::screens::NodeRule> rules;
+        for (const auto &node : screen.nodes)
+            rules.push_back({node.node.c_str(), node.type.c_str(), node.required});
         std::vector<const storm::ui::Widget *> out;
-        for (const auto &widget : widgets)
-            out.push_back(&widget);
+        for (const storm::ui::Widget *known : storm::ui::screens::Admit(window, rules).known)
+            out.push_back(&widgets[known - window.widgets.data()]);
+        if (rules.empty())
+            for (const auto &widget : widgets)
+                out.push_back(&widget);
         return out;
     }
     bool Binds(const std::string &id, const std::string &verb) const
@@ -899,7 +924,7 @@ TEST_CASE("the rest screen's script gives the pack screen the props and actions 
         SetGame(recorded);
         Calls calls(*spec);
         calls.widgets = model.widgets;
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         CHECK(calls.props == recorded.at("props"));
         CHECK(calls.modals == std::vector<std::string>{"rest rest-close"});
         for (const Json &event : recorded.at("events"))
@@ -926,17 +951,17 @@ TEST_CASE("the rest screen's script gives the pack screen the props and actions 
             {
                 // the frame the move was applied in: the game makes its hours of it in its next one
                 answered.answer = "applied";
-                port.Build(screen, answered.Single(), answered);
+                port.Build(screen, answered.Admitted(screen), answered);
                 CHECK(answered.calls == std::vector<std::string>{"await"});
                 answered.calls.clear();
             }
             static_cast<VDATA *>(core.GetScriptVariable("iHourWait"))
                 ->Set(static_cast<int32_t>(std::stoi(event[2].get<std::string>())));
-            port.Build(screen, answered.Single(), answered);
+            port.Build(screen, answered.Admitted(screen), answered);
             CHECK(answered.calls.empty());
             CHECK(answered.props == *calls.predicted);
             SetGame(recorded);
-            port.Build(screen, calls.Single(), calls);
+            port.Build(screen, calls.Admitted(screen), calls);
         }
         CHECK(calls.calls == recorded.at("calls").get<std::vector<std::string>>());
     }
@@ -998,16 +1023,19 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
             calls.states[channel] = state;
         // "pending": the presses still waiting for the game's answer (a busy button takes no second tap).
         calls.pending = recorded.value("pending", std::vector<std::string>{});
+        // "offered": the amount set on the quantity control.
+        if (recorded.contains("offered"))
+            calls.offered = recorded.at("offered").get<int>();
         SetGame(recorded);
         const auto &screen = Screen(vm, recorded.value("capability", capability));
         // "fails": the build refuses the model with this error (a state the game's window never has).
         if (recorded.contains("fails"))
         {
-            CHECK_THROWS_WITH(port.Build(screen, calls.Single(), calls),
+            CHECK_THROWS_WITH(port.Build(screen, calls.Admitted(screen), calls),
                               Catch::Contains(recorded.at("fails").get<std::string>()));
             continue;
         }
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         // "stray": a tap of an id the build bound nothing to (a template's id the handler forgot) fails aloud.
         if (recorded.contains("stray"))
         {
@@ -1025,7 +1053,7 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
             if (event.size() == 1 && event[0] == "build")
             {
                 calls.first = false;
-                port.Build(screen, calls.Single(), calls);
+                port.Build(screen, calls.Admitted(screen), calls);
                 continue;
             }
             // ["unmark", node]: the game's window forgot which row of that node was chosen.
@@ -1041,7 +1069,7 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
             {
                 calls.first = false;
                 calls.answer = event[1].get<std::string>();
-                port.Build(screen, calls.Single(), calls);
+                port.Build(screen, calls.Admitted(screen), calls);
                 calls.answer.clear();
                 continue;
             }
@@ -1053,7 +1081,7 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
         if (recorded.contains("after"))
         {
             calls.first = false;
-            port.Build(screen, calls.Single(), calls);
+            port.Build(screen, calls.Admitted(screen), calls);
             CHECK(calls.props == recorded.at("after"));
         }
     }
@@ -1081,7 +1109,7 @@ std::vector<std::string> TapAfterRowGone(const char *file, const char *folder, c
     const auto &screen = Screen(vm, capability);
     Calls calls(*spec);
     calls.widgets = model.widgets;
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     // What the templates send for the row: its id, its place without one.
     const Json &row = calls.props.at(Json::json_pointer(list)).at(drawn);
     const std::string tapped = row.contains("id") ? row.at("id").get<std::string>() : std::to_string(drawn);
@@ -1091,7 +1119,7 @@ std::vector<std::string> TapAfterRowGone(const char *file, const char *folder, c
             if (widget.node == node && widget.index > gone)
                 --widget.index;
     calls.first = false;
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     calls.calls.clear();
     std::string value = tapped;
     if (const size_t at = id.find("{}"); at != std::string::npos)
@@ -1161,14 +1189,14 @@ TEST_CASE("a deal held at the shipyard answers the game's question about it with
         storm::ui::InterfaceModel model;
         REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(1).at("model").dump(), model));
         calls.widgets = model.widgets;
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         port.Event(screen, "primary", "click", "", calls);
         REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(2).at("model").dump(), model));
         calls.widgets = model.widgets;
         calls.first = false;
         calls.calls.clear();
         SetGame(Json{{"game", {{"sMessageMode", mode}}}});
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         return std::pair{calls.calls, calls.props.at("sheet")};
     };
     const auto [answered, none] = asked("ShipBuy");
@@ -1272,7 +1300,7 @@ TEST_CASE("a post is opened only once the game holds it")
         SetGame(Json{{"game", {{"nCurScrollNum", held}}}});
         Calls calls(*spec);
         calls.widgets = model.widgets;
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         port.Event(screen, "post-2", "", "", calls);
         return calls.calls;
     };
@@ -1327,13 +1355,13 @@ TEST_CASE("a load asked for from the title answers the game's question and keeps
     storm::ui::InterfaceModel model;
     REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(0).at("model").dump(), model));
     calls.widgets = model.widgets;
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     port.Event(screen, "primary", "click", "", calls); // the chosen record, the one the question is about
     REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(3).at("model").dump(), model));
     calls.widgets = model.widgets;
     calls.first = false;
     calls.calls.clear();
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     CHECK(calls.calls == std::vector<std::string>{"send CONFIRM_YES press ", "await"});
 }
 
@@ -1369,14 +1397,14 @@ TEST_CASE("the settings reach the picture preview by one tap; done keeps it, the
     Calls calls(*spec);
     calls.states["appOptions"] = cases.at(0).at("states").at("appOptions");
     calls.widgets = widgets(0);
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     calls.first = false;
     using Sent = std::vector<std::string>;
     const auto answered = [&](std::vector<storm::ui::Widget> window) {
         calls.widgets = std::move(window);
         calls.answer = "applied";
         calls.calls.clear();
-        port.Build(screen, calls.Single(), calls);
+        port.Build(screen, calls.Admitted(screen), calls);
         return calls.calls;
     };
     const auto tap = [&](const char *id, const char *verb, const char *value) {
@@ -1388,7 +1416,7 @@ TEST_CASE("the settings reach the picture preview by one tap; done keeps it, the
     tap("tabs", "select", "2");
     CHECK(answered(widgets(0)) == Sent{"await"}); // the window has not turned yet: not pressed again
     calls.answer = "late";
-    port.Build(screen, calls.Single(), calls); // it never did: the page as it is, with its two rows to open
+    port.Build(screen, calls.Admitted(screen), calls); // it never did: the page as it is, with its two rows to open
     CHECK(tap("show-graphics", "click", "") == Sent{"send BTN_GRAPHICS press ", "hold"});
     const auto graphics = button(widgets(0), "BTN_IMAGE_SETTINGS");
     CHECK(answered(graphics) == Sent{"send BTN_IMAGE_SETTINGS press ", "await"});
@@ -1398,7 +1426,7 @@ TEST_CASE("the settings reach the picture preview by one tap; done keeps it, the
     CHECK(tap("header-back", "click", "") == Sent{"back BTN_GRAPHICS_CANCEL"});
     CHECK(tap("tabs", "select", "0") == Sent{"rebuild"});
     calls.widgets = graphics;
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     CHECK(tap("done", "click", "") == Sent{"settings keep", "send BTN_OK press "});
 }
 
@@ -1462,7 +1490,8 @@ TEST_CASE("a screen's script gets the admitted widgets in its object, a table's 
     other.cells.clear();
     calls.widgets = {gold, row, other};
     // A capability no script draws: the model is filled all the same, beside the other capabilities' objects.
-    port.Build({.capability = "model", .interface = "store", .component = "s-rest"}, calls.Single(), calls);
+    const storm::ui::ScriptScreen probe{.capability = "model", .interface = "store", .component = "s-rest"};
+    port.Build(probe, calls.Admitted(probe), calls);
     ATTRIBUTES *screens = static_cast<VDATA *>(core.GetScriptVariable("UiScreens"))->GetAClass();
     ATTRIBUTES *model = screens->FindAClass(screens, "model.model");
     REQUIRE(model != nullptr);
@@ -1568,19 +1597,19 @@ TEST_CASE("a build without a new model rewrites nothing of the screen's model")
     REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases")[0].at("model").dump(), model));
     Calls calls(*spec);
     calls.widgets = model.widgets;
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     ATTRIBUTES *ui = static_cast<VDATA *>(core.GetScriptVariable("UiScreens"))->GetAClass()->GetAttributeClass("rest");
     REQUIRE(ui);
     const auto node = [&](const char *name) { return ui->GetAttributeClass("model")->GetAttributeClass(name); };
     node("INFO_TEXT")->SetAttribute("mark", "1");
     node("OK_BTN")->SetAttribute("mark", "1");
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     CHECK(node("INFO_TEXT")->GetAttributeClass("mark"));
     CHECK(node("OK_BTN")->GetAttributeClass("mark"));
     const auto info = std::ranges::find(calls.widgets, std::string("INFO_TEXT"), &storm::ui::Widget::node);
     REQUIRE(info != calls.widgets.end());
     info->label += " changed";
-    port.Build(screen, calls.Single(), calls);
+    port.Build(screen, calls.Admitted(screen), calls);
     CHECK_FALSE(node("INFO_TEXT")->GetAttributeClass("mark"));
     CHECK(std::string(node("INFO_TEXT")->GetAttribute("label")) == info->label);
     CHECK(node("OK_BTN")->GetAttributeClass("mark"));
@@ -1605,7 +1634,7 @@ TEST_CASE("cost of a screen build and of a tap in script, in the script work dig
             run();
         return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - started).count() / kRuns;
     };
-    const double build = time([&] { port.Build(screen, calls.Single(), calls); });
+    const double build = time([&] { port.Build(screen, calls.Admitted(screen), calls); });
     const double tap = time([&] { port.Event(screen, "hours", "select", "6", calls); });
     WARN("rest screen in script, per call over " << kRuns << " (ASan -O1 build): build " << build << " us, tap " << tap
                                                  << " us");

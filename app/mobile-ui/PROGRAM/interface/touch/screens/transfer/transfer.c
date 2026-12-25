@@ -225,7 +225,7 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	if (row.weight == "") return;
 	aref facts;
 	makearef(facts, chosen.facts);
-	TouchLib_Fact(facts, "weight", row.weight, "");
+	TouchLib_Fact(facts, "weight", UiDecimal(row.weight), "");
 	if (pack > 1) TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
 }
 

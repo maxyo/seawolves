@@ -86,8 +86,9 @@ void TouchClColonies_Step(aref model, string key, string node, aref steps)
 	step.right = CheckAttribute(model, node + "_RIGHT") && UiOffers(node + "_RIGHT", "press");
 }
 
-// A table of the window as the list `kind`: its headers and its rows' cells from the column `first` on.
-void TouchClColonies_Table(aref model, string table, string kind, int first, aref lists)
+// A table of the window as the list `kind`: its headers and its rows' cells from the column `first` on; `rate` is the
+// column of a rate, a number with a decimal point (-1 none).
+void TouchClColonies_Table(aref model, string table, string kind, int first, int rate, aref lists)
 {
 	if (!CheckAttribute(model, table)) return;
 	aref list = TouchLib_Add(lists, "l");
@@ -112,7 +113,12 @@ void TouchClColonies_Table(aref model, string table, string kind, int first, are
 		aref row = TouchLib_Item(model, table + ".rows", k);
 		aref at = TouchLib_Add(rows, "r");
 		at.key = row.id;
-		for (n = first; n < count; n++) at.cells.("c" + (n - first)) = TouchLegLib_Cell(row, n);
+		for (n = first; n < count; n++)
+		{
+			string cell = TouchLegLib_Cell(row, n);
+			if (n == rate) cell = UiDecimal(cell);
+			at.cells.("c" + (n - first)) = cell;
+		}
 	}
 }
 
@@ -167,9 +173,9 @@ void TouchAdpColonies_State(aref ui, aref out)
 	aref lists;
 	makearef(lists, page.lists);
 	// the ships' first column only numbers the rows
-	TouchClColonies_Table(model, "TABLE_SHIP_PLACE", "ships", 1, lists);
-	TouchClColonies_Table(model, "TABLE_DEBIT", "deposits", 0, lists);
-	TouchClColonies_Table(model, "TABLE_CREDIT", "loans", 0, lists);
+	TouchClColonies_Table(model, "TABLE_SHIP_PLACE", "ships", 1, -1, lists);
+	TouchClColonies_Table(model, "TABLE_DEBIT", "deposits", 0, 2, lists);
+	TouchClColonies_Table(model, "TABLE_CREDIT", "loans", 0, 2, lists);
 }
 
 void TouchAdpColonies_Choose(aref ui, int colony)

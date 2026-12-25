@@ -509,7 +509,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.1"
+       "v": "0,1"
       }
      ],
      "id": "commerce:storage:item:0:owner:1:role:0",
@@ -878,7 +878,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.1"
+       "v": "0,1"
       }
      ],
      "id": "commerce:contraband:item:0:owner:1:role:0",
@@ -1283,7 +1283,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.1"
+       "v": "0,1"
       }
      ],
      "id": "commerce:colonycapture:item:0:owner:1:role:0",
@@ -1685,7 +1685,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.1"
+       "v": "0,1"
       }
      ],
      "id": "commerce:colonycapture:item:0:owner:1:role:0",
@@ -2123,7 +2123,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.1"
+       "v": "0,1"
       }
      ],
      "id": "commerce:store:item:0:owner:1:role:0",
@@ -2357,6 +2357,193 @@
     "send SELL_ALL_BUTTON press "
    ],
    "capability": "trade_store"
+  },
+  {
+   "name": "the smugglers' deal with its amount set: the price alone under the button, the weight has no unit",
+   "capability": "trade_contraband",
+   "like": 2,
+   "offered": 30,
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "0,1"
+      }
+     ],
+     "id": "commerce:contraband:item:0:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Tobacco"
+     },
+     "name": "Табак",
+     "sides": [
+      {
+       "amount": "50",
+       "off": false,
+       "place": "<trade.in_hold>",
+       "price": "52",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "0",
+       "off": true,
+       "place": "<trade.theirs>",
+       "price": "46",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Табак — товар для проверки."
+    },
+    "deal": {
+     "all": true,
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessAll": "<trade.sell_all>",
+     "lessLabel": "<trade.sell>",
+     "max": 50,
+     "min": 0,
+     "moreAll": "<trade.buy_all>",
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 50,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 30,
+     "zones": true
+    },
+    "list": {
+     "cols": [
+      {
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.theirs>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
+       "sort": "",
+       "sortable": true
+      }
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {
+       "label": "<common.all>",
+       "selected": true
+      },
+      {
+       "label": "<trade.in_hold>",
+       "selected": false
+      }
+     ],
+     "quick": "",
+     "rows": [
+      {
+       "cells": [
+        "50",
+        "0",
+        {
+         "bold": true,
+         "text": "52",
+         "tone": ""
+        },
+        {
+         "bold": true,
+         "text": "46",
+         "tone": ""
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:contraband:item:0:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Tobacco"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Табак",
+       "quick": false,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": [
+        "0",
+        "120",
+        {
+         "bold": true,
+         "text": "30",
+         "tone": ""
+        },
+        {
+         "bold": true,
+         "text": "27",
+         "tone": ""
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:contraband:item:1:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Coffee"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Кофе",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<trade.sell> 20",
+     "reason": "",
+     "sub": "1 040"
+    },
+    "stats": [
+     {
+      "icon": "capacity",
+      "value": "7 / 40"
+     },
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "500"
+     }
+    ],
+    "subject": null,
+    "title": "<trade.contraband>"
+   },
+   "events": [],
+   "calls": [
+    "deal commerce:contraband:item:0:owner:1:role:0 0..50 answer 30"
+   ]
   }
  ]
 }

@@ -216,6 +216,10 @@
 - Caribbean Legend: в новом интерфейсе вернулось то, что показывает сама игра: отношение индейцев и контрабандистов и
   нарушения торговой лицензии на экране наций, причины, почему в таверне мало или много желающих, при найме, обмен с
   кораблём компаньона на экране корабля и её ответ, когда обмен невозможен.
+- Caribbean Legend: в настройках можно выбрать, сколько автосохранений каждого вида хранить; в «Прочем» больше нет
+  ползунков без подписей, которые в нашем движке ничего не меняют.
+- Дробные числа везде пишутся со знаком языка игры («2,8», а не «2.8»), а под кнопкой сделки больше нет веса без
+  единицы.
 - Нации: флаги стоят рядом с кнопкой, которая поднимает выбранный.
 - Caribbean Legend: вес товаров — тот же, что пишет игра, а не в десять раз больше, и в торговле видна загрузка трюма.
 - Caribbean Legend: обмен с кораблём показывает орудия на своей вкладке, показатели обоих кораблей, золото и запасы;
@@ -462,6 +466,10 @@
 - Caribbean Legend: the new interface shows again what the game itself does: the standing with the Indians and the
   smugglers and the violations of the trade licence on the nations screen, why many or few men offer to sail when hiring,
   the exchange with a companion's ship on the ship screen and the game's answer when it is not possible.
+- Caribbean Legend: the settings choose how many autosaves of each kind are kept; "Other" no longer holds sliders without
+  names that change nothing in our engine.
+- Fractions are written with the decimal mark of the game's language everywhere, and the deal's button no longer shows a
+  weight without its unit.
 - Nations: the flags stand by the button that raises the chosen one.
 - Caribbean Legend: the exchange with a ship shows the guns on a tab of their own, the figures of both ships, money and
   supplies; the cabin and taking the guns off stand beside the ship. Hiring tells the wages and how many days food, rum

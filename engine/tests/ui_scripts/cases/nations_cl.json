@@ -15,7 +15,7 @@
      {
       "node": "I_INVENTORY_2",
       "type": "button",
-      "label": "Инвентарь",
+      "label": "xxxxxxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -24,7 +24,7 @@
      {
       "node": "I_SHIP_2",
       "type": "button",
-      "label": "Корабли",
+      "label": "xxxxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -33,16 +33,34 @@
      {
       "node": "I_QUESTBOOK_2",
       "type": "button",
-      "label": "Журнал",
+      "label": "xxxxxx",
       "index": -1,
       "actions": [
        "press"
       ]
      },
      {
-      "node": "I_ITEMS_2",
+      "node": "I_ECONOMICS_2",
       "type": "button",
-      "label": "Предметы",
+      "label": "xxxxxxxxx",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_ABILITIES_2",
+      "type": "button",
+      "label": "xxxxxxxxxxx",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -514,7 +532,7 @@
     ],
     "flagsDisabled": false,
     "headerSection": "nations",
-    "headerSections": " nations ship journal items ",
+    "headerSections": " nations hero ship journal tradebook items ",
     "helpFlag": true,
     "helpReputation": true,
     "legend": [
@@ -762,7 +780,7 @@
      {
       "node": "I_INVENTORY_2",
       "type": "button",
-      "label": "Инвентарь",
+      "label": "xxxxxxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -771,7 +789,7 @@
      {
       "node": "I_SHIP_2",
       "type": "button",
-      "label": "Корабли",
+      "label": "xxxxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -780,16 +798,34 @@
      {
       "node": "I_QUESTBOOK_2",
       "type": "button",
-      "label": "Журнал",
+      "label": "xxxxxx",
       "index": -1,
       "actions": [
        "press"
       ]
      },
      {
-      "node": "I_ITEMS_2",
+      "node": "I_ECONOMICS_2",
       "type": "button",
-      "label": "Предметы",
+      "label": "xxxxxxxxx",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_ABILITIES_2",
+      "type": "button",
+      "label": "xxxxxxxxxxx",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
       "index": -1,
       "actions": [
        "press"
@@ -1240,7 +1276,7 @@
     ],
     "flagsDisabled": false,
     "headerSection": "nations",
-    "headerSections": " nations ship journal items ",
+    "headerSections": " nations hero ship journal tradebook items ",
     "helpFlag": true,
     "helpReputation": true,
     "legend": [

@@ -36,4 +36,8 @@ std::optional<int> ParseAmount(std::string_view text);
 // writes "5.3 / 150" with narrow ones) and line breaks are not part of it.
 std::optional<double> ParseDecimal(std::string_view text);
 
+// A game number with a decimal point in the interface's language ("2.4" → "2,4" except in
+// English): every point between two digits.
+std::string Decimal(const std::string &text, const std::string &language);
+
 } // namespace storm::ui

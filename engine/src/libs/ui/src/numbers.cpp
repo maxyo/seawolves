@@ -93,4 +93,15 @@ std::optional<double> ParseDecimal(std::string_view text)
     return ParseNumber<double>(text.substr(from, end - from));
 }
 
+std::string Decimal(const std::string &text, const std::string &language)
+{
+    if (language == "english")
+        return text;
+    std::string out = text;
+    for (size_t i = 1; i + 1 < out.size(); ++i)
+        if (out[i] == '.' && out[i - 1] >= '0' && out[i - 1] <= '9' && out[i + 1] >= '0' && out[i + 1] <= '9')
+            out[i] = ',';
+    return out;
+}
+
 } // namespace storm::ui

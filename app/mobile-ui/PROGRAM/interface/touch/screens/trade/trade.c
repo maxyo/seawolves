@@ -265,7 +265,7 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (CheckAttribute(row, "type")) TouchLib_Fact(facts, "", row.type.word, row.type.tone);
 	string weight = "";
 	if (row.weight != "") weight = UiDecimal(row.weight);
-	string about = row.about;
+	string about = UiDecimal(row.about);
 	if (weight != "" && about != "") weight += " · " + about; // the cannons' range, damage and reload
 	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
 	// goods sold by the piece have their figures for a pack
@@ -394,9 +394,9 @@ void TouchTrade_Purse(aref figure, aref stats)
 	CopyAttributes(at, &purse);
 }
 
-// The bar's buttons: the place's own (those that move the whole list stand under it), and the deal named in our words with its price and weight; with no amount set the
-// place's plan of the most valuable or its take-all, and where there is none the deal's button at rest, for the way the
-// row can go; a row that can go neither way has no button.
+// The bar's buttons: the place's own (those that move the whole list stand under it), and the deal named in our words with
+// its price and weight; with no amount set the place's plan of the most valuable or its take-all, and where there is
+// none the deal's button at rest, for the way the row can go; a row that can go neither way has no button.
 void TouchTrade_Primary(aref game, aref deal, aref view)
 {
 	view.primary = "";
@@ -426,7 +426,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		object best = {label = game.best.label, sub = "", disabled = !sti(game.best.can), reason = game.best.reason,
 		               busy = UiPending("primary")};
 		if (best.label == "") best.label = UiText("trade.take_best");
-		if (game.best.weight != "") best.sub = game.best.weight + game.unit;
+		if (game.best.weight != "" && game.unit != "") best.sub = game.best.weight + game.unit;
 		CopyAttributes(primary, &best);
 		UiOn("primary", "");
 		return;
@@ -466,13 +466,14 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	TouchLib_Rest(view, way);
 }
 
-// The deal's money, weight and note as the game writes them.
+// The deal's money, weight and note as the game writes them; a weight the game gives no unit is a bare number beside
+// the price, so it stays in the header's load.
 string TouchTrade_Sub(aref game, aref deal)
 {
 	string sub = "";
 	if (sti(game.money)) sub = TouchLib_Thousands(sti(deal.total));
 	string weight = deal.weight;
-	if (weight != "")
+	if (weight != "" && game.unit != "")
 	{
 		if (sub != "") sub += " · ";
 		sub += UiDecimal(weight) + game.unit;

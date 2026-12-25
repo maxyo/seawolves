@@ -454,7 +454,7 @@ void TouchLib_Captains(aref from, aref sheet)
 		aref fact = TouchLib_Item(from, "facts", k);
 		aref f = TouchLib_Add(facts, "f");
 		f.k = fact.label;
-		f.v = fact.value;
+		f.v = UiDecimal(fact.value);
 	}
 	sheet.skills = "";
 	aref skills, own;

@@ -266,7 +266,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11"
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1,5 · Время 11"
       }
      ],
      "id": "commerce:cannons:item:36:owner:1:role:0",
@@ -819,7 +819,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11"
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1,5 · Время 11"
       }
      ],
      "id": "commerce:cannons:item:36:owner:1:role:0",

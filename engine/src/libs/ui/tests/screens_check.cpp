@@ -1508,8 +1508,8 @@ struct CommerceRun
                   "widget:itemstrade\tQTY_EDIT\t-1\tguard@7:commerce:itemstrade:item:1:owner:1:role:0|",
                   "widget:itemstrade\tQTY_OK_BUTTON\t-1\tguard@7:commerce:itemstrade:item:1:owner:1:role:0|press");
         GameAnswers(router, surface, doubloons, 8, "Деньги 750, вес 2.5");
-        Expect(surface.props["primary"]["label"] == "<trade.buy> 5" && surface.props["primary"]["sub"] == "750 · 2,5",
-               "five pieces: the game's money and weight, a piece's weight without a unit: " +
+        Expect(surface.props["primary"]["label"] == "<trade.buy> 5" && surface.props["primary"]["sub"] == "750",
+               "five pieces: the game's money, and no weight, which the game gives no unit: " +
                    surface.props["primary"].dump());
     }
 
@@ -1519,7 +1519,7 @@ struct CommerceRun
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
         ExpectEqual(surface.props["chosen"]["facts"][0]["v"],
-                    "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1.5 · Время\u00A011",
+                    "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1,5 · Время\u00A011",
                     "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
@@ -1608,8 +1608,8 @@ static void Crew(const std::string &models)
            "nothing to confirm yet: the deal's button is dim");
     // Both crews line by line: the game's captions and words, each crew's own figures (the fixture game's characters).
     const auto cell = [&surface](int row, int side) { return surface.props["rows"][row]["cells"][side]; };
-    Expect(surface.props["rows"].size() == 5 && surface.props["rows"][1]["k"] == "Матросы" &&
-               cell(1, 0)["bar"] == 71 && cell(1, 0)["text"] == "опытные" && cell(3, 0)["bar"] == 18 &&
+    Expect(surface.props["rows"].size() == 5 && surface.props["rows"][1]["k"] == "Матросы" && cell(1, 0)["bar"] == 71 &&
+               cell(1, 0)["text"] == "опытные" && cell(3, 0)["bar"] == 18 &&
                surface.props["rows"][4]["k"] == "<ship.morale>" && cell(4, 0)["bar"] == 62 &&
                cell(4, 0)["text"] == "Хорошая",
            "the ship's crew: experience and morale with the game's words: " + surface.props["rows"].dump());
@@ -3970,8 +3970,8 @@ static void GoodsOrder(const std::string &models)
     Scripted(window);
     window.SetInterface(Load(models, "goodstransfer-window.json"));
     const Json powder = surface2.props["list"]["rows"][3];
-    Expect(window.Using() == "goodstransfer" && powder["selected"] == true && surface2.props["deal"]["disabled"] == true &&
-               surface2.props["list"]["rows"][0]["disabled"] == true,
+    Expect(window.Using() == "goodstransfer" && powder["selected"] == true &&
+               surface2.props["deal"]["disabled"] == true && surface2.props["list"]["rows"][0]["disabled"] == true,
            "the game's window marks its good and locks the list: " + Json(surface2.errors).dump());
     window.OnEvent({"header-back", "click", ""});
     ExpectEqual(surface2.Last(), "widget:goodstransfer\tTG_CANCEL_BUTTON\t-1\tpress",

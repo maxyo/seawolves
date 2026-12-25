@@ -23,7 +23,8 @@ engine ◀──────Action {screen, opening, node, index, verb, value}�
 
 | File | What |
 |---|---|
-| `screen.h` | the runtime's types: `Screen`, `Bindings` (events, actions, modals, predictions), `NodeRule`, `Admission`, `StateConsumer`, `EventNumber` |
+| `admission.h` | which nodes of the window a screen is given: `NodeRule`, `Admission`, `Admit` |
+| `screen.h` | the runtime's types: `Screen`, `Bindings` (events, actions, modals, predictions), `StateConsumer`, `EventNumber` |
 | `router.cpp` | the router: admission, extras, the request ledger, predictions, modals, state channels |
 | `registry.cpp` | the C++ screens by id (the `app:` screens) and the state consumers |
 | `script_screen.*`, `script_props.*` | a script screen on the router; its view to props, the game's pictures as the pack draws them |

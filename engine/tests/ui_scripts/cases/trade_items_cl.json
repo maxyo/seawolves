@@ -747,7 +747,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "0.3"
+       "v": "0,3"
       }
      ],
      "id": "commerce:itemstrade:item:2:owner:1:role:0",
@@ -1072,9 +1072,9 @@
     "stats": [
      {
       "icon": "weight",
-      "preview": "5.3 / 150",
+      "preview": "5,3 / 150",
       "previewTone": "neutral",
-      "value": "5.3 / 150"
+      "value": "5,3 / 150"
      },
      {
       "icon": "money",

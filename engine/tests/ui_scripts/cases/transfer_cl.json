@@ -2196,7 +2196,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "0.1"}],
+     "facts": [{"icon": "weight", "v": "0,1"}],
      "id": "tr1",
      "image": null,
      "name": "Пушка 6 фн.",

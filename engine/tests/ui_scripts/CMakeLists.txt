@@ -8,7 +8,7 @@ set(ui ${src}/libs/ui)
 add_executable(ui_scripts_check check.cpp ${src}/libs/ui_host/src/scripts/script_segments.cpp
     ${src}/libs/ui_host/src/scripts/script_port.cpp ${src}/libs/xinterface/src/rich_text.cpp ${ui}/src/interface_model.cpp
     ${ui}/src/component_spec.cpp
-    ${ui}/src/screens/script_props.cpp ${ui}/src/numbers.cpp)
+    ${ui}/src/screens/admission.cpp ${ui}/src/screens/script_props.cpp ${ui}/src/numbers.cpp)
 # The pack's specs as the application ships them (shapes written out by build.py).
 set(pack "${CMAKE_CURRENT_BINARY_DIR}/pack")
 file(GLOB_RECURSE ui_scripts_design CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/design/*")
