@@ -1,7 +1,7 @@
 $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam, v_position, v_normal
 // The sea's pixel program (technique Sea2 of src/techniques/weather/sea.fx, blended source + destination * alpha: the
 // alpha is how much of the scene behind the water shows through). Lit from the wave field's slopes per pixel:
-// - filtered slopes: each cascade's texture holds the mean slope per level (src/libs/sea, PackSlopeMoments); the
+// - filtered slopes: each cascade's texture holds the mean slope per level (src/libs/sea, Synthesis::Slopes); the
 //   normal follows the mean of what the pixel covers, its slope compressed (SEA_SLOPE_COMPRESSION) so steep facets
 //   tilt less towards the sky and the sun;
 // - the water look of the sea's settings (src/libs/sea README.md, "Water look"; seaLook below): the body in the depth's
