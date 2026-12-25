@@ -219,10 +219,9 @@ vec3 seaMirrorAt(vec3 dir)
 
 vec3 seaReflected(vec3 dir)
 {
-    vec3 cube = textureCube(s_cube3, dir).rgb;
     vec3 at = seaMirrorAt(dir);
     if (at.z <= 0.0)
-        return cube;
+        return textureCubeLod(s_cube3, dir, 0.0).rgb;
     // The mirrors are cleared to 0: a texel left so (the sky the whole scene's mirror leaves out) takes the cube. The
     // alpha the game's draws write is theirs (a texture's, a material's), not a coverage: it is not a weight. Each of
     // the four texels a filtered read blends is resolved first (drawn: its colour, else the cube's) and the four are
@@ -239,10 +238,16 @@ vec3 seaReflected(vec3 dir)
     vec4 b = texelFetch(s_seaMirror, ivec2(p1.x, p0.y), 0);
     vec4 c = texelFetch(s_seaMirror, ivec2(p0.x, p1.y), 0);
     vec4 d = texelFetch(s_seaMirror, p1, 0);
-    vec3 ra = mix(cube, a.rgb, step(0.5 / 255.0, max(max(a.r, a.g), max(a.b, a.a))));
-    vec3 rb = mix(cube, b.rgb, step(0.5 / 255.0, max(max(b.r, b.g), max(b.b, b.a))));
-    vec3 rc = mix(cube, c.rgb, step(0.5 / 255.0, max(max(c.r, c.g), max(c.b, c.a))));
-    vec3 rd = mix(cube, d.rgb, step(0.5 / 255.0, max(max(d.r, d.g), max(d.b, d.a))));
+    vec4 drawn = step(0.5 / 255.0, vec4(max(max(a.r, a.g), max(a.b, a.a)), max(max(b.r, b.g), max(b.b, b.a)),
+                                        max(max(c.r, c.g), max(c.b, c.a)), max(max(d.r, d.g), max(d.b, d.a))));
+    // The cube is read only where something of it shows: a cleared texel, the mirror's margin.
+    vec3 cube = vec3_splat(0.0);
+    if (at.z < 1.0 || dot(drawn, vec4_splat(1.0)) < 4.0)
+        cube = textureCubeLod(s_cube3, dir, 0.0).rgb;
+    vec3 ra = mix(cube, a.rgb, drawn.x);
+    vec3 rb = mix(cube, b.rgb, drawn.y);
+    vec3 rc = mix(cube, c.rgb, drawn.z);
+    vec3 rd = mix(cube, d.rgb, drawn.w);
     vec3 mirrored = mix(mix(ra, rb, f.x), mix(rc, rd, f.x), f.y);
     return mix(cube, mirrored, at.z);
 }
@@ -256,8 +261,11 @@ vec3 seaLookSky(vec3 dir, float radius)
     {
         vec3 t = normalize(cross(dir, abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
         vec3 b = cross(dir, t);
-        c += seaReflected(normalize(dir + radius * t)) + seaReflected(normalize(dir - radius * t));
-        c += seaReflected(normalize(dir + radius * b)) + seaReflected(normalize(dir - radius * b));
+        for (int i = 0; i < 2; i++)
+        {
+            vec3 side = radius * (i == 0 ? t : b);
+            c += seaReflected(normalize(dir + side)) + seaReflected(normalize(dir - side));
+        }
         c *= 0.2;
     }
     return fxExpandLdr(fxDecode(c));
@@ -396,15 +404,18 @@ vec4 seaJudged(vec3 dir, float reach, vec3 toward)
 // neighbouring pixels. Read along one ray, each pixel chose between the reflected land and the sky by its own slope,
 // and over the far water, where the whole image of a coast spans less than the waves' bend, that choice was a
 // scatter of single pixels that changed every frame.
-vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, float reach, float blur, float spread, out vec4 scene)
+// `straight`: what the still ray itself meets (seaJudged of it).
+vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float blur, float spread,
+                            out vec4 scene)
 {
     vec3 toward = stillRay;
-    vec4 straight = seaJudged(toward, reach, toward);
     vec3 bend = dir - stillRay;
     vec3 ray = normalize(toward + (bend - toward * dot(bend, toward)) * straight.y);
     vec3 up = normalize(vec3(0.0, 1.0, 0.0) - ray * ray.y + vec3(0.0, 1.0e-4, 0.0));
     float range = spread * straight.y;
-    vec3 still = seaLookSky(toward, 0.0);
+    // The still ray's colour shows only where a bent ray met something else than it: read at the first tap that needs it.
+    vec3 still = vec3_splat(0.0);
+    bool stillRead = false;
     vec3 light = vec3_splat(0.0);
     scene = vec4_splat(0.0);
     for (int i = 0; i < 3; i++)
@@ -423,7 +434,13 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, float reach, float blur, fl
         float bentObject = bent.z;
         float straightObject = straight.z * (1.0 - bent.x);
         vec3 seen = seaLookSky(tap, blur);
-        vec3 sky = mix(seen, still, (1.0 - bent.w) * straight.w);
+        float stillSky = (1.0 - bent.w) * straight.w;
+        if (!stillRead && (stillSky > 0.0 || straightObject > 0.0))
+        {
+            still = seaLookSky(toward, 0.0);
+            stillRead = true;
+        }
+        vec3 sky = mix(seen, still, stillSky);
         float objects = clamp(bentObject + straightObject, 0.0, 1.0);
         vec3 shown = (seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0);
         light += share * (sky * (1.0 - objects) * max(u_psc[10].z, 0.0) + shown);
@@ -439,13 +456,13 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, float reach, float blur, fl
 // over the quarter left, x h / (x + h) for the excess x and that headroom h. `scene`:
 // the objects' part of it (seaLookDepthReflection; none without the reflection's depth, which alone tells them from the
 // sky).
-vec3 seaLookReflection(vec3 dir, vec3 stillRay, float reach, float spread, out vec4 scene)
+vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float spread, out vec4 scene)
 {
     float blur = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
     vec3 light;
     scene = vec4_splat(0.0);
     if (u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5)
-        light = seaLookDepthReflection(dir, stillRay, reach, blur, spread, scene);
+        light = seaLookDepthReflection(dir, stillRay, straight, reach, blur, spread, scene);
     else
         light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
     float limit = max(u_psc[11].z, 0.0) * u_seaFx[0].x;
@@ -678,14 +695,72 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
     return (0.4 + 0.6 * max(dot(relief, l), 0.0)) / (0.4 + 0.6 * max(dot(n, l), 0.0));
 }
 
+// The normal the sky is reflected on: the waves' under the hour's distortion.
+vec3 seaReflectingNormal(vec3 n)
+{
+    float distortion = max(u_psc[10].y, 0.0);
+    return normalize(vec3(n.x * distortion, max(n.y, 0.001), n.z * distortion));
+}
+
+// How much of the far flat sea's look the water `range` metres away takes.
+float seaFlatShare(float range)
+{
+    return clamp(u_psc[11].w, 0.0, 1.0) * smoothstep(u_psc[13].w, max(u_psc[12].w, u_psc[13].w + 1.0), range);
+}
+
+// The reflections of the near waves (`near`, on the normal n) and of the far flat sea (`flatSea`), each with its reflected objects
+// (seaLookReflection). One loop, so the program holds the reflection's reads once; the still ray, which both share
+// seen from above, is judged once for them and for the haze: `land`, what of the scene the still water reflects here
+// (seaFog; 1 without the reflection's depth). `variance`: the normal's change across the pixel.
+void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, out vec3 near, out vec4 nearScene,
+                    out vec3 flatSea, out vec4 flatScene, out float land)
+{
+    near = vec3_splat(0.0);
+    nearScene = vec4_splat(0.0);
+    flatSea = vec3_splat(0.0);
+    flatScene = vec4_splat(0.0);
+    land = 1.0;
+    vec3 flatRay = vec3(-e.x, abs(e.y), -e.z);
+    bool judges = u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5;
+    vec4 straight = vec4_splat(0.0);
+    for (int k = 0; k < 2; k++)
+    {
+        bool shows = u_psc[9].w > 0.0 && (k == 0 || seaFlatShare(range) > 0.0);
+        vec3 stillRay = k == 0 ? vec3(-e.x, e.y, -e.z) : flatRay;
+        if (judges && (k == 0 || (shows && e.y < 0.0)))
+            straight = seaJudged(stillRay, reach, stillRay);
+        if (judges && k == 0)
+            land = straight.z;
+        if (!shows)
+            continue;
+        // The bent ray turns by twice the reflecting normal's tilt: its change across the pixel is the normal's
+        // scaled by the hour's distortion.
+        float spread = k == 0 ? 2.0 * max(u_psc[10].y, 0.0) * sqrt(max(variance, 0.0)) : 0.0;
+        vec4 objects;
+        vec3 light = seaLookReflection(k == 0 ? reflect(-e, seaReflectingNormal(n)) : flatRay, stillRay, straight, reach,
+                                       spread, objects);
+        if (k == 0)
+        {
+            near = light;
+            nearScene = objects;
+        }
+        else
+        {
+            flatSea = light;
+            flatScene = objects;
+        }
+    }
+}
+
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare (widened by `variance`: the normal's change across the pixel, which keeps the highlight's size steady,
 // not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
 // beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
 // the water's over the sea floor and `at` the place in the world (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
-// colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it).
-vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range, vec2 floorDepth, vec2 at, float foam,
+// colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it). `nearLight`
+// .. `flatScene`: seaReflections.
+vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, vec3 flatLight, vec4 flatScene, float variance, float gap, float range, vec2 floorDepth, vec2 at, float foam,
              float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
@@ -714,16 +789,11 @@ vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range
     float intensity = u_psc[9].w;
     if (intensity > 0.0)
     {
-        float distortion = max(u_psc[10].y, 0.0);
-        vec3 rn = normalize(vec3(n.x * distortion, max(n.y, 0.001), n.z * distortion));
-        float weight = seaLookReflectionWeight(dot(rn, e), clamp(u_psc[11].x, 0.0, 1.0) * material,
+        float weight = seaLookReflectionWeight(dot(seaReflectingNormal(n), e), clamp(u_psc[11].x, 0.0, 1.0) * material,
                                                clamp(u_psc[11].y, 0.0, 1.0) * material);
         weight = clamp(weight * intensity * mix(1.0, 0.35, far), 0.0, 1.0);
-        // The bent ray turns by twice the reflecting normal's tilt: its change across the pixel is the normal's
-        // (`variance`) scaled by the hour's distortion.
-        float spread = 2.0 * distortion * sqrt(max(variance, 0.0));
-        color = mix(color, seaLookReflection(reflect(-e, rn), vec3(-e.x, e.y, -e.z), reach, spread, scene), weight);
-        scene *= weight;
+        color = mix(color, nearLight, weight);
+        scene = nearScene * weight;
         behind *= 1.0 - weight;
     }
     if (u_seaFx[0].z > 0.5)
@@ -736,19 +806,17 @@ vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range
     behind *= 1.0 - shore;
     scene *= (1.0 - foam) * (1.0 - shore);
 
-    float horizon = clamp(u_psc[11].w, 0.0, 1.0) * smoothstep(u_psc[13].w, max(u_psc[12].w, u_psc[13].w + 1.0), range);
+    float horizon = seaFlatShare(range);
     if (horizon > 0.0)
     {
         float calm = 1.0 - clamp(SEA_WATER_ROUGHNESS, 0.04, 1.0);
         vec3 flatColor = body * seaBodyGain(calm);
         float flatBehind = submerged ? sceneWeight : sceneWeight * seaBodyGain(calm);
-        vec4 flatScene = vec4_splat(0.0);
         if (intensity > 0.0)
         {
-            vec3 dir = vec3(-e.x, abs(e.y), -e.z);
             float weight = clamp(seaLookReflectionWeight(abs(e.y), clamp(u_psc[11].x, 0.0, 1.0),
                                                          clamp(u_psc[11].y, 0.0, 1.0)) * calm * intensity, 0.0, 1.0);
-            flatColor = mix(flatColor, seaLookReflection(dir, dir, reach, 0.0, flatScene), weight);
+            flatColor = mix(flatColor, flatLight, weight);
             flatScene *= weight;
             flatBehind *= 1.0 - weight;
         }
@@ -796,6 +864,13 @@ void main()
     // camera's height over it; none met: the scene's far plane). Judged towards the drawn, wave-displaced point
     // instead, the decisions slid over the reflection whenever the camera rose or fell.
     float reach = min(u_psc[9].z / max(e.y, 1.0e-4), u_seaFx[0].w);
+    // The reflections come first, while the program holds the least besides.
+    vec3 dn = dFdx(n), dm = dFdy(n);
+    float variance = 0.5 * (dot(dn, dn) + dot(dm, dm));
+    vec3 nearLight, flatLight;
+    vec4 nearScene, flatScene;
+    float land;
+    seaReflections(n, e, reach, variance, length(v_texcoord1.xz), nearLight, nearScene, flatLight, flatScene, land);
     float gap = -1.0;
     if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.5)
     {
@@ -823,8 +898,7 @@ void main()
             foamRoughness = mix(SEA_WATER_ROUGHNESS, u_psc[4].w, 1.0 - (1.0 - foam) * (1.0 - shore));
         float behind;
         vec3 body;
-        vec3 dn = dFdx(n), dm = dFdy(n);
-        vec3 color = seaLook(n, e, reach, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
+        vec3 color = seaLook(n, e, nearLight, nearScene, flatLight, flatScene, variance, gap, length(v_texcoord1.xz), v_texcoord4.xy,
                              v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
@@ -905,14 +979,6 @@ void main()
         scene *= (1.0 - aerated) * (1.0 - lace);
     }
 
-    // What the still water reflects here: the scene's share by the reflection's depth (without it, the scene: the haze
-    // is the land's everywhere).
-    float land = 1.0;
-    if (u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5)
-    {
-        vec3 toward = vec3(-e.x, e.y, -e.z);
-        land = seaJudged(toward, reach, toward).z;
-    }
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0), land, scene);
     if (u_seaFx[6].x > 0.5)
     {
