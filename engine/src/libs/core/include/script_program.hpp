@@ -28,6 +28,8 @@ class Program
   public:
     // Compiles `segment` (a path below the program directory) as an attached segment: its globals never enter a save.
     virtual Attached Attach(const char *segment) = 0;
+    // Unloads an attached segment, as UnloadSegment does one of the game's.
+    virtual void Detach(const char *segment) = 0;
     // A script is running now: engine code called from inside it must not raise script events.
     virtual bool Executing() const = 0;
     // The file of the segment whose function runs now ("" outside scripts): engine code a script calls learns which
@@ -53,6 +55,8 @@ class Attacher
     virtual void Attach(Program &program) = 0;
     // The program and its segments are gone (a save is loaded, the game ends): `program` must not be used again.
     virtual void Released() = 0;
+    // A script loaded `segment` (LoadSegment, inside that script).
+    virtual void Loaded(const std::string &segment) = 0;
     // A script unloaded `segment` (UnloadSegment, inside that script): its functions, globals and events are gone.
     virtual void Unloaded(const std::string &segment) = 0;
 };

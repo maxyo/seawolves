@@ -357,6 +357,12 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void LoadWarning(const std::string &text);
     // storm::script::Program
     storm::script::Attached Attach(const char *segment) override;
+    void Detach(const char *segment) override
+    {
+        UnloadSegment(segment);
+    }
+    // LoadSegment of a script: a segment newly loaded is told to the engine's attacher.
+    bool LoadGameSegment(const char *segment);
     bool Executing() const override
     {
         return execute_depth_ != 0;
@@ -642,6 +648,11 @@ private:
     bool declExpectName_ = false; // a ',' of that list was just compiled
     std::vector<uint32_t> *switchFallthrough_ = nullptr; // innermost switch: jumps into the next case
     std::vector<std::string> *undeclaredNatives_ = nullptr; // SetScriptFunction during a library's Init
-    std::unordered_map<std::string, IFUNCINFO> pendingNatives_; // registered, not declared yet (lowercase)
+    // Every native the engine registered (lowercase names): a declaration binds to it, the first one and that of a
+    // segment loaded again, whose library is loaded already.
+    std::unordered_map<std::string, IFUNCINFO> natives_;
+    bool LibraryLoaded(std::string_view name) const;
+    // Binds a script's declaration of a native to the engine's; false when the two do not agree.
+    bool BindDeclaredNative(const std::string &name);
     storm::ScriptCache script_cache_;
 };

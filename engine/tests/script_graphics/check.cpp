@@ -19,10 +19,10 @@ template <typename Set> ScriptGraphics With(Set set)
     return graphics;
 }
 
-std::map<std::string, int> Options(const ScriptGraphics &graphics)
+std::map<std::string, int> Options(const ScriptGraphics &graphics, const ScriptKeptLevels &levels = {})
 {
     std::map<std::string, int> options;
-    for (const auto &[name, value] : ScriptGraphicsOptions(graphics))
+    for (const auto &[name, value] : ScriptGraphicsOptions(graphics, levels))
     {
         const GraphicsOption *option = FindGraphicsOption(name);
         REQUIRE(option);
@@ -91,10 +91,12 @@ TEST_CASE("script_graphics.sea")
     REQUIRE(!ScriptSeaQualityOf(2.0f, 2, true));
     // The desktop's default leaves the size of the wave field to the preset.
     REQUIRE(!Effects("sea_detail", FindGraphicsOption("sea_detail")->desktop).contains("fx_sea_cascade_size"));
-    // Reflections: off is the least, on keeps the player's level.
-    REQUIRE(ScriptSeaReflectionsOf(false, 3) == 0);
-    REQUIRE(ScriptSeaReflectionsOf(true, 3) == 3);
-    REQUIRE(ScriptSeaReflectionsOf(true, 0) == FindGraphicsOption("sea_reflections")->desktop);
+    // Reflections: off and on again brings the player's level back.
+    ScriptKeptLevels levels;
+    REQUIRE(levels.sea_reflections == FindGraphicsOption("sea_reflections")->desktop);
+    levels.Keep(0, 3);
+    levels.Keep(0, 0);
+    REQUIRE(levels.sea_reflections == 3);
 }
 
 TEST_CASE("script_graphics.anti_aliasing")
@@ -114,6 +116,14 @@ TEST_CASE("script_graphics.anti_aliasing")
     REQUIRE((smaa(aa(0, 1)) == 0 && msaa(aa(0, 1)) > 1 && msaa(aa(0, 3)) > msaa(aa(0, 1))));
     // The game's default TAA (and DLAA) is never "none": the most samples.
     REQUIRE(msaa(aa(0, 0, true)) == 4);
+    // It is the level the player chose where that one smooths the edges, and comes back after an off or SMAA.
+    ScriptKeptLevels levels;
+    for (const int chosen : {4, 0, 1})
+    {
+        levels.Keep(chosen, 0);
+        REQUIRE(Options(With([](ScriptGraphics &g) { g.taa = true; }), levels).at("anti_aliasing") == 4);
+        REQUIRE(Options(With([](ScriptGraphics &g) { g.fxaa = 1; }), levels).at("anti_aliasing") == 1);
+    }
     // The options screen shows the TAA the player chose while its stand-in draws, and off when nothing does.
     const ScriptGraphics taa = With([](ScriptGraphics &g) { g.taa = true; });
     REQUIRE(ScriptTaaShown(taa, Options(taa).at("anti_aliasing")));

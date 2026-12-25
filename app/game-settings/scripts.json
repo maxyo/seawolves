@@ -5,7 +5,21 @@
       "file": "interface/settings/legacy_option_screen.c", "set": "legacy",
       "requires": [
         "interface:option_screen", "fn:SetNodeUsing/2", "fn:SetSelectable/2", "fn:SetCurrentNode/1",
-        "fn:SetFormatedText/2", "fn:SetNewGroupPicture/3", "fn:CreateTooltip/14", "fn:CloseTooltip/0"
+        "fn:SetFormatedText/2", "fn:SetNewGroupPicture/3", "fn:CreateTooltip/14", "fn:CloseTooltip/0",
+        "fn:GetCurrentNode/0"
+      ]
+    },
+    {
+      "file": "interface/settings/image_option_screen.c", "set": "caribbean_legend",
+      "with": "interface/option_screen.c",
+      "requires": [
+        "interface:option_screen", "fn:SetNodeUsing/2", "fn:SetCurrentNode/1", "fn:SetFormatedText/2",
+        "fn:SetColorToFormatedText/3", "fn:Text_SetColor/2", "fn:Button_SetText/2", "fn:CheckButton_SetDisable/3",
+        "fn:StringCollection_SetText/3", "fn:StringCollection_ChangeColor/3", "fn:CreateTooltipNew/13",
+        "fn:CloseTooltipNew/0", "fn:RefreshAAValueControl/0", "fn:UpdateGraphicsCompareAvailability/0",
+        "var:bGraphicsPreview", "var:bGraphicsCompare", "var:bCancelExitPending", "var:bCancelExitFromGraphics",
+        "var:bCancelExitFromCompare", "var:bControlsWin", "var:iAntialiasing", "var:iFXAA", "var:iSSAA", "var:iDLSS",
+        "var:iFSR"
       ]
     }
   ]

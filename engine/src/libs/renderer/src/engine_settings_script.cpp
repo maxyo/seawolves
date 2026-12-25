@@ -61,8 +61,8 @@ std::pair<int, int> KeptSize(INIFILE &ini)
     return {ini.GetInt(nullptr, "screen_x", 1024), ini.GetInt(nullptr, "screen_y", 768)};
 }
 
-void AddRow(ATTRIBUTES &list, const char *name, const char *kind, const std::string &kept, bool start,
-            const std::vector<std::string> &choices)
+ATTRIBUTES &AddRow(ATTRIBUTES &list, const char *name, const char *kind, const std::string &kept, bool start,
+                   const std::vector<std::string> &choices)
 {
     ATTRIBUTES &row = list.CreateAttribute(name);
     row.SetAttribute("kind", std::string_view(kind));
@@ -72,10 +72,11 @@ void AddRow(ATTRIBUTES &list, const char *name, const char *kind, const std::str
     ATTRIBUTES &values = row.CreateAttribute("choices");
     for (size_t i = 0; i < choices.size(); ++i)
         values.SetAttribute(("v" + std::to_string(i)).c_str(), choices[i]);
+    return row;
 }
 
-// EngineIni_ListSettings(&object): adds <setting>: engine_ini ("1"), kind ("toggle" or "choice"), kept, start (1: taken
-// at the next start; else what is kept runs) and its values, choices.v0, v1, ...
+// EngineIni_ListSettings(&object): adds <setting>: engine_ini ("1"), kind ("toggle" or "choice"), kept, default (not
+// the screen size), start (1: taken at the next start; else what is kept runs) and its values, choices.v0, v1, ...
 uint32_t ListSettings(VS_STACK *stack)
 {
     auto *reference = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetReference();
@@ -97,7 +98,8 @@ uint32_t ListSettings(VS_STACK *stack)
         for (const int value : setting.values)
             choices.push_back(std::to_string(value));
         AddRow(*list, setting.name, setting.values.data() == kToggle ? "toggle" : "choice",
-               std::to_string(ini->GetInt(nullptr, setting.name, setting.fallback)), setting.start, choices);
+               std::to_string(ini->GetInt(nullptr, setting.name, setting.fallback)), setting.start, choices)
+            .SetAttribute("default", std::to_string(setting.fallback));
     }
     return IFUNCRESULT_OK;
 }

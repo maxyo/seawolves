@@ -10,7 +10,8 @@ After every `Main` or `OnLoad` the attacher reads what the program offers (`Game
 arguments, globals, event handlers, the `Interfaces[]` ini names, files), logs it with its cost, and attaches each
 segment on its own: one whose requirements (`fn:Name/n`, `var:`, `ev:`, `interface:`, `file:`, `node:interface#NODE`: a
 section of the interface's ini) the game does not meet is not compiled; one that fails is left out with its screens, an
-error line naming both; a `core` one that fails stops the start. Of the segments providing a contract the first attached
+error line naming both; one listed `with` a segment of the game's is attached when a script loads that one, may name
+what only it has, and goes with it; a `core` one that fails stops the start. Of the segments providing a contract the first attached
 is chosen and the later ones are skipped; one using a contract needs it provided. A binding (an adapter's interface,
 nodes (lists or named `nodeSets`) and `data`) whose interface or required nodes the game lacks is off alone, its
 provider and other bindings kept; a screen without an interface takes the interface, nodes and data of its capability's

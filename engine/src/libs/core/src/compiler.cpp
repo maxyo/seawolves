@@ -229,7 +229,7 @@ void COMPILER::Release()
     EventMsg.Release();
     SCodec.Release();
     LibriaryFuncs.clear();
-    pendingNatives_.clear();
+    natives_.clear();
     newArrays_.clear();
     jsonDocuments_.clear();
 
@@ -557,6 +557,15 @@ storm::script::Attached COMPILER::Attach(const char *segment)
     }
     SegmentTable.back().attached = true;
     return Attached::Yes;
+}
+
+bool COMPILER::LoadGameSegment(const char *segment)
+{
+    const bool known = segment && BC_SegmentIsLoaded(segment);
+    const bool loaded = BC_LoadSegment(segment);
+    if (loaded && !known && attacher)
+        attacher->Loaded(segment);
+    return loaded;
 }
 
 std::string COMPILER::RunningSegment() const
@@ -1509,11 +1518,11 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
             SCRIPT_LIBRIARY *pLib;
             VMA *pClass;
 
-            auto name = std::string_view(Token.GetData());
-            auto comparator = [&name](const auto &library) { return storm::iEquals(library.name, name); };
-
-            if (std::ranges::find_if(LibriaryFuncs, comparator) != LibriaryFuncs.end())
+            if (LibraryLoaded(Token.GetData()))
             {
+                // the segment's cache names it all the same: the next start may load this segment first
+                if (script_cache_mode_ != kCacheDisabled)
+                    script_cache_.script_libs.emplace_back(Token.GetData());
                 break;
             }
 
@@ -1748,17 +1757,8 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                             script_cache_.functions.back().info.varargs = declared.varargs;
                         }
                         FuncTab.SetFuncSignature(func_code, std::move(declared.default_args), declared.varargs);
-                        if (bImport)
-                        {
-                            // a library loaded earlier registered it before this declaration
-                            if (auto pending = pendingNatives_.find(LowerName(fi.name)); pending != pendingNatives_.end())
-                            {
-                                IFUNCINFO info = pending->second;
-                                pendingNatives_.erase(pending);
-                                if (SetScriptFunction(&info) == INVALID_FUNCHANDLE)
-                                    bPass1Ok = false;
-                            }
-                        }
+                        if (bImport && !BindDeclaredNative(fi.name))
+                            bPass1Ok = false;
                         break;
                     }
                     Token.StepBack();
@@ -8017,6 +8017,21 @@ void *COMPILER::GetSaveData(const char *file_name, int32_t &data_size)
     return pResult;
 }
 
+bool COMPILER::LibraryLoaded(std::string_view name) const
+{
+    return std::ranges::any_of(LibriaryFuncs,
+                               [&](const SLIBHOLDER &library) { return storm::iEquals(library.name, name); });
+}
+
+bool COMPILER::BindDeclaredNative(const std::string &name)
+{
+    const auto registered = natives_.find(LowerName(name));
+    if (registered == natives_.end())
+        return true; // its library comes later, or the call reports it (ReportMissingNative)
+    IFUNCINFO info = registered->second;
+    return SetScriptFunction(&info) != INVALID_FUNCHANDLE;
+}
+
 uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
 {
     FuncInfo fi;
@@ -8026,6 +8041,7 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
         SetError("Invalid function name in SetScriptFunction(...)");
         return INVALID_FUNCHANDLE;
     }
+    natives_[LowerName(pFuncInfo->pFuncName)] = *pFuncInfo;
 
     SIMPORTFUNC function = pFuncInfo->pFuncAddress;
     bool dropsArguments = false;
@@ -8048,7 +8064,6 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
     {
         // not declared (yet): bound when a later declaration appears (ScanParameterList's caller);
         // scripts that never declare it (another game's) cannot call it, so it is not an error
-        pendingNatives_[LowerName(pFuncInfo->pFuncName)] = *pFuncInfo;
         if (undeclaredNatives_)
             undeclaredNatives_->emplace_back(pFuncInfo->pFuncName);
         else
@@ -8301,6 +8316,9 @@ void COMPILER::LoadFunctionsFromCache(storm::script_cache::BufferReader &reader,
 
             FuncTab.AddFuncVar(func_code, lvi);
         }
+
+        if (fi.native && !BindDeclaredNative(fi.name))
+            SetError("Native function '%s' of the cached segment is not the engine's", fi.name.c_str());
     }
 }
 
@@ -8310,6 +8328,8 @@ void COMPILER::LoadScriptLibrariesFromCache(storm::script_cache::BufferReader &r
     for (size_t i = 0; i < size; ++i)
     {
         auto name = std::string(reader.ReadArray());
+        if (LibraryLoaded(name))
+            continue;
 
         auto cls = core_internal.FindVMA(name.c_str());
         if (!cls)

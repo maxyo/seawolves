@@ -33,14 +33,42 @@ struct ScriptGraphics
     std::optional<float> saturation;      // Graphics_SetSaturation: 0 grey .. 1 as it is .. 2
 };
 
+struct ScriptOptionValue
+{
+    const char *option;
+    int value;
+    bool operator==(const ScriptOptionValue &) const = default;
+};
+
+inline int DesktopDefault(const char *option)
+{
+    return FindGraphicsOption(option)->desktop;
+}
+
+// What the scripts' on brings back where the game knows only on and off: the level the player last had on.
+struct ScriptKeptLevels
+{
+    int anti_aliasing = DesktopDefault("anti_aliasing");     // of those that smooth the scene's edges, not SMAA
+    int sea_reflections = DesktopDefault("sea_reflections"); // above the sky alone
+
+    void Keep(int kept_anti_aliasing, int kept_sea_reflections)
+    {
+        if (kept_anti_aliasing > 1)
+            anti_aliasing = kept_anti_aliasing;
+        if (kept_sea_reflections > 0)
+            sea_reflections = kept_sea_reflections;
+    }
+};
+
 // The game's anti-aliasing by what each of its modes is for, as the anti_aliasing option. Its TAA (its default) and
-// DLAA smooth every edge of the scene, the alpha-tested leaves and the rigging among them: our MSAA 4x with alpha to
-// coverage does that, so it stands in for them. Its FXAA, a pass over the finished picture, is our SMAA. Its
-// supersampling is MSAA, 2x for its Normal and 4x above. Off is off.
-inline int ScriptAntiAliasingOf(const ScriptGraphics &g)
+// DLAA smooth every edge of the scene, the alpha-tested leaves and the rigging among them: so do our MSAA with alpha to
+// coverage, 4x by default, and our temporal anti-aliasing, and the one the player has chosen (`smooth`) stands for
+// them. Its FXAA, a pass over the finished picture, is our SMAA. Its supersampling is MSAA, 2x for its Normal and 4x
+// above. Off is off.
+inline int ScriptAntiAliasingOf(const ScriptGraphics &g, int smooth)
 {
     if (g.taa || g.dlss)
-        return 3;
+        return smooth;
     if (g.fxaa.value_or(0) > 0)
         return 1;
     if (const int ssaa = g.ssaa.value_or(0); ssaa > 0)
@@ -53,18 +81,6 @@ inline int ScriptAntiAliasingOf(const ScriptGraphics &g)
 inline bool ScriptTaaShown(const ScriptGraphics &g, int anti_aliasing)
 {
     return g.taa && anti_aliasing != 0;
-}
-
-struct ScriptOptionValue
-{
-    const char *option;
-    int value;
-    bool operator==(const ScriptOptionValue &) const = default;
-};
-
-inline int DesktopDefault(const char *option)
-{
-    return FindGraphicsOption(option)->desktop;
 }
 
 // The game's dynamic shadows, off to high, as the lamp_shadows option: high, its default, is the desktop's.
@@ -110,18 +126,9 @@ inline int ScriptSeaQualityShown(int sea_detail)
     return std::clamp(sea_detail - 1, 0, static_cast<int>(std::size(kScriptSeaQualities)) - 1);
 }
 
-// The game's sea reflections, on or off, as the sea_reflections option: off leaves the sky's reflection cube, which the
-// water's colour is made with; on keeps the level the player chose.
-inline int ScriptSeaReflectionsOf(bool on, int kept)
-{
-    if (!on)
-        return 0;
-    return kept > 0 ? kept : DesktopDefault("sea_reflections");
-}
-
 // The game's shadow levels 1..3 on our two sun shadow qualities; its occlusion: medium, its default, is the desktop's,
 // high the strong one. Anti-aliasing: ScriptAntiAliasingOf; anisotropy: the nearest level not below.
-inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics &g)
+inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics &g, const ScriptKeptLevels &levels)
 {
     std::vector<ScriptOptionValue> options;
     if (g.shadows)
@@ -133,12 +140,12 @@ inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics
                                                 : *g.ambient_occlusion == 1 ? DesktopDefault("ambient_occlusion")
                                                                             : 3});
     if (g.fxaa || g.ssaa || g.taa || g.dlss)
-        options.push_back({"anti_aliasing", ScriptAntiAliasingOf(g)});
+        options.push_back({"anti_aliasing", ScriptAntiAliasingOf(g, levels.anti_aliasing)});
     if (g.anisotropy)
     {
-        const auto levels = FindGraphicsOption("anisotropic_filtering")->choices;
-        const auto level = std::ranges::find_if(levels, [&](int l) { return l >= *g.anisotropy; });
-        options.push_back({"anisotropic_filtering", level == levels.end() ? levels.back() : *level});
+        const auto choices = FindGraphicsOption("anisotropic_filtering")->choices;
+        const auto level = std::ranges::find_if(choices, [&](int l) { return l >= *g.anisotropy; });
+        options.push_back({"anisotropic_filtering", level == choices.end() ? choices.back() : *level});
     }
     if (g.temperature)
         options.push_back({"colour_temperature",

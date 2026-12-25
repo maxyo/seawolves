@@ -1805,6 +1805,8 @@ void AddSettingsWords(VSTRSERVICE &strings)
 std::unique_ptr<INIFILE> OpenExtendedScreen(const char *file, std::string &extended)
 {
     static const std::vector<storm::xi::ScreenAdditions> all = ReadScreenAdditions();
+    if (!all.empty() && !core.GetScriptVariable("GameSettings_Screen"))
+        return nullptr; // our script fits none of this game's (script_segments has said why): the rows would be dead
     std::string ini, unfit;
     for (const storm::xi::ScreenAdditions &additions : all)
     {

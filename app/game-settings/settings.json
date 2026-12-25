@@ -19,7 +19,21 @@
     "tab_light": [
       "Свет и тени", "Light and shadow", "Licht und Schatten", "Lumière et ombres", "Luz y sombras", "Luci e ombre"
     ],
-    "tab_more": ["Дополнительно", "More", "Weiteres", "Plus", "Más", "Altro"]
+    "tab_more": ["Дополнительно", "More", "Weiteres", "Plus", "Más", "Altro"],
+    "main_rows": ["Основные", "Main", "Hauptseite", "Principal", "Principal", "Principali"],
+    "reflection_quality": [
+      "Качество отражений", "Reflection quality", "Qualität der Spiegelungen", "Qualité des reflets",
+      "Calidad de los reflejos", "Qualità dei riflessi"
+    ],
+    "reflections_off": [
+      "Отражения выключены", "Reflections are off", "Spiegelungen sind ausgeschaltet", "Les reflets sont désactivés",
+      "Los reflejos están desactivados", "I riflessi sono disattivati"
+    ],
+    "idle": [
+      "В этом движке настройка не действует", "This setting has no effect in this engine",
+      "Diese Einstellung wirkt in dieser Engine nicht", "Ce réglage n'a pas d'effet dans ce moteur",
+      "Este ajuste no tiene efecto en este motor", "Questa impostazione non ha effetto in questo motore"
+    ]
   },
   "headings": {
     "screen": ["Экран", "Screen", "Bildschirm", "Écran", "Pantalla", "Schermo"],

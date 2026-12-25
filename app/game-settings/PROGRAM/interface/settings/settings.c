@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Our settings as rows of a game's own options screen: what the rows show, what a change does, what «Отмена» takes
 // back. A screen's script includes this file and its generated rows (GameSettings_Rows) and defines how its game
-// draws them: GameSettings_ShowTab, GameSettings_PaintRow, GameSettings_ShowHint, GameSettings_HideHint.
+// draws them: GameSettings_PaintRow, GameSettings_ShowHint, GameSettings_HideHint.
 
 native int Graphics_SetOption(string name, int value);
 native void Graphics_ListOptions(ref list);
@@ -10,7 +10,7 @@ native void EngineIni_ListSettings(ref list);
 native int EngineIni_SetSetting(string name, string value);
 #libriary "EngineIniScriptLib"
 
-object GameSettings_Screen; // .rows.<node>, .pages.p<n>: the generated description; .page: the open one
+object GameSettings_Screen; // .rows.<row>, .of.<node> (its row) and more of one screen: the generated description
 object GameSettings_List;   // the engine's settings as they are now
 object GameSettings_Before; // .<setting>: what a setting changed on this screen was kept as
 
@@ -29,7 +29,6 @@ void GameSettings_Open()
 			SendMessage(&GameInterface, "lsll", MSG_INTERFACE_MSG_TO_NODE, GetAttributeName(row), 1, GameSettings_Steps(row));
 	}
 	GameSettings_Refresh();
-	GameSettings_ShowPage(1);
 }
 
 void GameSettings_Read()
@@ -77,7 +76,7 @@ string GameSettings_ValueAt(aref row, int n)
 int GameSettings_Index(aref row, string value)
 {
 	int count = GameSettings_Count(row);
-	bool range = !CheckAttribute(row, "values") && CheckAttribute(&GameSettings_List, row.setting + ".min");
+	bool range = CheckAttribute(&GameSettings_List, row.setting + ".min");
 	int place = 0;
 	for (int n = 0; n < count; n++)
 	{
@@ -120,14 +119,15 @@ string GameSettings_Reason(aref row)
 {
 	string setting = row.setting;
 	if (row.kind == "check" && !GameSettings_Allowed(setting, "1")) return row.unavailable;
-	if (CheckAttribute(row, "needs") && GameSettings_Value(row.needs) == row.needsNot) return "settings." + setting + ".needs";
+	if (CheckAttribute(row, "needs") && GameSettings_Value(row.needs) == row.needsNot) return row.needsText;
 	return "";
 }
 
-// The value in words, or with its unit.
+// The value in words where the row has one for it, or with its unit.
 string GameSettings_Text(aref row, string value)
 {
-	if (CheckAttribute(row, "values")) return XI_ConvertString("settings." + row.setting + ".v" + value);
+	string word = "words.v" + value;
+	if (CheckAttribute(row, word)) return XI_ConvertString(row.(word));
 	return value + row.unit;
 }
 
@@ -167,6 +167,13 @@ bool GameSettings_Set(string setting, string value)
 	return Graphics_SetOption(setting, sti(value));
 }
 
+// Sets the value and remembers what it was before.
+void GameSettings_Change(string setting, string value)
+{
+	if (!CheckAttribute(&GameSettings_Before, setting)) GameSettings_Before.(setting) = GameSettings_List.(setting).kept;
+	GameSettings_Set(setting, value);
+}
+
 // The player's choice in a row. The rows are drawn anew whatever came of it: one depends on another, and a refused
 // value goes back to what is.
 void GameSettings_Take(aref row, int index)
@@ -175,8 +182,7 @@ void GameSettings_Take(aref row, int index)
 	string value = GameSettings_ValueAt(row, index);
 	if (GameSettings_Reason(row) == "" && GameSettings_Allowed(setting, value))
 	{
-		if (!CheckAttribute(&GameSettings_Before, setting)) GameSettings_Before.(setting) = GameSettings_List.(setting).kept;
-		GameSettings_Set(setting, value);
+		GameSettings_Change(setting, value);
 		GameSettings_Read();
 	}
 	GameSettings_Refresh();
@@ -187,18 +193,30 @@ bool GameSettings_IsRow(string node)
 	return CheckAttribute(&GameSettings_Screen, "rows." + node);
 }
 
-void GameSettings_ShowPage(int page)
+// The row a node belongs to, "" for none of ours.
+string GameSettings_RowOf(string node)
 {
-	GameSettings_Screen.page = page;
-	aref pages, nodes;
-	makearef(pages, GameSettings_Screen.pages);
-	for (int p = 0; p < GetAttributesNum(pages); p++)
+	if (GameSettings_IsRow(node)) return node;
+	if (CheckAttribute(&GameSettings_Screen, "of." + node)) return GameSettings_Screen.of.(node);
+	return "";
+}
+
+// The rows of a page, "" for all, go to their defaults.
+void GameSettings_Reset(string page)
+{
+	aref rows;
+	makearef(rows, GameSettings_Screen.rows);
+	for (int i = 0; i < GetAttributesNum(rows); i++)
 	{
-		aref at = GetAttributeN(pages, p);
-		makearef(nodes, at.nodes);
-		for (int n = 0; n < GetAttributesNum(nodes); n++) SetNodeUsing(GetAttributeName(GetAttributeN(nodes, n)), p + 1 == page);
-		GameSettings_ShowTab(at.tab, p + 1 == page);
+		aref row = GetAttributeN(rows, i);
+		string setting = row.setting;
+		if (page != "" && row.page != page) continue;
+		if (!CheckAttribute(&GameSettings_List, setting + ".default")) continue;
+		if (GameSettings_List.(setting).default == GameSettings_List.(setting).kept) continue;
+		GameSettings_Change(setting, GameSettings_List.(setting).default);
 	}
+	GameSettings_Read();
+	GameSettings_Refresh();
 }
 
 #event_handler("eSlideChange", "GameSettings_OnSlide");
@@ -241,14 +259,16 @@ void GameSettings_OnCheck()
 	if (state && GameSettings_Index(row, value) != button - 1) GameSettings_Take(row, button - 1);
 }
 
-// The keys on a row of check boxes: Enter turns one over, left and right go along the values that can be chosen.
+// A step in a row that is no slider. Enter turns a check box over; left and right, or an arrow of the row, go along
+// the values that can be chosen.
 #event_handler("GameSettingsStep", "GameSettings_OnStep");
 void GameSettings_OnStep()
 {
 	int action = GetEventData();
 	string node = GetEventData();
 	aref row;
-	makearef(row, GameSettings_Screen.rows.(node));
+	string name = GameSettings_RowOf(node);
+	makearef(row, GameSettings_Screen.rows.(name));
 	int index = GameSettings_Index(row, GameSettings_Value(row.setting));
 	if (row.kind == "check")
 	{
@@ -256,7 +276,7 @@ void GameSettings_OnStep()
 		return;
 	}
 	int way = 1;
-	if (action == ACTION_LEFTSTEP) way = -1;
+	if (action == ACTION_LEFTSTEP || (CheckAttribute(row, "nodes.left") && row.nodes.left == node)) way = -1;
 	index += way;
 	while (index >= 0 && index < GameSettings_Count(row))
 	{
@@ -269,56 +289,30 @@ void GameSettings_OnStep()
 	}
 }
 
-// A tab was clicked, left and right go to the tab beside it, and from another node the keys come to the open one's.
-#event_handler("GameSettingsTab", "GameSettings_OnTab");
-void GameSettings_OnTab()
-{
-	int action = GetEventData();
-	string node = GetEventData();
-	aref pages;
-	makearef(pages, GameSettings_Screen.pages);
-	int count = GetAttributesNum(pages);
-	int page = sti(GameSettings_Screen.page);
-	for (int p = 1; p <= count; p++)
-	{
-		string at = "p" + p;
-		if (GameSettings_Screen.pages.(at).tab != node) continue;
-		page = p;
-		if (action == ACTION_LEFTSTEP) page = p - 1;
-		if (action == ACTION_RIGHTSTEP) page = p + 1;
-		if (page < 1 || page > count) return;
-	}
-	if (page != sti(GameSettings_Screen.page)) GameSettings_ShowPage(page);
-	string open = "p" + page;
-	SetCurrentNode(GameSettings_Screen.pages.(open).tab);
-}
-
-// The way up from below the pages: the last row of the open one.
-#event_handler("GameSettingsLast", "GameSettings_OnLast");
-void GameSettings_OnLast()
-{
-	string open = "p" + GameSettings_Screen.page;
-	SetCurrentNode(GameSettings_Screen.pages.(open).last);
-}
-
 #event_handler("GameSettingsInfo", "GameSettings_OnInfo");
 void GameSettings_OnInfo()
 {
 	int action = GetEventData();
 	string node = GetEventData();
-	// a right click beside the slider comes from the row behind it
-	if (!GameSettings_IsRow(node)) node = strcut(node, 0, strlen(node) - 1 - strlen("_ROW"));
+	GameSettings_Info(node); // the slider's, or a right click beside it from the row behind it
+}
+
+// The hint of the row that has the node.
+void GameSettings_Info(string node)
+{
 	aref row;
-	makearef(row, GameSettings_Screen.rows.(node));
+	string name = GameSettings_RowOf(node);
+	makearef(row, GameSettings_Screen.rows.(name));
 	string setting = row.setting;
 	string note = "";
 	if (sti(GameSettings_List.(setting).start)) note = XI_ConvertString("settings.word.restart");
 	string reason = GameSettings_Reason(row);
-	for (int n = 0; reason == "" && row.kind == "radio" && n < GameSettings_Count(row); n++)
+	bool choice = row.kind == "radio" || row.kind == "list";
+	for (int n = 0; reason == "" && choice && n < GameSettings_Count(row); n++)
 		if (!GameSettings_Allowed(setting, GameSettings_ValueAt(row, n))) reason = row.unavailable;
 	if (reason != "") reason = XI_ConvertString(reason);
 	GameSettings_Screen.hint = "1";
-	GameSettings_ShowHint(XI_ConvertString("settings." + setting), XI_ConvertString("settings." + setting + ".hint"), reason, note);
+	GameSettings_ShowHint(node, XI_ConvertString(row.label), XI_ConvertString(row.hint), reason, note);
 }
 
 #event_handler("MouseRClickUP", "GameSettings_OnInfoEnd");
@@ -329,21 +323,29 @@ void GameSettings_OnInfoEnd()
 	GameSettings_HideHint();
 }
 
-// The screen was left with «Ok»: what was changed stays.
-void GameSettings_Keep()
+// What was changed on the page, "" for all, stays.
+void GameSettings_Keep(string page)
 {
-	DeleteAttribute(&GameSettings_Before, "");
+	GameSettings_Settle(page, false);
 }
 
-// The screen was left without it.
-#event_handler("exitCancel", "GameSettings_Restore");
-#event_handler("InterfaceBreak", "GameSettings_Restore");
-void GameSettings_Restore()
+// What was changed on the page, "" for all, is taken back.
+void GameSettings_Restore(string page)
 {
-	for (int i = 0; i < GetAttributesNum(&GameSettings_Before); i++)
+	GameSettings_Settle(page, true);
+	GameSettings_Read();
+}
+
+void GameSettings_Settle(string page, bool back)
+{
+	aref rows;
+	makearef(rows, GameSettings_Screen.rows);
+	for (int i = 0; i < GetAttributesNum(rows); i++)
 	{
-		aref before = GetAttributeN(&GameSettings_Before, i);
-		GameSettings_Set(GetAttributeName(before), GetAttributeValue(before));
+		aref row = GetAttributeN(rows, i);
+		string setting = row.setting;
+		if (!CheckAttribute(&GameSettings_Before, setting) || (page != "" && row.page != page)) continue;
+		if (back) GameSettings_Set(setting, GameSettings_Before.(setting));
+		DeleteAttribute(&GameSettings_Before, setting);
 	}
-	DeleteAttribute(&GameSettings_Before, "");
 }

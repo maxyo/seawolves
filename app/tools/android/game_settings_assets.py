@@ -94,8 +94,8 @@ class _Screen:
 
     def __init__(self, listed, name, source):
         self.listed, self.name, self.source, self.style = listed, name, source, source['style']
-        self.items, self.sections, self.nodes, self.script = [], [], [], []
-        self.names = {}
+        self.items, self.sections, self.nodes, self.script = [], [], {}, []  # nodes: window -> its nodes of ours
+        self.window, self.names = source.get('window'), {}
         for n, _ in enumerate(source['pages'], 1):
             self.names |= {f'tab{n}': f'GS_TAB{n}', f'page{n}': f'GS_PAGE{n}'}
 
@@ -107,7 +107,9 @@ class _Screen:
         self.items.append(f'item = {template["priority"]},{template["type"]},{name}')
         body = [_fill(line, names) for line in template['lines']]
         self.sections += [f'[{name}]', *body, *lines, *(links if template.get('focus') else ())]
-        self.nodes.append(name)
+        if any(name in nodes for nodes in self.nodes.values()):
+            self.fail(f'two nodes named {name}: a setting is on it twice')
+        self.nodes.setdefault(self.window, []).append(name)
         return name
 
     def nodes_of(self, kind, names, lines=(), links=()):
@@ -119,54 +121,71 @@ class _Screen:
             self.fail(f'{name} is not in settings.json with a label and a hint')
         return entry
 
-    def row(self, kind, name, page):
-        """The script's side of a row."""
+    def facts(self, at, facts):
+        self.script += [f'{at}.{key} = "{value}";' for key, value in facts.items()]
+
+    def row(self, kind, name, page, spec, nodes):
+        """The script's side of a row: `spec` as the page has it, `nodes` what each node beside the row's own is."""
         entry, node = self.setting(name), f'GS_{name.upper()}'
         at = f'screen.rows.{node}'
         facts = {'setting': name, 'kind': kind, 'page': str(page), 'unit': entry.get('unit', ''),
-                 'step': str(entry.get('step', 1))}
-        if 'needs' in entry:
-            facts |= {'needs': entry['needs']['setting'], 'needsNot': str(entry['needs']['not'])}
+                 'step': str(entry.get('step', 1)), 'label': spec.get('label', f'settings.{name}'),
+                 'hint': spec.get('hint', f'settings.{name}.hint')}
+        if needs := spec.get('needs') or entry.get('needs'):
+            text = needs['text'] if isinstance(needs['text'], str) else f'settings.{name}.needs'
+            facts |= {'needs': needs['setting'], 'needsNot': str(needs['not']), 'needsText': text}
         facts['unavailable'] = f'settings.{name}.unavailable' if 'unavailable' in entry else 'settings.word.unavailable'
-        self.script += [f'{at}.{key} = "{value}";' for key, value in facts.items()]
+        self.facts(at, facts)
+        self.facts('screen.of', dict.fromkeys(nodes, node))
+        self.facts(f'{at}.nodes', {what: made for made, what in nodes.items()})
+        values = spec.get('values') or {value: f'settings.{name}.v{value}' for value in entry.get('values', {})}
         if kind != 'check':
-            for n, value in enumerate(entry.get('values', {})):
-                self.script.append(f'{at}.values.v{n} = "{value}";')
+            self.facts(f'{at}.values', {f'v{n}': value for n, value in enumerate(values)})
+            self.facts(f'{at}.words', {f'v{value}': word for value, word in values.items()})
         return node
+
+    def focus(self, style, node):
+        """The node of a row that the keys stand on."""
+        return next(_fill(template['name'], {'node': node}) for template in style['nodes'] if template.get('focus'))
 
     def page(self, number, page):
         """A page of ours: its rows from `top` down, and the keys' way through them."""
         lines = {'images': [], 'strings': []}
-        y, grid = self.source['top'], []  # grid: rows of (kind, setting, names)
+        y, grid = page.get('top', self.source.get('top')), []  # grid: rows of (style, setting, names, spec)
+        above = page.get('above') or self.names[f'tab{number}']
+        below = page.get('below') or self.source['below']
         for spec in page['rows']:
-            kind = next(iter(spec))
-            if kind == 'space':
+            look = next(iter(spec))
+            if look == 'space':
                 y += spec['space']
                 continue
-            style = self.style[kind]
-            if kind == 'heading':
+            style = self.style[look]
+            if look == 'heading':
                 if spec['heading'] not in self.listed['headings']:
                     self.fail(f'no heading {spec["heading"]}')
                 names = {'y': y, 'text': f'settings.heading.{spec["heading"]}'}
                 for what, made in lines.items():
                     made += [_fill(line, names) for line in style[what]]
             else:
-                settings = spec[kind] if isinstance(spec[kind], list) else [spec[kind]]
-                columns = style['at'] if kind == 'check' else [0]
+                settings = spec[look] if isinstance(spec[look], list) else [spec[look]]
+                columns = style['at'] if style.get('right') else [0]
                 # A row's text ends where the next one begins, the last one's at the panel's edge.
                 ends = [*columns[1:len(settings)], style.get('right', 0)]
-                grid.append([(kind, name, {'x': x, 'y': y, 'end': end})
+                grid.append([(look, name, page.get('names', {'x': x}) | {'y': y, 'end': end}, spec)
                              for name, x, end in zip(settings, columns, ends, strict=False)])
             y += style['step']
-        for r, cells in enumerate(grid):
-            for c, (kind, name, names) in enumerate(cells):
-                node = self.row(kind, name, number)
-                names |= {'node': node, 'text': f'settings.{name}'}
 
-                def beside(row, column=c):
-                    return f'GS_{grid[row][min(column, len(grid[row]) - 1)][1].upper()}'
-                links = [f'command = upstep,select:{beside(r - 1) if r else self.names[f"tab{number}"]}',
-                         f'command = downstep,select:{beside(r + 1) if r + 1 < len(grid) else self.source["below"]}']
+        def beside(row, column):
+            look, name = grid[row][min(column, len(grid[row]) - 1)][:2]
+            return self.focus(self.style[look], f'GS_{name.upper()}')
+
+        for r, cells in enumerate(grid):
+            for c, (look, name, names, spec) in enumerate(cells):
+                style, node = self.style[look], f'GS_{name.upper()}'
+                kind = style.get('kind', look)
+                names |= {'node': node, 'text': spec.get('label', f'settings.{name}')}
+                links = [f'command = upstep,select:{beside(r - 1, c) if r else above}',
+                         f'command = downstep,select:{beside(r + 1, c) if r + 1 < len(grid) else below}']
                 if kind == 'check':
                     links += [f'command = {step},select:{beside(r, to)}' for step, to in (
                         ('leftstep', c - 1), ('rightstep', c + 1)) if 0 <= to < len(cells)]
@@ -174,18 +193,25 @@ class _Screen:
                 buttons = [] if kind == 'slider' else ['bOncePerPress = 1']
                 if kind == 'radio':
                     values = list(self.setting(name).get('values', {}))
-                    at = self.style['radio']['at'].get(str(len(values))) or self.fail(f'{name}: no columns for its values')
-                    names['textoffset'] = self.style['radio']['textoffset'][str(len(values))]
+                    at = style['at'].get(str(len(values))) or self.fail(f'{name}: no columns for its values')
+                    names['textoffset'] = style['textoffset'][str(len(values))]
                     for n, value in enumerate(values):
                         buttons += [_fill(line, {'n': n + 1, 'x': at[n], 'text': f'settings.{name}.v{value}'})
-                                    for line in self.style['radio']['button']]
-                for made in self.nodes_of(kind, names, buttons, links):
-                    self.script.append(f'screen.pages.p{number}.nodes.{made} = "";')
-        first, last = (f'GS_{grid[row][0][1].upper()}' for row in (0, -1))
-        return lines, first, last
+                                    for line in style['button']]
+                made = self.nodes_of(look, names, buttons, links)
+                self.row(kind, name, page.get('group', number), spec,
+                         {each: each.removeprefix(node + '_').lower() for each in made if each != node})
+                if 'tab' in page:
+                    self.facts(f'screen.pages.p{number}.nodes', dict.fromkeys(made, ''))
+        return lines, beside(0, 0), beside(-1, 0)
 
     def write(self):
         for number, page in enumerate(self.source['pages'], 1):
+            self.window = page.get('window', self.source.get('window'))
+            if 'tab' not in page:
+                _, first, last = self.page(number, page)
+                self.facts(f'screen.ends.{page["name"]}', {'first': first, 'last': last})
+                continue
             tab, body = self.names[f'tab{number}'], self.names[f'page{number}']
             if 'rows' in page:
                 lines, first, last = self.page(number, page)
@@ -200,17 +226,33 @@ class _Screen:
                           links=[f'command = upstep,select:{self.source["above"]}',
                                  f'command = downstep,select:{first}'])
             self.script += [f'screen.pages.p{number}.tab = "{tab}";', f'screen.pages.p{number}.last = "{last}";']
-        if len(set(self.nodes)) != len(self.nodes):
-            self.fail('two nodes of one name: a setting is on it twice')
+        for template in self.source.get('nodes', []):
+            self.window = template['window']
+            self.node(template, {})
+        for spec in self.source.get('rows', []):
+            self.row(spec['kind'], spec['setting'], spec['page'], spec, spec['nodes'])
+        for node, facts in self.source.get('idle', {}).items():
+            at = f'screen.idle.{node}'
+            self.facts(at, {key: value for key, value in facts.items() if isinstance(value, str)})
+            self.facts(f'{at}.hide', dict.fromkeys(facts.get('hide', []), ''))
         edits = json.loads(json.dumps(self.source['edits']), object_hook=lambda entry: {
             key: _fill(value, self.names) if isinstance(value, str) else value for key, value in entry.items()})
-        nodelist, line = [], ''
-        for node in self.nodes:
-            if line and len(line) + len(node) > LINE:
-                nodelist, line = nodelist + [f'nodelist = {line}'], ''
-            line += (',' if line else '') + node
-        edits += [{'section': 'MAIN', 'add': self.items},
-                  {'section': self.source['window'], 'add': nodelist + [f'nodelist = {line}']}]
+        windows, moved = [], []
+        for window, nodes in self.nodes.items():
+            nodelist, line = [], ''
+            for node in nodes:
+                if line and len(line) + len(node) > LINE:
+                    nodelist, line = nodelist + [f'nodelist = {line}'], ''
+                line += (',' if line else '') + node
+            nodelist.append(f'nodelist = {line}')
+            # A window sets its nodes' show as it is made: it goes behind them in the list.
+            windows.append(f'item = WINDOW,{window}')
+            if window in self.source.get('windows', []):  # of ours: closed until the script opens it
+                self.sections += [f'[{window}]', 'show = 0', *nodelist]
+            else:
+                edits.append({'section': window, 'add': nodelist})
+                moved.append(windows[-1])
+        edits.append({'section': 'MAIN', 'remove': moved, 'add': self.items + windows})
         return json.dumps({'screen': self.source['screen'], 'edits': edits, 'sections': self.sections},
                           ensure_ascii=False, indent=1).encode() + b'\n'
 
