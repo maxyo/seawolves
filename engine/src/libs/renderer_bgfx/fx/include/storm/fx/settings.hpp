@@ -420,7 +420,7 @@ struct RendererState
                                 // is that fraction of the display size; PostChain upscales it, the interfaces
                                 // draw on the display-size picture
     bool scene_depth_read = false; // the post chain samples the scene's depth at the display size too (the sun
-                                   // shafts find the sky by it): the depth target is a texture, not a render buffer
+                                   // shafts, the lamps' glows): the depth target is a texture, not a render buffer
 };
 RendererState RendererStateFor(const Settings &settings);
 

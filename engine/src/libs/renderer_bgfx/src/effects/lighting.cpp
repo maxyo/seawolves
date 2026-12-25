@@ -12,6 +12,7 @@
 #include "string_compare.hpp"
 
 #include <bx/math.h>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -469,7 +470,7 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
         return false;
     if (settings.depth_prepass && !device.prepare_prepass_programs(budget))
         return false;
-    if (settings.lamp_halos && !halos_.Prepare(budget))
+    if (settings.lamp_halos && (!halos_.Prepare(budget) || !surface_halos_.Prepare(budget)))
         return false;
     if (v.lighting)
     {
@@ -760,16 +761,16 @@ void Lighting::prepare_port(const shim::Device &device, const shim::ShaderPort &
 }
 
 // A glow fades out over the last quarter of the distance it is seen to (Caribbean Legend's halo upload).
-static float HaloFade(const float *eye, float max_distance)
+static float HaloFade(const glm::vec3 &eye, float max_distance)
 {
-    const float d = std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]);
-    return 1.0f - glm::smoothstep(0.75f * max_distance, max_distance, d);
+    return 1.0f - glm::smoothstep(0.75f * max_distance, max_distance, glm::length(eye));
 }
 
 // A game's lamp object drawn into the game picture: its glows join the frame's when it is drawn (submit_halo).
 void Lighting::note_halo(const DrawPrep &p)
 {
     halo_pending_.clear();
+    surface_halo_pending_.reset();
     if (!surface_ || !surface_->halo || !settings_.lamp_halos || !environment_set_ || !p.target ||
         p.target != p.picture)
         return;
@@ -782,35 +783,81 @@ void Lighting::note_halo(const DrawPrep &p)
     const float scale = std::cbrt(std::fabs(glm::determinant(
         glm::mat3(w.m[0][0], w.m[0][1], w.m[0][2], w.m[1][0], w.m[1][1], w.m[1][2], w.m[2][0], w.m[2][1], w.m[2][2]))));
     const std::array<float, 16> projection = BackendProjection(p.device, p.device.s.proj);
-    const auto add = [&](const glm::vec3 &at, float body, float strength, const fx::HaloShape &shape) {
-        float world[3], eye[3];
-        for (int c = 0; c < 3; ++c)
-            world[c] = at[0] * w.m[0][c] + at[1] * w.m[1][c] + at[2] * w.m[2][c] + w.m[3][c];
-        for (int c = 0; c < 3; ++c)
-            eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
-        const float shown = strength * HaloFade(eye, h.max_distance);
+    const auto world_of = [&](const glm::vec3 &at) {
+        return glm::vec3(glm::make_mat4(&w.m[0][0]) * glm::vec4(at, 1.0f));
+    };
+    const auto view_of = [&](const glm::vec3 &at) {
+        return glm::vec3(glm::make_mat4(&v.m[0][0]) * glm::vec4(at, 1.0f));
+    };
+    const auto add = [&](const glm::vec3 &at, float body, const fx::HaloShape &shape) {
+        const glm::vec3 world = world_of(at), eye = view_of(world);
+        const float shown = HaloFade(eye, h.max_distance);
         if (shown > 0.0f)
-            halo_pending_.push_back({{world[0] + origin_.x, world[1] + origin_.y, world[2] + origin_.z},
-                                     {eye[0], eye[1], eye[2]},
+            halo_pending_.push_back({{world.x + origin_.x, world.y + origin_.y, world.z + origin_.z},
+                                     {eye.x, eye.y, eye.z},
                                      body,
                                      shape,
                                      {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
                                      projection});
     };
     const float size = h.size * scale;
-    if (!h.emitters)
-    {
-        for (const glm::vec3 &at : h.points)
-            add(at, h.body * scale, 1.0f, fx::MakeHaloShape(size, std::nullopt));
+    for (const glm::vec3 &at : h.points)
+        add(at, h.body * scale, fx::MakeHaloShape(size));
+    if (!h.surface)
         return;
-    }
-    for (fx::HaloEmitter e : *h.emitters)
+    const glm::vec3 middle = (h.surface->lo + h.surface->hi) * 0.5f;
+    const float shown = HaloFade(view_of(world_of(middle)), h.max_distance);
+    if (shown > 0.0f)
+        surface_halo_pending_ = {.surface = *h.surface,
+                                 .size = size,
+                                 // The surface's brightness of the hour.
+                                 .strength = surface_->emission_strength * environment_.emission,
+                                 .color = {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}};
+}
+
+bool Lighting::place_surface_halo(shim::Device &device, const float *projection)
+{
+    if (!surface_halo_pending_)
+        return false;
+    const shim::TexStore *emission = shim::store_of(surface_->emission), &depth = *device.back_depth->store;
+    if (!emission || !bgfx::isValid(emission->handle)) // its texture is made in a later frame
+        return false;
+    if ((depth.target_flags & BGFX_TEXTURE_RT_WRITE_ONLY) || !bgfx::isValid(depth.handle))
     {
-        e.area *= scale * scale;
-        e.variance *= scale * scale;
-        // A glow of the lamp's shining surface follows that surface's brightness of the hour.
-        add(e.middle, 2.0f * std::sqrt(e.variance), environment_.emission, fx::MakeHaloShape(size, e));
+        if (render::Once(surface_halo_depth_logged_))
+            render::Log().error("fx: halos: the scene's depth cannot be read: lamps whose surface shines have no glow");
+        return false;
     }
+    fx::SurfaceHalos::Lamp &lamp = *surface_halo_pending_;
+    const glm::mat4 clip =
+        glm::make_mat4(projection) * glm::make_mat4(&device.s.view.m[0][0]) * glm::make_mat4(&device.s.world.m[0][0]);
+    memcpy(lamp.clip.data(), &clip[0][0], sizeof(float) * 16);
+    lamp.scale = {std::fabs(projection[0]), std::fabs(projection[5])};
+    lamp.depth_scale = std::fabs(projection[14]) * (bgfx::getCaps()->homogeneousDepth ? 0.5f : 1.0f);
+    const shim::TexStore &picture = *device.back_color->store;
+    if (!surface_halos_.Place(
+            lamp, {depth.handle, static_cast<uint16_t>(picture.width), static_cast<uint16_t>(picture.height)}))
+        return false;
+    if (surface_halo_view_ != UINT16_MAX)
+        return true;
+    const bgfx::FrameBufferHandle atlas = surface_halos_.Atlas();
+    surface_halo_view_ = device.after_scene_view("fx lamp glows", bgfx::getTexture(atlas).idx);
+    if (surface_halo_view_ == UINT16_MAX)
+    {
+        surface_halos_.Forget();
+        return false;
+    }
+    bgfx::setViewFrameBuffer(surface_halo_view_, atlas);
+    bgfx::setViewRect(surface_halo_view_, 0, 0, fx::SurfaceHalos::kAtlasWidth, fx::SurfaceHalos::kAtlasHeight);
+    bgfx::setViewClear(surface_halo_view_, BGFX_CLEAR_COLOR, 0x00000000);
+    return true;
+}
+
+void Lighting::copy_surface_halo(shim::Device &device, uint64_t primitive)
+{
+    const shim::TexStore &emission = *shim::store_of(surface_->emission);
+    bgfx::discard(BGFX_DISCARD_BINDINGS | BGFX_DISCARD_STATE);
+    surface_halos_.Copy(surface_halo_view_, emission.handle, device.sampler_flags(0, emission), primitive);
 }
 
 void Lighting::submit_halo()
@@ -836,12 +883,12 @@ void Lighting::add_halos(const shim::Device &device, std::span<const render::Eff
             std::array<float, 3> eye;
             for (int c = 0; c < 3; ++c)
                 eye[c] = at.x * v[c] + at.y * v[4 + c] + at.z * v[8 + c] + v[12 + c];
-            const float shown = HaloFade(eye.data(), h.max_distance);
+            const float shown = HaloFade({eye[0], eye[1], eye[2]}, h.max_distance);
             if (shown > 0.0f)
                 frame_halos_.push_back({{at.x, at.y, at.z},
                                         eye,
                                         h.body,
-                                        fx::MakeHaloShape(h.size, std::nullopt),
+                                        fx::MakeHaloShape(h.size),
                                         {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
                                         projection});
         }
@@ -856,12 +903,15 @@ void Lighting::ask_halos(shim::Device &device)
 void Lighting::give_halos(fx::PostChain::Frame &frame)
 {
     frame.halos = &halos_;
+    frame.surface_halos = &surface_halos_;
     frame.glows = frame_halos_;
 }
 
 void Lighting::forget_halos()
 {
     frame_halos_.clear();
+    surface_halos_.Forget();
+    surface_halo_view_ = UINT16_MAX;
 }
 
 // Alpha to coverage, the lighting and the room's lamps.
@@ -2611,6 +2661,7 @@ void Lighting::shutdown()
     interior_.shutdown();
     casters_.shutdown();
     halos_.Shutdown();
+    surface_halos_.Shutdown();
     if (bgfx::isValid(caustics_off_))
         bgfx::destroy(caustics_off_);
     caustics_off_ = BGFX_INVALID_HANDLE;

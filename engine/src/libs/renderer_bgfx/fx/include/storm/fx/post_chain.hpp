@@ -5,6 +5,7 @@
 
 #include "storm/fx/color_lut.hpp"
 #include "storm/fx/halos.hpp"
+#include "storm/fx/surface_halos.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/temporal_upscale.hpp"
 
@@ -21,7 +22,7 @@ class PostChain
 {
   public:
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
-    static constexpr uint16_t kMaxViews = 27 + TemporalUpscale::kMaxViews;
+    static constexpr uint16_t kMaxViews = 29 + TemporalUpscale::kMaxViews;
 
     // The sun shafts' sky: the scene target (`scene`, gamma encoded) copied in `view` right after the sky is drawn into
     // it, before any other world draw, at the shafts' size. The next Submit's shafts take a pixel as open sky by how
@@ -93,6 +94,7 @@ class PostChain
         // The lamps' glows (Settings::lamp_halos; asked already, Halos::Ask), laid over the composite's picture.
         Halos *halos = nullptr;
         std::span<const Halo> glows;
+        SurfaceHalos *surface_halos = nullptr; // the lamps whose own surface shines, copied already
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background; the temporal upscaler keeps no history.
         bool scene_cut = false;

@@ -394,7 +394,7 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
     if (settings.sun_shafts && frame.shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
         render::Log().warn("fx: the sun shafts need the scene's depth, which this frame's scene target cannot "
                            "give (multisampled without a depth resolve): none drawn");
-    glows_drawn_ = settings.lamp_halos && frame.halos && !frame.glows.empty() && SubmitGlows(frame, view);
+    glows_drawn_ = settings.lamp_halos && SubmitGlows(frame, view);
     const int levels = settings.bloom ? SubmitBloom(settings, frame, view) : 0;
 
     // The composite (bloom, tone curve, grade), then SMAA and FSR. Different sizes: the scene is the internal picture
@@ -547,12 +547,23 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     SubmitScreenTriangle(view++, composite, kWriteColor, composite_is_final && frame.flip_v);
 }
 
-// The lamps' glows (Frame::glows) into glows_. False when none is seen: glows_ then keeps an earlier frame's.
+// The lamps' glows (Frame::glows, Frame::surface_halos) into glows_. False when none is seen: glows_ then keeps an
+// earlier frame's.
 bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
 {
+    const bool surfaces = frame.surface_halos && !frame.surface_halos->Empty();
+    const bool points = frame.halos && !frame.glows.empty();
+    if (!surfaces && !points)
+        return false;
+    if (surfaces)
+        frame.surface_halos->Blur(view);
     EnsureTarget(glows_, frame.scene_width / 2, frame.scene_height / 2, LightFormat());
     SetupView(view, "fx lamp glows", glows_.fb, glows_.width, glows_.height, true);
-    return frame.halos->Draw(view++, glows_.height, frame.glows);
+    if (surfaces)
+        frame.surface_halos->Draw(view);
+    const bool drawn = points && frame.halos->Draw(view, glows_.height, frame.glows);
+    ++view;
+    return drawn || surfaces;
 }
 
 // The sun shafts (Frame::shafts) into shafts_: their source on the sky, then smeared towards the light. False when

@@ -2088,14 +2088,17 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     // An instanced draw stays out of it: the backdrop's copy has no instance data.
     const bool backdrop = !instances && effects_host.sea_backdrop(*this, layout, vs_port);
     const bool pre = bgfx::isValid(prepass), moved = bgfx::isValid(velocity);
-    const bool copies = backdrop || pre || moved;
+    // A lamp whose surface shines: its copy into the glows' atlas, the draw's last.
+    const bool glows = !instances && !layout.skinned && !vs_port &&
+                       effects_host.lighting().place_surface_halo(*this, uniforms[U_PROJ].last.data());
+    const bool copies = backdrop || pre || moved || glows;
     bgfx::submit(view_id, handle, 0, copies || mirrored ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (mirrored)
         submit_mirror(handle, copies, layout.skinned);
     if (pre)
-        submit_prepass(prepass, state, backdrop || moved, sway);
+        submit_prepass(prepass, state, backdrop || moved || glows, sway);
     if (moved)
-        submit_velocity(velocity, state, backdrop, sway);
+        submit_velocity(velocity, state, backdrop || glows, sway);
     // The pre copies of later draws must not reach this one: they go to a new view pair, run after this view.
     if (split_after)
         view_dirty = true;
@@ -2104,7 +2107,9 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     effects::SceneCoverDrawSubmitted(state.opaque_coverage,
                                      !s.rs[D3DRS_ALPHABLENDENABLE] || s.rs[D3DRS_BLENDOP] == D3DBLENDOP_ADD);
     if (backdrop)
-        effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, false);
+        effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, glows);
+    if (glows)
+        effects_host.lighting().copy_surface_halo(*this, bits & BGFX_STATE_PT_MASK);
     effects_host.lighting().submit_halo();
     view_has_content = true;
     render::PerfCounters &counters = perf();

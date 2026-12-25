@@ -330,7 +330,7 @@ The trail of a hull that is no longer reported ends where it was last laid and a
 metres starts a trail anew; after frames without the sea, trails of hulls that are not in the first frame are dropped
 (another scene). The game's own foam ribbons (`ShipTracks`) are drawn over the sea as before.
 
-### Lamp halos (`halos.hpp`)
+### Lamp halos (`halos.hpp`, `surface_halos.hpp`)
 
 A game's lamp objects with a glow in their material file (Caribbean Legend's `fonar`: size in world units, intensity,
 colour, distance it is seen to, offset from the object's centre) get the soft corona of that game, of one of two shapes
@@ -341,15 +341,11 @@ colour, distance it is seen to, offset from the object's centre) get the soft co
   any other at its model's lights (the locators of the light groups: its candles; `HaloPoints` makes those closer than
   a glow's size one), and the parts of one lamp share that glow. The centre of a candlestick is the middle of its stick,
   where that game leaves it; the object's centre stays only for a model that names no light;
-- a lamp with one: what of its surface shines, blurred by a Gaussian of 0.35 sizes (0.85 of it) and one of a size
-  (0.22), and standing where that surface is: at a torch's flame, not at the middle of its stick. A blur keeps the
-  light it spreads, so such a glow grows with the shining surface: a torch's small flame glows little at an intensity
-  that would light a whole crypt as a point's. The surface is measured once, when the model is loaded
-  (`MeasureHaloEmitters`: its triangles on a small level of the map, decoded as the materials draw it), in pieces: a
-  post of three lanterns has three glows, pieces closer than a glow's size share one. Each stands for its blurred
-  picture as a Gaussian of its light and spread, seen from an average direction (a quarter of the area); that game
-  blurs the picture itself every frame, which costs passes, and leaves the glow out over the lamp's own shining
-  texels. Its brightness follows the emission's of the hour. The object's own scale scales its glow.
+- a lamp with one: what of its surface shines **and the camera sees**, blurred by a Gaussian of 0.35 sizes (0.85 of it)
+  and one of a size (0.22), and none over the shining texels themselves, as that game does it (`SurfaceHalos`, below). A
+  blur keeps the light it spreads, so such a glow grows with the shining surface: a torch's small flame glows little at
+  an intensity that would light a whole crypt as a point's. Its brightness follows the emission's of the hour. The
+  object's own scale scales its glow.
 
 A glow is a colour of the picture as it is shown, not light of the scene: the frame's glows are collected while it
 draws and laid over it by the post chain's composite, after the exposure, the camera and the tone curve, as that game
@@ -362,14 +358,32 @@ comes to the same as one after another over the picture), and the composite take
 the pixels that have a glow. A frame without glows costs nothing. A lobe narrower than 0.7 texels of that target is
 drawn as wide with its light kept (`HaloAtLeast`), or a far lamp would flicker as it moves between texels.
 
-Each glow falls to nothing at its reach (`HaloReach`), inside its quad, and is drawn whole, without the depth test: a
+A point's glow falls to nothing at its reach (`HaloReach`), inside its quad, and is drawn whole, without the depth test: a
 flat quad at a lamp on a wall runs into the wall beside it, and the depth test would cut it there along a straight
 line. Whether the lamp is seen is asked for the whole of it (`Halos::Ask`): an occlusion query of a small quad right
 before the lamp's body over the finished scene's depth, answered some frames later; the glow follows the answer over an
 eighth of a second. A frame asks for 32 lamps, in turn when there are more. On a backend that does not answer, the glow
 is not drawn, and the log says so once. The game's lens flares (`flare_*`) are not drawn, and its dimming of a point's
-glow over the lamp's own body is not done. On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post chain and its
-grading table.
+glow over the lamp's own body is not done.
+
+**The glow of a shining surface** (`surface_halos.hpp`) is made anew every frame, without a query and without a fade:
+
+1. the lamp's draw is submitted a second time (`Device::submit_draw`, `Lighting::place_surface_halo`) into a tile of an
+   atlas of 512 x 256: the part of the picture round what of the lamp shines (its box is measured once, when the model is
+   loaded: `MeasureHaloSurface`) and 3.5 deviations of the glow more, on 16 to 64 texels a side, two a pixel of the scene
+   while that fits. A texel holds the emission's light times the share of four places in it where the finished scene's
+   depth does not hide the surface, so a hand or a ledge before embers takes away just those embers. Half a lamp seen
+   gives half of the light, from its own place. The surface's depth is taken at the middle of the scene's pixel it is
+   compared with; a pixel's width at that distance is no difference;
+2. two passes over the tiles alone blur them, one an axis, both lobes at once: at most 33 bilinear readings a texel;
+3. a quad a lamp lays its tile over its place in the glows' target.
+
+That game draws the lamps into a mask of the whole picture (RGBA16F) and copies each one's part of it into a tile of 64 x
+64 before the same blur; drawing into the tiles needs neither. The atlas holds 32 tiles of the largest size; a lamp that
+finds no room has no glow that frame, and the log says so once. The passes need the scene's depth as a texture
+(`RendererState::scene_depth_read`).
+
+On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post chain and its grading table.
 
 ### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 

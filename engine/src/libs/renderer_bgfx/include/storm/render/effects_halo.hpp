@@ -11,7 +11,7 @@ namespace storm::render
 {
 
 // A lamp's glow (Caribbean Legend's "fonar", scene_data::Fonar): a soft corona, seen up to max_distance while the lamp
-// is not hidden: round every shining piece of the lamp's surface, or round its points.
+// is not hidden: of the lamp's shining surface, or round its points.
 struct EffectsHalo
 {
     std::vector<glm::vec3> points; // a lamp object's: its space; a light's: absolute world
@@ -22,9 +22,9 @@ struct EffectsHalo
     // A lamp object's light type (its prefab's light_group): the glow shows while the place's schedule lights that
     // type, as the light does; empty: always.
     std::string group;
-    // What of the lamp shines, by its emission map: the glow is that surface's, blurred, and stands where it is, not
-    // at `points`. Null: the points' glow.
-    std::optional<std::vector<fx::HaloEmitter>> emitters = std::nullopt;
+    // What of the lamp shines, by its emission map: the glow is of what the camera sees of it, blurred
+    // (fx::SurfaceHalos), not at `points`, of which there are none then. Null: the points' glow.
+    std::optional<fx::HaloSurface> surface = std::nullopt;
 };
 
 } // namespace storm::render

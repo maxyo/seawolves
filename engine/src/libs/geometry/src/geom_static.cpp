@@ -700,22 +700,19 @@ void GEOM::LoadSurfaces(const char *fname)
         }
         // A lamp with an emission map glows by what of it shines (none of it: not at all), one without at its model's lights,
         // or as a point of its own where the game placed it by an offset or the model names no light.
-        std::optional<std::vector<storm::fx::HaloEmitter>> emitters;
-        if (entry.fonar && !entry.emission_texture.empty() && !labels_only_)
-        {
-            // Pieces further apart than the glow's size have each their own (the lanterns of one post).
-            emitters = srv.MeasureHaloEmitters(surface.emission, HaloTriangles(o), surface.emission_strength,
-                                               entry.fonar->halo_size);
-            if (!emitters)
-                spdlog::error("materials: {} {}: its emission map cannot be read: drawn without its glow", fname,
-                              object[o].name);
-        }
-        if (entry.fonar && (entry.emission_texture.empty() || emitters))
+        std::optional<storm::fx::HaloSurface> shining;
+        if (entry.fonar && !entry.emission_texture.empty() && !labels_only_ &&
+            !srv.MeasureHaloSurface(surface.emission, HaloTriangles(o), shining))
+            spdlog::error("materials: {} {}: its emission map cannot be read: drawn without its glow", fname,
+                          object[o].name);
+        if (entry.fonar && (entry.emission_texture.empty() || shining))
         {
             const scene::Fonar &f = *entry.fonar;
             const auto &c = object[o].center;
             std::vector<glm::vec3> points{{c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]}};
-            if (!emitters && !lights.empty() && f.offset == std::array<float, 3>{})
+            if (shining)
+                points.clear();
+            else if (!lights.empty() && f.offset == std::array<float, 3>{})
             {
                 // The parts of one lamp share its lights: the first of them has their glow, at every level of detail.
                 const int32_t part = level_of_detail ? mesh_lods_.measured[size_t(chain)] : o;
@@ -731,7 +728,7 @@ void GEOM::LoadSurfaces(const char *fname)
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,
                 .group = entry.light_group,
-                .emitters = std::move(emitters)});
+                .surface = shining});
         }
         if (entry.layer_material)
             LoadLayers(entry, surface, texture, fname);

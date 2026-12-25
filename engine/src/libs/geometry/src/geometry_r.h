@@ -142,8 +142,8 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
         text_made_ = false;
     }
     void DeclareEmissionMap(GEOS::ID texture) override;
-    std::optional<std::vector<storm::fx::HaloEmitter>> MeasureHaloEmitters(
-        GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength, float apart) override;
+    bool MeasureHaloSurface(GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles,
+                            std::optional<storm::fx::HaloSurface> &surface) override;
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &names,
                                                                    const char *requester) override;
     const storm::geometry::Painting *PaintingOf(const char *model) override;

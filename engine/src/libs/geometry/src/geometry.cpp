@@ -658,12 +658,11 @@ void GEOM_SERVICE_R::DeclareEmissionMap(GEOS::ID texture)
         storm::render::DeclareEmissionMap(RenderService->GetTextureFromID(texture));
 }
 
-std::optional<std::vector<storm::fx::HaloEmitter>> GEOM_SERVICE_R::MeasureHaloEmitters(
-    GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength, float apart)
+bool GEOM_SERVICE_R::MeasureHaloSurface(GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles,
+                                        std::optional<storm::fx::HaloSurface> &surface)
 {
-    if (!RenderService || texture < 0)
-        return std::nullopt;
-    return storm::render::MeasureHaloEmitters(RenderService->GetTextureFromID(texture), triangles, strength, apart);
+    return RenderService && texture >= 0 &&
+           storm::render::MeasureHaloSurface(RenderService->GetTextureFromID(texture), triangles, surface);
 }
 
 std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(

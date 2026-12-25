@@ -2957,7 +2957,7 @@ void CheckInteriorLight()
     CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }
 
-// A lamp's glow by its emission map: a torch whose flame is a small place of its atlas glows by that place.
+// A lamp's glow: what of its surface shines by its emission map and where that lies in the picture; a point's shape.
 void CheckHaloShape()
 {
     // A 1 x 1 m square, half a metre of it up from the bottom white on the map, the rest black.
@@ -2967,48 +2967,33 @@ void CheckHaloShape()
     std::fill_n(map.srgb.begin(), 8 * 4 * 3, uint8_t(255));
     const HaloTriangle square[] = {{{glm::vec3{0, 0, 0}, {1, 0, 0}, {1, 1, 0}}, {glm::vec2{0, 0}, {1, 0}, {1, 1}}},
                                    {{glm::vec3{0, 0, 0}, {1, 1, 0}, {0, 1, 0}}, {glm::vec2{0, 0}, {1, 1}, {0, 1}}}};
-    const std::vector<HaloEmitter> pieces = MeasureHaloEmitters(square, map, 2.0f, 0.5f);
-    CHECK(pieces.size() == 1);
-    const HaloEmitter lit = pieces.empty() ? HaloEmitter{} : pieces[0];
-    // The glow stands on what shines, the half of the square the map lights, not on the square's middle.
-    CHECK(glm::length(lit.middle - glm::vec3(0.5f, 0.25f, 0.0f)) < 0.02f);
-    CHECK(Near(lit.area, 1.0f, 0.02f)); // half a square metre at twice the light
-    CHECK(Near(lit.variance, (1.0f / 12.0f + 0.25f / 12.0f) / 3.0f, 2e-3f));
+    const std::optional<HaloSurface> lit = MeasureHaloSurface(square, map);
+    // What shines is the half of the square the map lights, not the square.
+    CHECK(lit && glm::distance(lit->lo, glm::vec3(0.0f)) < 0.01f && Near(lit->hi.x, 1.0f, 0.01f) && lit->hi.y > 0.45f &&
+          lit->hi.y < 0.65f && lit->hi.z == 0.0f);
     std::ranges::fill(map.srgb, uint8_t(0));
-    CHECK(MeasureHaloEmitters(square, map, 2.0f, 0.5f).empty());
-    // A post of two lanterns, lit strips at the square's two ends: two glows, one on each; near enough, one.
-    for (int y = 0; y < 8; ++y)
-        for (const int x : {0, 7})
-            std::fill_n(map.srgb.begin() + (y * 8 + x) * 3, 3, uint8_t(255));
-    std::vector<HaloEmitter> lanterns = MeasureHaloEmitters(square, map, 1.0f, 0.2f);
-    std::ranges::sort(lanterns, {}, [](const HaloEmitter &e) { return e.middle.x; });
-    CHECK(lanterns.size() == 2);
-    if (lanterns.size() == 2)
-    {
-        CHECK(glm::length(lanterns[0].middle - glm::vec3(1.0f / 16.0f, 0.5f, 0.0f)) < 0.03f);
-        CHECK(glm::length(lanterns[1].middle - glm::vec3(15.0f / 16.0f, 0.5f, 0.0f)) < 0.03f);
-        CHECK(Near(lanterns[0].area, 0.125f, 0.02f));
-    }
-    CHECK(MeasureHaloEmitters(square, map, 1.0f, 1.0f).size() == 1);
+    CHECK(!MeasureHaloSurface(square, map));
+
+    // A lamp of 1 m, 10 m ahead of a camera of 90 degrees: a tenth of the picture and 3.5 of the glow's size round it.
+    const HaloSurface lamp{glm::vec3(-0.5f), glm::vec3(0.5f)};
+    const auto ahead = [](float x, float z) {
+        return std::array<float, 16>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, x, 0, z, z};
+    };
+    const std::optional<HaloRegion> middle = SurfaceHaloRegion(lamp, ahead(0.0f, 10.0f), 0.2f, {1.0f, 1.0f});
+    CHECK(middle && Near(middle->deviation.x, 0.02f, 1e-6f) && Near(middle->hi.x, 0.5f / 9.5f + 0.07f, 1e-5f) &&
+          Near(middle->lo.y, -middle->hi.x, 1e-6f));
+    // Past the picture's side only what is in it counts; behind the camera there is none.
+    const std::optional<HaloRegion> side = SurfaceHaloRegion(lamp, ahead(10.0f, 10.0f), 0.2f, {1.0f, 1.0f});
+    CHECK(side && Near(side->hi.x, 1.07f, 1e-5f) && side->lo.x < 1.0f - 0.07f);
+    CHECK(!SurfaceHaloRegion(lamp, ahead(20.0f, 10.0f), 0.2f, {1.0f, 1.0f}));
+    CHECK(!SurfaceHaloRegion(lamp, ahead(0.0f, -10.0f), 0.2f, {1.0f, 1.0f}));
     const auto glow = [](const HaloShape &h, float d) {
         return h.core * std::exp(-h.core_rate * d * d) + h.wide * std::exp(-h.wide_rate * d * d);
     };
-    // Without a map: round a point, whatever the lamp's surface.
-    const HaloShape point = MakeHaloShape(0.74f, std::nullopt);
+    // Round a point.
+    const HaloShape point = MakeHaloShape(0.74f);
     CHECK(Near(glow(point, 0.0f), 1.16f, 1e-6f));
     CHECK(Near(glow(point, 0.74f), std::exp(-3.0f) + 0.16f * std::exp(-0.5f), 1e-6f));
-    // A flame of 0.01 m2 in a glow of 0.74 m: hardly any light beside it. The glow holds the light the camera sees of
-    // the surface (a quarter of its area) times 0.85 + 0.22, however wide it is.
-    const HaloShape torch = MakeHaloShape(0.74f, HaloEmitter{{}, 0.01f, 0.0012f});
-    CHECK(glow(torch, 0.0f) < 0.01f);
-    CHECK(glow(torch, 0.0f) > 0.002f);
-    for (const float size : {0.16f, 0.74f})
-    {
-        const HaloShape h = MakeHaloShape(size, HaloEmitter{{}, 0.01f, 0.0012f});
-        const float whole = glm::pi<float>() * (h.core / h.core_rate + h.wide / h.wide_rate);
-        CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
-    }
-    CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{{}, 0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
     // Far off, narrower than a texel of its target, a glow is drawn wider and as much fainter: the same light.
     const HaloShape far = HaloAtLeast(point, 0.5f);
     CHECK(Near(far.core_rate, 2.0f, 1e-5f) && Near(far.core / far.core_rate, point.core / point.core_rate, 1e-5f));

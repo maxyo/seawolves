@@ -527,7 +527,7 @@ RendererState RendererStateFor(const Settings &settings)
     state.depth_prepass = settings.depth_prepass;
     state.temporal = settings.temporal;
     state.render_height = settings.render_height;
-    state.scene_depth_read = settings.sun_shafts && !settings.PostIsIdentity();
+    state.scene_depth_read = settings.sun_shafts || settings.lamp_halos;
     return state;
 }
 

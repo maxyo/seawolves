@@ -1192,14 +1192,14 @@ void DeclareEmissionMap(storm::shim::BaseTexture *texture)
         store->emission = effects::texture_level(*store, kLevel);
 }
 
-std::optional<std::vector<fx::HaloEmitter>> MeasureHaloEmitters(storm::shim::BaseTexture *texture,
-                                                                std::span<const fx::HaloTriangle> triangles,
-                                                                float strength, float apart)
+bool MeasureHaloSurface(storm::shim::BaseTexture *texture, std::span<const fx::HaloTriangle> triangles,
+                        std::optional<fx::HaloSurface> &surface)
 {
     const shim::TexStore *store = shim::store_of(texture);
     if (!store || !store->emission)
-        return std::nullopt;
-    return fx::MeasureHaloEmitters(triangles, *store->emission, strength, apart);
+        return false;
+    surface = fx::MeasureHaloSurface(triangles, *store->emission);
+    return true;
 }
 
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
