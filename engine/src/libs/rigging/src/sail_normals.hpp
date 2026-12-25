@@ -19,6 +19,7 @@
 
 #include "storm_glm.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -38,71 +39,133 @@ inline float SailNormalSide(const glm::vec3 &sum, const glm::vec3 &side, float p
     return previous;
 }
 
-// Square and trapezoid sails. Returns the side used (pass it back as `side_sign` next frame).
+inline constexpr size_t kSailLinesMax = 17;        // the grid lines of the largest sail (a triangle's rows)
+inline constexpr size_t kSailLineVerticesMax = 17; // the vertices of its longest line
+
+// One line of the grid (a column of a square sail, a row of a triangle): its vertices in the sail's buffer.
+struct SailGridLine
+{
+    uint32_t first, count;
+};
+
+namespace detail
+{
+// The vertices of a line as the loops below take them: whole vectors of four.
+inline constexpr size_t kLanes = (kSailLineVerticesMax + 3) / 4 * 4;
+
+// A line's positions with one more before the first and those up to the end after the last: the edges repeated, which
+// makes the central difference one-sided there (none past the end) and lets a line follow a shorter one.
+struct PaddedLine
+{
+    float x[kLanes + 2], y[kLanes + 2], z[kLanes + 2];
+};
+
+struct LineVectors
+{
+    float x[kLanes], y[kLanes], z[kLanes];
+};
+} // namespace detail
+
+// The normals of the grid's vertices: the cross product of the differences along a line and across the lines. Returns
+// the side used (pass it back as `side_sign` next frame). A line of one vertex (a triangle's tip) has no direction of
+// its own: it takes the normal of the next line's first vertex.
+//
+// Structures of arrays and loops of a fixed length, which the compilers turn into vector code.
+template <class Vertex>
+float SailGridNormals(Vertex *pv, std::span<const SailGridLine> lines, const glm::vec3 &side, float side_sign)
+{
+    using namespace detail;
+    PaddedLine at[kSailLinesMax];
+    LineVectors cross[kSailLinesMax];
+    for (size_t k = 0; k < lines.size(); ++k)
+    {
+        PaddedLine &line = at[k];
+        const auto put = [&line](size_t i, const glm::vec3 &p) {
+            line.x[i] = p.x;
+            line.y[i] = p.y;
+            line.z[i] = p.z;
+        };
+        const Vertex *const v = pv + lines[k].first;
+        put(0, v[0].pos);
+        for (size_t i = 0; i < lines[k].count; ++i)
+            put(i + 1, v[i].pos);
+        for (size_t i = lines[k].count; i < kLanes + 1; ++i)
+            put(i + 1, v[lines[k].count - 1].pos);
+    }
+    float sum_x[4]{}, sum_y[4]{}, sum_z[4]{};
+    for (size_t k = 0; k < lines.size(); ++k)
+    {
+        const PaddedLine &line = at[k];
+        const PaddedLine &before = at[k > 0 ? k - 1 : k], &after = at[k + 1 < lines.size() ? k + 1 : k];
+        LineVectors &n = cross[k];
+        for (size_t i = 0; i < kLanes; ++i)
+        {
+            const float ax = line.x[i + 2] - line.x[i], ay = line.y[i + 2] - line.y[i], az = line.z[i + 2] - line.z[i];
+            const float bx = after.x[i + 1] - before.x[i + 1], by = after.y[i + 1] - before.y[i + 1],
+                        bz = after.z[i + 1] - before.z[i + 1];
+            n.x[i] = ay * bz - by * az;
+            n.y[i] = az * bx - bz * ax;
+            n.z[i] = ax * by - bx * ay;
+        }
+        for (size_t i = 0; i < kLanes; i += 4)
+            for (size_t j = 0; j < 4; ++j)
+            {
+                sum_x[j] += n.x[i + j];
+                sum_y[j] += n.y[i + j];
+                sum_z[j] += n.z[i + j];
+            }
+    }
+    const auto total = [](const float (&lanes)[4]) { return lanes[0] + lanes[1] + lanes[2] + lanes[3]; };
+    const float sign = SailNormalSide({total(sum_x), total(sum_y), total(sum_z)}, side, side_sign);
+    double scale[kSailLinesMax][kLanes]; // as storm::math::normalizeOrZero: the reciprocal length in double
+    for (size_t k = 0; k < lines.size(); ++k)
+    {
+        LineVectors &n = cross[k];
+        double (&by)[kLanes] = scale[k];
+        for (size_t i = 0; i < kLanes; ++i)
+            by[i] = sign * (1.0 / std::sqrt(double(n.x[i] * n.x[i] + n.y[i] * n.y[i] + n.z[i] * n.z[i])));
+        for (size_t i = 0; i < kLanes; ++i)
+        {
+            n.x[i] = float(double(n.x[i]) * by[i]);
+            n.y[i] = float(double(n.y[i]) * by[i]);
+            n.z[i] = float(double(n.z[i]) * by[i]);
+        }
+    }
+    for (size_t k = 0; k < lines.size(); ++k)
+    {
+        const size_t from = lines[k].count == 1 && k + 1 < lines.size() ? k + 1 : k;
+        const LineVectors &n = cross[from];
+        Vertex *const v = pv + lines[k].first;
+        for (size_t i = 0; i < lines[k].count; ++i)
+            if (std::isfinite(scale[from][i])) // infinite where the vertex's neighbours give no direction
+                v[i].norm = {n.x[i], n.y[i], n.z[i]};
+    }
+    return sign;
+}
+
+// Square and trapezoid sails.
 template <class Vertex>
 float SquareSailNormals(Vertex *pv, std::span<const uint16_t> columns, uint32_t rows, const glm::vec3 &side,
                         float side_sign)
 {
     if (columns.size() < 2 || rows < 2)
         return side_sign;
-    const auto at = [&](size_t k, uint32_t r) -> const glm::vec3 & { return pv[columns[k] * rows + r].pos; };
-    glm::vec3 sum{0.0f};
-    const auto normal = [&](size_t k, uint32_t r) {
-        const glm::vec3 across = at(k + 1 < columns.size() ? k + 1 : k, r) - at(k > 0 ? k - 1 : k, r);
-        const glm::vec3 down = at(k, r + 1 < rows ? r + 1 : r) - at(k, r > 0 ? r - 1 : r);
-        return glm::cross(down, across);
-    };
+    SailGridLine lines[kSailLinesMax];
     for (size_t k = 0; k < columns.size(); ++k)
-        for (uint32_t r = 0; r < rows; ++r)
-            sum += normal(k, r);
-    const float sign = SailNormalSide(sum, side, side_sign);
-    for (size_t k = 0; k < columns.size(); ++k)
-        for (uint32_t r = 0; r < rows; ++r)
-        {
-            const glm::vec3 n = storm::math::normalizeOrZero(normal(k, r) * sign);
-            if (glm::dot(n, n) > 0.0f)
-                pv[columns[k] * rows + r].norm = n;
-        }
-    return sign;
+        lines[k] = {columns[k] * rows, rows};
+    return SailGridNormals(pv, std::span<const SailGridLine>(lines, columns.size()), side, side_sign);
 }
 
-// Triangle sails. Returns the side used.
+// Triangle sails.
 template <class Vertex>
 float TriangleSailNormals(Vertex *pv, std::span<const uint16_t> rows, const glm::vec3 &side, float side_sign)
 {
     if (rows.size() < 2)
         return side_sign;
-    const auto index = [](uint32_t ix, uint32_t iy) { return ix * (ix + 1) / 2 + iy; };
-    const auto at = [&](size_t k, uint32_t iy) -> const glm::vec3 & {
-        const uint32_t ix = rows[k];
-        return pv[index(ix, iy < ix ? iy : ix)].pos;
-    };
-    // Along a row (iy) and across the rows (the neighbouring rows at the same iy, the last vertex of a shorter row).
-    const auto normal = [&](size_t k, uint32_t iy) {
-        const uint32_t ix = rows[k];
-        const glm::vec3 along =
-            ix == 0 ? glm::vec3{0.0f} : at(k, iy + 1 <= ix ? iy + 1 : iy) - at(k, iy > 0 ? iy - 1 : iy);
-        const glm::vec3 across = at(k + 1 < rows.size() ? k + 1 : k, iy) - at(k > 0 ? k - 1 : k, iy);
-        return glm::cross(along, across);
-    };
-    glm::vec3 sum{0.0f};
+    SailGridLine lines[kSailLinesMax];
     for (size_t k = 0; k < rows.size(); ++k)
-        for (uint32_t iy = 0; iy <= rows[k]; ++iy)
-            sum += normal(k, iy);
-    const float sign = SailNormalSide(sum, side, side_sign);
-    for (size_t k = 0; k < rows.size(); ++k)
-        for (uint32_t iy = 0; iy <= rows[k]; ++iy)
-        {
-            glm::vec3 n = storm::math::normalizeOrZero(normal(k, iy) * sign);
-            if (rows[k] == 0)
-            {
-                // The tip has no row direction: the normal of the row after it at its first vertex.
-                n = storm::math::normalizeOrZero(normal(k + 1 < rows.size() ? k + 1 : k, 0) * sign);
-            }
-            if (glm::dot(n, n) > 0.0f)
-                pv[index(rows[k], iy)].norm = n;
-        }
-    return sign;
+        lines[k] = {uint32_t(rows[k]) * (rows[k] + 1u) / 2, rows[k] + 1u};
+    return SailGridNormals(pv, std::span<const SailGridLine>(lines, rows.size()), side, side_sign);
 }
 
 } // namespace storm::rigging

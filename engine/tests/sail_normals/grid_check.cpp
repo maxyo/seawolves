@@ -129,7 +129,57 @@ std::vector<uint16_t> Steps(uint32_t count, uint32_t step)
         lines.push_back(static_cast<uint16_t>(i));
     return lines;
 }
+
+// The same normals one vertex at a time.
+glm::vec3 OneNormal(const std::vector<Vertex> &v, const std::vector<std::vector<uint32_t>> &lines, size_t k, size_t i,
+                    float sign)
+{
+    const auto at = [&](size_t line, size_t n) { return v[lines[line][std::min(n, lines[line].size() - 1)]].pos; };
+    const glm::vec3 along = at(k, i + 1) - at(k, i > 0 ? i - 1 : 0);
+    const glm::vec3 across = at(std::min(k + 1, lines.size() - 1), i) - at(k > 0 ? k - 1 : 0, i);
+    return storm::math::normalizeOrZero(glm::cross(along, across) * sign);
+}
+
+void SameAsOneByOne(bool triangle, const std::vector<uint16_t> &taken)
+{
+    std::vector<Vertex> v(kCols * kRows);
+    uint32_t seed = 1;
+    for (Vertex &x : v)
+        for (int a = 0; a < 3; ++a)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            x.pos[a] = float(seed >> 12) * 1e-5f - 5.0f;
+            x.norm[a] = 7.0f;
+        }
+    std::vector<std::vector<uint32_t>> lines;
+    for (const uint16_t line : taken)
+    {
+        lines.emplace_back();
+        for (uint32_t i = 0; i < (triangle ? line + 1u : kRows); ++i)
+            lines.back().push_back(triangle ? TriIndex(line, i) : line * kRows + i);
+    }
+    const std::vector<Vertex> before = v;
+    const float sign = triangle ? storm::rigging::TriangleSailNormals(v.data(), std::span(taken), kSide, 1.0f)
+                                : storm::rigging::SquareSailNormals(v.data(), std::span(taken), kRows, kSide, 1.0f);
+    std::vector<Vertex> expected = before;
+    for (size_t k = 0; k < lines.size(); ++k)
+        for (size_t i = 0; i < lines[k].size(); ++i)
+            expected[lines[k][i]].norm = OneNormal(before, lines, lines[k].size() == 1 ? k + 1 : k, i, sign);
+    for (size_t i = 0; i < v.size(); ++i)
+    {
+        REQUIRE(v[i].pos == expected[i].pos);
+        REQUIRE(v[i].norm == expected[i].norm); // the vector loops against one vertex at a time, to the bit
+    }
+}
 } // namespace
+
+TEST_CASE("sail_normals are those of one vertex at a time")
+{
+    for (const bool triangle : {false, true})
+        for (const uint32_t step : {1u, 2u, 4u, 8u})
+            if (triangle || step < 8)
+                SameAsOneByOne(triangle, Steps(triangle ? kRows : kCols, step));
+}
 
 TEST_CASE("sail_normals")
 {
