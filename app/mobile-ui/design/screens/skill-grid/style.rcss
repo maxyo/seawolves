@@ -4,7 +4,7 @@ s-skill-grid { display: flex; flex-direction: column; width: 100%; height: 100%;
 s-skill-grid .sg-words { flex: 0.35 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; background-color: @{color.black/.24}; border-bottom: 1dp @{color.brassLine/.35}; }
 s-skill-grid .sg-columns { flex: 1 0 auto; display: flex; flex-direction: row; align-items: stretch; }
 s-skill-grid .sg-column { flex: 1 1 auto; display: flex; flex-direction: column; }
-s-skill-grid .sg-cell { position: relative; flex: 1 0 auto; min-height: 56dp; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1dp; padding: 2dp 3dp 6dp 3dp; }
+s-skill-grid .sg-cell { position: relative; flex: 1 0 auto; min-height: 56dp; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1dp; padding: 2dp 3dp; }
 s-skill-grid .sg-column .sg-cell + .sg-cell { border-top: 1dp @{color.brassLine/.2}; }
 s-skill-grid .sg-words .sg-cell { min-width: 54dp; min-height: 48dp; padding: 2dp 5dp; }
 s-skill-grid .sg-figure { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6dp; line-height: 1.2; }
@@ -14,7 +14,8 @@ s-skill-grid .sg-value.tone-danger { color: @{color.danger}; }
 s-skill-grid .sg-added { margin-left: -2dp; font-size: @{type.caption}dp; font-weight: bold; color: @{color.ok}; }
 s-skill-grid .sg-name { min-width: 56dp; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; text-align: center; white-space: nowrap; }
 s-skill-grid .sg-words .sg-name { min-width: 0; }
-s-skill-grid .sg-exp { position: absolute; left: 10dp; right: 10dp; bottom: 2dp; height: 3dp; background-color: @{color.black/.5}; }
+/* the way to the next point stands right under its skill, whatever the cell's height */
+s-skill-grid .sg-exp { flex: 0 0 auto; width: 76%; height: 3dp; margin-top: 2dp; background-color: @{color.black/.5}; }
 s-skill-grid .sg-exp-fill { height: 100%; background-color: @{color.brassMid}; }
 s-skill-grid .sg-cell.pressed { background-color: @{color.brassGlow/.3}; }
 /* chosen, as a tab is: the glow rises from the cell's foot */
@@ -30,5 +31,5 @@ s-skill-grid .sg-cell.sel .sg-name { color: @{color.textSelected}; }
     s-skill-grid .sg-name { font-size: @{type.name}dp; }
     s-skill-grid .sg-value { font-size: @{type.script}dp; }
     s-skill-grid .sg-cell { gap: @{space.sm}dp; }
-    s-skill-grid .sg-exp { position: relative; left: 0; right: 0; bottom: 0; width: 70%; height: 4dp; }
+    s-skill-grid .sg-exp { height: 4dp; margin-top: 0; }
 }

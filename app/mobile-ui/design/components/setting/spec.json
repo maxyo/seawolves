@@ -31,7 +31,7 @@
     "zone": 320,
     "zoneNarrow": 240,
     "narrowBelow": 700,
-    "bedInset": 6,
+    "bedInset": 3,
     "stepsFrom": 5,
     "toggleWidth": 52,
     "toggleHeight": 30,

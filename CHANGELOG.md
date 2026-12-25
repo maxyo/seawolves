@@ -145,6 +145,7 @@
 - В окне нового героя видно, сколько очков осталось.
 - Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
   над кнопкой «Изучить».
+- Разговоры: если вариантов ответа больше, чем видно, у нижнего края листа есть стрелка.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
   пассажира открывает его умения.
 - Разговор — страница старой книги над сценой: лист ровно такой высоты, сколько занимают слова, и не шире удобной
@@ -391,6 +392,7 @@
 - The window of a new hero shows how many points are left.
 - Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the
   experience to the next one stand above "Learn".
+- Conversations: when there are more replies than fit, an arrow at the sheet's lower edge says so.
 - Officers: all nine posts in one grid, each officer with the skill the post is for; a tap on a passenger opens their
   skills.
 - A conversation is a page of an old book over the scene: the sheet is just as tall as its words and no wider than a

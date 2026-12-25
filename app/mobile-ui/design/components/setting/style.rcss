@@ -47,7 +47,8 @@ c-setting .set-segment { position: relative; align-items: stretch; }
 c-setting .set-bed { position: absolute; left: 0; right: 0; top: @{spec.bedInset}dp; bottom: @{spec.bedInset}dp; border-radius: 2dp; background-color: @{color.woodInset}; shadow: @{color.brassLine/.45} 0 0 0 1dp inset; }
 c-setting .set-cell { position: relative; flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 0 4dp; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
     text-align: center; font-size: @{spec.labelFont}dp; color: @{color.textSecond}; }
-c-setting .set-cell-label { position: relative; line-height: 1.1; }
+/* centred in what the chosen cell's bottom line leaves of the bed, so two lines keep clear of it */
+c-setting .set-cell-label { position: relative; top: -1.5dp; line-height: 1.1; }
 c-setting .set-lit { position: absolute; left: 0; right: 0; top: @{spec.bedInset}dp; bottom: @{spec.bedInset}dp; }
 c-setting .set-cell.next .set-lit { border-left: 1dp @{color.brassLine/.45}; }
 c-setting .set-cell.selected { color: @{color.textSelected}; }
