@@ -5,7 +5,9 @@
 // data: help.<part>.{title, text} (the game's string and text keys of the window's help); raise (the candidates of
 // the window's flag button, the first it has); standing (the suffixes after a nation's short name of its standing node);
 // facts.f<k>.{title (a string key), gauge (a gauge the window fills), table (a table whose cells are its items), pictures
-// (the suffix after a nation's short name of a picture of it), text (a text node)}, each part optional.
+// (the suffix after a nation's short name of a picture of it), text (a text node), count.{checks (the prefix of the marks
+// <checks><n> the window ticks), node, line (the text node whose line <line> names them)}}, each part optional;
+// people.p<k>.{title (a string key), text (the node of the game's word), gauge}.
 
 // The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; refused.<picture>:
 // a flag the game's cycle did not reach in this opening.
@@ -109,7 +111,7 @@ void TouchAdpNations_State(aref ui, aref out)
 	string current = TouchLegNations_Candidate(model);
 	TouchLegNations_Step(ui, current);
 	TouchLegNations_Raised(ui);
-	out.title = UiOneLine(TouchLegLib_Label(model, "TITLE"));
+	out.title = UiOneLine(TouchLegLib_Title(model));
 	TouchLegLib_Sections(model, out);
 	out.flags = false;
 	if (CheckAttribute(model, "RIGHTCHANGE_NATION")) out.flags = UiOffers("RIGHTCHANGE_NATION", "press");
@@ -129,7 +131,9 @@ void TouchAdpNations_State(aref ui, aref out)
 	}
 	out.standingTitle = "";
 	if (CheckAttribute(&GameInterface, "strings.titul")) out.standingTitle = GameInterface.strings.titul;
+	else if (CheckAttribute(ui, "data.help.standing")) out.standingTitle = XI_ConvertString(ui.data.help.standing.title);
 	TouchLegNations_Standing(ui, model, out);
+	TouchLegNations_People(ui, model, out);
 	string raise = TouchLegLib_Exit(model, ui.data.raise);
 	if (raise != "")
 	{
@@ -142,6 +146,48 @@ void TouchAdpNations_State(aref ui, aref out)
 	TouchLegNations_Facts(ui, model, out);
 	out.help.standing = CheckAttribute(ui, "data.help.standing");
 	out.help.flag = CheckAttribute(ui, "data.help.flag");
+}
+
+// The hero's standing with others than the nations (data.people), where the window writes one.
+void TouchLegNations_People(aref ui, aref model, aref out)
+{
+	if (!CheckAttribute(ui, "data.people")) return;
+	aref people, list;
+	makearef(people, ui.data.people);
+	makearef(list, out.people);
+	for (int k = 0; k < GetAttributesNum(people); k++)
+	{
+		aref person = GetAttributeN(people, k);
+		string word = TouchLib_Trim(TouchLegLib_Text(model, person.text));
+		if (word == "") continue;
+		aref at = TouchLib_Add(list, "p");
+		at.label = XI_ConvertString(person.title);
+		at.word = word;
+		TouchLegNations_Gauge(person.gauge, at);
+	}
+}
+
+// The marks the window ticks one by one, counted; a window that hides them shows none.
+void TouchLegNations_Count(aref model, aref fact, aref out)
+{
+	aref data;
+	makearef(data, fact.count);
+	int most = 0, now = 0;
+	string node = data.checks + "1";
+	while (CheckAttribute(model, node + ".rows.r0"))
+	{
+		most++;
+		if (model.(node).rows.r0.value == "1") now++;
+		node = data.checks + (most + 1);
+	}
+	if (most == 0) return;
+	string names = data.node;
+	aref rows;
+	makearef(rows, model.(names).rows);
+	string line = "r" + data.line;
+	out.count.label = TouchLib_Trim(rows.(line).label);
+	out.count.now = now;
+	out.count.most = most;
 }
 
 // The window's further figures (data.facts): a fact the window shows nothing of is left out.
@@ -159,6 +205,7 @@ void TouchLegNations_Facts(aref ui, aref model, aref out)
 		makearef(items, at.items);
 		if (CheckAttribute(fact, "gauge")) TouchLegNations_Gauge(fact.gauge, &at);
 		if (CheckAttribute(fact, "text")) at.text = TouchLegLib_Text(model, fact.text);
+		if (CheckAttribute(fact, "count")) TouchLegNations_Count(model, fact, &at);
 		if (CheckAttribute(fact, "table")) TouchLegNations_Cells(model, fact.table, items);
 		if (CheckAttribute(fact, "pictures")) TouchLegNations_Pictures(model, fact.pictures, items);
 		if (!CheckAttribute(&at, "bar") && at.text == "" && GetAttributesNum(items) == 0) continue;

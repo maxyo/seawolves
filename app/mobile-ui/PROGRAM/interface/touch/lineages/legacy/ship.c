@@ -11,8 +11,8 @@
 string TouchLegShip_Sides[4] = {"bow", "port", "starboard", "stern"};
 string TouchLegShip_Letters[4] = {"F", "L", "R", "B"};
 string TouchLegShip_Borts[4] = {"cannonf", "cannonl", "cannonr", "cannonb"};
-string TouchLegShip_Closers[7] = {"QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
-                                  "PARTITION_EXIT_BTN", "REMOVE_CANCEL_OFFICER", "REMOVE_EXIT_BTN"};
+string TouchLegShip_Closers[8] = {"QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
+                                  "PARTITION_EXIT_BTN", "REMOVE_CANCEL_OFFICER", "REMOVE_EXIT_BTN", "REMOVE_OK_OFFICER"};
 
 // The captain whose ship the window shows.
 ref TouchLegShip_Captain()
@@ -188,6 +188,14 @@ void TouchLegShip_Question(aref model, aref out)
 		out.question.text = TouchLib_Trim(UiPlainText(said.question));
 		accept = asked.yes;
 	}
+	// a refusal with nothing to choose (Caribbean Legend's REMOVE_OK_OFFICER alone): its text and the way out
+	if (accept == "" && CheckAttribute(model, "REMOVE_OK_OFFICER"))
+	{
+		out.question.kind = "message";
+		out.question.title = "";
+		out.question.text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "REMOVE_WINDOW_TEXT")));
+		return;
+	}
 	if (accept == "") return;
 	aref button;
 	makearef(button, out.question.accept);
@@ -343,7 +351,7 @@ void TouchAdpShip_Accept(aref ui)
 void TouchAdpShip_Close(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
-	for (int k = 0; k < 7; k++)
+	for (int k = 0; k < 8; k++)
 	{
 		string node = TouchLegShip_Closers[k];
 		if (CheckAttribute(model, node))

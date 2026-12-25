@@ -1,0 +1,1478 @@
+{
+ "$comment": "The nations' script on Caribbean Legend's window as its NationRelation.c writes it (synthetic models): the standing of others than the nations, the licence with its marks.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the standing with the Indians and the smugglers, the squadron, the threat, two of three violations of the licence; the flag raised",
+   "capability": "nations",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "nationrelation",
+    "widgets": [
+     {
+      "node": "I_INVENTORY_2",
+      "type": "button",
+      "label": "Инвентарь",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "Корабли",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "Журнал",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_ITEMS_2",
+      "type": "button",
+      "label": "Предметы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Нации",
+      "index": 0
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Риски",
+      "index": 1
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Фракции",
+      "index": 2
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Мощь эскадры",
+      "index": 3
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Угроза",
+      "index": 4
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Флаг корабля",
+      "index": 5
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Торговая лицензия",
+      "index": 6
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Нарушения",
+      "index": 7
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "Нации",
+      "index": 0
+     },
+     {
+      "node": "FRA_REP",
+      "type": "text",
+      "label": "Дружелюбие",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "ENG_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "SPA_REP",
+      "type": "text",
+      "label": "Враждебность",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "HOL_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "IND_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "SMG_REP",
+      "type": "text",
+      "label": "Уважение",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "FLAGPIC",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 57,
+        "imageRevision": 57,
+        "tintArgb": 4286611584,
+        "source": {
+         "kind": "atlas",
+         "group": "NATIONS",
+         "image": "France"
+        }
+       }
+      ],
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LEFTCHANGE_NATION",
+      "type": "button",
+      "label": "‹",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RIGHTCHANGE_NATION",
+      "type": "button",
+      "label": "›",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CHANGEFLAG",
+      "type": "button",
+      "label": "Сменить флаг",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Истекает: 15 марта 1654",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Осталось дней: 42",
+      "index": 1,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Имея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "index": 2,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_VIOLATION_1",
+      "type": "check",
+      "label": "",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_VIOLATION_2",
+      "type": "check",
+      "label": "",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_VIOLATION_3",
+      "type": "check",
+      "label": "",
+      "index": 0,
+      "value": "0"
+     },
+     {
+      "node": "TABLE_SQUADRON",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "5\t4",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "5",
+        "images": [
+         {
+          "handle": 61,
+          "imageRevision": 61,
+          "source": {
+           "kind": "texture",
+           "image": "interfaces/le/ships/pinnace2",
+           "uv": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "column": 1,
+        "text": "4"
+       }
+      ]
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "label": "EB",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENG_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat0"
+        }
+       }
+      ]
+     },
+     {
+      "node": "FRA_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat1"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SPA_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 72,
+        "imageRevision": 72,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat3"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HOL_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 73,
+        "imageRevision": 73,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat0"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PIR_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat2"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "props": {
+    "apply": {
+     "busy": false,
+     "disabled": false,
+     "id": "flag-apply",
+     "label": "Сменить флаг",
+     "reason": "",
+     "variant": "primary"
+    },
+    "columns": [
+     {
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "facts": [
+     {
+      "bar": 60,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "interfaces/le/ships/pinnace2"
+        },
+        "label": "5"
+       },
+       {
+        "image": null,
+        "label": "4"
+       }
+      ],
+      "text": "",
+      "title": "SquadPower",
+      "value": "",
+      "warn": false
+     },
+     {
+      "bar": 35,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "England"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat1"
+        },
+        "label": "France"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat3"
+        },
+        "label": "Spain"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat2"
+        },
+        "label": "Pirate"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "Holland"
+       }
+      ],
+      "text": "",
+      "title": "Threat",
+      "value": "",
+      "warn": false
+     },
+     {
+      "items": [],
+      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "title": "TradeLicense",
+      "value": "Нарушения: 2 / 3",
+      "warn": true
+     }
+    ],
+    "flag": {
+     "label": "France"
+    },
+    "flagTitle": "<nations.flag>",
+    "flags": [
+     {
+      "disabled": false,
+      "icon": "nation-england",
+      "id": "England",
+      "label": "England",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-france",
+      "id": "France",
+      "label": "France",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "icon": "nation-spain",
+      "id": "Spain",
+      "label": "Spain",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-pirates",
+      "id": "Pirate",
+      "label": "Pirate",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-holland",
+      "id": "Holland",
+      "label": "Holland",
+      "selected": false
+     }
+    ],
+    "flagsDisabled": false,
+    "headerSection": "nations",
+    "headerSections": " nations ship journal items ",
+    "helpFlag": true,
+    "helpReputation": true,
+    "legend": [
+     {
+      "icon": "rel-ally",
+      "label": "<nations.ally>"
+     },
+     {
+      "icon": "rel-neutral",
+      "label": "<nations.neutral>"
+     },
+     {
+      "icon": "rel-war",
+      "label": "<nations.war>"
+     }
+    ],
+    "reputation": [
+     {
+      "bar": 52,
+      "icon": "nation-england",
+      "image": null,
+      "label": "England",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-france",
+      "image": null,
+      "label": "France",
+      "tone": "",
+      "value": "Дружелюбие"
+     },
+     {
+      "bar": 30,
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain",
+      "tone": "danger",
+      "value": "Враждебность"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 40,
+      "icon": "",
+      "image": null,
+      "label": "Indians",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 70,
+      "icon": "",
+      "image": null,
+      "label": "Smugglers",
+      "tone": "",
+      "value": "Уважение"
+     }
+    ],
+    "reputationTitle": "Hunter_type",
+    "rows": [
+     {
+      "cells": [
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "England — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       }
+      ],
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "France — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       }
+      ],
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Spain — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       }
+      ],
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       }
+      ],
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Holland — Enemy"
+       },
+       {
+        "self": true
+       }
+      ],
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "title": "Нации"
+   },
+   "modals": [],
+   "events": [
+    [
+     "flag-apply",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send CHANGEFLAG press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "no licence running: the window hides its marks, no count",
+   "capability": "nations",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "nationrelation",
+    "widgets": [
+     {
+      "node": "I_INVENTORY_2",
+      "type": "button",
+      "label": "Инвентарь",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "Корабли",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "Журнал",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "I_ITEMS_2",
+      "type": "button",
+      "label": "Предметы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Нации",
+      "index": 0
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Риски",
+      "index": 1
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Фракции",
+      "index": 2
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Мощь эскадры",
+      "index": 3
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Угроза",
+      "index": 4
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Флаг корабля",
+      "index": 5
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "Торговая лицензия",
+      "index": 6
+     },
+     {
+      "node": "STR_TITLES",
+      "type": "text",
+      "label": "",
+      "index": 7
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "Нации",
+      "index": 0
+     },
+     {
+      "node": "FRA_REP",
+      "type": "text",
+      "label": "Дружелюбие",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "ENG_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "SPA_REP",
+      "type": "text",
+      "label": "Враждебность",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "HOL_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "IND_REP",
+      "type": "text",
+      "label": "Нейтралитет",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "SMG_REP",
+      "type": "text",
+      "label": "Уважение",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "FLAGPIC",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 57,
+        "imageRevision": 57,
+        "tintArgb": 4286611584,
+        "source": {
+         "kind": "atlas",
+         "group": "NATIONS",
+         "image": "France"
+        }
+       }
+      ],
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LEFTCHANGE_NATION",
+      "type": "button",
+      "label": "‹",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RIGHTCHANGE_NATION",
+      "type": "button",
+      "label": "›",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CHANGEFLAG",
+      "type": "button",
+      "label": "Сменить флаг",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Истекает: 15 марта 1654",
+      "index": 0,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Осталось дней: 42",
+      "index": 1,
+      "value": "1"
+     },
+     {
+      "node": "LICENSE_TEXT",
+      "type": "text",
+      "label": "Имея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "index": 2,
+      "value": "1"
+     },
+     {
+      "node": "TABLE_SQUADRON",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "5\t4",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "5",
+        "images": [
+         {
+          "handle": 61,
+          "imageRevision": 61,
+          "source": {
+           "kind": "texture",
+           "image": "interfaces/le/ships/pinnace2",
+           "uv": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "column": 1,
+        "text": "4"
+       }
+      ]
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "label": "EB",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENG_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat0"
+        }
+       }
+      ]
+     },
+     {
+      "node": "FRA_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat1"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SPA_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 72,
+        "imageRevision": 72,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat3"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HOL_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 73,
+        "imageRevision": 73,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat0"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PIR_THR",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "kind": "atlas",
+         "group": "message_icons",
+         "image": "threat2"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "props": {
+    "apply": {
+     "busy": false,
+     "disabled": false,
+     "id": "flag-apply",
+     "label": "Сменить флаг",
+     "reason": "",
+     "variant": "primary"
+    },
+    "columns": [
+     {
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "facts": [
+     {
+      "bar": 60,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "interfaces/le/ships/pinnace2"
+        },
+        "label": "5"
+       },
+       {
+        "image": null,
+        "label": "4"
+       }
+      ],
+      "text": "",
+      "title": "SquadPower",
+      "value": "",
+      "warn": false
+     },
+     {
+      "bar": 35,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "England"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat1"
+        },
+        "label": "France"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat3"
+        },
+        "label": "Spain"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat2"
+        },
+        "label": "Pirate"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "Holland"
+       }
+      ],
+      "text": "",
+      "title": "Threat",
+      "value": "",
+      "warn": false
+     },
+     {
+      "items": [],
+      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "title": "TradeLicense",
+      "value": "",
+      "warn": false
+     }
+    ],
+    "flag": {
+     "label": "France"
+    },
+    "flagTitle": "<nations.flag>",
+    "flags": [
+     {
+      "disabled": false,
+      "icon": "nation-england",
+      "id": "England",
+      "label": "England",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-france",
+      "id": "France",
+      "label": "France",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "icon": "nation-spain",
+      "id": "Spain",
+      "label": "Spain",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-pirates",
+      "id": "Pirate",
+      "label": "Pirate",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-holland",
+      "id": "Holland",
+      "label": "Holland",
+      "selected": false
+     }
+    ],
+    "flagsDisabled": false,
+    "headerSection": "nations",
+    "headerSections": " nations ship journal items ",
+    "helpFlag": true,
+    "helpReputation": true,
+    "legend": [
+     {
+      "icon": "rel-ally",
+      "label": "<nations.ally>"
+     },
+     {
+      "icon": "rel-neutral",
+      "label": "<nations.neutral>"
+     },
+     {
+      "icon": "rel-war",
+      "label": "<nations.war>"
+     }
+    ],
+    "reputation": [
+     {
+      "bar": 52,
+      "icon": "nation-england",
+      "image": null,
+      "label": "England",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-france",
+      "image": null,
+      "label": "France",
+      "tone": "",
+      "value": "Дружелюбие"
+     },
+     {
+      "bar": 30,
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain",
+      "tone": "danger",
+      "value": "Враждебность"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 40,
+      "icon": "",
+      "image": null,
+      "label": "Indians",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 70,
+      "icon": "",
+      "image": null,
+      "label": "Smugglers",
+      "tone": "",
+      "value": "Уважение"
+     }
+    ],
+    "reputationTitle": "Hunter_type",
+    "rows": [
+     {
+      "cells": [
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "England — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       }
+      ],
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "France — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       }
+      ],
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Spain — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       }
+      ],
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       }
+      ],
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Holland — Enemy"
+       },
+       {
+        "self": true
+       }
+      ],
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "title": "Нации"
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "back "
+   ]
+  }
+ ]
+}

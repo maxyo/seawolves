@@ -513,9 +513,17 @@ void TouchShip_Dialog(aref game, aref view)
 	close.id = "dialog-close";
 	close.label = UiText("common.cancel");
 	close.variant = "quiet";
-	aref accept;
-	makearef(accept, question.accept);
-	if (accept.label != "") TouchLib_Button(actions, "dialog-accept", accept.label, "primary", accept);
+	if (question.kind == "message")
+	{
+		close.label = UiText("common.close");
+		close.variant = "primary";
+	}
+	else
+	{
+		aref accept;
+		makearef(accept, question.accept);
+		if (accept.label != "") TouchLib_Button(actions, "dialog-accept", accept.label, "primary", accept);
+	}
 	UiOn("dialog-close", "");
 	UiModal("dialog", "dialog-close");
 }

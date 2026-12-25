@@ -13,6 +13,8 @@
 //     each lasts), text}: the game's other lines of the ship
 //   ship, tavern: the crews' quality .{groups.g<k>.{key (Sailors, Cannoners, Soldiers, "" for the whole crew's), label,
 //     value, word}, morale, moraleWord}; ship.{least, most}: the men it sails with and holds
+//   effects (absent: the game tells of none).{title, text, items.i<k>.{label, text, level (1..3 draws men to the hero,
+//     -1..-3 keeps them away)}}: why as many men as there are offer to sail
 extern void TouchAdpCrew_State(aref ui, aref out);
 extern void TouchAdpCrew_Offer(aref ui, int amount); // `amount` men hired (< 0 dismissed) offered to the game
 extern void TouchAdpCrew_Commit(aref ui, int amount); // `amount` confirmed

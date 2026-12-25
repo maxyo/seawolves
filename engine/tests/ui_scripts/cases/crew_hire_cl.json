@@ -374,6 +374,26 @@
     ]
    },
    "props": {
+    "effects": {
+     "items": [
+      {
+       "label": "Echarisma",
+       "level": 3,
+       "up": true
+      },
+      {
+       "label": "Ehat3",
+       "level": 1,
+       "up": true
+      },
+      {
+       "label": "Enation",
+       "level": 1,
+       "up": false
+      }
+     ],
+     "title": "HireEffects"
+    },
     "heads": [{"sub": "Удача", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
     "notes": [
      {"icon": "money", "text": "3 120 песо в месяц"},
@@ -432,6 +452,11 @@
    "modals": [],
    "events": [
     [
+     "effects-help",
+     "click",
+     ""
+    ],
+    [
      "crew-offer",
      "",
      "5"
@@ -444,6 +469,7 @@
    ],
    "calls": [
     "deal 1:0 0..78 answer 41",
+    "read HireEffects: HireEffects_descr\n\nEcharisma. Echarisma_descr\n\nEhat3. Ehat3_descr\n\nEnation. Enation_descr",
     "send QTY_EDIT edit 0 @1:0",
     "send QTY_EDIT edit 5 @1:0",
     "hold",
@@ -832,6 +858,26 @@
     ]
    },
    "props": {
+    "effects": {
+     "items": [
+      {
+       "label": "Echarisma",
+       "level": 3,
+       "up": true
+      },
+      {
+       "label": "Ehat3",
+       "level": 1,
+       "up": true
+      },
+      {
+       "label": "Enation",
+       "level": 1,
+       "up": false
+      }
+     ],
+     "title": "HireEffects"
+    },
     "heads": [{"sub": "Удача", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
     "notes": [
      {"icon": "money", "text": "3 120 песо в месяц"},
@@ -1285,6 +1331,26 @@
     ]
    },
    "props": {
+    "effects": {
+     "items": [
+      {
+       "label": "Echarisma",
+       "level": 3,
+       "up": true
+      },
+      {
+       "label": "Ehat3",
+       "level": 1,
+       "up": true
+      },
+      {
+       "label": "Enation",
+       "level": 1,
+       "up": false
+      }
+     ],
+     "title": "HireEffects"
+    },
     "heads": [{"sub": "Удача", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
     "notes": [
      {"icon": "money", "text": "3 120 песо в месяц"},

@@ -2,7 +2,16 @@
 s-crew { display: block; width: 100%; height: 100%; }
 s-crew .sw-main { flex: 1 1 0; min-width: 0; height: 100%; max-height: 420dp; }
 s-crew .sw-cols { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; }
-s-crew .sw-crews { flex: 1 1 0; min-width: 0; height: 100%; }
+s-crew .sw-crews { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; background-color: @{color.woodInset}; }
+s-crew .sw-crews c-compare { flex: 1 1 0; height: auto; }
+/* what draws the tavern's men or keeps them away, two in a line */
+s-crew .sw-effects { flex: 0 0 auto; padding: @{space.xs}dp @{space.panelPadH}dp @{space.sm}dp @{space.panelPadH}dp; border-top: 1dp @{color.brassLine/.35}; }
+s-crew .sw-effects-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 26dp; }
+s-crew .sw-effects-head c-label { flex: 1 1 0; min-width: 0; width: auto; }
+s-crew .sw-effects-head c-icon-button { flex: 0 0 auto; margin: -11dp -8dp -11dp 0; }
+s-crew .sw-effects-list { display: flex; flex-direction: row; flex-wrap: wrap; }
+s-crew .sw-effect { flex: 0 0 50%; box-sizing: border-box; min-width: 0; display: flex; flex-direction: row; align-items: center; padding: 1dp @{space.sm}dp 1dp 0; }
+s-crew .sw-effect-name { flex: 0 1 auto; min-width: 0; margin-right: 4dp; font-size: @{type.small}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* what the deal is about gives way on a low screen, the amount and the button keep their places */
 s-crew .sw-about { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
 s-crew .sw-price { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 36dp; }
@@ -11,6 +20,9 @@ s-crew .sw-v { flex: 0 0 auto; font-size: 26dp; line-height: 1.2; font-weight: b
 s-crew .sw-do { flex: 0 0 auto; }
 /* a low screen (780 dp at the largest interface size): the price whole, the notes under it are scrolled to */
 @media (max-height: 340dp) {
+    /* the crews and what draws the men scroll together */
+    s-crew .sw-crews { overflow-y: auto; }
+    s-crew .sw-crews c-compare, s-crew .sw-crews c-compare > .rows { flex: 0 0 auto; overflow: visible; }
     s-crew .sw-about { padding-right: 6dp; }
     s-crew .sw-price { min-height: 24dp; }
     s-crew .sw-v { font-size: @{type.name}dp; }

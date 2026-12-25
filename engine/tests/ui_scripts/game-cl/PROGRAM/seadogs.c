@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[25];
+object Interfaces[26];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -39,6 +39,7 @@ void Main()
 	Interfaces[22].IniFile = "RESOURCE\INI\INTERFACES\storage.ini";
 	Interfaces[23].IniFile = "RESOURCE\INI\INTERFACES\contraband.ini";
 	Interfaces[24].IniFile = "RESOURCE\INI\INTERFACES\ColonyCapture.ini";
+	Interfaces[25].IniFile = "RESOURCE\INI\INTERFACES\NationRelation.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -47,6 +48,7 @@ void Main()
 	TestShipyard();
 	TestTransfer();
 	TestCrewHire();
+	TestNationsWindow();
 }
 
 // The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
@@ -341,6 +343,7 @@ void TestItems()
 // What the ship adapter calls of the game: ship.c's xi_refCharacter (the hero, whose ship the window shows), the
 // figures the window writes for its crew table and its gauges (GameInterface.TABLE_CREW.userdata, StatusLine), the
 // hero's ship's ports.
+#define SHIP_NOTUSED 1000
 ref xi_refCharacter;
 
 ref GetMainCharacter()
@@ -381,6 +384,8 @@ void TestShip()
 		GameInterface.TABLE_SUPPLIES.(cell).(column).userdata.goodIdx = g;
 	}
 	Characters[1].id = "Hero";
+	Characters[1].ship.type = 0;
+	Characters[2].id = "Officer";
 	makeref(xi_refCharacter, Characters[1]);
 	GameInterface.TABLE_CREW.userdata.exp = 70;
 	GameInterface.TABLE_CREW.userdata.morale = 90;
@@ -461,4 +466,83 @@ void TestCrewHire()
 	GameInterface.SHIPS_SCROLL.pic1.companionIndex = 1;
 	NullCharacter.TavernBak.Hero.Quantity = 41;
 	NullCharacter.TavernBak.Tavern.Quantity = 37;
+	// what draws the tavern's men, as the window keeps it by cell: a strong draw, a weak one, a strong refusal
+	GameInterface.TABLE_EFFECTS.tr1.td1.effectID = "charisma";
+	GameInterface.TABLE_EFFECTS.tr1.td1.icon1.image = "arrowup3";
+	GameInterface.TABLE_EFFECTS.tr1.td2.effectID = "hat3";
+	GameInterface.TABLE_EFFECTS.tr1.td2.icon1.image = "arrowup1";
+	GameInterface.TABLE_EFFECTS.tr1.td3.icon1.image = "empty";
+	GameInterface.TABLE_EFFECTS.tr2.td1.effectID = "nation";
+	GameInterface.TABLE_EFFECTS.tr2.td1.icon1.image = "arrowdown1";
+}
+
+// What the nations adapter calls of the game: five nations in this game's order, neutral to each other but the pirates,
+// the hero's score with each TestNations.score<n> and its word, and the gauges the window fills.
+#define MAX_NATIONS 5
+#define RELATION_FRIEND 0
+#define RELATION_NEUTRAL 1
+#define RELATION_ENEMY 2
+object TestNations;
+string TestNationNames[5] = {"England", "France", "Spain", "Pirate", "Holland"};
+string TestNationShort[5] = {"eng", "fra", "spa", "pir", "hol"};
+
+string GetNationNameByType(int nation)
+{
+	return TestNationNames[nation];
+}
+
+string NationShortName(int nation)
+{
+	return TestNationShort[nation];
+}
+
+int GetNationRelation(int a, int b)
+{
+	if (a == 3 || b == 3) return RELATION_ENEMY;
+	return RELATION_NEUTRAL;
+}
+
+string GetRelationName(int relation)
+{
+	if (relation == RELATION_FRIEND) return "Friend";
+	if (relation == RELATION_ENEMY) return "Enemy";
+	return "Neutral";
+}
+
+int ChangeCharacterNationReputation(ref hero, int nation, int change, bool notify)
+{
+	string score = "score" + nation;
+	return sti(TestNations.(score));
+}
+
+string GetNationReputationName(int nation, int score)
+{
+	if (score >= 0 && score <= 20) return "Neutral";
+	return "Score " + score;
+}
+
+string GetRPGText(string key)
+{
+	return key + " text";
+}
+
+void TestNationsGauge(string bar, string value)
+{
+	GameInterface.StatusLine.(bar).Min = 0;
+	GameInterface.StatusLine.(bar).Max = 100;
+	GameInterface.StatusLine.(bar).Value = value;
+}
+
+void TestNationsWindow()
+{
+	for (int n = 0; n < MAX_NATIONS; n++)
+	{
+		string score = "score" + n;
+		TestNations.(score) = 5;
+	}
+	TestNations.score2 = -40;
+	TestNationsGauge("BAR_POWER", 60);
+	TestNationsGauge("BAR_THREAT", 35);
+	TestNationsGauge("BAR_IND", 40);
+	TestNationsGauge("BAR_SMG", 70);
 }

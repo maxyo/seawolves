@@ -3,7 +3,9 @@
 // their tables, the amount window QTY_* (its edit takes the amount: ChangeQTY_EDIT clamps it and puts it on both
 // crews at once, its OK confirms). Implements contracts/crew.c.
 // data: aboard, ashore, price (the candidates of the nodes of both crews and of a man's price, the first the window
-// has: TEHO writes them beside the tables, Caribbean Legend in its amount window).
+// has: TEHO writes them beside the tables, Caribbean Legend in its amount window); effects.{table (the
+// window's table, where it has one, of what draws men or keeps them away: a cell's effectID, icon1 the arrow of its strength), title (the
+// string key of its heading, <title>_descr its text), word (the prefix of an effect's string key)}.
 
 // The tavern's men are the colony's crew (hirecrew.c refTown: the colony of the location's fast reload).
 ref TouchLegCrew_Town()
@@ -78,6 +80,41 @@ void TouchAdpCrew_State(aref ui, aref out)
 	TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", captain, crew);
 	makearef(crew, out.tavern);
 	TouchLegLib_Crew(model, "TABLE_CREW2", "CREW_MORALE_TEXT2", TouchLegCrew_Town(), crew);
+	if (CheckAttribute(model, ui.data.effects.table)) TouchLegCrew_Effects(ui, out);
+}
+
+// The effects as the window's script keeps them by cell; a cell without an effectID is an empty one.
+void TouchLegCrew_Effects(aref ui, aref out)
+{
+	aref data, rows, items;
+	makearef(data, ui.data.effects);
+	string table = data.table;
+	makearef(rows, GameInterface.(table));
+	makearef(items, out.effects.items);
+	for (int r = 0; r < GetAttributesNum(rows); r++)
+	{
+		aref cells = GetAttributeN(rows, r);
+		for (int c = 0; c < GetAttributesNum(cells); c++)
+		{
+			aref cell = GetAttributeN(cells, c);
+			if (!CheckAttribute(cell, "effectID")) continue;
+			string arrow = cell.icon1.image;
+			string word = data.word + cell.effectID;
+			aref at = TouchLib_Add(items, "i");
+			at.label = XI_ConvertString(word);
+			at.text = XI_ConvertString(word + "_descr");
+			at.level = 0;
+			for (int n = 1; n <= 3; n++)
+			{
+				if (arrow == "arrowup" + n) at.level = n;
+				if (arrow == "arrowdown" + n) at.level = -n;
+			}
+			if (sti(at.level) == 0) UiError("crew: the strength of " + word + " is an unknown picture " + arrow);
+		}
+	}
+	if (GetAttributesNum(items) == 0) { DeleteAttribute(out, "effects"); return; }
+	out.effects.title = XI_ConvertString(data.title);
+	out.effects.text = XI_ConvertString(data.title + "_descr");
 }
 
 void TouchAdpCrew_Offer(aref ui, int amount)

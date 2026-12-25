@@ -88,6 +88,14 @@ void TouchNations_Standing(aref game, aref view)
 			if (standing.tone == "good") at.tone = "ok";
 		}
 	}
+	for (int i = 0; i < TouchLib_Count(game, "people"); i++)
+	{
+		aref person = TouchLib_Item(game, "people", i);
+		object row = {label = person.label, value = person.word, tone = "", icon = "", image = ""};
+		if (CheckAttribute(person, "bar")) row.bar = person.bar;
+		aref put = TouchLib_Add(list, "p");
+		CopyAttributes(put, &row);
+	}
 }
 
 void TouchNations_Flags(aref game, aref view)
@@ -126,6 +134,17 @@ void TouchNations_Facts(aref game, aref view)
 		aref fact = TouchLib_Item(game, "facts", k);
 		aref at = TouchLib_Add(list, "f");
 		CopyAttributes(at, fact);
+		DeleteAttribute(at, "count");
+		for (int i = 0; i < TouchLib_Count(at, "items"); i++)
+		{
+			aref item = TouchLib_Item(at, "items", i);
+			if (!CheckAttribute(item, "image")) item.image = "";
+		}
+		at.value = "";
+		at.warn = false;
+		if (!CheckAttribute(fact, "count")) continue;
+		at.value = fact.count.label + ": " + fact.count.now + " / " + fact.count.most;
+		at.warn = sti(fact.count.now) > 0;
 	}
 }
 

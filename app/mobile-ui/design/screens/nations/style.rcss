@@ -20,18 +20,23 @@ s-nations .na-title c-label { flex: 1 1 0; min-width: 0; width: auto; overflow: 
 s-nations .na-title c-icon-button { flex: 0 0 auto; margin: -11dp -8dp -11dp 0; }
 s-nations .na-reps { flex: 0 0 auto; display: flex; flex-direction: column; }
 s-nations .na-rep { flex: 0 0 auto; height: 24dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
+s-nations .na-rep-name { flex: 0 0 auto; min-width: 108dp; white-space: nowrap; font-size: @{type.body}dp; color: @{color.text}; }
 s-nations .na-rep-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.body}dp; color: @{color.textSecond}; }
 s-nations .na-side-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.xs}dp; margin-right: -10dp; padding-right: 10dp; }
+/* the flags stand by the button that raises the chosen one */
+s-nations .na-flag { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; }
 s-nations .na-apply { flex: 0 0 auto; width: 100%; }
 s-nations .na-note { flex: 0 0 auto; padding: 0 @{space.md}dp @{space.sm}dp @{space.md}dp; }
 s-nations .na-rep-bar { flex: 1 1 0; min-width: 48dp; }
 s-nations .na-rep-value.tone-ok { color: @{color.ok}; }
 s-nations .na-rep-value.tone-danger { color: @{color.danger}; }
+s-nations .na-fact-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.small}dp; color: @{color.textSecond}; }
+s-nations .na-fact-value.warn { color: @{color.danger}; }
 s-nations .na-fact-bar { flex: 0 0 auto; padding: @{space.xs}dp 0; }
 s-nations .na-fact-items { flex: 0 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; gap: @{space.sm}dp; }
 s-nations .na-fact-item { display: flex; flex-direction: column; align-items: center; min-width: 48dp; }
 s-nations .na-fact-label { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
-s-nations .na-fact-text { flex: 0 0 auto; font-size: @{type.caption}dp; color: @{color.textSecond}; }
+s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{type.caption}dp; color: @{color.textSecond}; }
 
 /* a narrow screen: a nation is its flag, the legend keeps the two relations that matter */
 @media (max-width: 700dp) {
@@ -43,5 +48,5 @@ s-nations .na-fact-text { flex: 0 0 auto; font-size: @{type.caption}dp; color: @
 @media (max-height: 320dp) {
     s-nations .na-head { min-height: 38dp; }
     s-nations .na-row { min-height: 30dp; }
-    s-nations .na-legend { display: none; }
+    s-nations .na-legend, s-nations .na-flag .na-title { display: none; }
 }

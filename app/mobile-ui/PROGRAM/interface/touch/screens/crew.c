@@ -29,6 +29,7 @@ void TouchCrew_Build()
 	TouchLib_Stepper(view, ships, TouchCrew_Current(game), true);
 	TouchCrew_Stats(game, view);
 	TouchCrew_Crews(game, view);
+	TouchCrew_Effects(game, view);
 	TouchCrew_Dock(game, &deal, view);
 	UiOn("header-back", "");
 	UiShow(view);
@@ -86,6 +87,36 @@ void TouchCrew_Crews(aref game, aref view)
 	TouchLib_Crews(rows, ours, theirs);
 }
 
+// What draws men to the hero or keeps them away, under the crews; the game's words of it behind the heading's button.
+void TouchCrew_Effects(aref game, aref view)
+{
+	if (!CheckAttribute(game, "effects")) return;
+	view.effects.title = game.effects.title;
+	aref items;
+	makearef(items, view.effects.items);
+	for (int k = 0; k < TouchLib_Count(game, "effects.items"); k++)
+	{
+		aref effect = TouchLib_Item(game, "effects.items", k);
+		aref at = TouchLib_Add(items, "i");
+		at.label = effect.label;
+		at.up = sti(effect.level) > 0;
+		at.level = abs(sti(effect.level));
+	}
+	UiOn("effects-help", "");
+}
+
+void TouchCrew_Help(aref game)
+{
+	string text = game.effects.text;
+	string gap = TouchLib_Newline() + TouchLib_Newline();
+	for (int k = 0; k < TouchLib_Count(game, "effects.items"); k++)
+	{
+		aref effect = TouchLib_Item(game, "effects.items", k);
+		text += gap + effect.label + ". " + effect.text;
+	}
+	UiRead(game.effects.title, text);
+}
+
 // A man's price, what the ship lives on, the amount and «Нанять / Уволить N» with the game's cost of it (at rest
 // while no amount is set).
 void TouchCrew_Dock(aref game, aref deal, aref view)
@@ -115,6 +146,7 @@ void TouchCrew_Tap()
 	aref game;
 	makearef(game, TouchCrew.game);
 	if (id == "header-back") { TouchAdpCrew_Leave(ui); return; }
+	if (id == "effects-help") { TouchCrew_Help(game); return; }
 	if (id == "crew-offer") { TouchAdpCrew_Offer(ui, sti(value)); UiHold(); return; }
 	if (id == "crew-commit") { TouchAdpCrew_Commit(ui, sti(value)); UiHold(); return; }
 	if (id != "header") UiError("crew: no tap of " + id);

@@ -2662,6 +2662,972 @@
     "rebuild",
     "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it"
    ]
+  },
+  {
+   "name": "a companion's ship: the exchange offered, asked of the window",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 0,
+     "rowId": "1:0",
+     "label": "Удача",
+     "value": "0",
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 1,
+     "rowId": "1:1",
+     "label": "Ласточка",
+     "value": "1",
+     "actions": [
+      "select",
+      "activate"
+     ]
+    }
+   ],
+   "game": {
+    "xi_refCharacter.index": 2
+   },
+   "props": {
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Officer · <ship.companion>",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4000",
+      "text": "3000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Sails"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9.9 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8.2 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Maneuver"
+      },
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Caliber"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "12 / 16 xxxxxx"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23  306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": "",
+      "value": "110 / 110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-exchange",
+      "label": "<ship.exchange>",
+      "sub": ""
+     }
+    ],
+    "subject": {
+     "label": "Ласточка",
+     "list": true,
+     "next": false,
+     "open": false,
+     "prev": true,
+     "rows": [
+      {
+       "icon": "ship",
+       "id": "1:0",
+       "image": null,
+       "label": "Удача",
+       "meta": "",
+       "selected": false
+      },
+      {
+       "icon": "ship",
+       "id": "1:1",
+       "image": null,
+       "label": "Ласточка",
+       "meta": "",
+       "selected": true
+      }
+     ],
+     "sub": "2 <common.of> 2",
+     "title": "<ship.squadron>"
+    },
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [],
+   "events": [
+    [
+     "ship-exchange",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send SHIPS_SCROLL#1 activate 1:1",
+    "hold"
+   ]
+  },
+  {
+   "name": "the window's question of the exchange: accepted",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 0,
+     "rowId": "1:0",
+     "label": "Удача",
+     "value": "0",
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 1,
+     "rowId": "1:1",
+     "label": "Ласточка",
+     "value": "1",
+     "actions": [
+      "select",
+      "activate"
+     ]
+    },
+    {
+     "node": "REMOVE_WINDOW_TEXT",
+     "type": "text",
+     "label": "Перейти в режим обмена между кораблями?",
+     "index": 0
+    },
+    {
+     "node": "REMOVE_ACCEPT_OFFICER",
+     "type": "button",
+     "label": "Да",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "REMOVE_CANCEL_OFFICER",
+     "type": "button",
+     "label": "Отмена",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "game": {
+    "xi_refCharacter.index": 2
+   },
+   "props": {
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Officer · <ship.companion>",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "dialog": {
+     "actions": [
+      {
+       "id": "dialog-close",
+       "label": "<common.cancel>",
+       "variant": "quiet"
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "dialog-accept",
+       "label": "Да",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "kind": "question",
+     "text": "Перейти в режим обмена между кораблями?",
+     "title": ""
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4000",
+      "text": "3000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Sails"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9.9 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8.2 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Maneuver"
+      },
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Caliber"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "12 / 16 xxxxxx"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23  306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": "",
+      "value": "110 / 110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-exchange",
+      "label": "<ship.exchange>",
+      "sub": ""
+     }
+    ],
+    "subject": {
+     "label": "Ласточка",
+     "list": true,
+     "next": false,
+     "open": false,
+     "prev": true,
+     "rows": [
+      {
+       "icon": "ship",
+       "id": "1:0",
+       "image": null,
+       "label": "Удача",
+       "meta": "",
+       "selected": false
+      },
+      {
+       "icon": "ship",
+       "id": "1:1",
+       "image": null,
+       "label": "Ласточка",
+       "meta": "",
+       "selected": true
+      }
+     ],
+     "sub": "2 <common.of> 2",
+     "title": "<ship.squadron>"
+    },
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [
+    "dialog dialog-close"
+   ],
+   "events": [
+    [
+     "dialog-accept",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send REMOVE_ACCEPT_OFFICER press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the window refuses the exchange with one answer: its text, one way out",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 0,
+     "rowId": "1:0",
+     "label": "Удача",
+     "value": "0",
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 1,
+     "rowId": "1:1",
+     "label": "Ласточка",
+     "value": "1",
+     "actions": [
+      "select",
+      "activate"
+     ]
+    },
+    {
+     "node": "REMOVE_WINDOW_TEXT",
+     "type": "text",
+     "label": "Обмен с кораблем этого компаньона невозможен",
+     "index": 0
+    },
+    {
+     "node": "REMOVE_OK_OFFICER",
+     "type": "button",
+     "label": "Да",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "game": {
+    "xi_refCharacter.index": 2
+   },
+   "props": {
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Officer · <ship.companion>",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "dialog": {
+     "actions": [
+      {
+       "id": "dialog-close",
+       "label": "<common.close>",
+       "variant": "primary"
+      }
+     ],
+     "kind": "message",
+     "text": "Обмен с кораблем этого компаньона невозможен",
+     "title": ""
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4000",
+      "text": "3000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Sails"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9.9 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Speed"
+      },
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8.2 xxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Maneuver"
+      },
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:EQUIP_ICONS/Caliber"
+      },
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "12 / 16 xxxxxx"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23  306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": "",
+      "value": "110 / 110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-exchange",
+      "label": "<ship.exchange>",
+      "sub": ""
+     }
+    ],
+    "subject": {
+     "label": "Ласточка",
+     "list": true,
+     "next": false,
+     "open": false,
+     "prev": true,
+     "rows": [
+      {
+       "icon": "ship",
+       "id": "1:0",
+       "image": null,
+       "label": "Удача",
+       "meta": "",
+       "selected": false
+      },
+      {
+       "icon": "ship",
+       "id": "1:1",
+       "image": null,
+       "label": "Ласточка",
+       "meta": "",
+       "selected": true
+      }
+     ],
+     "sub": "2 <common.of> 2",
+     "title": "<ship.squadron>"
+    },
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [
+    "dialog dialog-close"
+   ],
+   "events": [
+    [
+     "dialog-close",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send REMOVE_OK_OFFICER press ",
+    "hold"
+   ]
   }
  ]
 }

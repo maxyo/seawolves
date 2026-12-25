@@ -10,9 +10,10 @@
 //     flown (the flag the ship would raise now), flag (it can be asked for now)}
 //   standingTitle; standing.s<n>.{nation (k), word (the game's), score (absent: none; the game's -100..100),
 //     tone ("" neutral, "hostile", "good")}
+//   people.p<k>.{label, word (the game's), bar (0..100)}: the hero's standing with others than the nations
 //   flags (a flag can be chosen now); apply (absent: none).{label, can, reason}: raising the chosen flag
 //   help.{standing, flag}: the game has a help text of that part
-//   facts.f<k>.{title, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,
+//   facts.f<k>.{title, count (absent: none).{label, now, most}, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,
 //     image.{kind, group, image}}}: the window's further figures as it shows them (the squadron's power, the threat)
 extern void TouchAdpNations_State(aref ui, aref out);
 extern void TouchAdpNations_Pick(aref ui, int nation);              // the flag of nation k chosen

@@ -1,6 +1,6 @@
 <c-screen id="header" key="header" title="{{title}}" subject="{{ json(subject) }}" stats="{{ json(stats) }}" actions="{{ json(extras.actions) }}">
 <div class="sw-main"><c-panel pad="0" gap="0" style="width: 100%; height: 100%"><div class="sw-cols">
-<div class="sw-crews"><c-compare heads="{{ json(heads) }}" rows="{{ json(rows) }}" row="40"/></div>
+<div class="sw-crews"><c-compare heads="{{ json(heads) }}" rows="{{ json(rows) }}" row="40"/><t-if test="effects"><div class="sw-effects"><div class="sw-effects-head"><c-label text="{{effects.title}}"/><c-icon-button id="effects-help" icon="info" look="bare" label="{{effects.title}}"/></div><div class="sw-effects-list"><t-for each="effects.items" as="e"><div class="sw-effect"><div class="sw-effect-name">{{e.label}}</div><t-for each="[1, 2, 3]" as="n"><t-if test="n <= e.level"><c-icon icon="{{ e.up ? 'chevron-up' : 'chevron-down' }}" size="14" tone="{{ e.up ? 'green' : 'danger' }}"/></t-if></t-for></div></t-for></div></div></t-if></div>
 <c-dock><div class="sw-about"><div class="sw-price"><c-icon icon="money" size="24" tone="brass"/><ui-clamp class="sw-k" lines="1" min-size="@{type.min}" text="{{ tr('crew.price') }}"/><div class="sw-v">{{price}}</div></div>
 <t-if test="len(notes) > 0"><c-notes items="{{ json(notes) }}"/></t-if>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if></div>

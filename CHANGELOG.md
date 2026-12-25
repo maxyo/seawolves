@@ -213,6 +213,10 @@
   людей видны красным ещё до обмена. Показатели обоих кораблей видны все сразу, рядом — картина чужого корабля.
 - Caribbean Legend: в магазине снова есть «Продать всё» и «Продать товары», при захвате города или корабля — «Взять всё»
   и «Взять товары»; склад, контрабандисты и захват открываются в новом виде.
+- Caribbean Legend: в новом интерфейсе вернулось то, что показывает сама игра: отношение индейцев и контрабандистов и
+  нарушения торговой лицензии на экране наций, причины, почему в таверне мало или много желающих, при найме, обмен с
+  кораблём компаньона на экране корабля и её ответ, когда обмен невозможен.
+- Нации: флаги стоят рядом с кнопкой, которая поднимает выбранный.
 - Caribbean Legend: вес товаров — тот же, что пишет игра, а не в десять раз больше, и в торговле видна загрузка трюма.
 - Caribbean Legend: обмен с кораблём показывает орудия на своей вкладке, показатели обоих кораблей, золото и запасы;
   каюта и снятие орудий — рядом с кораблём. Наём команды говорит о жалованье и на сколько дней хватит еды, рома и лекарств.
@@ -455,6 +459,10 @@
 - Caribbean Legend: the store has its "Sell all" and "Sell goods" again, a taken town or ship its "Take all" and "Take
   goods"; the storage, the smugglers and the looting open in the new look.
 - Caribbean Legend: goods weigh what the game says, not ten times as much, and trading shows the load of the hold.
+- Caribbean Legend: the new interface shows again what the game itself does: the standing with the Indians and the
+  smugglers and the violations of the trade licence on the nations screen, why many or few men offer to sail when hiring,
+  the exchange with a companion's ship on the ship screen and the game's answer when it is not possible.
+- Nations: the flags stand by the button that raises the chosen one.
 - Caribbean Legend: the exchange with a ship shows the guns on a tab of their own, the figures of both ships, money and
   supplies; the cabin and taking the guns off stand beside the ship. Hiring tells the wages and how many days food, rum
   and medicine will last.

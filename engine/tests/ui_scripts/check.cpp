@@ -1195,6 +1195,7 @@ TEST_CASE("the trade screens' script gives the pack screen the props and actions
 TEST_CASE("the nations screen's script gives the pack screen the props and actions of the recorded model")
 {
     CheckCases("nations", "nations", "nations");
+    CheckCases("nations", "nations_cl", "nations");
 }
 
 TEST_CASE("the crew hire's script gives the pack screen the props and actions of the recorded models")

@@ -8,7 +8,7 @@ c-compare .k { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height
 c-compare > .rows > .row > .k { margin-left: -4dp; }
 c-compare .v { flex: 0 0 @{spec.cell}; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.2; }
 c-compare > .head > .v > .title { display: block; width: 100%; font-size: @{type.body}dp; font-weight: bold; color: @{color.text}; }
-c-compare .v > .text { font-size: @{type.body}dp; font-weight: bold; white-space: nowrap; color: @{color.text}; }
+c-compare .v > .text { display: block; width: 100%; font-size: @{type.body}dp; font-weight: bold; color: @{color.text}; }
 c-compare .v > .sub { display: block; width: 100%; font-size: @{type.caption}dp; color: @{color.textMuted}; }
 c-compare .v > .bar { width: 100%; margin-top: 3dp; }
 c-compare .v.tone-ok > .text { color: @{color.ok}; }
@@ -20,6 +20,6 @@ c-compare .v.tone-dim > .text { color: @{color.textMuted}; }
     c-compare > .rows > .row > c-icon { display: none; }
     c-compare > .rows > .row > .k { margin-left: 0; }
     c-compare > .head, c-compare > .rows > .row { gap: 6dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
-    c-compare .v { flex-basis: 28%; }
+    c-compare .v { flex-basis: 32%; }
     c-compare .v > .text { font-size: @{type.small}dp; }
 }
