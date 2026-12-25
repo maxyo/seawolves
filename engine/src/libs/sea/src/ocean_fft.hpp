@@ -1,64 +1,42 @@
-// The wave field's inverse 2D transform (libavutil's av_tx, linked for video on every platform). README.md.
+// The wave field's inverse transform: many columns at once, each row of them a vector of numbers. README.md.
 #pragma once
 
-#include <complex>
-#include <cstddef>
-#include <new>
 #include <vector>
-
-struct AVTXContext;
 
 namespace storm::sea::ocean
 {
-// av_tx's vector transforms load and store aligned to the widest vector the CPU has (av_cpu_max_align: 64 bytes with
-// AVX-512); a buffer of plain new (16 bytes) crashes them whenever it lands off that boundary.
-inline constexpr std::size_t kFftAlignment = 64;
+// Columns transformed at once.
+inline constexpr int kLanes = 16;
 
-template <class T> struct FftAllocator
+// One value of each column.
+struct alignas(64) FftRow
 {
-    using value_type = T;
-    FftAllocator() = default;
-    template <class U> FftAllocator(const FftAllocator<U> &)
-    {
-    }
-    T *allocate(std::size_t n)
-    {
-        return static_cast<T *>(::operator new(n * sizeof(T), std::align_val_t{kFftAlignment}));
-    }
-    void deallocate(T *p, std::size_t)
-    {
-        ::operator delete(p, std::align_val_t{kFftAlignment});
-    }
-    friend bool operator==(const FftAllocator &, const FftAllocator &)
-    {
-        return true;
-    }
+    float re[kLanes], im[kLanes];
 };
 
-// The values a transform runs on: aligned for av_tx (InverseFft2d::Run refuses others).
-using FftBuffer = std::vector<std::complex<float>, FftAllocator<std::complex<float>>>;
-
-// An inverse complex FFT of size x size values, in place: data[y * size + x] holds the coefficient of frequency
-// (x, y) (index i stands for i, or i - size from size / 2 on) and becomes the sum over all frequencies of
-// coefficient * e^(+2 pi i (fx x + fy y) / size). Not normalised. One per thread: the context has its own scratch.
-class InverseFft2d
+// Inverse complex FFTs of `size` values (a power of two) along the columns of `size` rows: row f holds the
+// coefficients of frequency f (index i stands for i, or i - size from size / 2 on), row x of the result the sums over
+// all frequencies of coefficient * e^(+2 pi i f x / size). Not normalised. One per thread: it works in its own rows.
+class InverseFft
 {
   public:
-    explicit InverseFft2d(int size);
-    ~InverseFft2d();
-    InverseFft2d(const InverseFft2d &) = delete;
-    InverseFft2d &operator=(const InverseFft2d &) = delete;
+    explicit InverseFft(int size);
 
-    void Run(std::complex<float> *data);
     int Size() const
     {
         return size_;
     }
+    // The result's rows: in `rows`, which are overwritten, or in its own, which hold until the next Run.
+    const FftRow *Run(FftRow *rows);
 
   private:
+    // e^(+2 pi i p / length) to the powers 1, 2 and 3.
+    struct Turn
+    {
+        float re[3], im[3];
+    };
     int size_;
-    AVTXContext *context_ = nullptr;
-    void (*transform_)(AVTXContext *, void *, void *, std::ptrdiff_t) = nullptr;
-    FftBuffer scratch_;
+    std::vector<Turn> turns_; // of every step of four, one after the other
+    std::vector<FftRow> work_;
 };
 } // namespace storm::sea::ocean

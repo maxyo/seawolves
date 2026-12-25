@@ -32,12 +32,18 @@ inline SeaInput Script(float amp1, float amp2, float cap = 200.0f, float wind = 
     return input;
 }
 
+// `field` moved by the waves of `spectra` over the still level `mean_level`.
+inline void SetSpectra(Field &field, std::vector<CascadeSpectrum> spectra, float mean_level)
+{
+    field.SetWaves(std::make_shared<const SeaWaves>(FoldSea({std::move(spectra), mean_level}, field.Layout())));
+}
+
 // A field of `count` cascades of `size` samples made from `input`.
 inline Field Make(const SeaInput &input, int count, int size)
 {
     Field field(SeaLayout(input, count, size));
     const SeaSpectra sea = BuildSea(input, field.Layout());
-    field.SetSpectra(sea.spectra, sea.mean_level);
+    SetSpectra(field, sea.spectra, sea.mean_level);
     return field;
 }
 } // namespace storm::sea::ocean::test

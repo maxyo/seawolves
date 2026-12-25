@@ -455,10 +455,10 @@ void SEA::AdvanceField(float dt)
                       keys_.script.amp1);
         scaleMissing_ = true;
     }
-    driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted);
+    if (driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted))
+        uploadPending_ = true;
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
-    uploadPending_ = true;
 }
 
 void SEA::UpdateShore()
@@ -548,7 +548,7 @@ uint64_t SEA::UploadField()
     uint64_t bytes = static_cast<uint64_t>(n) * n * cascades * sizeof(uint64_t);
     for (int c = 0; c < cascades; c++)
     {
-        const std::vector<uint32_t> &moments = driver_.SlopeMoments(c);
+        const std::vector<uint32_t> &moments = field.SlopeMoments(c);
         for (int level = 0; level < levels; level++)
         {
             const int side = n >> level;
@@ -729,9 +729,8 @@ void SEA::UpdateSurfaceCheck()
         const std::vector<storm::sea::ocean::Cascade> &layout = driver_.Current().Layout();
         const int n = layout[0].size, cascades = static_cast<int>(layout.size());
         checkField_ = std::make_unique<storm::sea::ocean::Field>(layout);
-        const storm::sea::ocean::SeaSpectra rough =
-            storm::sea::ocean::BuildSea({keys_.fft, {6.0f, 1.5f, 200.0f, 0.15f}, 18.0f, 0.7f}, layout);
-        checkField_->SetSpectra(rough.spectra, rough.mean_level);
+        checkField_->SetWaves(std::make_shared<const storm::sea::ocean::SeaWaves>(storm::sea::ocean::FoldSea(
+            storm::sea::ocean::BuildSea({keys_.fft, {6.0f, 1.5f, 200.0f, 0.15f}, 18.0f, 0.7f}, layout), layout)));
         const bool sampled = MainSampled();
         if (sampled)
             checkField_->SetMainSampling(storm::sea::ocean::kFftMainCascade, keys_.fft.main_warp_strength, keys_.fft.main_warp_cell);

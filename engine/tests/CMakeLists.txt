@@ -430,16 +430,16 @@ endforeach()
 storm_host_check(sea_wave_focus INCLUDES ${glm_headers} OPTIONS -O1 -g ${asan} -fno-omit-frame-pointer STD 17 CATCH2)
 storm_host_check(sea_mirror_camera INCLUDES ${src}/libs/math/include ${src}/libs/renderer_bgfx/include ${glm_headers}
     OPTIONS ${warnings} ${asan_strict} CATCH2)
-# The wave field links the engine's FFmpeg (its av_tx transform), built as the engine's host build builds it.
+# The audio checks below take the engine's FFmpeg, built as the engine's host build builds it.
 include("${STORM_ROOT}/cmake/ffmpeg.cmake")
 storm_ffmpeg(host)
 storm_host_check(sea_ocean_field
-    SOURCES check.cpp ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
+    SOURCES check.cpp half_float.cpp plain.cpp ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
+            ${src}/libs/sea/src/ocean_waves.cpp ${src}/libs/sea/src/ocean_synthesis.cpp
             ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_driver.cpp ${src}/libs/sea/src/ocean_worker.cpp
             ${src}/libs/sea/src/ocean_foam.cpp ${src}/libs/sea/src/ocean_shore.cpp ${src}/libs/sea/src/sea_patterns.cpp
     INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/scene_data/include ${util_include}
-    OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings}
-    LIBS storm_ffmpeg CATCH2)
+    OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings} CATCH2)
 storm_host_check(sea_ship_wake SOURCES check.cpp ${src}/libs/sea/src/ship_wake.cpp ${src}/libs/sea/src/ship_foam_patches.cpp
     INCLUDES ${glm_headers} ${src}/libs/math/include ${src}/libs/sea/src ${src}/libs/renderer_bgfx/include
              ${src}/libs/scene_data/include ${util_include}
