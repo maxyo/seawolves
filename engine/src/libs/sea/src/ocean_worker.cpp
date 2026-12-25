@@ -2,8 +2,7 @@
 
 namespace storm::sea::ocean
 {
-// The worker's own thread joins its helpers in the cascades' loop: two helpers make three threads for three cascades.
-Worker::Worker() : helpers_(std::min(ParallelFor::defaultHelpers(), 2u)), thread_([this] { Loop(); })
+Worker::Worker() : thread_([this] { Loop(); })
 {
 }
 

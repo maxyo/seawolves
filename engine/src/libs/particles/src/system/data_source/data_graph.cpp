@@ -5,10 +5,8 @@
 
 #pragma warning(disable : 4800)
 
-extern uint32_t GraphRead;
-
 // Linear interpolation
-float Lerp(float val1, float val2, float lerp_k)
+static float Lerp(float val1, float val2, float lerp_k)
 {
     return (val1 + (val2 - val1) * lerp_k);
 }
@@ -33,8 +31,6 @@ DataGraph::DataGraph()
 {
     bRelative = false;
     bNegative = false;
-
-    ResetCachedTime();
 }
 
 DataGraph::~DataGraph()
@@ -59,14 +55,6 @@ void DataGraph::SetDefaultValue(float MaxValue, float MinValue)
     MaxGraph.push_back(Max);
     Max.Time = MAX_GRAPH_TIME;
     MaxGraph.push_back(Max);
-
-    ResetCachedTime();
-}
-
-void DataGraph::ResetCachedTime()
-{
-    MaxCachedTime = NOT_INITED_CACHE_VALUE;
-    MinCachedTime = NOT_INITED_CACHE_VALUE;
 }
 
 void DataGraph::Load(MemFile *File)
@@ -170,104 +158,38 @@ const char *DataGraph::GetName() const
     return Name.c_str();
 }
 
-float DataGraph::GetMinAtTime(float Time, float LifeTime)
+float DataGraph::At(const std::vector<GraphVertex> &graph, float Time)
 {
-    if (bRelative)
-        Time = Time / LifeTime * 100.0f;
-
-    const uint32_t Count = MinGraph.size();
-    uint32_t Index;
-    if (MinCachedTime < Time)
-        Index = MinCachedIndex;
-    else
-        Index = 0;
-
-    for (; Index < (Count - 1); Index++)
+    for (size_t i = 0; i + 1 < graph.size(); i++)
     {
-        const auto ToTime = MinGraph[Index + 1].Time;
-
-        // If the time is in the correct range
+        const auto ToTime = graph[i + 1].Time;
         if (Time <= ToTime)
         {
-            const auto FromTime = MinGraph[Index].Time;
-
+            const auto FromTime = graph[i].Time;
             const auto SegmentDeltaTime = ToTime - FromTime;
-            const auto ValueDeltaTime = Time - FromTime;
-            float blend_k;
-            if (SegmentDeltaTime > 0.001f)
-                blend_k = ValueDeltaTime / SegmentDeltaTime;
-            else
-                blend_k = 0.0f;
-
-            const auto ValueFirst = MinGraph[Index].Val;
-            const auto ValueSecond = MinGraph[Index + 1].Val;
-
-            MinCachedTime = Time;
-            MinCachedIndex = Index;
-            return Lerp(ValueFirst, ValueSecond, blend_k);
+            const auto blend_k = SegmentDeltaTime > 0.001f ? (Time - FromTime) / SegmentDeltaTime : 0.0f;
+            return Lerp(graph[i].Val, graph[i + 1].Val, blend_k);
         }
     }
 
     return 0.0f;
 }
 
-float DataGraph::GetMaxAtTime(float Time, float LifeTime)
+float DataGraph::GraphTime(float Time, float LifeTime) const
 {
-    if (bRelative)
-        Time = Time / LifeTime * 100.0f;
-
-    const uint32_t Count = MaxGraph.size();
-
-    uint32_t Index;
-
-    if (MaxCachedTime < Time)
-        Index = MaxCachedIndex;
-    else
-        Index = 0;
-
-    for (; Index < (Count - 1); Index++)
-    {
-        const auto ToTime = MaxGraph[Index + 1].Time;
-
-        // If the time is in the correct range
-        if (Time <= ToTime)
-        {
-            const auto FromTime = MaxGraph[Index].Time;
-
-            const auto SegmentDeltaTime = ToTime - FromTime;
-            const auto ValueDeltaTime = Time - FromTime;
-            float blend_k;
-            if (SegmentDeltaTime > 0.001f)
-                blend_k = ValueDeltaTime / SegmentDeltaTime;
-            else
-                blend_k = 0.0f;
-
-            const auto ValueFirst = MaxGraph[Index].Val;
-            const auto ValueSecond = MaxGraph[Index + 1].Val;
-
-            MaxCachedTime = Time;
-            MaxCachedIndex = Index;
-            return Lerp(ValueFirst, ValueSecond, blend_k);
-        }
-    }
-
-    return 0.0f;
+    return bRelative ? Time / LifeTime * 100.0f : Time;
 }
 
-float DataGraph::GetValue(float Time, float LifeTime, float K_rand)
+float DataGraph::GetValue(float Time, float LifeTime, float K_rand) const
 {
-    GraphRead++;
-    const auto pMax = GetMaxAtTime(Time, LifeTime);
-    const auto pMin = GetMinAtTime(Time, LifeTime);
-    return Lerp(pMin, pMax, K_rand);
+    Time = GraphTime(Time, LifeTime);
+    return Lerp(At(MinGraph, Time), At(MaxGraph, Time), K_rand);
 }
 
-float DataGraph::GetRandomValue(float Time, float LifeTime)
+float DataGraph::GetRandomValue(float Time, float LifeTime) const
 {
-    GraphRead++;
-    const auto pMax = GetMaxAtTime(Time, LifeTime);
-    const auto pMin = GetMinAtTime(Time, LifeTime);
-    return RandomRange(pMin, pMax);
+    Time = GraphTime(Time, LifeTime);
+    return RandomRange(At(MinGraph, Time), At(MaxGraph, Time));
 }
 
 void DataGraph::Write(MemFile *File)

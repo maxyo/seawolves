@@ -18,8 +18,9 @@ struct Cascade
     float patch = 0.0f;
 };
 
-// A cascade's spectrum at time 0: per sample (y * size + x, frequency index as InverseFft2d), the complex amplitude
-// a(k) of the wave travelling along k and its angular frequency; and the cascade's horizontal displacement factor.
+// A cascade's spectrum at time 0: per sample (y * size + x, frequency index as InverseFft along each axis), the complex
+// amplitude a(k) of the wave travelling along k and its angular frequency; and the cascade's horizontal displacement
+// factor.
 struct CascadeSpectrum
 {
     std::vector<std::complex<float>> amplitude;

@@ -8,7 +8,7 @@
 template <class TYPE> class GMXQSort
 {
   public:
-    void QSort(int (*compare_f)(TYPE, TYPE), TYPE *ArrayToSort, int uCount)
+    template <class COMPARE> void QSort(COMPARE compare_f, TYPE *ArrayToSort, int uCount)
     {
         if (uCount <= 0)
             return;
@@ -16,7 +16,7 @@ template <class TYPE> class GMXQSort
     }
 
   protected:
-    void QSortRecursive(int (*compare_func)(TYPE, TYPE), TYPE *pArr, int d, int h)
+    template <class COMPARE> void QSortRecursive(COMPARE compare_func, TYPE *pArr, int d, int h)
     {
         int i, j;
         TYPE str;

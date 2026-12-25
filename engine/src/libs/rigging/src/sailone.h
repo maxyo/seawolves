@@ -6,6 +6,7 @@
 #include "storm_glm.h"
 
 #include <array>
+#include <optional>
 #include <string>
 
 #include "renderer.h"
@@ -87,7 +88,6 @@ struct SAILSTATE
 {
     uint32_t holeCount;
     bool hole[12];
-    uint16_t shi, sni, Nh, Nn; // Start index and number of indexes in punched / normal sail reflection
 
     SAIL_TYPE eSailType;
 
@@ -120,11 +120,6 @@ struct SAILSTATE
     float maxAngle, curAngle;
 };
 
-struct SAILTIME
-{
-    uint64_t idx, vert, noholedraw, holedraw;
-};
-
 class SAIL;
 struct SAILLIST;
 
@@ -138,9 +133,23 @@ class SAILONE : public SAILONE_BASE
     ~SAILONE();
     bool SetSail();
     SAILSTATE ss{};
-    SAILTIME tm{};
 
+    // What the sail's triangles are made of.
+    struct IndexShape
+    {
+        uint32_t rows, columns, holes;
+        bool rolled;
+        bool operator==(const IndexShape &) const = default;
+    };
     void FillIndex(uint16_t *pt); // filling an array of triangles
+    bool IndicesFilled()          // the index buffer holds the triangles of the sail as it is now
+    {
+        return filledIndices_ == IndexShapeNow();
+    }
+    void ForgetIndices() // the index buffer is made anew
+    {
+        filledIndices_.reset();
+    }
     void goWave(SAILVERTEX *pv, uint32_t Delta_Time);
     void FillVertex(SAILVERTEX *pv);         // filling an array of vertices
     void SetTexGrid(SAILVERTEX *pv) const;   // setting coordinates in texture
@@ -148,7 +157,6 @@ class SAILONE : public SAILONE_BASE
     void SetRolling(bool bRoll);             // set roll-up sail
     void DoRollingStep(uint32_t Delta_Time); // perform the step of folding-unfolding the sail
     void TurnSail(float fTurnStep);          // turn the sail around the OY axis
-    void CalculateMirrorSailIndex() override;
     bool GetGrid(glm::vec3 &pos, float perspect);
     float Trace(const glm::vec3 &src, const glm::vec3 &dst, bool bCannonTrace);
     float SSailTrace(glm::vec3 &src, glm::vec3 &dst, bool bCannonTrace);
@@ -163,6 +171,8 @@ class SAILONE : public SAILONE_BASE
     float sailWidth, sailHeight;
 
   private:
+    IndexShape IndexShapeNow();
+    std::optional<IndexShape> filledIndices_; // of the last FillIndex
     SAILGEOMETRY sgeo{};
     void GoVWave(SAILVERTEX *pv);
     void GoTWave(SAILVERTEX *pv);

@@ -44,10 +44,7 @@ void BaseEmitter::BornParticles(float DeltaTime)
 
     for (auto i = 0; i < static_cast<int>(INTERPOLATION_STEPS); i++)
     {
-        BlendMatrix(matWorldTransform, matWorldTransformOld, matWorldTransformNew, MatrixBlend);
-
-        const auto TransformPos = storm::math::transformPoint(matWorldTransform, Position);
-        storm::math::pos(matWorldTransform) = TransformPos;
+        const auto StepBlend = MatrixBlend;
         MatrixBlend += MatrixBlendInc;
 
         const auto DeltaTimeDiv = DeltaTime / INTERPOLATION_STEPS;
@@ -82,6 +79,7 @@ void BaseEmitter::BornParticles(float DeltaTime)
                     auto ParticlePos = GetNewParticlePosition(DeltaTime);
                     GetEmissionDirection(matTransform);
                     auto VelDir = storm::math::vy(matTransform);
+                    const auto matWorldTransform = TransformAt(StepBlend);
                     switch (ParticleTypes[n].Type)
                     {
                     case BILLBOARD_PARTICLE:
@@ -248,13 +246,18 @@ void BaseEmitter::Teleport(const glm::mat4 &matWorld)
     matWorldTransformNew = matWorld;
 }
 
-void BaseEmitter::BlendMatrix(glm::mat4 &result, const glm::mat4 &mat1, const glm::mat4 &mat2, float BlendK)
+// Where the emitter is between the last frame (0) and this one (1)
+glm::mat4 BaseEmitter::TransformAt(float BlendK) const
 {
+    const auto &mat1 = matWorldTransformOld;
+    const auto &mat2 = matWorldTransformNew;
     const auto qRot1 = storm::math::quatFromMatrix(mat1);
     const auto qRot2 = storm::math::quatFromMatrix(mat2);
 
-    result = glm::mat4_cast(storm::math::slerp(qRot1, qRot2, BlendK));
+    auto result = glm::mat4_cast(storm::math::slerp(qRot1, qRot2, BlendK));
     storm::math::pos(result) = storm::math::lerp(storm::math::pos(mat1), storm::math::pos(mat2), BlendK);
+    storm::math::pos(result) = storm::math::transformPoint(result, Position);
+    return result;
 }
 
 const char *BaseEmitter::GetName()

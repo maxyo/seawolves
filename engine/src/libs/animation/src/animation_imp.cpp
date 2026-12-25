@@ -232,131 +232,71 @@ void AnimationImp::BuildAnimationMatrices()
 
     // Auto normalization
     if (normBlend != 0.0f)
+    {
+        // The two frames a player is between, and how far.
+        struct Key
+        {
+            int32_t frame;
+            float blend;
+        };
+        const auto keyOf = [&](int32_t player) {
+            const auto frame = action[player].GetCurrentFrame();
+            const auto f = static_cast<int32_t>(frame);
+            return f >= nFrames ? Key{nFrames - 1, 0.0f} : Key{f, frame - static_cast<float>(f)};
+        };
+        // Each bone's rotation comes from `rotation(bone)`, the root's position from `position(root)`.
+        const auto build = [&](const auto &rotation, const auto &position) {
+            for (int32_t j = 0; j < nbones; j++)
+            {
+                auto &bn = aniInfo->GetBone(j);
+                auto inmtx = glm::mat4_cast(rotation(bn));
+                storm::math::pos(inmtx) = j == 0 ? position(bn) : bn.pos0;
+                if (j == headBoneIndex && isControllableHead)
+                {
+                    inmtx = storm::math::rotationX(customHeadAX) * inmtx;
+                    inmtx = storm::math::rotationY(customHeadAY) * inmtx;
+                }
+                bn.matrix = bn.parent ? bn.parent->matrix * inmtx : inmtx;
+            }
+        };
         if (plCnt > 1)
         {
-            normBlend = 1.0f / normBlend;
-
-            auto frame0 = action[0].GetCurrentFrame();
-            auto f0 = static_cast<int32_t>(frame0);
-            auto ki0 = frame0 - static_cast<float>(f0);
-            if (f0 >= nFrames)
-            {
-                f0 = nFrames - 1;
-                ki0 = 0.0f;
-            }
-
-            auto frame1 = action[1].GetCurrentFrame();
-            auto f1 = static_cast<int32_t>(frame1);
-            auto ki1 = frame1 - static_cast<float>(f1);
-            if (f1 >= nFrames)
-            {
-                f1 = nFrames - 1;
-                ki1 = 0.0f;
-            }
-
-            auto kBlend = 1.0f - action[0].kBlendCurrent * normBlend;
-            for (int32_t j = 0; j < nbones; j++)
-            {
-                auto &bn = aniInfo->GetBone(j);
-                glm::quat qt0, qt1;
-                bn.BlendFrame(f0, ki0, qt0);
-                bn.BlendFrame(f1, ki1, qt1);
-                auto inmtx = glm::mat4_cast(storm::math::slerp(qt0, qt1, kBlend));
-                storm::math::pos(inmtx) = bn.pos0;
-                if (j == 0)
-                {
-                    auto p0 = bn.BlendPosition(f0, ki0);
-                    auto p1 = bn.BlendPosition(f1, ki1);
-                    storm::math::pos(inmtx) = p0 + kBlend * (p1 - p0);
-                }
-
-                if (j == headBoneIndex && isControllableHead)
-                {
-                    inmtx = storm::math::rotationX(customHeadAX) * inmtx;
-                    inmtx = storm::math::rotationY(customHeadAY) * inmtx;
-                }
-
-                if (bn.parent)
-                    bn.matrix = glm::mat4(bn.parent->matrix) * inmtx;
-                else
-                    bn.matrix = inmtx;
-            }
+            const Key key0 = keyOf(0), key1 = keyOf(1);
+            const auto kBlend = 1.0f - action[0].kBlendCurrent * (1.0f / normBlend);
+            build(
+                [&](Bone &bn) {
+                    glm::quat qt0, qt1;
+                    bn.BlendFrame(key0.frame, key0.blend, qt0);
+                    bn.BlendFrame(key1.frame, key1.blend, qt1);
+                    return storm::math::slerp(qt0, qt1, kBlend);
+                },
+                [&](const Bone &bn) {
+                    const auto p0 = bn.BlendPosition(key0.frame, key0.blend);
+                    const auto p1 = bn.BlendPosition(key1.frame, key1.blend);
+                    return p0 + kBlend * (p1 - p0);
+                });
         }
-        else if (action[0].IsPlaying())
+        else if (action[0].IsPlaying() || action[1].IsPlaying())
         {
-            auto frame = action[0].GetCurrentFrame();
-            auto f = static_cast<int32_t>(frame);
-            auto ki = frame - static_cast<float>(f);
-            if (f >= nFrames)
-            {
-                f = nFrames - 1;
-                ki = 0.0f;
-            }
-
-            for (int32_t j = 0; j < nbones; j++)
-            {
-                auto &bn = aniInfo->GetBone(j);
-                glm::quat qt;
-                bn.BlendFrame(f, ki, qt);
-                auto inmtx = glm::mat4_cast(qt);
-                storm::math::pos(inmtx) = bn.pos0;
-                if (j == 0)
-                    storm::math::pos(inmtx) = bn.BlendPosition(f, ki);
-
-                if (j == headBoneIndex && isControllableHead)
-                {
-                    inmtx = storm::math::rotationX(customHeadAX) * inmtx;
-                    inmtx = storm::math::rotationY(customHeadAY) * inmtx;
-                }
-
-                if (bn.parent)
-                    bn.matrix = glm::mat4(bn.parent->matrix) * inmtx;
-                else
-                    bn.matrix = inmtx;
-            }
-        }
-        else if (action[1].IsPlaying())
-        {
-            auto frame = action[1].GetCurrentFrame();
-            auto f = static_cast<int32_t>(frame);
-            auto ki = frame - static_cast<float>(f);
-            if (f >= nFrames)
-            {
-                f = nFrames - 1;
-                ki = 0.0f;
-            }
-
-            for (int32_t j = 0; j < nbones; j++)
-            {
-                auto &bn = aniInfo->GetBone(j);
-                glm::quat qt;
-                bn.BlendFrame(f, ki, qt);
-                auto inmtx = glm::mat4_cast(qt);
-                storm::math::pos(inmtx) = bn.pos0;
-                if (j == 0)
-                    storm::math::pos(inmtx) = bn.BlendPosition(f, ki);
-
-                if (j == headBoneIndex && isControllableHead)
-                {
-                    inmtx = storm::math::rotationX(customHeadAX) * inmtx;
-                    inmtx = storm::math::rotationY(customHeadAY) * inmtx;
-                }
-
-                if (bn.parent)
-                    bn.matrix = glm::mat4(bn.parent->matrix) * inmtx;
-                else
-                    bn.matrix = inmtx;
-            }
+            const Key key = keyOf(action[0].IsPlaying() ? 0 : 1);
+            build(
+                [&](Bone &bn) {
+                    glm::quat qt;
+                    bn.BlendFrame(key.frame, key.blend, qt);
+                    return qt;
+                },
+                [&](const Bone &bn) { return bn.BlendPosition(key.frame, key.blend); });
         }
         else
         {
             core.Trace("AnimationImp::BuildAnimationMatrices -> Not support mode");
             psnip_trap();
         }
+    }
     for (int32_t j = 0; j < nbones; j++)
     {
         auto &bn = aniInfo->GetBone(j);
-        matrix[j] = glm::mat4(bn.matrix) * glm::mat4(bn.start);
+        matrix[j] = bn.matrix * bn.start;
     }
 }
 

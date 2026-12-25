@@ -99,6 +99,9 @@ void TCarcass::RebuildLevels(tCarcassVertex *_vBuffer, bool _firstDraw, uint32_t
     if (_firstDraw)
         lengthK = 0.2f * sqrtf(storm::math::lengthSquared(levelStarts[(levelsCount - 1) /**measure.pointsCount*/] - levelStarts[0]));
 
+    const auto dv = fmodf(_dTime * vSpeed, 1.f);
+    const auto du = fmodf(_dTime * uSpeed, 1.f);
+
     for (auto level = 0; level < (levelsCount); level++)
     {
         const auto levelK = static_cast<float>(level) / (levelsCount - 1);
@@ -140,8 +143,6 @@ void TCarcass::RebuildLevels(tCarcassVertex *_vBuffer, bool _firstDraw, uint32_t
             {
                 tempVertex->color =
                     (static_cast<uint32_t>(speedA * sqrtf(levelA) * (1.f - measureK) * 0xFF) << 24) | 0x00FFFFFF;
-                const auto dv = fmodf(_dTime * vSpeed, 1.f);
-                const auto du = fmodf(_dTime * uSpeed, 1.f);
                 tempVertex->u = tempVertex->u + du;
                 tempVertex->v = tempVertex->v - dv;
             }
@@ -165,19 +166,18 @@ void TCarcass::Execute(uint32_t _dTime, glm::mat4 &_mtx, const glm::vec3 *_start
         levelStarts[level] = _starts[level];
 
     auto *vBufferPointer = static_cast<tCarcassVertex *>(renderer->LockVertexBuffer(vBuffer));
-    auto *iBufferPointer = static_cast<uint16_t *>(renderer->LockIndexBuffer(iBuffer));
 
     if (indexesCreated)
         RebuildLevels(vBufferPointer, false, _dTime);
     else
     {
-        RebuildIndexes(iBufferPointer);
+        RebuildIndexes(static_cast<uint16_t *>(renderer->LockIndexBuffer(iBuffer)));
+        renderer->UnLockIndexBuffer(iBuffer);
         RebuildLevels(vBufferPointer, true, _dTime);
         indexesCreated = true;
     }
 
     renderer->UnLockVertexBuffer(vBuffer);
-    renderer->UnLockIndexBuffer(iBuffer);
     time += _dTime;
 }
 

@@ -144,3 +144,68 @@ TEST_CASE("ship_track_sampling")
         CHECK(outside({-100, -1, -10}, {100, 1, -5})); // behind, wider than the view: behind its top plane
     }
 }
+
+TEST_CASE("a trail's strip is out of the view only with the surfaces on both its sides")
+{
+    struct Vec
+    {
+        float x, y, z;
+    };
+    struct Plane
+    {
+        float Nx, Ny, Nz, D;
+    };
+    struct Strip
+    {
+        Vec at;
+        float reach;
+        bool shown;
+    };
+    // The view between x = -z / 2 and x = z / 2, and between y = -z / 2 and y = z / 2.
+    const float n = 1.0f / std::sqrt(5.0f);
+    const Plane view[4] = {{2 * n, 0, n, 0}, {-2 * n, 0, n, 0}, {0, 2 * n, n, 0}, {0, -2 * n, n, 0}};
+    const auto box = [](const Strip &s, Vec &lo, Vec &hi) {
+        lo = {s.at.x - s.reach, -1.0f, s.at.z - s.reach};
+        hi = {s.at.x + s.reach, 1.0f, s.at.z + s.reach};
+    };
+    unsigned state = 17;
+    const auto random = [&state](float lo, float hi) {
+        state = state * 1664525u + 1013904223u;
+        return lo + (hi - lo) * static_cast<float>(state >> 8) / 16777216.0f;
+    };
+    int hidden = 0, across = 0;
+    for (int trail = 0; trail < 2000; ++trail)
+    {
+        std::vector<Strip> strips(2 + trail % 9);
+        for (Strip &s : strips)
+            s = {{random(-60, 60), 0, random(-60, 60)}, random(0.5f, 5.0f), false};
+        const bool any = storm::ship::MarkTrackStrips<Vec>(view, 4, strips, box);
+        bool shown = false;
+        for (std::size_t i = 0; i < strips.size(); ++i)
+        {
+            shown |= strips[i].shown;
+            hidden += !strips[i].shown;
+        }
+        CHECK(any == shown);
+        // Points of the surface between two strips, at any height the sea can give them.
+        for (std::size_t i = 0; i + 1 < strips.size(); ++i)
+            for (int point = 0; point < 40; ++point)
+            {
+                const float k = random(0, 1), side = random(-1, 1), y = random(-1, 1);
+                const Strip &a = strips[i], &b = strips[i + 1];
+                const float reach = (a.reach + (b.reach - a.reach) * k) * side;
+                const float x = a.at.x + (b.at.x - a.at.x) * k + reach, z = a.at.z + (b.at.z - a.at.z) * k;
+                bool in = true;
+                for (const Plane &p : view)
+                    in = in && p.Nx * x + p.Ny * y + p.Nz * z >= p.D;
+                if (!in)
+                    continue;
+                CHECK((a.shown && b.shown));
+                Vec lo, hi;
+                box(a, lo, hi);
+                across += storm::ship::TrackBoxOutside(view, 4, lo, hi); // a surface in view, its end out of it
+            }
+    }
+    CHECK(hidden > 1000);
+    CHECK(across > 100);
+}

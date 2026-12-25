@@ -111,4 +111,33 @@ TEST_CASE("model_pose_bounds")
         CHECK(Encloses(both, {{0.0f, 1.8f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.2f, 3.0f}, {1.0f, 0.2f, 2.0f}}));
         CHECK(both.radius < moved.radius + file.radius + glm::length(moved.center - file.center));
     }
+    SECTION("the sphere is that of the boxes' eight corners each")
+    {
+        const std::array<glm::mat4, 2> bones{glm::rotate(glm::mat4(1.0f), 0.7f, glm::vec3(0.3f, -0.8f, 0.5f)) * mirror,
+                                             glm::translate(glm::mat4(1.0f), {0.4f, -1.5f, 0.9f}) *
+                                                 glm::rotate(glm::mat4(1.0f), 2.1f, glm::vec3(-0.6f, 0.2f, 0.7f))};
+        glm::vec3 boxLo[2] = {glm::vec3(1e9f), glm::vec3(1e9f)}, boxHi[2] = {glm::vec3(-1e9f), glm::vec3(-1e9f)};
+        for (const auto &s : figure)
+            for (int k = 0; k < 2; ++k) // the first two bones count at any weight, as in Add
+            {
+                const uint32_t bone = s.boneid >> (8 * k) & 0xff;
+                boxLo[bone] = glm::min(boxLo[bone], glm::vec3(s.pos[0], s.pos[1], s.pos[2]));
+                boxHi[bone] = glm::max(boxHi[bone], glm::vec3(s.pos[0], s.pos[1], s.pos[2]));
+            }
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (int bone = 0; bone < 2; ++bone)
+            for (int corner = 0; corner < 8; ++corner)
+            {
+                const glm::vec3 p(corner & 1 ? boxHi[bone].x : boxLo[bone].x,
+                                  corner & 2 ? boxHi[bone].y : boxLo[bone].y,
+                                  corner & 4 ? boxHi[bone].z : boxLo[bone].z);
+                glm::vec3 c(bones[bone] * glm::vec4(p, 1.0f));
+                c.x = -c.x; // as the kernel
+                lo = glm::min(lo, c);
+                hi = glm::max(hi, c);
+            }
+        const auto sphere = Bounds(figure, bones);
+        CHECK(glm::length(sphere.center - 0.5f * (lo + hi)) < 1e-6f);
+        CHECK(std::fabs(sphere.radius - 0.5f * glm::length(hi - lo)) < 1e-6f);
+    }
 }

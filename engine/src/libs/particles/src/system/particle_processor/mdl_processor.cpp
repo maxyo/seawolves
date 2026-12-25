@@ -15,57 +15,19 @@
 #define MAX_MODELS 8192
 
 ModelProcessor::ModelProcessor(ParticleManager *pManager)
-    : Parser()
+    : Parser(), Slots(MAX_MODELS)
 {
     Particles.reserve(MAX_MODELS);
     pMasterManager = pManager;
-    pMemArray = new MemArrayItem[MAX_MODELS];
-
-    for (uint32_t n = 0; n < MAX_MODELS; n++)
-    {
-        pMemArray[n].Free = true;
-    }
-
     pRS = static_cast<VRenderer *>(core.GetService("renderer"));
     Assert(pRS);
-}
-
-ModelProcessor::~ModelProcessor()
-{
-    delete[] pMemArray;
-}
-
-MDL_ParticleData *ModelProcessor::AllocParticle() const
-{
-    for (uint32_t n = 0; n < MAX_MODELS; n++)
-    {
-        if (pMemArray[n].Free)
-        {
-            pMemArray[n].Free = false;
-            return &pMemArray[n].pData;
-        }
-    }
-
-    return nullptr;
-}
-
-void ModelProcessor::FreeParticle(MDL_ParticleData *pItem) const
-{
-    for (uint32_t n = 0; n < MAX_MODELS; n++)
-    {
-        if (&pMemArray[n].pData == pItem)
-        {
-            pMemArray[n].Free = true;
-            return;
-        }
-    }
 }
 
 void ModelProcessor::AddParticle(ParticleSystem *pSystem, const glm::vec3 &velocity_dir, const glm::vec3 &pos,
                                  const glm::mat4 &matWorld, float EmitterTime, float EmitterLifeTime, FieldList *pFields,
                                  uint32_t *pActiveCount, uint32_t dwGUID)
 {
-    auto *pData = AllocParticle();
+    auto *pData = Slots.Take();
 
     // works if the number of particles > MAX_BILLBOARDS, there shouldn't be that many :))))
     if (!pData)
@@ -81,7 +43,7 @@ void ModelProcessor::AddParticle(ParticleSystem *pSystem, const glm::vec3 &veloc
     if (!pData->pScene)
     {
         *(pActiveCount) = (*(pActiveCount)-1);
-        FreeParticle(pData);
+        Slots.Return(pData);
         return;
     }
 
@@ -160,70 +122,71 @@ void ModelProcessor::Process(float DeltaTime)
 
     for (uint32_t n = 0; n < Particles.size(); n++)
     {
-        Particles[n]->ElapsedTime += DeltaTime;
+        auto &P = *Particles[n];
+        P.ElapsedTime += DeltaTime;
 
-        const auto Time = Particles[n]->ElapsedTime;
-        const auto LifeTime = Particles[n]->LifeTime;
+        const auto Time = P.ElapsedTime;
+        const auto LifeTime = P.LifeTime;
 
 
         // kill the dead ones ...
         if (Time > LifeTime)
         {
-            *(Particles[n]->ActiveCount) = (*(Particles[n]->ActiveCount) - 1);
-            FreeParticle(Particles[n]);
+            *(P.ActiveCount) = (*(P.ActiveCount) - 1);
+            Slots.Return(&P);
             Particles[n] = Particles.back();
             Particles.pop_back();
             n--;
             continue;
         }
 
-        auto Drag = Particles[n]->Graph_Drag->GetValue(Time, LifeTime, Particles[n]->DragK);
+        auto Drag = P.Graph_Drag->GetValue(Time, LifeTime, P.DragK);
         Drag = 1.0f - (Drag * 0.01f);
         if (Drag < 0.0f)
             Drag = 0.0f;
         if (Drag > 1.0f)
             Drag = 1.0f;
 
-        const auto GravK = Particles[n]->graph_GravK->GetValue(Time, LifeTime, Particles[n]->GravKK);
+        const auto GravK = P.graph_GravK->GetValue(Time, LifeTime, P.GravKK);
 
-        AddGravityForce(Particles[n]->ExternalForce, Particles[n]->Mass, GravK);
-        SolvePhysic(Particles[n]->PhysPos, Particles[n]->Velocity, Particles[n]->ExternalForce, Particles[n]->UMass,
+        AddGravityForce(P.ExternalForce, P.Mass, GravK);
+        SolvePhysic(P.PhysPos, P.Velocity, P.ExternalForce, P.UMass,
                     Drag, DeltaTime);
-        Particles[n]->ExternalForce = glm::vec3(0.0f);
+        P.ExternalForce = glm::vec3(0.0f);
 
         // FIX ME !!!
         glm::vec3 SpinDrag;
-        SpinDrag.x = Particles[n]->Graph_SpinDragX->GetValue(Time, LifeTime, Particles[n]->SpinDragK_X);
+        SpinDrag.x = P.Graph_SpinDragX->GetValue(Time, LifeTime, P.SpinDragK_X);
         SpinDrag.x = 1.0f - (SpinDrag.x * 0.01f);
         if (SpinDrag.x < 0.0f)
             SpinDrag.x = 0.0f;
         if (SpinDrag.x > 1.0f)
             SpinDrag.x = 1.0f;
 
-        SpinDrag.y = Particles[n]->Graph_SpinDragX->GetValue(Time, LifeTime, Particles[n]->SpinDragK_Y);
+        SpinDrag.y = P.Graph_SpinDragX->GetValue(Time, LifeTime, P.SpinDragK_Y);
         SpinDrag.y = 1.0f - (SpinDrag.y * 0.01f);
         if (SpinDrag.y < 0.0f)
             SpinDrag.y = 0.0f;
         if (SpinDrag.y > 1.0f)
             SpinDrag.y = 1.0f;
 
-        SpinDrag.z = Particles[n]->Graph_SpinDragX->GetValue(Time, LifeTime, Particles[n]->SpinDragK_Z);
+        SpinDrag.z = P.Graph_SpinDragX->GetValue(Time, LifeTime, P.SpinDragK_Z);
         SpinDrag.z = 1.0f - (SpinDrag.z * 0.01f);
         if (SpinDrag.z < 0.0f)
             SpinDrag.z = 0.0f;
         if (SpinDrag.z > 1.0f)
             SpinDrag.z = 1.0f;
 
-        Particles[n]->Angle += (Particles[n]->Spin * SpinDrag) * DeltaTime;
+        P.Angle += (P.Spin * SpinDrag) * DeltaTime;
 
         glm::vec3 TrackPos;
-        TrackPos.x = Particles[n]->Graph_TrackX->GetValue(Time, LifeTime, Particles[n]->KTrackX);
-        TrackPos.y = Particles[n]->Graph_TrackY->GetValue(Time, LifeTime, Particles[n]->KTrackY);
-        TrackPos.z = Particles[n]->Graph_TrackZ->GetValue(Time, LifeTime, Particles[n]->KTrackZ);
-        TrackPos = storm::math::transformPoint(Particles[n]->matWorld, TrackPos);
+        TrackPos.x = P.Graph_TrackX->GetValue(Time, LifeTime, P.KTrackX);
+        TrackPos.y = P.Graph_TrackY->GetValue(Time, LifeTime, P.KTrackY);
+        TrackPos.z = P.Graph_TrackZ->GetValue(Time, LifeTime, P.KTrackZ);
+        TrackPos = storm::math::transformPoint(P.matWorld, TrackPos);
 
         // FIX ME !!!
-        auto BlendPhys = Particles[n]->Graph_PhysBlend->GetValue(Time, LifeTime, Particles[n]->KPhysBlend);
+        auto BlendPhys = P.Graph_PhysBlend->GetValue(Time, LifeTime, P.KPhysBlend);
         BlendPhys = 1.0f - (BlendPhys * DeltaTime);
         if (BlendPhys < 0.0f)
             BlendPhys = 0.0f;
@@ -231,13 +194,13 @@ void ModelProcessor::Process(float DeltaTime)
             BlendPhys = 1.0f;
 
         // Save old positions
-        Particles[n]->OldRenderPos = Particles[n]->RenderPos;
-        Particles[n]->OldRenderAngle = Particles[n]->RenderAngle;
+        P.OldRenderPos = P.RenderPos;
+        P.OldRenderAngle = P.RenderAngle;
 
-        Particles[n]->RenderPos = storm::math::lerp(TrackPos, Particles[n]->PhysPos, BlendPhys);
-        Particles[n]->PhysPos = Particles[n]->RenderPos;
+        P.RenderPos = storm::math::lerp(TrackPos, P.PhysPos, BlendPhys);
+        P.PhysPos = P.RenderPos;
 
-        Particles[n]->RenderAngle = Particles[n]->Angle;
+        P.RenderAngle = P.Angle;
     }
 
     // waiting for the particles that are attached to our particle ...
@@ -270,7 +233,7 @@ void ModelProcessor::DeleteWithGUID(uint32_t dwGUID, uint32_t GUIDRange)
         if (Particles[j]->EmitterGUID >= dwGUID && Particles[j]->EmitterGUID < dwGUID + GUIDSTEP)
         {
             *(Particles[j]->ActiveCount) = (*(Particles[j]->ActiveCount) - 1);
-            FreeParticle(Particles[j]);
+            Slots.Return(Particles[j]);
             Particles[j] = Particles.back();
             Particles.pop_back();
             j--;
@@ -297,7 +260,7 @@ void ModelProcessor::Clear()
     for (uint32_t j = 0; j < Particles.size(); j++)
     {
         *(Particles[j]->ActiveCount) = (*(Particles[j]->ActiveCount) - 1);
-        FreeParticle(Particles[j]);
+        Slots.Return(Particles[j]);
     }
     Particles.clear();
 }

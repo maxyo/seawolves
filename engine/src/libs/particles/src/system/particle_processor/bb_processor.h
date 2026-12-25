@@ -10,6 +10,7 @@
 
 #include "../../i_common/particle.h"
 #include "../data_source/field_list.h"
+#include "particle_slots.h"
 
 class ParticleSystem;
 
@@ -35,19 +36,7 @@ class BillBoardProcessor
     int32_t pVBuffer;
     int32_t pIBuffer;
 
-    struct MemArrayItem
-    {
-        BB_ParticleData pData;
-        bool Free;
-
-        MemArrayItem()
-            : pData()
-        {
-            Free = true;
-        }
-    };
-
-    MemArrayItem *pMemArray;
+    ParticleSlots<BB_ParticleData> Slots;
 
     std::vector<BB_ParticleData *> Particles;
 
@@ -55,12 +44,6 @@ class BillBoardProcessor
 
     // Counts distance to billboards
     uint32_t CalcDistanceToCamera();
-
-    // Compare function when sorting
-    static BOOL CompareFunction(BB_ParticleData *e1, BB_ParticleData *e2);
-
-    BB_ParticleData *AllocParticle() const;
-    void FreeParticle(BB_ParticleData *pItem) const;
 
   public:
     BillBoardProcessor();
