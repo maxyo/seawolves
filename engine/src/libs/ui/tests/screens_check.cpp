@@ -2741,7 +2741,7 @@ struct ShipRun
         Expect(surface.errors.empty(), "no errors: " + Json(surface.errors).dump());
         const Json card = surface.props["card"];
         Expect(card["title"] == "Swallow" && card["sub"] == "Sloop \xC2\xB7 <yard.class> 6" &&
-                   card["captain"] == "<ship.captain> Peter Marsh \xC2\xB7 <ship.companion>" &&
+                   card["captain"] == "<ship.companion> Peter Marsh" &&
                    surface.props["gauges"][0]["value"] == 50 && surface.props["gauges"][2]["mark"] == 22 &&
                    surface.props["shipActions"][1]["id"] == "ship-exchange",
                "the game's name, type and class, a companion's captain, the gauges, the exchange: " + card.dump());
