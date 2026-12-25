@@ -69,7 +69,10 @@ storm::render::VertexBufferId MODELR::VBTransform(void *context, const void *vb,
         static_assert(offsetof(GEOS::AVERTEX0,nrm)==storm::render::kSkinnedNormalOffset);
         static_assert(offsetof(GEOS::AVERTEX0,tu0)==storm::render::kSkinnedUvOffset);
         const auto id=model.gpuSkinning_.vertexBuffer(vb,lifetime,uint32_t(totVerts),model.ani->GetSkinBones());
-        model.gpuSkinning_.bind(&model.ani->GetAnimationMatrix(0),uint32_t(model.ani->GetNumBones()));
+        const glm::mat4 *bones=&model.ani->GetAnimationMatrix(0);
+        uint32_t pose=0;
+        model.ani->BuiltMatrices(pose);
+        model.gpuSkinning_.bind(bones,uint32_t(model.ani->GetNumBones()),pose);
         return {id};
     }
     static_assert(sizeof(GEOS::VERTEX0)==storm::render::skinnedVertexStride);
@@ -221,7 +224,6 @@ void MODELR::Realize(uint32_t Delta_Time)
     if (ani)
     {
         skinnedStreams_.beginPose(); // All bone-matrix inputs, including stationary actions.
-        gpuSkinning_.beginPose();
         GeometyService->SetVBConvertFunc(VBTransform,this);
         struct ClearTransform {
             VGEOMETRY* geometry;

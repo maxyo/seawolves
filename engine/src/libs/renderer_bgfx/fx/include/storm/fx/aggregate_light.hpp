@@ -94,6 +94,7 @@ struct AggregatePayload
 {
     std::array<std::array<float, 4>, kAggregateTextureSide * kAggregateTextureSide> texels{};
     std::vector<AggregateRef> refs;
+    uint32_t used = 0; // texels from the first one on that hold the payload
     bool pack(std::span<const AggregateRef> input)
     {
         std::vector<AggregateRef> unique;
@@ -125,6 +126,7 @@ struct AggregatePayload
             }
         }
         texels = packed;
+        used = cursor;
         refs = std::move(unique);
         return true;
     }

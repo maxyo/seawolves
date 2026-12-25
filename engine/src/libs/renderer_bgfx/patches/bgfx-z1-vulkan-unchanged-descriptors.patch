@@ -1,0 +1,1388 @@
+Vulkan: a draw's sampler, image views and descriptor set are found by what the draw already holds.
+
+For every draw whose bindings differ from the draw's before it, bgfx hashed the sampler state, the view's create info
+and all of the set's contents again (murmur, field by field), looked the results up in maps that allocate a node per
+entry, and allocated descriptor sets that lived for one frame.
+
+- TextureVK keeps the view and the sampler of its last bindings (m_stormBinding) until a view or a sampler is released
+  (m_stormBindingEpoch, raised by release()). Samplers with a border colour are not kept: the palette may change.
+- Views, samplers and sets are compared by exact 64-bit keys of their contents, not by a hash that may collide.
+- A descriptor set with the same views, samplers and buffers is used again in later frames (DescriptorSetCacheVK): least
+  recently used per layout, written again only once 32 command buffers have passed since its last use, forgotten when a
+  view, sampler or buffer it holds is destroyed. The initial uniform chunks share one VkBuffer, so the ring's chunk
+  does not change the set.
+
+The names bgfx-z*.patch keep these patches after all others: they change lines the others add.
+
+diff --git a/src/renderer.h b/src/renderer.h
+index 8b82ab2..ea45723 100644
+--- a/src/renderer.h
++++ b/src/renderer.h
+@@ -613,6 +613,19 @@ namespace bgfx
+ 			return NULL;
+ 		}
+ 
++		// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): of a value add() or find() returned, for touch()
++		// while the value stays in the cache.
++		uint16_t getHandle(const Ty& _value) const
++		{
++			const uintptr_t offset = uintptr_t(bx::addressOf(_value) ) - uintptr_t(bx::addressOf(m_data[0].m_value) );
++			return uint16_t(offset / sizeof(Data) );
++		}
++
++		void touch(uint16_t _handle)
++		{
++			m_alloc.touch(_handle);
++		}
++
+ 		void invalidate(uint64_t _key)
+ 		{
+ 			HashMap::iterator it = m_hashMap.find(_key);
+diff --git a/src/renderer_vk.cpp b/src/renderer_vk.cpp
+index e269cbf..a8ccdf4 100644
+--- a/src/renderer_vk.cpp
++++ b/src/renderer_vk.cpp
+@@ -3479,7 +3479,7 @@ VK_IMPORT_DEVICE
+ 				m_descriptorPoolIdx = 0;
+ 				for (uint32_t ii = 0; ii < m_maxFrameLatency; ++ii)
+ 				{
+-					m_descriptorPool[ii][0] = createDescriptorPool();
++					m_descriptorPool[ii][0] = createDescriptorPool(kDescriptorPoolChunkSize, kDescriptorPoolChunkSize);
+ 					m_numDescriptorPools[ii] = 1;
+ 				}
+ 
+@@ -3726,6 +3726,7 @@ VK_IMPORT_DEVICE
+ 			m_samplerBorderColorCache.invalidate();
+ 			m_imageViewCache.invalidate();
+ 
++			m_stormDescriptorSets.shutdown();
+ 			m_uniformScratchBuffer.destroy();
+ 
+ 			for (uint32_t ii = 0; ii < m_maxFrameLatency; ++ii)
+@@ -5605,18 +5606,13 @@ VK_IMPORT_DEVICE
+ 				&& NULL != rgba
+ 				;
+ 
+-			uint32_t hashKey;
++			// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): the key of a sampler without a border colour is its
++			// flags and levels themselves; a border colour's is a hash, told apart by the top bit.
++			uint64_t hashKey;
+ 			VkSampler sampler = VK_NULL_HANDLE;
+ 			if (!needColor)
+ 			{
+-				bx::HashMurmur2A hash;
+-				hash.begin();
+-				hash.add(_flags);
+-				hash.add(-1);
+-				hash.add(VK_FORMAT_UNDEFINED);
+-				hash.add(lod);
+-				hashKey = hash.end();
+-
++				hashKey = uint64_t(lod)<<32 | _flags;
+ 				sampler = m_samplerCache.find(hashKey);
+ 			}
+ 			else
+@@ -5627,7 +5623,7 @@ VK_IMPORT_DEVICE
+ 				hash.add(index);
+ 				hash.add(_format);
+ 				hash.add(lod);
+-				hashKey = hash.end();
++				hashKey = UINT64_C(1)<<63 | hash.end();
+ 
+ 				const uint32_t colorHashKey = m_samplerBorderColorCache.find(hashKey);
+ 				const uint32_t newColorHashKey = bx::hash<bx::HashMurmur2A>(rgba, sizeof(float) * 4);
+@@ -5706,7 +5702,7 @@ VK_IMPORT_DEVICE
+ 			return sampler;
+ 		}
+ 
+-		VkImageView getCachedImageView(TextureHandle _handle, uint32_t _mip, uint32_t _numMips, VkImageViewType _type, bool _stencil = false, uint32_t _firstLayer = 0, uint32_t _numLayers = UINT32_MAX, uint32_t _samplerFlags = 0, bool _msaa = false)
++		const ImageViewVK& getCachedImageView(TextureHandle _handle, uint32_t _mip, uint32_t _numMips, VkImageViewType _type, bool _stencil = false, uint32_t _firstLayer = 0, uint32_t _numLayers = UINT32_MAX, uint32_t _samplerFlags = 0, bool _msaa = false)
+ 		{
+ 			const TextureVK& texture = m_textures[_handle.idx];
+ 
+@@ -5723,20 +5719,21 @@ VK_IMPORT_DEVICE
+ 
+ 			const VkFormat format = texture.getViewFormat(_samplerFlags, BGFX_SAMPLER_SRGB);
+ 
+-			bx::HashMurmur2A hash;
+-			hash.begin();
+-			hash.add(_handle.idx);
+-			hash.add(firstMip);
+-			hash.add(numMips);
+-			hash.add(_type);
+-			hash.add(_stencil);
+-			hash.add(firstLayer);
+-			hash.add(numLayers);
+-			hash.add(format);
+-			hash.add(_msaa);
+-			uint32_t hashKey = hash.end();
++			// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): the key is what the view is made of, not a hash of it.
++			static_assert(BGFX_CONFIG_MAX_TEXTURES <= 1<<16, "A view's key has 16 bits for its texture.");
++			const uint64_t key = 0
++				| uint64_t(_handle.idx)       << 48
++				| uint64_t(firstLayer&0xffff) << 32
++				| uint64_t(numLayers&0xffff)  << 16
++				| uint64_t(firstMip&0x1f)     << 11
++				| uint64_t(numMips&0x1f)      <<  6
++				| uint64_t(_type&0x7)         <<  3
++				| uint64_t(_stencil)          <<  2
++				| uint64_t(_msaa)             <<  1
++				| uint64_t(format != texture.m_format)
++				;
+ 
+-			VkImageView* viewCached = m_imageViewCache.find(hashKey);
++			ImageViewVK* viewCached = m_imageViewCache.find(key);
+ 
+ 			if (NULL != viewCached)
+ 			{
+@@ -5750,9 +5747,8 @@ VK_IMPORT_DEVICE
+ 
+ 			VkImageView view;
+ 			VK_CHECK(texture.createView(firstLayer, numLayers, firstMip, numMips, _type, aspectMask, false, &view, format, _msaa) );
+-			m_imageViewCache.add(hashKey, view, _handle.idx);
+ 
+-			return view;
++			return *m_imageViewCache.add(key, ImageViewVK{ view, ++m_stormViewSerial }, _handle.idx);
+ 		}
+ 
+ 		VkPipeline getResolveDepthPipeline(VkFormat _format, VkImageAspectFlags _aspect, ::VkRenderPass* _renderPass)
+@@ -7022,26 +7018,26 @@ VK_IMPORT_DEVICE
+ 			}
+ 
+ 			m_descriptorPoolIdx = 0;
+-			m_descriptorSetMap.clear();
++			m_stormDescriptorSets.nextCommandBuffer();
+ 		}
+ 
+-		VkDescriptorPool createDescriptorPool()
++		VkDescriptorPool createDescriptorPool(uint32_t _numSets, uint32_t _numStorage)
+ 		{
+ 			const VkDescriptorPoolSize dps[] =
+ 			{
+-				{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,          kDescriptorPoolChunkSize * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
+-				{ VK_DESCRIPTOR_TYPE_SAMPLER,                kDescriptorPoolChunkSize * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
+-				{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, kDescriptorPoolChunkSize * 2                                },
+-				{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         kDescriptorPoolChunkSize * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
+-				{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,          kDescriptorPoolChunkSize * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
++				{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,          _numSets * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
++				{ VK_DESCRIPTOR_TYPE_SAMPLER,                _numSets * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
++				{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, _numSets * 2                                },
++				{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         _numStorage * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
++				{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,          _numStorage * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS },
+ 			};
+ 
+ 			VkDescriptorPoolCreateInfo dpci;
+ 			dpci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+ 			dpci.pNext = NULL;
+ 			dpci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+-			dpci.maxSets       = kDescriptorPoolChunkSize;
+-			dpci.poolSizeCount = BX_COUNTOF(dps);
++			dpci.maxSets       = _numSets;
++			dpci.poolSizeCount = 0 < _numStorage ? BX_COUNTOF(dps) : BX_COUNTOF(dps) - 2;
+ 			dpci.pPoolSizes    = dps;
+ 
+ 			VkDescriptorPool pool = VK_NULL_HANDLE;
+@@ -7070,7 +7066,7 @@ VK_IMPORT_DEVICE
+ 
+ 				if (m_descriptorPoolIdx >= m_numDescriptorPools[frame])
+ 				{
+-					m_descriptorPool[frame][m_descriptorPoolIdx] = createDescriptorPool();
++					m_descriptorPool[frame][m_descriptorPoolIdx] = createDescriptorPool(kDescriptorPoolChunkSize, kDescriptorPoolChunkSize);
+ 					m_numDescriptorPools[frame] = uint16_t(m_descriptorPoolIdx + 1);
+ 				}
+ 
+@@ -7087,27 +7083,104 @@ VK_IMPORT_DEVICE
+ 			return descriptorSet;
+ 		}
+ 
++		// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): the sampler and the view a texture binding names. The
++		// texture remembers its last binding, so the caches are asked only when a draw binds it another way or when a
++		// view or a sampler has been released since (m_stormBindingEpoch).
++		const TextureBindingVK& getTextureBinding(TextureVK& _texture, const Binding& _bind, uint32_t _samplerFlags, VkImageViewType _type, bool _msaa, const float _palette[][4])
++		{
++			TextureBindingVK& last = _texture.m_stormBinding;
++
++			const uint64_t sampling = 0
++				| uint64_t(_samplerFlags)   << 32
++				| uint64_t(_bind.m_lod.min) << 24
++				| uint64_t(_bind.m_lod.max) << 16
++				| uint64_t(_type)           <<  8
++				| uint64_t(_msaa)
++				;
++			const uint64_t range = 0
++				| uint64_t(_bind.m_firstLayer) << 32
++				| uint64_t(_bind.m_numLayers)  << 16
++				| uint64_t(_bind.m_firstMip)   <<  8
++				| uint64_t(_bind.m_numMips)
++				;
++
++			if (last.epoch    == m_stormBindingEpoch
++			&&  last.sampling == sampling
++			&&  last.range    == range)
++			{
++				m_imageViewCache.touch(last.viewHandle);
++				return last;
++			}
++
++			last.sampler = getSampler(_samplerFlags, _texture.m_format, _palette, _bind.m_lod.min, _bind.m_lod.max);
++
++			const ImageViewVK& view = getCachedImageView(
++				  { _bind.m_idx }
++				, _bind.m_firstMip
++				, _bind.m_numMips
++				, _type
++				, !!(_samplerFlags & BGFX_SAMPLER_SAMPLE_STENCIL)
++				, _bind.m_firstLayer
++				, _bind.m_numLayers
++				, _samplerFlags
++				, _msaa
++				);
++			last.view       = view.view;
++			last.viewSerial = view.serial;
++			last.viewHandle = m_imageViewCache.getHandle(view);
++			last.sampling   = sampling;
++			last.range      = range;
++			// A border colour's sampler follows the palette of the frame: looked up every time.
++			last.epoch      = needBorderColor(_samplerFlags) ? 0 : m_stormBindingEpoch;
++
++			return last;
++		}
++
++		// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): a set whose bindings are all textures is kept and found
++		// again by what is in it (DescriptorSetCacheVK); one with a storage image or buffer is made for the frame, as in
++		// bgfx.
+ 		VkDescriptorSet getDescriptorSet(const ProgramVK& _program, const RenderBind& _renderBind, VkBuffer _uniformBuffer, const float _palette[][4])
+ 		{
+-			VkDescriptorSet descriptorSet = allocDescriptorSet(_program.m_descriptorSetLayout);
++			const uint32_t vsSize = _program.m_vsh->m_size;
++			const uint32_t fsSize = NULL != _program.m_fsh ? _program.m_fsh->m_size : 0;
+ 
+ 			VkDescriptorImageInfo  imageInfo[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS];
+ 			VkDescriptorBufferInfo bufferInfo[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS];
+ 
++			struct Write
++			{
++				uint32_t         binding;
++				VkDescriptorType type;
++				const VkDescriptorImageInfo*  image;
++				const VkDescriptorBufferInfo* buffer;
++			};
++
+ 			constexpr uint32_t kMaxDescriptorSets = 2 * BGFX_CONFIG_MAX_TEXTURE_SAMPLERS + 2;
+-			VkWriteDescriptorSet wds[kMaxDescriptorSets] = {};
++			Write writes[kMaxDescriptorSets];
+ 
+-			uint32_t wdsCount    = 0;
++			uint32_t numWrites   = 0;
+ 			uint32_t bufferCount = 0;
+ 			uint32_t imageCount  = 0;
++			bool     keep        = true;
++
++			DescriptorSetKeyVK key;
++			key.add(uint64_t(_program.m_descriptorSetLayout.vk) );
++			key.add(uint64_t(_uniformBuffer.vk) );
++			key.add(uint64_t(vsSize)<<32 | fsSize);
++			key.add(_program.m_stormBindHash);
+ 
+ 			for (uint32_t stage = 0; stage < BGFX_CONFIG_MAX_TEXTURE_SAMPLERS; ++stage)
+ 			{
+-				Binding bind = _renderBind.m_bind[stage];
+ 				const BindInfo& bindInfo = _program.m_bindInfo[stage];
+ 
++				if (!isValid(bindInfo.uniformHandle) )
++				{
++					continue;
++				}
++
++				Binding bind = _renderBind.m_bind[stage];
++
+ 				if (kInvalidHandle == bind.m_idx
+-				&&  isValid(bindInfo.uniformHandle)
+ 				&&  BindType::Sampler == bindInfo.type)
+ 				{
+ 					// Storm Engine patch (bgfx-vk-unbound-samplers.patch): a sampler of the program the draw
+@@ -7127,228 +7200,199 @@ VK_IMPORT_DEVICE
+ 					}
+ 				}
+ 
+-				if (kInvalidHandle != bind.m_idx
+-				&&  isValid(bindInfo.uniformHandle) )
++				if (kInvalidHandle == bind.m_idx)
++				{
++					continue;
++				}
++
++				switch (bind.m_type)
+ 				{
+-					switch (bind.m_type)
++				case Binding::Image:
+ 					{
+-					case Binding::Image:
++						keep = false;
++
++						TextureVK& texture = m_textures[bind.m_idx];
++
++						VkImageViewType type = texture.m_type;
++						if (UINT32_MAX != bindInfo.index)
+ 						{
+-							const bool isImageDescriptor = BindType::Image == bindInfo.type;
+-
+-							wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-							wds[wdsCount].pNext            = NULL;
+-							wds[wdsCount].dstSet           = descriptorSet;
+-							wds[wdsCount].dstBinding       = bindInfo.binding;
+-							wds[wdsCount].dstArrayElement  = 0;
+-							wds[wdsCount].descriptorCount  = 1;
+-							wds[wdsCount].descriptorType   = isImageDescriptor
+-								? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+-								: VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+-								;
+-							wds[wdsCount].pImageInfo       = NULL;
+-							wds[wdsCount].pBufferInfo      = NULL;
+-							wds[wdsCount].pTexelBufferView = NULL;
++							type = _program.m_textures[bindInfo.index].type;
++						}
++						else if (type == VK_IMAGE_VIEW_TYPE_CUBE
++						     ||  type == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY)
++						{
++							type = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
++						}
+ 
+-							TextureVK& texture = m_textures[bind.m_idx];
++						if (UINT16_MAX != bind.m_numLayers
++						&&  VK_IMAGE_VIEW_TYPE_2D == type)
++						{
++							type = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
++						}
+ 
+-							VkImageViewType type = texture.m_type;
+-							if (UINT32_MAX != bindInfo.index)
+-							{
+-								type = _program.m_textures[bindInfo.index].type;
+-							}
+-							else if (type == VK_IMAGE_VIEW_TYPE_CUBE
+-							     ||  type == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY)
+-							{
+-								type = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+-							}
++						const VkImageLayout layout = isReadOnlyDepthStencilLayout(texture.m_currentImageLayout)
++							? texture.m_currentImageLayout
++							: texture.m_sampledLayout
++							;
+ 
+-							if (UINT16_MAX != bind.m_numLayers
+-							&&  VK_IMAGE_VIEW_TYPE_2D == type)
+-							{
+-								type = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+-							}
++						texture.setState(m_commandBuffer, layout);
++
++						imageInfo[imageCount].imageLayout = layout;
++						imageInfo[imageCount].sampler     = VK_NULL_HANDLE;
++						imageInfo[imageCount].imageView   = getCachedImageView(
++							  { bind.m_idx }
++							, bind.m_firstMip
++							, bind.m_numMips
++							, type
++							, false
++							, bind.m_firstLayer
++							, bind.m_numLayers
++							).view;
++
++						writes[numWrites++] =
++						{
++							.binding = bindInfo.binding,
++							.type    = BindType::Image == bindInfo.type
++								? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
++								: VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
++								,
++							.image   = &imageInfo[imageCount++],
++							.buffer  = NULL,
++						};
++					}
++					break;
+ 
+-							const VkImageLayout layout = isReadOnlyDepthStencilLayout(texture.m_currentImageLayout)
+-								? texture.m_currentImageLayout
+-								: texture.m_sampledLayout
+-								;
++				case Binding::VertexBuffer:
++				case Binding::IndexBuffer:
++					{
++						keep = false;
+ 
+-							texture.setState(m_commandBuffer, layout);
+-
+-							imageInfo[imageCount].imageLayout = layout;
+-							imageInfo[imageCount].sampler     = VK_NULL_HANDLE;
+-							imageInfo[imageCount].imageView   = getCachedImageView(
+-								  { bind.m_idx }
+-								, bind.m_firstMip
+-								, bind.m_numMips
+-								, type
+-								, false
+-								, bind.m_firstLayer
+-								, bind.m_numLayers
+-								);
+-							wds[wdsCount].pImageInfo = &imageInfo[imageCount];
+-							++imageCount;
++						const BufferVK& sb = bind.m_type == Binding::VertexBuffer
++							? m_vertexBuffers[bind.m_idx]
++							: m_indexBuffers[bind.m_idx]
++							;
+ 
+-							++wdsCount;
+-						}
+-						break;
++						const uint32_t offset = bx::min(bind.m_offset, sb.m_size);
++						const uint32_t range  = UINT32_MAX == bind.m_size
++							? sb.m_size - offset
++							: bx::min(bind.m_size, sb.m_size - offset)
++							;
+ 
+-					case Binding::VertexBuffer:
+-					case Binding::IndexBuffer:
++						bufferInfo[bufferCount].buffer = sb.m_buffer;
++						bufferInfo[bufferCount].offset = 0 != range ? offset : 0;
++						bufferInfo[bufferCount].range  = 0 != range ? range  : sb.m_size;
++
++						writes[numWrites++] =
+ 						{
+-							wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-							wds[wdsCount].pNext            = NULL;
+-							wds[wdsCount].dstSet           = descriptorSet;
+-							wds[wdsCount].dstBinding       = bindInfo.binding;
+-							wds[wdsCount].dstArrayElement  = 0;
+-							wds[wdsCount].descriptorCount  = 1;
+-							wds[wdsCount].descriptorType   = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+-							wds[wdsCount].pImageInfo       = NULL;
+-							wds[wdsCount].pBufferInfo      = NULL;
+-							wds[wdsCount].pTexelBufferView = NULL;
+-
+-							const BufferVK& sb = bind.m_type == Binding::VertexBuffer
+-								? m_vertexBuffers[bind.m_idx]
+-								: m_indexBuffers[bind.m_idx]
+-								;
++							.binding = bindInfo.binding,
++							.type    = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
++							.image   = NULL,
++							.buffer  = &bufferInfo[bufferCount++],
++						};
++					}
++					break;
+ 
+-							const uint32_t offset = bx::min(bind.m_offset, sb.m_size);
+-							const uint32_t range  = UINT32_MAX == bind.m_size
+-								? sb.m_size - offset
+-								: bx::min(bind.m_size, sb.m_size - offset)
+-								;
++				case Binding::Texture:
++					{
++						TextureVK& texture = m_textures[bind.m_idx];
++						const uint32_t samplerFlags = 0 == (BGFX_SAMPLER_INTERNAL_DEFAULT & bind.m_samplerFlags)
++							? bind.m_samplerFlags
++							: (uint32_t)texture.m_flags
++							;
+ 
+-							bufferInfo[bufferCount].buffer = sb.m_buffer;
+-							bufferInfo[bufferCount].offset = 0 != range ? offset : 0;
+-							bufferInfo[bufferCount].range  = 0 != range ? range  : sb.m_size;
+-							wds[wdsCount].pBufferInfo = &bufferInfo[bufferCount];
+-							++bufferCount;
++						const VkImageViewType type = UINT32_MAX == bindInfo.index
++							? texture.m_type
++							: _program.m_textures[bindInfo.index].type
++							;
+ 
+-							++wdsCount;
+-						}
+-						break;
++						const bool msaa = true
++							&& UINT32_MAX != bindInfo.index
++							&& _program.m_textures[bindInfo.index].msaa
++							&& 0 != (texture.m_flags & BGFX_TEXTURE_MSAA_SAMPLE)
++							;
+ 
+-					case Binding::Texture:
+-						{
+-							TextureVK& texture = m_textures[bind.m_idx];
+-							const uint32_t samplerFlags = 0 == (BGFX_SAMPLER_INTERNAL_DEFAULT & bind.m_samplerFlags)
+-								? bind.m_samplerFlags
+-								: (uint32_t)texture.m_flags
+-								;
+-							const bool sampleStencil = !!(samplerFlags & BGFX_SAMPLER_SAMPLE_STENCIL);
+-							VkSampler sampler = getSampler(samplerFlags, texture.m_format, _palette, bind.m_lod.min, bind.m_lod.max);
++						const VkImageLayout layout = isReadOnlyDepthStencilLayout(texture.m_currentImageLayout)
++							? texture.m_currentImageLayout
++							: texture.m_sampledLayout
++							;
+ 
+-							const VkImageViewType type = UINT32_MAX == bindInfo.index
+-								? texture.m_type
+-								: _program.m_textures[bindInfo.index].type
+-								;
++						texture.setState(m_commandBuffer, layout);
+ 
+-							const bool msaa = true
+-								&& UINT32_MAX != bindInfo.index
+-								&& _program.m_textures[bindInfo.index].msaa
+-								&& 0 != (texture.m_flags & BGFX_TEXTURE_MSAA_SAMPLE)
+-								;
++						const TextureBindingVK& binding = getTextureBinding(texture, bind, samplerFlags, type, msaa, _palette);
+ 
+-							const VkImageLayout layout = isReadOnlyDepthStencilLayout(texture.m_currentImageLayout)
+-								? texture.m_currentImageLayout
+-								: texture.m_sampledLayout
+-								;
++						imageInfo[imageCount].imageLayout = layout;
++						imageInfo[imageCount].sampler     = binding.sampler;
++						imageInfo[imageCount].imageView   = binding.view;
+ 
+-							texture.setState(m_commandBuffer, layout);
+-
+-							imageInfo[imageCount].imageLayout = layout;
+-							imageInfo[imageCount].sampler     = sampler;
+-							imageInfo[imageCount].imageView   = getCachedImageView(
+-								  { bind.m_idx }
+-								, bind.m_firstMip
+-								, bind.m_numMips
+-								, type
+-								, sampleStencil
+-								, bind.m_firstLayer
+-								, bind.m_numLayers
+-								, samplerFlags
+-								, msaa
+-								);
++						key.add(uint64_t(binding.viewSerial)<<32 | uint32_t(layout) );
++						key.add(uint64_t(binding.sampler.vk) ^ stage);
+ 
+-							wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-							wds[wdsCount].pNext            = NULL;
+-							wds[wdsCount].dstSet           = descriptorSet;
+-							wds[wdsCount].dstBinding       = bindInfo.binding;
+-							wds[wdsCount].dstArrayElement  = 0;
+-							wds[wdsCount].descriptorCount  = 1;
+-							wds[wdsCount].descriptorType   = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+-							wds[wdsCount].pImageInfo       = &imageInfo[imageCount];
+-							wds[wdsCount].pBufferInfo      = NULL;
+-							wds[wdsCount].pTexelBufferView = NULL;
+-							++wdsCount;
+-
+-							wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-							wds[wdsCount].pNext            = NULL;
+-							wds[wdsCount].dstSet           = descriptorSet;
+-							wds[wdsCount].dstBinding       = bindInfo.samplerBinding;
+-							wds[wdsCount].dstArrayElement  = 0;
+-							wds[wdsCount].descriptorCount  = 1;
+-							wds[wdsCount].descriptorType   = VK_DESCRIPTOR_TYPE_SAMPLER;
+-							wds[wdsCount].pImageInfo       = &imageInfo[imageCount];
+-							wds[wdsCount].pBufferInfo      = NULL;
+-							wds[wdsCount].pTexelBufferView = NULL;
+-							++wdsCount;
+-
+-							++imageCount;
+-						}
+-						break;
++						writes[numWrites++] =
++						{
++							.binding = bindInfo.binding,
++							.type    = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
++							.image   = &imageInfo[imageCount],
++							.buffer  = NULL,
++						};
++						writes[numWrites++] =
++						{
++							.binding = bindInfo.samplerBinding,
++							.type    = VK_DESCRIPTOR_TYPE_SAMPLER,
++							.image   = &imageInfo[imageCount],
++							.buffer  = NULL,
++						};
++						++imageCount;
+ 					}
++					break;
+ 				}
+ 			}
+ 
+-			const uint32_t vsSize = _program.m_vsh->m_size;
+-			const uint32_t fsSize = NULL != _program.m_fsh ? _program.m_fsh->m_size : 0;
++			const uint64_t setKey = key.end();
+ 
+-			if (0 < vsSize)
++			if (keep)
+ 			{
+-				bufferInfo[bufferCount].buffer = _uniformBuffer;
+-				bufferInfo[bufferCount].offset = 0;
+-				bufferInfo[bufferCount].range  = vsSize;
++				const VkDescriptorSet kept = m_stormDescriptorSets.find(setKey);
+ 
+-				wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-				wds[wdsCount].pNext            = NULL;
+-				wds[wdsCount].dstSet           = descriptorSet;
+-				wds[wdsCount].dstBinding       = _program.m_vsh->m_uniformBinding;
+-				wds[wdsCount].dstArrayElement  = 0;
+-				wds[wdsCount].descriptorCount  = 1;
+-				wds[wdsCount].descriptorType   = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+-				wds[wdsCount].pImageInfo       = NULL;
+-				wds[wdsCount].pBufferInfo      = &bufferInfo[bufferCount];
+-				wds[wdsCount].pTexelBufferView = NULL;
+-				++wdsCount;
+-				++bufferCount;
++				if (VK_NULL_HANDLE != kept)
++				{
++					return kept;
++				}
+ 			}
+ 
+-			if (0 < fsSize)
++			if (0 < vsSize)
+ 			{
+-				bufferInfo[bufferCount].buffer = _uniformBuffer;
+-				bufferInfo[bufferCount].offset = 0;
+-				bufferInfo[bufferCount].range  = fsSize;
++				bufferInfo[bufferCount] = { .buffer = _uniformBuffer, .offset = 0, .range = vsSize };
++				writes[numWrites++] = { _program.m_vsh->m_uniformBinding, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, NULL, &bufferInfo[bufferCount++] };
++			}
+ 
+-				wds[wdsCount].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+-				wds[wdsCount].pNext            = NULL;
+-				wds[wdsCount].dstSet           = descriptorSet;
+-				wds[wdsCount].dstBinding       = _program.m_fsh->m_uniformBinding;
+-				wds[wdsCount].dstArrayElement  = 0;
+-				wds[wdsCount].descriptorCount  = 1;
+-				wds[wdsCount].descriptorType   = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+-				wds[wdsCount].pImageInfo       = NULL;
+-				wds[wdsCount].pBufferInfo      = &bufferInfo[bufferCount];
+-				wds[wdsCount].pTexelBufferView = NULL;
+-				++wdsCount;
+-				++bufferCount;
++			if (0 < fsSize)
++			{
++				bufferInfo[bufferCount] = { .buffer = _uniformBuffer, .offset = 0, .range = fsSize };
++				writes[numWrites++] = { _program.m_fsh->m_uniformBinding, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, NULL, &bufferInfo[bufferCount++] };
+ 			}
+ 
+-			vkUpdateDescriptorSets(m_device, wdsCount, wds, 0, NULL);
++			const VkDescriptorSet descriptorSet = keep
++				? m_stormDescriptorSets.add(setKey, _program.m_descriptorSetLayout)
++				: allocDescriptorSet(_program.m_descriptorSetLayout)
++				;
++
++			VkWriteDescriptorSet wds[kMaxDescriptorSets];
++
++			for (uint32_t ii = 0; ii < numWrites; ++ii)
++			{
++				wds[ii].sType            = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
++				wds[ii].pNext            = NULL;
++				wds[ii].dstSet           = descriptorSet;
++				wds[ii].dstBinding       = writes[ii].binding;
++				wds[ii].dstArrayElement  = 0;
++				wds[ii].descriptorCount  = 1;
++				wds[ii].descriptorType   = writes[ii].type;
++				wds[ii].pImageInfo       = writes[ii].image;
++				wds[ii].pBufferInfo      = writes[ii].buffer;
++				wds[ii].pTexelBufferView = NULL;
++			}
+ 
+-			VkDescriptorSet temp = descriptorSet;
+-			release(temp);
++			vkUpdateDescriptorSets(m_device, numWrites, wds, 0, NULL);
+ 
+ 			return descriptorSet;
+ 		}
+@@ -7877,8 +7921,9 @@ VK_IMPORT_DEVICE
+ 		uint16_t m_numDescriptorPools[BGFX_CONFIG_MAX_FRAME_LATENCY];
+ 		uint16_t m_descriptorPoolIdx;
+ 
+-		typedef stl::unordered_map<uint32_t, VkDescriptorSet> DescriptorSetMap;
+-		DescriptorSetMap m_descriptorSetMap;
++		DescriptorSetCacheVK m_stormDescriptorSets;
++		uint32_t m_stormBindingEpoch = 1; // steps with every release of a view or a sampler
++		uint32_t m_stormViewSerial   = 0; // of the last cached view
+ 
+ 		VkPipelineCache  m_pipelineCache;
+ 
+@@ -7976,7 +8021,7 @@ VK_IMPORT_DEVICE
+ 		StateCacheT<VkRenderPass> m_renderPassCache;
+ 		StateCacheT<VkSampler> m_samplerCache;
+ 		StateCacheT<uint32_t> m_samplerBorderColorCache;
+-		StateCacheLru<VkImageView, 1024> m_imageViewCache;
++		StateCacheLru<ImageViewVK, 1024> m_imageViewCache;
+ 
+ 		SwapChain m_mainSwapChain;
+ 		uint32_t  m_reset;
+@@ -8096,6 +8141,23 @@ VK_IMPORT_DEVICE
+ 		s_renderVK = NULL;
+ 	}
+ 
++	// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): what the textures remember of their bindings names views
++	// and samplers: none is trusted once one of those has been released.
++	template<typename Ty>
++	static void stormReleased()
++	{
++		if constexpr (bx::isSame<Ty, VkImageView>()
++		||            bx::isSame<Ty, VkSampler>() )
++		{
++			++s_renderVK->m_stormBindingEpoch;
++		}
++
++		if constexpr (bx::isSame<Ty, VkSampler>() )
++		{
++			s_renderVK->m_stormDescriptorSets.forget();
++		}
++	}
++
+ #define VK_DESTROY_FUNC(_name)                                                          \
+ 	void vkDestroy(Vk##_name& _obj)                                                     \
+ 	{                                                                                   \
+@@ -8108,6 +8170,7 @@ VK_IMPORT_DEVICE
+ 	}                                                                                   \
+ 	void release(Vk##_name& _obj)                                                       \
+ 	{                                                                                   \
++		stormReleased<Vk##_name>();                                                     \
+ 		s_renderVK->release(_obj);                                                      \
+ 	}
+ VK_DESTROY
+@@ -8317,6 +8380,165 @@ VK_DESTROY
+ 		VK_CHECK(vkMapMemory(device, m_deviceMem.mem, m_deviceMem.offset, m_size, 0, (void**)&m_data) );
+ 	}
+ 
++	VkDescriptorSet DescriptorSetCacheVK::find(uint64_t _key)
++	{
++		for (uint32_t ii = head(_key); kNone != ii; ii = m_sets[ii].next)
++		{
++			if (m_sets[ii].key == _key)
++			{
++				use(ii);
++				return m_sets[ii].set;
++			}
++		}
++
++		return VK_NULL_HANDLE;
++	}
++
++	VkDescriptorSet DescriptorSetCacheVK::add(uint64_t _key, VkDescriptorSetLayout _layout)
++	{
++		uint32_t list = 0;
++
++		while (list < m_lists.size()
++		&&     m_lists[list].layout.vk != _layout.vk)
++		{
++			++list;
++		}
++
++		if (list == m_lists.size() )
++		{
++			m_lists.push_back(List{ _layout, kNone, kNone });
++		}
++
++		uint32_t index = m_lists[list].oldest;
++
++		if (kNone != index
++		&&  m_commandBuffer - m_sets[index].used >= kIdle)
++		{
++			unlink(index);
++
++			if (m_sets[index].known)
++			{
++				uint32_t* link = &head(m_sets[index].key);
++
++				while (*link != index)
++				{
++					link = &m_sets[*link].next;
++				}
++
++				*link = m_sets[index].next;
++			}
++		}
++		else
++		{
++			index = uint32_t(m_sets.size() );
++			m_sets.push_back(Set{ .set = alloc(_layout), .list = list });
++		}
++
++		Set& set  = m_sets[index];
++		set.key   = _key;
++		set.used  = m_commandBuffer;
++		set.next  = head(_key);
++		set.known = true;
++		head(_key) = index;
++		pushNewest(index);
++
++		return set.set;
++	}
++
++	void DescriptorSetCacheVK::nextCommandBuffer()
++	{
++		++m_commandBuffer;
++	}
++
++	void DescriptorSetCacheVK::forget()
++	{
++		bx::memSet(m_heads, 0xff, sizeof(m_heads) );
++
++		for (Set& set : m_sets)
++		{
++			set.known = false;
++		}
++	}
++
++	void DescriptorSetCacheVK::shutdown()
++	{
++		for (VkDescriptorPool& pool : m_pools)
++		{
++			vkDestroy(pool);
++		}
++
++		m_pools.clear();
++		m_sets.clear();
++		m_lists.clear();
++		m_inPool = 0;
++		forget();
++	}
++
++	VkDescriptorSet DescriptorSetCacheVK::alloc(VkDescriptorSetLayout _layout)
++	{
++		const VkDevice device = s_renderVK->m_device;
++
++		VkDescriptorSetAllocateInfo dsai;
++		dsai.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
++		dsai.pNext              = NULL;
++		dsai.descriptorSetCount = 1;
++		dsai.pSetLayouts        = &_layout;
++
++		VkDescriptorSet set    = VK_NULL_HANDLE;
++		VkResult        result = VK_ERROR_OUT_OF_POOL_MEMORY;
++
++		if (0 != m_inPool)
++		{
++			dsai.descriptorPool = m_pools.back();
++			result = vkAllocateDescriptorSets(device, &dsai, &set);
++		}
++
++		if (VK_ERROR_OUT_OF_POOL_MEMORY == result
++		||  VK_ERROR_FRAGMENTED_POOL    == result)
++		{
++			m_pools.push_back(s_renderVK->createDescriptorPool(kSetsPerPool, 0) );
++			m_inPool = 0;
++
++			dsai.descriptorPool = m_pools.back();
++			result = vkAllocateDescriptorSets(device, &dsai, &set);
++		}
++
++		VK_CHECK(result);
++		m_inPool = (m_inPool + 1) % kSetsPerPool;
++
++		return set;
++	}
++
++	void DescriptorSetCacheVK::unlink(uint32_t _set)
++	{
++		const Set& set  = m_sets[_set];
++		List&      list = m_lists[set.list];
++
++		(kNone != set.newer ? m_sets[set.newer].older : list.newest) = set.older;
++		(kNone != set.older ? m_sets[set.older].newer : list.oldest) = set.newer;
++	}
++
++	void DescriptorSetCacheVK::pushNewest(uint32_t _set)
++	{
++		Set&  set  = m_sets[_set];
++		List& list = m_lists[set.list];
++
++		set.newer = kNone;
++		set.older = list.newest;
++		(kNone != list.newest ? m_sets[list.newest].newer : list.oldest) = _set;
++		list.newest = _set;
++	}
++
++	void DescriptorSetCacheVK::use(uint32_t _set)
++	{
++		if (m_sets[_set].used != m_commandBuffer)
++		{
++			m_sets[_set].used = m_commandBuffer;
++			unlink(_set);
++			pushNewest(_set);
++		}
++	}
++
+ 	void StagingScratchBufferVK::createUniform(uint32_t _size, uint32_t _count)
+ 	{
+ 		const VkPhysicalDeviceLimits& deviceLimits = s_renderVK->m_deviceProperties.limits;
+@@ -8395,12 +8617,47 @@ VK_DESTROY
+ 		const VkPhysicalDeviceLimits& deviceLimits = s_renderVK->m_deviceProperties.limits;
+ 		const uint32_t align = uint32_t(deviceLimits.minUniformBufferOffsetAlignment);
+ 
+-		m_usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
++		m_usage     = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
++		m_numShared = _numChunks;
+ 		create(_chunkSize, _numChunks, align);
+ 	}
+ 
++	void ChunkedScratchBufferVK::write(ChunkedScratchBufferOffset& _outSbo, const void* _vsData, uint32_t _vsSize, const void* _fsData, uint32_t _fsSize)
++	{
++		const uint32_t vsSize = bx::strideAlign(_vsSize, m_align);
++		const uint32_t fsSize = bx::strideAlign(_fsSize, m_align);
++
++		const Alloc    sba = alloc(vsSize + fsSize);
++		const ChunkVK& sbc = m_chunks[sba.chunkIdx];
++
++		_outSbo.buffer     = sbc.buffer;
++		_outSbo.offsets[0] = sbc.base + sba.offset;
++		_outSbo.offsets[1] = sbc.base + sba.offset + vsSize;
++
++		bx::memCopy(&sbc.data[sba.offset], _vsData, _vsSize);
++
++		if (0 < _fsSize)
++		{
++			bx::memCopy(&sbc.data[sba.offset + vsSize], _fsData, _fsSize);
++		}
++	}
++
+ 	void ChunkedScratchBufferVK::createChunk(ChunkVK& _chunk)
+ 	{
++		const uint32_t index = uint32_t(m_chunks.size() );
++
++		if (0     <  index
++		&&  index <  m_numShared)
++		{
++			_chunk       = m_chunks[0];
++			_chunk.base  = index*m_chunkSize;
++			_chunk.data += _chunk.base;
++			return;
++		}
++
++		const uint32_t size = 0 == index ? m_numShared*m_chunkSize : m_chunkSize;
++		_chunk.base = 0;
++
+ 		const VkAllocationCallbacks* allocatorCb = s_renderVK->m_allocatorCb;
+ 		const VkDevice device = s_renderVK->m_device;
+ 
+@@ -8409,7 +8666,7 @@ VK_DESTROY
+ 			.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+ 			.pNext = NULL,
+ 			.flags = 0,
+-			.size  = m_chunkSize,
++			.size  = size,
+ 			.usage = m_usage,
+ 			.sharingMode           = VK_SHARING_MODE_EXCLUSIVE,
+ 			.queueFamilyIndexCount = 0,
+@@ -8439,15 +8696,20 @@ VK_DESTROY
+ 			VK_CHECK(s_renderVK->allocateMemory(&mr, flags, &_chunk.deviceMem, true) );
+ 		}
+ 
+-		BX_ASSERT(mr.size >= m_chunkSize, "Memory requirement is smaller than the requested chunk size.");
++		BX_ASSERT(mr.size >= size, "Memory requirement is smaller than the requested chunk size.");
+ 
+ 		VK_CHECK(vkBindBufferMemory(device, _chunk.buffer, _chunk.deviceMem.mem, _chunk.deviceMem.offset) );
+ 
+-		VK_CHECK(vkMapMemory(device, _chunk.deviceMem.mem, _chunk.deviceMem.offset, m_chunkSize, 0, (void**)&_chunk.data) );
++		VK_CHECK(vkMapMemory(device, _chunk.deviceMem.mem, _chunk.deviceMem.offset, size, 0, (void**)&_chunk.data) );
+ 	}
+ 
+ 	void ChunkedScratchBufferVK::destroyChunk(ChunkVK& _chunk)
+ 	{
++		if (0 != _chunk.base)
++		{
++			return; // in the first one's buffer
++		}
++
+ 		vkUnmapMemory(s_renderVK->m_device, _chunk.deviceMem.mem);
+ 
+ 		s_renderVK->release(_chunk.buffer);
+@@ -8463,7 +8725,7 @@ VK_DESTROY
+ 		range.sType  = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+ 		range.pNext  = NULL;
+ 		range.memory = _chunk.deviceMem.mem;
+-		range.offset = _chunk.deviceMem.offset;
++		range.offset = _chunk.deviceMem.offset + _chunk.base;
+ 		range.size   = bx::alignUp(_size, align);
+ 		VK_CHECK(vkFlushMappedMemoryRanges(s_renderVK->m_device, 1, &range) );
+ 	}
+@@ -9021,8 +9283,6 @@ VK_DESTROY
+ 		}
+ 
+ 		m_numTextures = 0;
+-		m_msaaMask    = 0;
+-		m_unboundKinds = 0;
+ 
+ 		for (uint8_t stage = 0; stage < BX_COUNTOF(m_bindInfo); ++stage)
+ 		{
+@@ -9060,14 +9320,42 @@ VK_DESTROY
+ 				if (UINT32_MAX != index)
+ 				{
+ 					m_textures[m_numTextures] = shader->m_textures[index];
+-					m_msaaMask |= shader->m_textures[index].msaa ? UINT32_C(1) << stage : 0;
+-					m_unboundKinds |= unboundKind(shader->m_textures[index].type) << ( (stage * 2) & 31);
+ 					index = m_numTextures;
+ 					m_numTextures++;
+ 				}
+ 			}
+ 		}
+ 
++		{
++			// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): programs with the same hash take the same sets.
++			DescriptorSetKeyVK key;
++
++			for (const BindInfo& bindInfo : m_bindInfo)
++			{
++				const TextureBindInfo texture = UINT32_MAX == bindInfo.index
++					? TextureBindInfo{ VK_IMAGE_VIEW_TYPE_MAX_ENUM, false }
++					: m_textures[bindInfo.index]
++					;
++				key.add(uint64_t(isValid(bindInfo.uniformHandle) )<<32 | uint32_t(bindInfo.type) );
++				key.add(uint64_t(bindInfo.binding)<<32 | uint32_t(bindInfo.samplerBinding) );
++				key.add(uint64_t(texture.msaa)<<32 | uint32_t(texture.type) );
++			}
++
++			for (const ShaderVK* shader : { m_vsh, m_fsh })
++			{
++				for (uint32_t ii = 0, num = NULL != shader ? shader->m_numBindings : 0; ii < num; ++ii)
++				{
++					const VkDescriptorSetLayoutBinding& binding = shader->m_bindings[ii];
++					key.add(uint64_t(binding.binding)<<32 | uint32_t(binding.descriptorType) );
++					key.add(uint64_t(binding.descriptorCount)<<32 | uint32_t(binding.stageFlags) );
++				}
++
++				key.add(NULL != shader ? shader->m_uniformBinding : UINT32_MAX);
++			}
++
++			m_stormBindHash = key.end();
++		}
++
+ 		m_descriptorSetLayout = VK_NULL_HANDLE;
+ 
+ 		uint32_t numBindings = m_vsh->m_numBindings + (m_fsh ? m_fsh->m_numBindings : 0);
+@@ -13797,7 +14085,7 @@ VK_DESTROY
+ 		bool hasPredefined = false;
+ 		VkPipeline currentPipeline = VK_NULL_HANDLE;
+ 		VkDescriptorSet currentDescriptorSet = VK_NULL_HANDLE;
+-		uint32_t currentBindHash = 0;
++		DescriptorSetSourceVK currentSetSource = {}; // of currentDescriptorSet, or none
+ 		uint32_t descriptorSetCount = 0;
+ 		ChunkedScratchBufferOffset currentSbo = { .buffer = VK_NULL_HANDLE, .offsets = { 0, 0 } };
+ 		uint32_t currentNumOffsets = 0;
+@@ -13943,7 +14231,7 @@ VK_DESTROY
+ 					if (wasCompute)
+ 					{
+ 						wasCompute = false;
+-						currentBindHash = 0;
++						currentSetSource = {};
+ 					}
+ 
+ 					if (beginRenderPass && (false
+@@ -14228,7 +14516,7 @@ VK_DESTROY
+ 					if (!wasCompute)
+ 					{
+ 						wasCompute = true;
+-						currentBindHash = 0;
++						currentSetSource = {};
+ 
+ 						BGFX_VK_PROFILER_END();
+ 						setViewType(viewName, "C");
+@@ -14313,46 +14601,22 @@ VK_DESTROY
+ 							}
+ 						}
+ 
+-						bx::HashMurmur2A hash;
+-						hash.begin();
+-						hash.add(program.m_descriptorSetLayout);
+-						hash.add(program.m_msaaMask);
+-						hash.add(program.m_unboundKinds); // Storm Engine patch: the descriptor set depends on them
+-						hash.add(bindIdx);
+-						hash.add(currentSbo.buffer);
+-						hash.add(vsSize);
+-						hash.add(0);
+-
+-						if (VK_IMAGE_LAYOUT_UNDEFINED != m_readOnlyDepthLayout)
++						// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): what the set of the last draw was made of.
++						const DescriptorSetSourceVK setSource =
+ 						{
+-							hash.add(m_readOnlyDepthLayout);
+-						}
+-
+-						const uint32_t bindHash = hash.end();
+-
+-						if (currentBindHash != bindHash)
++							.bindHash       = program.m_stormBindHash,
++							.uniformBuffer  = currentSbo.buffer,
++							.layout         = program.m_descriptorSetLayout,
++							.bindIdx        = bindIdx,
++							.sizes          = uint32_t(vsSize) | uint32_t(0)<<16,
++							.readOnlyLayout = m_readOnlyDepthLayout,
++						};
++
++						if (!setSource.isEqual(currentSetSource) )
+ 						{
+-							currentBindHash = bindHash;
+-
+-							DescriptorSetMap::const_iterator it = m_descriptorSetMap.find(bindHash);
+-							if (it == m_descriptorSetMap.end() )
+-							{
+-								VkDescriptorSet descriptorSet = getDescriptorSet(
+-									  program
+-									, renderBind
+-									, currentSbo.buffer
+-									, _render->m_colorPalette
+-								);
+-
+-								m_descriptorSetMap.insert(stl::make_pair(bindHash, descriptorSet) );
+-								currentDescriptorSet = descriptorSet;
+-
+-								descriptorSetCount++;
+-							}
+-							else
+-							{
+-								currentDescriptorSet = it->second;
+-							}
++							currentSetSource = setSource;
++							currentDescriptorSet = getDescriptorSet(program, renderBind, currentSbo.buffer, _render->m_colorPalette);
++							descriptorSetCount++;
+ 						}
+ 
+ 						vkCmdBindDescriptorSets(
+@@ -14703,46 +14967,22 @@ VK_DESTROY
+ 							}
+ 						}
+ 
+-						bx::HashMurmur2A hash;
+-						hash.begin();
+-						hash.add(program.m_descriptorSetLayout);
+-						hash.add(program.m_msaaMask);
+-						hash.add(program.m_unboundKinds); // Storm Engine patch: the descriptor set depends on them
+-						hash.add(bindIdx);
+-						hash.add(currentSbo.buffer);
+-						hash.add(vsSize);
+-						hash.add(fsSize);
+-
+-						if (VK_IMAGE_LAYOUT_UNDEFINED != m_readOnlyDepthLayout)
++						// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): what the set of the last draw was made of.
++						const DescriptorSetSourceVK setSource =
+ 						{
+-							hash.add(m_readOnlyDepthLayout);
+-						}
+-
+-						const uint32_t bindHash = hash.end();
+-
+-						if (currentBindHash != bindHash)
++							.bindHash       = program.m_stormBindHash,
++							.uniformBuffer  = currentSbo.buffer,
++							.layout         = program.m_descriptorSetLayout,
++							.bindIdx        = bindIdx,
++							.sizes          = uint32_t(vsSize) | uint32_t(fsSize)<<16,
++							.readOnlyLayout = m_readOnlyDepthLayout,
++						};
++
++						if (!setSource.isEqual(currentSetSource) )
+ 						{
+-							currentBindHash = bindHash;
+-
+-							DescriptorSetMap::const_iterator it = m_descriptorSetMap.find(bindHash);
+-							if (it == m_descriptorSetMap.end() )
+-							{
+-								VkDescriptorSet descriptorSet = getDescriptorSet(
+-									  program
+-									, renderBind
+-									, currentSbo.buffer
+-									, _render->m_colorPalette
+-									);
+-
+-								m_descriptorSetMap.insert(stl::make_pair(bindHash, descriptorSet) );
+-								currentDescriptorSet = descriptorSet;
+-
+-								descriptorSetCount++;
+-							}
+-							else
+-							{
+-								currentDescriptorSet = it->second;
+-							}
++							currentSetSource = setSource;
++							currentDescriptorSet = getDescriptorSet(program, renderBind, currentSbo.buffer, _render->m_colorPalette);
++							descriptorSetCount++;
+ 						}
+ 
+ 						vkCmdBindDescriptorSets(
+diff --git a/src/renderer_vk.h b/src/renderer_vk.h
+index ed9d57e..d3584b1 100644
+--- a/src/renderer_vk.h
++++ b/src/renderer_vk.h
+@@ -477,6 +477,7 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 	struct ChunkVK
+ 	{
+ 		VkBuffer buffer;
++		uint32_t base; // Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): of the chunk in the buffer
+ 		DeviceMemoryAllocationVK deviceMem;
+ 		uint8_t* data;
+ 	};
+@@ -485,12 +486,17 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 	{
+ 		void createUniform(uint32_t _chunkSize, uint32_t _numChunks);
+ 
++		// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): as ChunkedScratchBufferT's, for chunks which
++		// do not begin at the start of their buffer.
++		void write(ChunkedScratchBufferOffset& _outSbo, const void* _vsData, uint32_t _vsSize, const void* _fsData = NULL, uint32_t _fsSize = 0);
++
+ 		void createChunk(ChunkVK& _chunk);
+ 		void destroyChunk(ChunkVK& _chunk);
+ 		void flushChunk(ChunkVK& _chunk, uint32_t _size);
+ 		uint32_t currentFrameInFlight() const;
+ 
+ 		VkBufferUsageFlags m_usage;
++		uint32_t m_numShared; // the first chunks lie in one buffer, so that descriptor sets of all frames name the same
+ 	};
+ 
+ 	struct BufferVK
+@@ -563,6 +569,135 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 		bool msaa;
+ 	};
+ 
++	// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): an image view and its number, which no other view of
++	// the run has: a descriptor set is found again by the numbers, a destroyed view's handle can come back.
++	struct ImageViewVK
++	{
++		VkImageView view;
++		uint32_t    serial;
++	};
++
++	inline void release(ImageViewVK& _view)
++	{
++		release(_view.view);
++	}
++
++	// What a texture was last bound with, and the sampler and the view that made. RendererContextVK::getTextureBinding.
++	struct TextureBindingVK
++	{
++		uint64_t    sampling   = 0;
++		uint64_t    range      = 0;
++		VkSampler   sampler    = VK_NULL_HANDLE;
++		VkImageView view       = VK_NULL_HANDLE;
++		uint32_t    viewSerial = 0;
++		uint32_t    epoch      = 0; // m_stormBindingEpoch it is good for, 0: none
++		uint16_t    viewHandle = kInvalidHandle;
++	};
++
++	struct DescriptorSetKeyVK
++	{
++		void add(uint64_t _value)
++		{
++			m_hash  = (m_hash ^ _value) * UINT64_C(0x9e3779b97f4a7c15);
++			m_hash ^= m_hash >> 32;
++		}
++
++		uint64_t end() const
++		{
++			return m_hash;
++		}
++
++		uint64_t m_hash = UINT64_C(0xcbf29ce484222325);
++	};
++
++	// What the descriptor set of a draw is made of, for the draws after it.
++	struct DescriptorSetSourceVK
++	{
++		bool isEqual(const DescriptorSetSourceVK& _other) const
++		{
++			return bindHash       == _other.bindHash
++				&& uniformBuffer.vk == _other.uniformBuffer.vk
++				&& layout.vk      == _other.layout.vk
++				&& bindIdx        == _other.bindIdx
++				&& sizes          == _other.sizes
++				&& readOnlyLayout == _other.readOnlyLayout
++				;
++		}
++
++		uint64_t              bindHash       = 0;
++		VkBuffer              uniformBuffer  = VK_NULL_HANDLE;
++		VkDescriptorSetLayout layout         = VK_NULL_HANDLE;
++		uint32_t              bindIdx        = UINT32_MAX;
++		uint32_t              sizes          = 0;
++		VkImageLayout         readOnlyLayout = VK_IMAGE_LAYOUT_UNDEFINED;
++	};
++
++	// Descriptor sets kept from frame to frame, by the hash of what is written in them. A set is rewritten for new
++	// content once no command buffer in flight can use it.
++	class DescriptorSetCacheVK
++	{
++	public:
++		DescriptorSetCacheVK()
++		{
++			forget();
++		}
++
++		VkDescriptorSet find(uint64_t _key);
++		// The set to write what `_key` names into.
++		VkDescriptorSet add(uint64_t _key, VkDescriptorSetLayout _layout);
++		// Called when a command buffer begins, after the wait for the one whose place it takes.
++		void nextCommandBuffer();
++		// No set is found any more: something they name was destroyed.
++		void forget();
++		void shutdown();
++
++	private:
++		static constexpr uint32_t kSetsPerPool = 128;
++		static constexpr uint32_t kNumHeads    = 1024;
++		// A set which this many command buffers did not use is rewritten before a new one is made. More than are in
++		// flight, so that pictures which take turns (history buffers, cascades drawn every few frames) keep theirs.
++		static constexpr uint32_t kIdle        = 32;
++		static_assert(kIdle > BGFX_CONFIG_MAX_FRAME_LATENCY);
++
++		static constexpr uint32_t kNone = UINT32_MAX;
++
++		struct Set
++		{
++			uint64_t        key;
++			VkDescriptorSet set;
++			uint32_t        used;  // command buffer
++			uint32_t        list;  // of its layout
++			uint32_t        newer; // in the list
++			uint32_t        older;
++			uint32_t        next;  // with the same head
++			bool            known; // is under its head
++		};
++
++		struct List
++		{
++			VkDescriptorSetLayout layout;
++			uint32_t newest;
++			uint32_t oldest;
++		};
++
++		uint32_t& head(uint64_t _key)
++		{
++			return m_heads[_key & (kNumHeads-1)];
++		}
++
++		VkDescriptorSet alloc(VkDescriptorSetLayout _layout);
++		void unlink(uint32_t _set);
++		void pushNewest(uint32_t _set);
++		void use(uint32_t _set);
++
++		stl::vector<Set>              m_sets;
++		stl::vector<List>             m_lists;
++		stl::vector<VkDescriptorPool> m_pools;
++		uint32_t m_heads[kNumHeads];
++		uint32_t m_inPool        = 0; // sets taken from the last pool
++		uint32_t m_commandBuffer = 0;
++	};
++
+ 	struct ShaderVK
+ 	{
+ 		char m_stormName[48] = {}; // Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): bgfx::setName
+@@ -629,8 +764,7 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 
+ 		TextureBindInfo m_textures[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS];
+ 		uint8_t m_numTextures;
+-		uint32_t m_msaaMask;
+-		uint32_t m_unboundKinds; // Storm Engine patch: two bits per stage, the kind of texture a sampler takes unset
++		uint64_t m_stormBindHash; // Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): of its bindings
+ 
+ 		PredefinedUniform m_predefined[PredefinedUniform::Count * 2];
+ 		uint8_t m_numPredefined;
+@@ -804,6 +938,8 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 
+ 		VkImageLayout m_sampledLayout;
+ 
++		TextureBindingVK m_stormBinding; // Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch)
++
+ 		ReadbackVK m_readback;
+ 		VideoDecoderVK* m_videoDecoder;
+ 
