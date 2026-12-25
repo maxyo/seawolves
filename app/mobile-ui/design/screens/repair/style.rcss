@@ -19,6 +19,7 @@ s-repair .rp-do { min-width: 200dp; }
 @media (max-width: 700dp) {
     s-repair .rp-part { gap: @{space.sm}dp; padding: 0 @{space.md}dp; }
     s-repair .rp-takes { flex-basis: 108dp; }
+    s-repair c-quantity .fitting { flex-basis: 226dp; }
     s-repair .rp-do { min-width: 150dp; }
 }
 /* a low screen (a large interface on a phone): the three lines whole over a lower bar */

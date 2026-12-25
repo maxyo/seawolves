@@ -3,7 +3,7 @@
 s-nations { display: block; width: 100%; height: 100%; }
 s-nations .na-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; max-height: 460dp; }
 s-nations .na-matrix { flex: 1 1 0; min-width: 0; height: 100%; }
-s-nations .na-side { flex: 0 0 auto; width: 34%; min-width: 280dp; max-width: 420dp; height: 100%; }
+s-nations .na-side { flex: 0 0 auto; width: 34%; min-width: 312dp; max-width: 420dp; height: 100%; }
 s-nations .na-grid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 @{space.md}dp; }
 s-nations .na-row { flex: 1 1 0; min-height: 34dp; max-height: 72dp; display: flex; flex-direction: row; align-items: stretch; border-bottom: 1dp @{color.brassLine/.22}; }
 s-nations .na-head { flex: 0 0 auto; min-height: 48dp; border-bottom: 1dp @{color.brassLine/.35}; }
@@ -15,9 +15,8 @@ s-nations .na-dot { width: 4dp; height: 4dp; border-radius: 2dp; background-colo
 s-nations .na-legend { flex: 0 0 auto; display: flex; flex-direction: row; justify-content: space-between; padding: @{space.sm}dp @{space.lg}dp; background-color: @{color.black/.2}; }
 s-nations .na-key { display: flex; flex-direction: row; align-items: center; gap: @{space.xs}dp; }
 s-nations .na-key-text { font-size: @{type.caption}dp; color: @{color.textSecond}; }
-s-nations .na-title { flex: 0 0 auto; height: 26dp; display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+s-nations .na-title { flex: 0 0 auto; min-height: 26dp; display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
 s-nations .na-title c-label { flex: 1 1 0; min-width: 0; width: auto; overflow: hidden; }
-s-nations .na-title c-label > .text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 s-nations .na-title c-icon-button { flex: 0 0 auto; margin: -11dp -8dp -11dp 0; }
 s-nations .na-reps { flex: 0 0 auto; display: flex; flex-direction: column; }
 s-nations .na-rep { flex: 0 0 auto; height: 24dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }

@@ -63,11 +63,11 @@ s-shipyard .sy-gun.end { flex: 0 0 64dp; }
 s-shipyard .sy-gun.row { flex-direction: row; align-items: baseline; gap: @{space.sm}dp; }
 s-shipyard .sy-gun-n { font-weight: bold; font-size: @{type.name}dp; line-height: 26dp; color: @{color.text}; }
 s-shipyard .sy-gun-k { font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; white-space: nowrap; }
-/* the game's windows as sheets: from the top of the ship's card (header 48 dp + the panel's gap) to the bottom, so the
+/* the game's windows as sheets, its questions in the middle as everywhere: from the top of the ship's card (header 48 dp + the panel's gap) to the bottom, so the
    sheet never covers the header's purse */
-s-shipyard c-dialog#sheet { align-items: stretch; padding-top: 58dp; }
-s-shipyard c-dialog#sheet > .outer > .box { height: 100%; max-height: 460dp; overflow-y: auto; gap: @{space.sm}dp; padding: @{space.md}dp @{space.panelPadH}dp; }
-s-shipyard c-dialog#sheet > .outer > .box > .body { flex: 1 1 0; min-height: 0; }
+s-shipyard c-dialog.variant-sheet { align-items: stretch; padding-top: 58dp; }
+s-shipyard c-dialog.variant-sheet > .outer > .box { height: 100%; max-height: 460dp; overflow-y: auto; gap: @{space.sm}dp; padding: @{space.md}dp @{space.panelPadH}dp; }
+s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-height: 0; }
 
 /* a narrow screen: the words need the room of the picture (the list has a small one), her name stands over the figures */
 @media (max-width: 700dp) {
@@ -82,7 +82,7 @@ s-shipyard c-dialog#sheet > .outer > .box > .body { flex: 1 1 0; min-height: 0; 
 /* a low screen (a large interface on a phone): the lines keep their height and scroll */
 @media (max-height: 340dp) {
     s-shipyard .sy-right > .inner { gap: 2dp; padding: @{space.sm}dp @{space.md}dp; }
-    s-shipyard c-dialog#sheet { padding-top: @{space.sm}dp; padding-bottom: @{space.sm}dp; }
-    s-shipyard c-dialog#sheet > .outer > .box { max-height: 96vh; gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; }
+    s-shipyard c-dialog.variant-sheet { padding-top: @{space.sm}dp; padding-bottom: @{space.sm}dp; }
+    s-shipyard c-dialog.variant-sheet > .outer > .box { max-height: 96vh; gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; }
     s-shipyard .sy-deck { width: 240dp; height: 94dp; }
 }

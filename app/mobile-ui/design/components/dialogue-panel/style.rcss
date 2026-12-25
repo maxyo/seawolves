@@ -26,8 +26,8 @@ c-dialogue-panel .dp-stroke.left { decorator: linear-gradient(90deg, @{color.pen
 c-dialogue-panel .dp-stroke.right { decorator: linear-gradient(90deg, @{color.penStroke/.55}, @{color.penStroke/0}); }
 c-dialogue-panel .dp-lozenge { width: 5dp; height: 5dp; background-color: @{color.wax}; transform: rotate(45deg); }
 c-dialogue-panel .dp-replies { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: row; flex-wrap: wrap; }
-/* the fade ends inside the stain of the sheet's edge: its foot is a little darker than the paper */
-c-dialogue-panel .dp-replies > .scroll-fade { left: 10dp; right: 10dp; decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom} 75%, @{color.paperBottom/.9}); }
+/* what lies below the sheet's foot is under a soft shade: the paper is painted, no one colour is its own */
+c-dialogue-panel .dp-replies > .scroll-fade { left: 10dp; right: 10dp; decorator: linear-gradient(@{color.paperEdge/0}, @{color.paperEdge/.3}); }
 /* Pages remain: the replies wait (still laid out, so the pager can measure them). */
 c-dialogue-panel ui-pages.more ~ .dp-foot { visibility: hidden; pointer-events: none; }
 c-dialogue-panel ui-pages.last ~ .dp-turn { display: none; }
