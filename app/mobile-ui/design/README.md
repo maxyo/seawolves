@@ -209,7 +209,7 @@ changes, only the parts that read it are set again.
   `or(a, b)`, `len`, `num` (thin-space thousands), `str`, `int`, `round`, `min`, `max`,
   `clamp`, `abs`, `in(x, 'a', 'b')`, `pick(key, 'a', 1, 'b', 2, fallback)`, `starts`,
   `contains`, `ends`, `replace(s, from, to)`, `split(s, sep)`, `word(s)` (letters of its longest
-  word), `range(n)`, `digits('1 500')`,
+  word), `range(n)`, `digits('1 500')`, `capital(s)` (its first letter),
   `has(obj, 'k')`, `is_object`, `is_array`, `is_string`, `json(x)` (to pass a structure
   to a nested component: `props="{{ json(it.q) }}"`; the value itself is passed, never text),
   `[a, b]` and `{key: value}`, `image_kind(image, icon)` (see below).

@@ -1,5 +1,6 @@
 #include "template.h"
 #include "component_spec.h"
+#include "text_utf8.h"
 
 #include <RmlUi/Core/StringUtilities.h>
 
@@ -304,6 +305,7 @@ enum class Function : uint8_t
     Word,
     Range,
     Digits,
+    Capital,
     Json,
     Tr,
     ImageKind,
@@ -336,6 +338,7 @@ const std::vector<std::pair<std::string_view, Function>> &Functions()
                                                                                  {"word", Function::Word},
                                                                                  {"range", Function::Range},
                                                                                  {"digits", Function::Digits},
+                                                                                 {"capital", Function::Capital},
                                                                                  {"json", Function::Json},
                                                                                  {"tr", Function::Tr},
                                                                                  {"image_kind", Function::ImageKind},
@@ -1024,6 +1027,8 @@ class Evaluator
                     longest = std::max(longest, ++letters);
             return Own(longest);
         }
+        case Function::Capital: // capital('пираты'): a game's word as a line starts
+            return Own(Capitalized(ToText(arg(0))));
         case Function::Digits: { // number written with spaces or thin spaces → number
             std::string kept;
             for (const char c : ToText(arg(0)))

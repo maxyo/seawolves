@@ -286,6 +286,7 @@ static void Helpers(const Json &scope)
     ExpectValue("digits('1\xE2\x80\xAF"
                 "500') + 1",
                 scope, "1501");
+    ExpectValue("capital('пираты') + ' ' + capital('Holland') + capital('')", scope, "Пираты Holland");
 }
 
 // No silent fallbacks: wrong specs, props, enum values, icons and expressions are errors.
