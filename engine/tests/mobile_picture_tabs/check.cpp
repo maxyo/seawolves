@@ -94,13 +94,18 @@ int main()
     picture.commands = false;
     assert(read().actions.empty());
     picture.commands = true;
-    // An atlas whose TabDeSelected is empty: the active tab is the one drawn, another is still pressed.
-    pictures.deselected = {0, .5f, 0, .5f};
+    // An atlas whose TabDeSelected is empty: the active tab is the one drawn, another is still pressed. The picture
+    // service moves every edge half a texel inwards, so an empty crop comes inside out, and it finds no texture for it.
+    const std::string atlas = picture.m_mobileTexturePath;
+    pictures.deselected = {.001f, .502f, -.001f, .498f};
     picture.m_nodeName = "TABBTN_1";
     w = read();
     assert(w.value == "1" && w.images.size() == 1);
-    picture.m_v[0].tv = picture.m_v[3].tv = .5f;
-    picture.m_v[3].tu = 0;
+    picture.m_v[0].tu = .001f;
+    picture.m_v[0].tv = .502f;
+    picture.m_v[3].tu = -.001f;
+    picture.m_v[3].tv = .498f;
+    picture.m_mobileTexturePath.clear();
     w = read();
     assert(w.value == "0" && w.images.empty() && w.actions == std::vector<std::string>{"press"});
     picture.m_pcGroupName = "OTHER"; // not a tab: a picture that draws nothing is no picture
@@ -108,8 +113,9 @@ int main()
     MobilePictureCollect(picture, screen, nothing);
     assert(nothing.empty());
     pictures.deselected = {0, 0, .5f, .5f};
-    picture.m_v[0].tv = 0;
-    picture.m_v[3].tu = .5f;
+    picture.m_mobileTexturePath = atlas;
+    picture.m_v[0].tu = picture.m_v[0].tv = 0;
+    picture.m_v[3].tu = picture.m_v[3].tv = .5f;
     // The image's source: the atlas entry, else the texture and the rectangle shown.
     picture.m_pcGroupName = "PERK_ENABLE";
     picture.m_mobilePictureName = "BasicDefense";

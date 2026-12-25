@@ -13,7 +13,7 @@
 //     rank (a card's, as the game names its picture: "7", "J"), lifted (a die in the cup for the throw), mark (the
 //     piece's number to mark it for the throw, "" not markable)}
 //   ourCount, theirCount: what the game counts the row ("" while it counts nothing shown): the dice's combination
-//     (the game's type, 1..8), the cards' points
+//     ("five", "four", "full", "straight", "three", "two_pairs", "pair", "none"), the cards' points
 //   moves.{mark (dice may be marked now), throw (dice: how many the throw throws; cards: 1 a card may be taken; 0
 //     neither), pass (keep the dice as they lie, or stand)}; deck (the game shows a cup or a deck)
 extern void TouchAdpTable_State(aref ui, aref out);

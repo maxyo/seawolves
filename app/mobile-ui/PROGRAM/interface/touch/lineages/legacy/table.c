@@ -5,7 +5,7 @@
 // openExit, bStartGame (the stage), dir_i (whose turn), dir_i_start (who began), npchar (the opponent); dice:
 // bLockClick, DiceState.Hero.d<n> (a face, "" not thrown) with .Mix (in the cup), DiceState.<side>.Result.Type; cards:
 // cardMove. A card counts what NullCharacter.Cards says of its picture.
-// data: kind ("dice", "cards").
+// data: kind ("dice", "cards"); dice: types.t<n>, the combination the game's type n is (the games number them apart).
 
 #define TOUCH_LEG_TABLE_CARDS 36
 #define TOUCH_LEG_TABLE_HAND 18
@@ -49,17 +49,21 @@ int TouchLegTable_Points(string picture)
 	return 0;
 }
 
-// The game's type of a row of dice ("Hero", "Comp"), "" for none it names.
-string TouchLegTable_Combination(string side)
+// The combination the game sees in a row of dice ("Hero", "Comp"), "" while it has judged none.
+string TouchLegTable_Combination(string side, aref types)
 {
 	string type = UiGameText("DiceState." + side + ".Result.Type");
 	if (type == "") return "";
-	int n = sti(type);
-	if (n < 1 || n > 8) return "";
-	return "" + n;
+	if (!CheckAttribute(types, "t" + type))
+	{
+		UiError("table game: the dice's type " + type + " has no name");
+		return "";
+	}
+	string at = "t" + type;
+	return types.(at);
 }
 
-void TouchLegTable_Dice(aref model, aref out)
+void TouchLegTable_Dice(aref model, aref types, aref out)
 {
 	bool open = sti(out.open);
 	bool locked = UiGameInt("bLockClick") != 0;
@@ -107,7 +111,7 @@ void TouchLegTable_Dice(aref model, aref out)
 	}
 	if (start) marked = 5;
 	out.ourCount = "";
-	if (whole) out.ourCount = TouchLegTable_Combination("Hero");
+	if (whole) out.ourCount = TouchLegTable_Combination("Hero", types);
 	makearef(row, out.theirs);
 	whole = true;
 	for (n = 1; n <= 5; n++)
@@ -121,7 +125,7 @@ void TouchLegTable_Dice(aref model, aref out)
 		piece.mark = "";
 	}
 	out.theirCount = "";
-	if (whole) out.theirCount = TouchLegTable_Combination("Comp");
+	if (whole) out.theirCount = TouchLegTable_Combination("Comp", types);
 	out.moves.throw = 0;
 	if (start || reroll) out.moves.throw = marked;
 	out.moves.pass = reroll && marked == 0 && CheckAttribute(model, "B_ICON_1");
@@ -200,7 +204,12 @@ void TouchAdpTable_State(aref ui, aref out)
 		}
 	}
 	out.open = UiGameInt("openExit") != 0;
-	if (out.kind == "dice") TouchLegTable_Dice(model, out);
+	if (out.kind == "dice")
+	{
+		aref types;
+		makearef(types, ui.data.types);
+		TouchLegTable_Dice(model, types, out);
+	}
 	else TouchLegTable_Cards(model, out);
 }
 

@@ -42,7 +42,8 @@
       ["MAIN_BACK", "image"], ["KEY_*", "text|image"], ["TIP_*", "text"], ["beta_*", "text"], ["gamebalance", "text"],
       ["INFO_TEXT", "text"], ["Money", "text"], ["MoneyInChest", "text"], ["ICON_*", "image"], ["Money_*", "image"],
       ["GOLD", "image"]
-    ]
+    ],
+    "table-dice": [["B_HeroDice*", "button"], ["HeroDice*", "image"], ["CompDice*", "image"], ["Dice*", "image"]]
   },
   "segments": [
     {"file": "interface/touch/core/core.c", "core": true},
@@ -795,12 +796,16 @@
       "provides": ["adapter:table"],
       "binds": [
         {
-          "capability": "table_dice", "interface": "boal_dice",
-          "nodes": [
-            "@table-game", ["B_HeroDice*", "button"], ["HeroDice*", "image"], ["CompDice*", "image"],
-            ["Dice*", "image"]
-          ],
-          "data": {"kind": "dice"}
+          "capability": "table_dice", "set": "legacy", "interface": "boal_dice", "nodes": ["@table-game", "@table-dice"],
+          "data": {"kind": "dice",
+                   "types": {"t1": "five", "t2": "straight", "t3": "four", "t4": "full", "t5": "three",
+                             "t6": "two_pairs", "t7": "pair", "t8": "none"}}
+        },
+        {
+          "capability": "table_dice", "set": "caribbean_legend", "interface": "boal_dice", "nodes": ["@table-game", "@table-dice"],
+          "data": {"kind": "dice",
+                   "types": {"t1": "five", "t2": "four", "t3": "full", "t4": "straight", "t5": "three",
+                             "t6": "two_pairs", "t7": "pair", "t8": "none"}}
         },
         {
           "capability": "table_cards", "interface": "boal_cards",

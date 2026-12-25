@@ -168,8 +168,9 @@
 - Карты: отметки и флаги стоят на своих городах.
 - Торговля, команда и перегрузка: на концах ползунка написано, что и сколько будет: «Продать 40», «Купить 900».
 - Caribbean Legend: в костях и картах счёт побед и итог игры стоят над кнопками.
-- Caribbean Legend: на столе видны сами кости; у контрабандиста цены продажи и покупки стоят на своих местах; при обмене
-  с кораблём можно открыть «Орудия»; у выловленной бочки свои столбцы и вкладки, как в игре.
+- Caribbean Legend: на столе видны сами кости, а комбинации (каре, фул, стрит) названы верно; у
+  контрабандиста цены продажи и покупки стоят на своих местах; при обмене с кораблём можно открыть «Орудия»; у
+  выловленной бочки свои столбцы и вкладки, как в игре.
 - Caribbean Legend: в окне отдыха способы отдыха больше не двоятся; у зелий и амулетов в снаряжении свои значки.
 - Тысячи в числах отделяются пробелом везде; длинные названия кораблей и умений не обрезаются и не касаются соседних.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
@@ -447,7 +448,8 @@
 - Maps: marks and flags stand on their own towns.
 - Trade, crew and cargo transfer: each end of the slider says what it does and how much: "Sell 40", "Buy 900".
 - Caribbean Legend: dice and cards show the rounds won and lost and the money won over the buttons.
-- Caribbean Legend: the dice are seen on the table; the smuggler's selling and buying prices stand in their own columns;
+- Caribbean Legend: the dice are seen on the table and their combinations (four of a kind, full house, straight) are
+  named rightly; the smuggler's selling and buying prices stand in their own columns;
   the guns can be opened when trading with another ship; a barrel picked up at sea has the game's own columns and tabs.
 - Caribbean Legend: the ways to rest are no longer listed twice; potions and amulets have their own icons in the
   equipment.

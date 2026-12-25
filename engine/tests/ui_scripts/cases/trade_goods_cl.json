@@ -831,7 +831,7 @@
      {
       "node": "QTY_Result",
       "type": "text",
-      "label": "Деньги 1040, вес 2",
+      "label": "Деньги 920, вес 2",
       "index": -1
      },
      {
@@ -2512,7 +2512,7 @@
      "disabled": false,
      "label": "<trade.sell> 20",
      "reason": "",
-     "sub": "1 040"
+     "sub": "920"
     },
     "stats": [
      {

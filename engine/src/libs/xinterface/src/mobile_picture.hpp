@@ -35,7 +35,7 @@ void MobilePictureCollect(const Picture &p, std::string_view screen, std::vector
                            p.m_rect.top * 8192 + p.m_rect.left, p.m_bSelected && p.m_bClickable && !p.m_bLockStatus});
         return;
     }
-    if (p.m_mobileTexturePath.empty() || p.m_pTex)
+    if (p.m_pTex)
         return;
     const auto &v = p.m_v;
     MobileWidget widget{p.m_nodeName, "image", "", "", -1, p.m_rect.top * 8192 + p.m_rect.left, false};
@@ -45,6 +45,7 @@ void MobilePictureCollect(const Picture &p, std::string_view screen, std::vector
         screen == "questbook" &&
         (name == "TABBTN_QUEST" || name == "TABBTN_QUESTARJ" || name == "TABBTN_INFO" || name == "TABBTN_CASHBOOK" ||
          name == "TABBTN_STATISTIC" || name == "TABBTN_SHIP_PLACE" || name == "TABBTN_STOREBOOK");
+    bool drawsNothing = false; // the shut tab, in an atlas that has no artwork for it: it has no texture either
     if ((numberedTab || journalTab) && p.m_pcGroupName && storm::iEquals(p.m_pcGroupName, "TABS"))
     {
         FXYRECT active;
@@ -52,11 +53,16 @@ void MobilePictureCollect(const Picture &p, std::string_view screen, std::vector
         {
             const bool deselected =
                 v[0].tu == active.left && v[0].tv == active.top && v[3].tu == active.right && v[3].tv == active.bottom;
-            const bool drawsNothing = active.left == active.right || active.top == active.bottom;
+            // The service moves every edge half a texel inwards: an empty crop comes inside out.
+            drawsNothing = active.right <= active.left || active.bottom <= active.top;
             widget.value = deselected != drawsNothing ? "1" : "0";
         }
     }
-    auto ref = storm::mobile::Reference({p.m_mobileTexturePath, {v[0].tu, v[0].tv, v[3].tu, v[3].tv}}, v[0].color);
+    if (p.m_mobileTexturePath.empty() && !drawsNothing)
+        return;
+    storm::mobile::ImageRef ref;
+    if (!p.m_mobileTexturePath.empty())
+        ref = storm::mobile::Reference({p.m_mobileTexturePath, {v[0].tu, v[0].tv, v[3].tu, v[3].tv}}, v[0].color);
     if (!ref.handle && widget.value.empty())
         return;
     widget.enabled = p.m_bSelected && p.m_bClickable && !p.m_bLockStatus;

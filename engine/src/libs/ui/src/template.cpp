@@ -301,6 +301,7 @@ enum class Function : uint8_t
     Ends,
     Replace,
     Split,
+    Word,
     Range,
     Digits,
     Json,
@@ -332,6 +333,7 @@ const std::vector<std::pair<std::string_view, Function>> &Functions()
                                                                                  {"ends", Function::Ends},
                                                                                  {"replace", Function::Replace},
                                                                                  {"split", Function::Split},
+                                                                                 {"word", Function::Word},
                                                                                  {"range", Function::Range},
                                                                                  {"digits", Function::Digits},
                                                                                  {"json", Function::Json},
@@ -1012,6 +1014,15 @@ class Evaluator
             for (int i = 0; i < count; ++i)
                 list.push_back(i);
             return Own(std::move(list));
+        }
+        case Function::Word: { // word('Heavy weapons') → 7: the letters of the longest word, for a column's share
+            size_t longest = 0, letters = 0;
+            for (const char c : ToText(arg(0)))
+                if (c == ' ')
+                    letters = 0;
+                else if ((c & 0xC0) != 0x80) // not a UTF-8 continuation byte
+                    longest = std::max(longest, ++letters);
+            return Own(longest);
         }
         case Function::Digits: { // number written with spaces or thin spaces → number
             std::string kept;
