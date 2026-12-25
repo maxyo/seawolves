@@ -9,17 +9,66 @@
 #include <glm/gtc/noise.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <random>
-#include <type_traits>
 
 namespace storm::fx
 {
-uint8_t EncodeResponse(float response)
+namespace
 {
-    const float v = std::clamp(response, 0.0f, 1.0f);
+// `v` (0..1) as an sRGB channel.
+uint8_t EncodeSrgb(float v)
+{
     const float c = v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;
     return uint8_t(std::lround(c * 255.0f));
+}
+
+// EncodeSrgb by lookup: a sky encodes millions of responses.
+class SrgbCodes
+{
+    static constexpr int kStarts = 4096;
+    std::array<float, 257> from_{};        // the least value of each code; past the last code, above every value
+    std::array<uint8_t, kStarts> start_{}; // the code of i / kStarts
+
+  public:
+    SrgbCodes()
+    {
+        for (int code = 1; code < 256; ++code)
+        {
+            // The floats of [0, 1] are in the order of their bits.
+            uint32_t below = 0, at = std::bit_cast<uint32_t>(1.0f);
+            while (at - below > 1)
+            {
+                const uint32_t middle = below + (at - below) / 2;
+                (EncodeSrgb(std::bit_cast<float>(middle)) >= code ? at : below) = middle;
+            }
+            from_[size_t(code)] = std::bit_cast<float>(at);
+        }
+        from_[256] = 2.0f;
+        for (int i = 0; i < kStarts; ++i)
+            start_[size_t(i)] = EncodeSrgb(float(i) / float(kStarts));
+    }
+    uint8_t operator()(float response) const
+    {
+        const float v = std::clamp(response, 0.0f, 1.0f);
+        size_t code = start_[size_t(std::min(int(v * float(kStarts)), kStarts - 1))];
+        while (v >= from_[code + 1])
+            ++code;
+        return uint8_t(code);
+    }
+};
+
+const SrgbCodes &Codes()
+{
+    static const SrgbCodes codes;
+    return codes;
+}
+} // namespace
+
+uint8_t EncodeResponse(float response)
+{
+    return Codes()(response);
 }
 
 float DecodeResponse(uint8_t channel)
@@ -135,32 +184,37 @@ struct Volume
     int n = 0;
     float period = 0.0f;
 
-    float voxel(int level, int x, int y, int z) const
-    {
-        const int m = n >> level;
-        x &= m - 1;
-        y &= m - 1;
-        z &= m - 1;
-        return levels[size_t(level)][(size_t(z) * size_t(m) + size_t(y)) * size_t(m) + size_t(x)];
-    }
     float trilinear(int level, glm::vec3 p) const
     {
-        const glm::vec3 q = p / period * float(n >> level) - 0.5f;
+        const int m = n >> level, wrap = m - 1;
+        const glm::vec3 q = p / period * float(m) - 0.5f;
         const glm::vec3 f = glm::floor(q), t = q - f;
         const int x = int(f.x), y = int(f.y), z = int(f.z);
-        const float c00 = glm::mix(voxel(level, x, y, z), voxel(level, x + 1, y, z), t.x);
-        const float c10 = glm::mix(voxel(level, x, y + 1, z), voxel(level, x + 1, y + 1, z), t.x);
-        const float c01 = glm::mix(voxel(level, x, y, z + 1), voxel(level, x + 1, y, z + 1), t.x);
-        const float c11 = glm::mix(voxel(level, x, y + 1, z + 1), voxel(level, x + 1, y + 1, z + 1), t.x);
+        const float *const v = levels[size_t(level)].data();
+        const size_t side = size_t(m), x0 = size_t(x & wrap), x1 = size_t((x + 1) & wrap);
+        const size_t y0 = size_t(y & wrap) * side, y1 = size_t((y + 1) & wrap) * side;
+        const float *const z0 = v + size_t(z & wrap) * side * side, *const z1 =
+                                                                        v + size_t((z + 1) & wrap) * side * side;
+        const auto along = [&](const float *row) { return glm::mix(row[x0], row[x1], t.x); };
+        const float c00 = along(z0 + y0), c10 = along(z0 + y1), c01 = along(z1 + y0), c11 = along(z1 + y1);
         return glm::mix(glm::mix(c00, c10, t.y), glm::mix(c01, c11, t.y), t.z);
     }
-    // Filtered to `footprint` metres: between the two levels whose voxels bracket it.
-    float sample(glm::vec3 p, float footprint) const
+    // A lookup filtered to `footprint` metres: between the two levels whose voxels bracket it.
+    struct Lod
+    {
+        int l0 = 0, l1 = 0;
+        float t = 0.0f;
+    };
+    Lod At(float footprint) const
     {
         const float lod = std::clamp(std::log2(footprint / (period / float(n))), 0.0f, float(levels.size() - 1));
         const int l0 = int(lod), l1 = std::min(l0 + 1, int(levels.size()) - 1);
-        const float a = trilinear(l0, p);
-        return l1 == l0 || lod == float(l0) ? a : glm::mix(a, trilinear(l1, p), lod - float(l0));
+        return {l0, l1, lod - float(l0)};
+    }
+    float sample(glm::vec3 p, const Lod &lod) const
+    {
+        const float a = trilinear(lod.l0, p);
+        return lod.l1 == lod.l0 || lod.t == 0.0f ? a : glm::mix(a, trilinear(lod.l1, p), lod.t);
     }
 };
 
@@ -179,14 +233,17 @@ Volume MakeVolume(int n, float period, ParallelFor &workers, float (*value)(glm:
     for (int m = n / 2; m >= 8; m /= 2)
     {
         std::vector<float> next(size_t(m) * size_t(m) * size_t(m));
-        const int level = int(v.levels.size()) - 1;
         for (int z = 0; z < m; ++z)
             for (int y = 0; y < m; ++y)
                 for (int x = 0; x < m; ++x)
                 {
                     float sum = 0.0f;
                     for (int k = 0; k < 8; ++k)
-                        sum += v.voxel(level, 2 * x + (k & 1), 2 * y + (k >> 1 & 1), 2 * z + (k >> 2));
+                    {
+                        const size_t side = size_t(2 * m), i = size_t(2 * x + (k & 1));
+                        const size_t j = size_t(2 * y + (k >> 1 & 1)), l = size_t(2 * z + (k >> 2));
+                        sum += v.levels.back()[(l * side + j) * side + i];
+                    }
                     next[(size_t(z) * size_t(m) + size_t(y)) * size_t(m) + size_t(x)] = sum / 8.0f;
                 }
         v.levels.push_back(std::move(next));
@@ -252,15 +309,16 @@ constexpr float kErode = 0.3f;
 // The cut's edge (CoverCut::edge): the cumulus' firm, the upper sheet's wide, so its cells fade out at their rims.
 constexpr float kBaseEdge = 0.08f, kUpperEdge = 0.3f;
 
-// A field over the layer's plane out to kPlaneReach metres, tabulated every kPlaneCell metres: the large-scale fields
-// (the clouds' groups, the warp of their pattern), smooth enough for bilinear lookups.
+// The large-scale fields over the layer's plane out to kReach metres, tabulated every kCell metres, smooth enough for
+// bilinear lookups: a factor on the shape (groups of clouds and clear stretches tens of kilometres across), the warp's
+// two components, the share of the second lookup of the shape (0..1).
 struct Plane
 {
     static constexpr float kCell = 1000.0f, kReach = 200000.0f;
     static constexpr int kSide = int(2.0f * kReach / kCell) + 1;
-    std::vector<float> v = std::vector<float>(size_t(kSide) * size_t(kSide));
+    std::vector<glm::vec4> v = std::vector<glm::vec4>(size_t(kSide) * size_t(kSide));
 
-    float at(glm::vec2 p) const
+    glm::vec4 at(glm::vec2 p) const
     {
         const glm::vec2 q = glm::clamp((p + kReach) / kCell, 0.0f, float(kSide - 1) - 0.001f);
         const int x = int(q.x), z = int(q.y);
@@ -333,9 +391,19 @@ struct Cumulus
     const Volume &shape, &erosion;
     Pattern pattern;
     glm::vec2 shift; // how far the layer has drifted (metres)
-    // Groups of clouds and clear stretches tens of kilometres across: a factor on the shape; the warp's two
-    // components; the share of the second lookup of the shape (0..1).
-    Plane masses, warp_x, warp_z, second;
+    Plane large;
+
+    // The volumes' filtering for lookups of one footprint.
+    struct Filter
+    {
+        Volume::Lod shape, second, erosion;
+        float mean = 0.0f; // finer than the footprint the erosion is its mean: the share of it
+    };
+    Filter FilterFor(float footprint) const
+    {
+        return {shape.At(footprint), shape.At(footprint / kSecondScale), erosion.At(footprint),
+                glm::smoothstep(0.25f, 0.5f, footprint / (kErosionPeriod / 8.0f))};
+    }
 
     // The cumulus' height profile at `h` (0 base .. 1 the highest top): a sharp rise over the base (flat bases) and a
     // steady fall to the top, so a cut at `c` keeps a cloud up to 1 - c / shape: its top rises with the shape as
@@ -345,31 +413,30 @@ struct Cumulus
     {
         return glm::smoothstep(0.0f, 0.05f, h) * std::max(1.0f - h, 0.0f);
     }
-    // At `p` (x, height over the base, z; metres), filtered to `footprint` metres. Where it cannot pass `above` (0 or
-    // more) it is some value no higher: the erosion only takes away.
-    float Density(glm::vec3 p, float footprint, float above = -1.0f) const
+    // At `p` (x, height over the base, z; metres). Where it cannot pass `above` (0 or more) it is some value no higher:
+    // the erosion only takes away.
+    float Density(glm::vec3 p, const Filter &filter, float above) const
     {
         const float g = Gradient(p.y / kCloudDepth);
         if (g <= 0.0f)
             return 0.0f;
         // The large-scale fields are tabulated about the eye, already moved by the drift.
         const glm::vec2 plane{p.x, p.z};
-        const glm::vec2 warped = plane - shift + kWarp * glm::vec2(warp_x.at(plane), warp_z.at(plane));
+        const glm::vec4 field = large.at(plane);
+        const glm::vec2 warped = plane - shift + kWarp * glm::vec2(field.y, field.z);
         const glm::vec2 q = pattern.turn * warped;
         const glm::vec2 s = q + pattern.shape_shift, e = q + pattern.erosion_shift;
-        const float share = second.at(plane);
-        float form = share < 1.0f ? shape.sample({s.x, p.y, s.y}, footprint) : 0.0f;
+        const float share = field.w;
+        float form = share < 1.0f ? shape.sample({s.x, p.y, s.y}, filter.shape) : 0.0f;
         if (share > 0.0f)
         {
             const glm::vec2 t = pattern.second_turn * warped / kSecondScale + pattern.second_shift;
-            form = glm::mix(form, shape.sample({t.x, p.y, t.y}, footprint / kSecondScale), share);
+            form = glm::mix(form, shape.sample({t.x, p.y, t.y}, filter.second), share);
         }
-        const float base = form * masses.at(plane) * g;
+        const float base = form * field.x * g;
         if (above >= 0.0f && base <= above)
             return base;
-        // Finer than the footprint the erosion is its mean.
-        const float eroded = glm::mix(erosion.sample({e.x, p.y, e.y}, footprint), 0.5f,
-                                      glm::smoothstep(0.25f, 0.5f, footprint / (kErosionPeriod / 8.0f)));
+        const float eroded = glm::mix(erosion.sample({e.x, p.y, e.y}, filter.erosion), 0.5f, filter.mean);
         const float floor = eroded * kErode;
         return (base - floor) / (1.0f - floor);
     }
@@ -396,34 +463,29 @@ struct Texel : Coverage
     Response response{};
 };
 
-// Texel `i` of a cube of `size` from a cube of `n` texels a face (no larger), bilinear within the face; `at(j)`: the
-// smaller cube's texel j (a float or an array of them).
-template <typename At> auto FaceBilinear(size_t i, int size, int n, At &&at)
+// Row `row` (of all faces') of a cube of `size` from a cube `from` of `n` texels a face (no larger), bilinear within
+// the face: `C` values a texel.
+template <size_t C> void FaceBilinearRow(size_t row, int size, int n, const float *from, float *out)
 {
-    const size_t face_texels = size_t(size) * size_t(size), in = i % face_texels;
-    const size_t face = i / face_texels;
     const float r = float(n) / float(size);
-    const auto coord = [&](size_t c, int &c0, int &c1) {
+    const auto coord = [&](size_t c, size_t &c0, size_t &c1) {
         const float f = std::clamp((float(c) + 0.5f) * r - 0.5f, 0.0f, float(n - 1));
-        c0 = int(f);
-        c1 = std::min(c0 + 1, n - 1);
-        return f - float(c0);
+        c0 = size_t(int(f));
+        c1 = std::min(c0 + 1, size_t(n - 1));
+        return f - float(int(f));
     };
-    int x0, x1, y0, y1;
-    const float fx = coord(in % size_t(size), x0, x1), fy = coord(in / size_t(size), y0, y1);
-    const auto texel = [&](int x, int y) -> decltype(auto) {
-        return at((face * size_t(n) + size_t(y)) * size_t(n) + size_t(x));
-    };
-    std::remove_cvref_t<decltype(texel(0, 0))> out;
-    const auto lerp = [&](const auto &a, const auto &b, const auto &c, const auto &d) {
-        return glm::mix(glm::mix(a, b, fx), glm::mix(c, d, fx), fy);
-    };
-    if constexpr (std::is_floating_point_v<decltype(out)>)
-        out = lerp(texel(x0, y0), texel(x1, y0), texel(x0, y1), texel(x1, y1));
-    else
-        for (size_t c = 0; c < out.size(); ++c)
-            out[c] = lerp(texel(x0, y0)[c], texel(x1, y0)[c], texel(x0, y1)[c], texel(x1, y1)[c]);
-    return out;
+    size_t y0, y1;
+    const float fy = coord(row % size_t(size), y0, y1);
+    const float *const face = from + row / size_t(size) * size_t(n) * size_t(n) * C;
+    const float *const above = face + y0 * size_t(n) * C, *const below = face + y1 * size_t(n) * C;
+    for (size_t x = 0; x < size_t(size); ++x)
+    {
+        size_t x0, x1;
+        const float fx = coord(x, x0, x1);
+        for (size_t c = 0; c < C; ++c)
+            out[x * C + c] = glm::mix(glm::mix(above[x0 * C + c], above[x1 * C + c], fx),
+                                      glm::mix(below[x0 * C + c], below[x1 * C + c], fx), fy);
+    }
 }
 
 // A made layer: its texels' coverage at `size`, their responses on a cube of `light_size` (the same or smaller, taken
@@ -433,19 +495,22 @@ struct Layer
     int size = 0, light_size = 0;
     std::vector<Coverage> texels;
     std::vector<Response> light;
+    CoverCut cut;
 
-    Response ResponseAt(size_t i) const
+    // The responses of row `row` (of all faces'): the layer's own, or made in `out` (`size` texels).
+    const Response *Responses(size_t row, std::vector<Response> &out) const
     {
         if (light_size == size)
-            return light[i];
-        return FaceBilinear(i, size, light_size, [&](size_t j) -> const Response & { return light[j]; });
+            return light.data() + row * size_t(size);
+        FaceBilinearRow<6>(row, size, light_size, light.front().data(), out.front().data());
+        return out.data();
     }
 };
 
 // A layer whose responses are its texels' own.
 Layer Whole(const std::vector<Texel> &texels, int size)
 {
-    Layer out{size, size, {}, {}};
+    Layer out{size, size, {}, {}, {}};
     out.texels.reserve(texels.size());
     out.light.reserve(texels.size());
     for (const Texel &t : texels)
@@ -678,7 +743,7 @@ float CumulusAlpha(const Cumulus &clouds, glm::vec3 raw, int n, int fine)
         // Higher up nothing denser can be met.
         if (Cumulus::Gradient(p.y / kCloudDepth) < densest)
             return false;
-        densest = std::max(densest, clouds.Density(p, footprint, densest));
+        densest = std::max(densest, clouds.Density(p, clouds.FilterFor(footprint), densest));
         return true;
     });
     return densest;
@@ -708,7 +773,8 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
     float weight = 0.0f, through = 1.0f;
     int points = 0;
     ViewRay(v, angle, angle, [&](glm::vec3 p, float footprint, float step) {
-        const float above = clouds.Density(p, footprint, std::max(seen_cut, 0.0f)) - seen_cut;
+        const Cumulus::Filter filter = clouds.FilterFor(footprint);
+        const float above = clouds.Density(p, filter, std::max(seen_cut, 0.0f)) - seen_cut;
         if (above <= 0.0f)
             return true;
         const float opacity = 1.0f - std::exp(-kExtinction * above / (1.0f - seen_cut) * step);
@@ -723,7 +789,7 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
                 const glm::vec3 q = p + kAxes[k] * (kLightStep * (float(i) - 0.5f));
                 if (q.y < 0.0f || q.y > kCloudDepth)
                     break;
-                depth += std::max(clouds.Density(q, footprint, cut) - cut, 0.0f) / (1.0f - cut) * kLightStep;
+                depth += std::max(clouds.Density(q, filter, cut) - cut, 0.0f) / (1.0f - cut) * kLightStep;
             }
             // A cumulus' shaded side and base take the sun's light scattered through it, not only what passes
             // straight.
@@ -736,7 +802,8 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
 }
 
 // The alpha at or above which the share `cover` of the weighted texels lies, for each step of the cover.
-std::array<float, kCoverSteps + 1> CoverThresholds(const std::vector<Coverage> &texels, float edge)
+std::array<float, kCoverSteps + 1> CoverThresholds(ParallelFor &workers, const std::vector<Coverage> &texels,
+                                                   float edge)
 {
     std::vector<std::pair<float, float>> sorted; // alpha, weight; densest first
     float total = 0.0f;
@@ -746,7 +813,15 @@ std::array<float, kCoverSteps + 1> CoverThresholds(const std::vector<Coverage> &
             sorted.emplace_back(t.alpha, t.weight);
             total += t.weight;
         }
-    std::ranges::sort(sorted, std::greater<>{});
+    // Sorted in parts, the parts merged in pairs: equal pairs are the same, so any order of the work gives one result.
+    constexpr size_t kParts = 16;
+    const auto part = [&](size_t i) { return sorted.begin() + std::ptrdiff_t(sorted.size() * i / kParts); };
+    workers.run(kParts, [&](size_t i) { std::sort(part(i), part(i + 1), std::greater<>{}); });
+    for (size_t width = 1; width < kParts; width *= 2)
+        workers.run(kParts / (2 * width), [&](size_t i) {
+            const size_t first = 2 * width * i;
+            std::inplace_merge(part(first), part(first + width), part(first + 2 * width), std::greater<>{});
+        });
     std::array<float, kCoverSteps + 1> threshold{};
     float above = 0.0f;
     size_t i = 0;
@@ -769,57 +844,79 @@ float Opacity(float alpha, CoverCut::Remap remap)
 
 // The responses scaled so their means over the clouds (opacity-weighted) are Caribbean Legend's cubes' (`positive`,
 // `negative`), written premultiplied by the alpha.
-CloudCube Pack(const Layer &layer, glm::vec3 positive, glm::vec3 negative, CoverCut::Remap mean_cover)
+CloudCube Pack(ParallelFor &workers, const Layer &layer, glm::vec3 positive, glm::vec3 negative,
+               CoverCut::Remap mean_cover)
 {
-    const std::vector<Coverage> &texels = layer.texels;
-    std::array<double, 6> sum{};
-    double weight = 0.0;
-    for (size_t i = 0; i < texels.size(); ++i)
+    const size_t side = size_t(layer.size), rows = 6 * side;
+    // `visit(texel, its index, its response)` over a row.
+    const auto each = [&](size_t row, auto &&visit) {
+        std::vector<Response> made(side);
+        const Response *const responses = layer.Responses(row, made);
+        for (size_t x = 0; x < side; ++x)
+            visit(layer.texels[row * side + x], row * side + x, responses[x]);
+    };
+    struct Sum
     {
-        const double w = double(texels[i].weight) * Opacity(texels[i].alpha, mean_cover);
-        if (w <= 0.0)
-            continue;
-        const Response r = layer.ResponseAt(i);
+        std::array<double, 6> response{};
+        double weight = 0.0;
+    };
+    std::vector<Sum> sums(rows);
+    // The scale leaves out the brightest few texels (clamped): the 8 bits go to the rest. Every few texels of a large
+    // cube tell it as well.
+    const size_t stride = std::max<size_t>(layer.texels.size() / (size_t(1) << 17), 1);
+    std::vector<std::vector<Response>> picked(rows);
+    workers.run(rows, [&](size_t row) {
+        Sum &sum = sums[row];
+        each(row, [&](const Coverage &t, size_t i, const Response &r) {
+            const double w = double(t.weight) * Opacity(t.alpha, mean_cover);
+            if (w > 0.0)
+            {
+                for (size_t c = 0; c < 6; ++c)
+                    sum.response[c] += w * r[c];
+                sum.weight += w;
+            }
+            if (i % stride == 0 && t.weight > 0.0f)
+                picked[row].push_back(r);
+        });
+    });
+    Sum all;
+    for (const Sum &sum : sums)
+    {
         for (size_t c = 0; c < 6; ++c)
-            sum[c] += w * r[c];
-        weight += w;
+            all.response[c] += sum.response[c];
+        all.weight += sum.weight;
     }
     const std::array<float, 6> target = {positive.x, positive.y, positive.z, negative.x, negative.y, negative.z};
     std::array<float, 6> gain{};
     for (size_t c = 0; c < 6; ++c)
-        gain[c] = target[c] / float(std::max(sum[c] / weight, 1e-6));
-    // The scale leaves out the brightest few texels (clamped): the 8 bits go to the rest. Every few texels of a large
-    // cube tell it as well.
-    const size_t stride = std::max<size_t>(texels.size() / (size_t(1) << 17), 1);
+        gain[c] = target[c] / float(std::max(all.response[c] / all.weight, 1e-6));
     std::vector<float> values;
-    for (size_t i = 0; i < texels.size(); i += stride)
-        if (texels[i].weight > 0.0f)
-        {
-            const Response r = layer.ResponseAt(i);
+    for (const std::vector<Response> &row : picked)
+        for (const Response &r : row)
             for (size_t c = 0; c < 6; ++c)
                 values.push_back(r[c] * gain[c]);
-        }
     const auto top = values.begin() + std::ptrdiff_t(values.size() * 995 / 1000);
     std::ranges::nth_element(values, top);
     CloudCube cube;
     cube.size = layer.size;
     cube.radiance_scale = *top;
-    cube.a.resize(texels.size() * 4);
-    cube.b.resize(texels.size() * 4);
-    const auto byte = [](float v) { return uint8_t(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
-    for (size_t i = 0; i < texels.size(); ++i)
-    {
-        const float alpha = texels[i].alpha;
-        const Response r = layer.ResponseAt(i);
-        const float k = alpha / cube.radiance_scale;
-        for (size_t c = 0; c < 3; ++c)
-        {
-            cube.a[i * 4 + c] = EncodeResponse(r[c] * gain[c] * k);
-            cube.b[i * 4 + c] = EncodeResponse(r[c + 3] * gain[c + 3] * k);
-        }
-        cube.a[i * 4 + 3] = byte(alpha);
-        cube.b[i * 4 + 3] = 255;
-    }
+    cube.a.resize(layer.texels.size() * 4);
+    cube.b.resize(layer.texels.size() * 4);
+    const SrgbCodes &code = Codes();
+    workers.run(rows, [&](size_t row) {
+        each(row, [&](const Coverage &t, size_t i, const Response &r) {
+            cube.b[i * 4 + 3] = 255;
+            if (t.alpha <= 0.0f)
+                return; // clear sky: black, as the cubes begin
+            const float k = t.alpha / cube.radiance_scale;
+            for (size_t c = 0; c < 3; ++c)
+            {
+                cube.a[i * 4 + c] = code(r[c] * gain[c] * k);
+                cube.b[i * 4 + c] = code(r[c + 3] * gain[c + 3] * k);
+            }
+            cube.a[i * 4 + 3] = uint8_t(std::lround(std::min(t.alpha, 1.0f) * 255.0f));
+        });
+    });
     return cube;
 }
 
@@ -827,23 +924,14 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
 {
     const glm::vec2 at = pattern.field_shift - shift;
     const Cumulus clouds{
-        ShapeVolume(workers),
-        ErosionVolume(workers),
-        pattern,
-        shift,
-        Plane::Make(workers,
-                    [&](glm::vec2 p) {
-                        return glm::mix(0.55f, 1.15f, 0.5f + 0.5f * Octaves(p + at, 24000.0f, 2, Plane::kCell));
-                    }),
-        Plane::Make(
-            workers,
-            [&](glm::vec2 p) { return Octaves(p + at + glm::vec2(5300.0f, 0.0f), kWarpWavelength, 2, Plane::kCell); }),
-        Plane::Make(
-            workers,
-            [&](glm::vec2 p) { return Octaves(p + at + glm::vec2(0.0f, 7700.0f), kWarpWavelength, 2, Plane::kCell); }),
-        Plane::Make(workers, [&](glm::vec2 p) {
-            const float n = Octaves(p + at + glm::vec2(-12100.0f, 3900.0f), kSecondWavelength, 2, Plane::kCell);
-            return glm::smoothstep(-kSecondSpan, kSecondSpan, n);
+        ShapeVolume(workers), ErosionVolume(workers), pattern, shift, Plane::Make(workers, [&](glm::vec2 p) {
+            const auto octaves = [&](glm::vec2 from, float wavelength) {
+                return Octaves(p + at + from, wavelength, 2, Plane::kCell);
+            };
+            return glm::vec4(
+                glm::mix(0.55f, 1.15f, 0.5f + 0.5f * octaves({0.0f, 0.0f}, 24000.0f)),
+                octaves({5300.0f, 0.0f}, kWarpWavelength), octaves({0.0f, 7700.0f}, kWarpWavelength),
+                glm::smoothstep(-kSecondSpan, kSecondSpan, octaves({-12100.0f, 3900.0f}, kSecondWavelength)));
         })};
     // The alpha, like the light, is worked out on the half-size cube (filtered to the full size's texels) and taken
     // bilinearly to the full size: the largest density along neighbouring rays changes smoothly (measured against the
@@ -851,24 +939,26 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
     constexpr int n = kCumulusLightSize, N = kBaseCloudSize;
     const std::vector<float> alpha =
         ForTexels(n, workers, [&](glm::vec3 raw) { return CumulusAlpha(clouds, raw, n, N); });
-    Layer out{N, n, {}, {}};
+    Layer out{N, n, {}, {}, {}};
     out.texels.resize(size_t(6) * N * N);
     workers.run(size_t(6 * N), [&](size_t row) {
         const int face = int(row) / N, y = int(row) % N;
+        std::array<float, N> taken;
+        FaceBilinearRow<1>(row, N, n, alpha.data(), taken.data());
         for (int x = 0; x < N; ++x)
         {
-            const size_t i = row * size_t(N) + size_t(x);
-            Coverage &c = out.texels[i];
+            Coverage &c = out.texels[row * size_t(N) + size_t(x)];
             const glm::vec3 raw = TexelDirection(face, x, y, N);
             if (raw.y <= 0.0f)
                 continue;
             float angle;
             TexelSize(raw, N, c.weight, angle);
-            c.alpha = FaceBilinear(i, N, n, [&](size_t j) { return alpha[j]; });
+            c.alpha = taken[size_t(x)];
         }
     });
     // The responses are worked out for the clouds of half the sky's cover.
-    const float reference = CoverThresholds(out.texels, kBaseEdge)[kCoverSteps / 2];
+    out.cut = {CoverThresholds(workers, out.texels, kBaseEdge), kBaseEdge};
+    const float reference = out.cut.threshold[kCoverSteps / 2];
     out.light.resize(size_t(6) * n * n);
     workers.run(size_t(6 * n), [&](size_t row) {
         const int face = int(row) / n, y = int(row) % n;
@@ -924,17 +1014,17 @@ GeneratedClouds GenerateClouds(CloudLayerSet layers, uint32_t seed, const std::a
     if (layers[1])
     {
         const Layer cumulus = MakeCumulus(workers, pattern, shift[1]);
-        out.base_cut = {CoverThresholds(cumulus.texels, kBaseEdge), kBaseEdge};
-        out.base = Pack(cumulus, kCumulusPositive, kCumulusNegative, out.base_cut.ForCover(0.5f));
+        out.base_cut = cumulus.cut;
+        out.base = Pack(workers, cumulus, kCumulusPositive, kCumulusNegative, out.base_cut.ForCover(0.5f));
     }
     if (layers[0])
     {
         const Layer upper = MakeUpper(workers, pattern, shift[0]);
-        out.upper_cut = {CoverThresholds(upper.texels, kUpperEdge), kUpperEdge};
-        out.upper = Pack(upper, kCumulusPositive, kCumulusNegative, out.upper_cut.ForCover(0.5f));
+        out.upper_cut = {CoverThresholds(workers, upper.texels, kUpperEdge), kUpperEdge};
+        out.upper = Pack(workers, upper, kCumulusPositive, kCumulusNegative, out.upper_cut.ForCover(0.5f));
     }
     if (layers[2])
-        out.rain = Pack(MakeDeck(workers, shift[2]), kRainPositive, kRainNegative, {0.0f, 1.0f});
+        out.rain = Pack(workers, MakeDeck(workers, shift[2]), kRainPositive, kRainNegative, {0.0f, 1.0f});
     return out;
 }
 
