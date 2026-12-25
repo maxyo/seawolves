@@ -2,7 +2,7 @@
 
 #include "istring.hpp"
 #include "model.h"
-#include "object_library.hpp"
+#include "object_container.hpp"
 #include "ship_paint.hpp"
 #include "v_file_service.h"
 
@@ -70,16 +70,7 @@ void AttachContainer(NODE &node, const location::ObjectLibrary &library,
                       node.GetName(), ship);
         return;
     }
-    std::vector<location::ContainerLocator> locators;
-    for (int32_t i = 0; i < info.nlabels; i++)
-    {
-        GEOS::LABEL label;
-        node.geo->GetLabel(i, label);
-        if (label.group_name && label.group_name[0])
-            locators.push_back(location::PlacedLocator(label.group_name, label.name ? label.name : "",
-                                                       *reinterpret_cast<const glm::mat4 *>(label.m)));
-    }
-    const auto expansion = location::ExpandContainer(locators, library);
+    const auto expansion = location::ExpandContainer(location::ContainerLocators(*node.geo), library);
     for (const auto &problem : expansion.problems)
         spdlog::error("ship fittings: '{}' of {}: {}", node.GetName(), ship, problem);
     for (const auto &instance : expansion.instances)
@@ -116,16 +107,11 @@ void AttachFittings(MODEL &model)
     if (containers.empty())
         return;
     const char *ship = model.GetNode(0)->GetName();
-    constexpr const char *file = "resource\\ini\\location_objects.json";
-    const auto text = ReadText(file);
-    if (!text)
-    {
-        spdlog::error("ship fittings: {} has containers and there is no {}", ship, file);
-        return;
-    }
-    const auto library = location::ParseObjectLibrary(*text);
+    const auto library = location::LoadObjectLibrary();
     for (const auto &error : library.errors)
-        spdlog::error("ship fittings: {}: {}", file, error);
+        spdlog::error("ship fittings: {}: {}: {}", ship, location::kObjectLibraryFile, error);
+    if (!library.valid)
+        return;
     const auto decor = ReadHullDecor(model.GetNode(0)->TexturePath());
     for (NODE *container : containers)
         AttachContainer(*container, library, decor, ship);

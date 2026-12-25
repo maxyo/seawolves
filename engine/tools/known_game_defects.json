@@ -1181,6 +1181,13 @@
       "scene": "*"
     },
     {
+      "game": "caribbean_legend",
+      "texture": "location/portspein_02_mask.dds",
+      "named_by": "Resource/Models/Islands/Trinidad/Trinidad.json (SanJose_land_6_0)",
+      "reason": "Caribbean Legend ships location/portspein_01_mask.dds only (searched by name, every extension). Without the mask the game's layers have no weight: that ground is drawn as its base alone, and so does the engine.",
+      "scene": "*"
+    },
+    {
       "game": "legacy",
       "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",

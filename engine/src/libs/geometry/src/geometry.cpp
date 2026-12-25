@@ -16,8 +16,11 @@
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
 
+#include "composed_model.hpp"
+#include "far_lod.hpp"
 #include "geometry_r.h"
 #include "geom_deferred.h"
+#include "lods.hpp"
 #include "texture_base_name.hpp"
 #include "string_compare.hpp"
 
@@ -158,6 +161,8 @@ GEOS *GEOMETRY::CreateGeometry(const char *file_name, const char *light_file_nam
     {
         const std::string lfn = ModelColoursFile(file_name, light_file_name);
         gp = ::CreateGeometry(fnt.c_str(), lfn.empty() ? nullptr : lfn.c_str(), GSR, flags);
+        if (GSR.Composed(fnt) && GSR.ModelMaterials())
+            gp->SetTexturePreset(storm::geometry::kComposedPreset);
     }
     catch (const std::exception &e)
     {
@@ -182,6 +187,19 @@ GEOS *GEOMETRY::CreateGeometry(const char *file_name, const char *light_file_nam
     }
 
     return gp;
+}
+
+std::string GEOMETRY::ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts,
+                                   float nearest)
+{
+    const std::string model = std::string(storm::geometry::far_lod::kComposedFolder) + '\\' + name;
+    GSR.SetComposed(ModelFile(model.c_str()), std::move(parts), nearest);
+    return model;
+}
+
+void GEOMETRY::ForgetComposed(const std::string &name)
+{
+    GSR.ForgetComposed(ModelFile(name.c_str()));
 }
 
 GEOS *GEOMETRY::CreateGeometryDeferred(const char *file_name, const char *light_file_name, int32_t flags,
@@ -259,8 +277,48 @@ void GEOM_SERVICE_R::SetRenderService(VRenderer *render_service)
     vertexDecl_ = RenderService->CreateVertexDeclaration(VertexElements);
 }
 
+void GEOM_SERVICE_R::SetComposed(const std::string &file, std::vector<storm::geometry::ModelPart> parts, float nearest)
+{
+    composed_[file] = {std::move(parts), nearest, {}};
+}
+
+void GEOM_SERVICE_R::ForgetComposed(const std::string &file)
+{
+    composed_.erase(file);
+}
+
+bool GEOM_SERVICE_R::Composed(const std::string &file) const
+{
+    return composed_.contains(file);
+}
+
+GEOM_FILE GEOM_SERVICE_R::Compose(const std::string &file, ComposedParts &composed)
+{
+    const auto started = std::chrono::steady_clock::now();
+    auto made = storm::geometry::Compose(composed.parts, [this](const std::string &model) {
+        const std::string part = ModelFile(model.c_str());
+        storm::geometry::PartFile read;
+        read.bytes = OpenFile(part.c_str()).bytes;
+        storm::scene_data::Report report;
+        read.materials = ReadMaterials(part.c_str(), report);
+        for (const std::string &error : report.errors)
+            spdlog::error("materials: {}: {}", part, error);
+        return read;
+    });
+    for (const std::string &problem : made.problems)
+        spdlog::error("geometry: {}: {}", file, problem);
+    spdlog::info("geometry: {}: {} of {} models composed, {} objects into {}, {} KiB in {:.0f} ms", file, made.placed,
+                 composed.parts.size(), made.objects, made.written, made.bytes.size() / 1024,
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    composed.uv_density = std::move(made.uv_density);
+    composed_materials_ = {file, std::move(made.materials)};
+    return {std::make_shared<const std::vector<char>>(std::move(made.bytes))};
+}
+
 GEOM_FILE GEOM_SERVICE_R::OpenFile(const char *fname)
 {
+    if (const auto composed = composed_.find(fname); composed != composed_.end())
+        return Compose(composed->first, composed->second);
     if (RenderService)
     {
         RenderService->ProgressView();
@@ -329,6 +387,16 @@ std::string GEOM_SERVICE_R::TextureFile(const char *fname) const
     return modelTextures.folder + fname;
 }
 
+int32_t GEOM_SERVICE_R::LoadTexture(const char *file, const char *requester)
+{
+    if (const auto model = composed_.find(requester); model != composed_.end())
+        if (const auto density = model->second.uv_density.find(storm::geometry::TextureBaseName(file));
+            density != model->second.uv_density.end() && density->second > 0.0f)
+            return RenderService->TextureCreateFar(file, storm::foliage::kPixelsPerMetre / model->second.nearest /
+                                                             density->second);
+    return RenderService->TextureCreate(file);
+}
+
 GEOS::ID GEOM_SERVICE_R::CreateTexture(const char *fname, const char *requester)
 {
     const std::string tex = TextureFile(fname);
@@ -337,11 +405,11 @@ GEOS::ID GEOM_SERVICE_R::CreateTexture(const char *fname, const char *requester)
     if (RenderService)
     {
         RenderService->ProgressView();
-        auto texture = RenderService->TextureCreate(tex.c_str());
+        auto texture = LoadTexture(tex.c_str(), requester);
         // A name with a folder of its own may be relative to the textures root rather than to the model's texture
         // path (Caribbean Legend's "MainMenu\hut4.tga" under the path "MainMenu\"): taken when that file exists.
         if (texture < 0 && tex != fname && std::strchr(fname, '\\') &&
-            (texture = RenderService->TextureCreate(fname)) >= 0)
+            (texture = LoadTexture(fname, requester)) >= 0)
             spdlog::info("texture {} of {}: under the textures root, not the model's path", fname, requester);
         // Mandatory model material, unlike optional interface probes through generic TextureCreate.
         if (texture < 0) storm::render::FailSceneTexture(tex.c_str(), requester);
@@ -417,13 +485,17 @@ bool GEOM_SERVICE_R::ModelMaterials() const
     return !storm::gameProfileFacts().generates_texture_maps;
 }
 
-std::string GEOM_SERVICE_R::ReadMaterialFile(const char *model)
+storm::scene_data::ModelSidecar GEOM_SERVICE_R::ReadMaterials(const char *model, storm::scene_data::Report &report)
 {
+    if (composed_materials_.first == model)
+        return std::exchange(composed_materials_, {}).second;
     std::string name(model);
     if (name.size() > 3 && storm::iEquals(name.substr(name.size() - 3), ".gm"))
         name.replace(name.size() - 3, 3, ".json");
     std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(name.c_str())), std::ios::binary);
-    return stream.is_open() ? std::string(std::istreambuf_iterator<char>(stream), {}) : std::string();
+    if (!stream.is_open())
+        return {};
+    return storm::scene_data::ParseModelSidecar(std::string(std::istreambuf_iterator<char>(stream), {}), report);
 }
 
 const storm::scene_data::MeshLodProfile *GEOM_SERVICE_R::MeshLodProfile(const std::string &name)
@@ -500,7 +572,7 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
 {
     if (!RenderService)
         return INVALID_TEXTURE_ID;
-    const int32_t texture = RenderService->TextureCreate(name);
+    const int32_t texture = LoadTexture(name, requester);
     if (texture < 0)
     {
         if (const char *namedBy = storm::render::KnownMissingGameTexture(name))

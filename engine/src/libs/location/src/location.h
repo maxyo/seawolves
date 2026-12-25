@@ -22,7 +22,7 @@
 #include <tuple>
 #include "fight_rules.hpp"
 #include "npc_navigation.hpp"
-#include "object_library.hpp"
+#include "object_container.hpp"
 #include "overhead_hud.hpp"
 #include "prop_collision.hpp"
 #include "shot_effects.hpp"
@@ -178,8 +178,6 @@ class Location : public Entity
     void StartDynamicObjects();
     void AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
                           entid_t model, const nlohmann::json *state);
-    // The state a container's file carries after its geometry (storm::location::ReadContainerState).
-    nlohmann::json ContainerState(const std::string &containerPath);
     // Its placements the game's hour leaves out (storm::location::AbsentPlacements).
     std::set<std::string> AbsentPlacements(const std::string &containerPath, const nlohmann::json &state);
     uint64_t DynamicObjectMessage(MESSAGE &message);

@@ -71,9 +71,12 @@ struct Lods
 // Whether `model` (a path under RESOURCE/MODELS, '\\' or '/', any case) lies in `folder` (lower case).
 bool InFolder(std::string_view model, std::string_view folder);
 
-// Whether a model gets far LODs: islands and ships, and locations of at least kLocationRadius metres (outdoor
-// places: towns, forts, shores, jungles; interiors are close everywhere); never a model with animated (skinned)
-// vertices. `model`: its path under RESOURCE/MODELS ('\\' or '/', any case).
+// The folder of the models the engine composes (VGEOMETRY::ComposeModel), under RESOURCE/MODELS: no game has it.
+inline constexpr std::string_view kComposedFolder = "composed";
+
+// Whether a model gets far LODs: islands, ships and composed models, and locations of at least kLocationRadius metres
+// (outdoor places: towns, forts, shores, jungles; interiors are close everywhere); never a model with animated
+// (skinned) vertices. `model`: its path under RESOURCE/MODELS ('\\' or '/', any case).
 inline constexpr float kLocationRadius = 50.f;
 bool Wanted(std::string_view model, float radius, bool animated);
 

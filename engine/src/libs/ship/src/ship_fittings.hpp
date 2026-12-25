@@ -1,6 +1,7 @@
 // The loose fittings of a ship's deck (boats, lanterns, nets, the name plate). A child node of the ship's model named
 // "object" or "..._object", in any case, is a container: it has nothing to draw, and its locators place props of the
-// game's object library (location/include/object_library.hpp) on that node. A ship without containers is left as it is.
+// game's object library (object_container/include/object_library.hpp) on that node. A ship without containers is left
+// as it is.
 #pragma once
 
 #include <string>

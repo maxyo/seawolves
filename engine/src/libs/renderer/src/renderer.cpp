@@ -8,6 +8,7 @@
 #include "progress_view.hpp"
 #include "projection.hpp"
 #include "graphics_options.hpp"
+#include "lods.hpp"
 #include "settings_screen.hpp"
 #include "script_graphics.hpp"
 #include <platform/android_ui.hpp>
@@ -53,6 +54,8 @@
 #include "texture/core/tx_header.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -1990,6 +1993,19 @@ static int totSize = 0;
 
 int32_t Renderer::TextureCreate(const char *fname)
 {
+    return CreateNamedTexture(fname, 0);
+}
+
+int32_t Renderer::TextureCreateFar(const char *fname, float pixels)
+{
+    constexpr float kLargest = 65536.0f; // no texture has more
+    return CreateNamedTexture(fname, pixels > 0.0f && pixels < kLargest
+                                         ? std::bit_ceil(static_cast<uint32_t>(std::ceil(pixels)))
+                                         : 0u);
+}
+
+int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels)
+{
     if (fname == nullptr)
     {
         core.Trace("Can't create texture with null name");
@@ -2013,7 +2029,7 @@ int32_t Renderer::TextureCreate(const char *fname)
 
         const uint32_t hf = MakeHashValue(_fname.c_str());
 
-        int32_t t = FindLoadedTexture(_fname, hf);
+        int32_t t = FindLoadedTexture(_fname, hf, pixels);
         if (t >= 0)
         {
             Textures[t].ref++;
@@ -2031,6 +2047,7 @@ int32_t Renderer::TextureCreate(const char *fname)
         if ((Textures[t].name = new char[len]) == nullptr)
             throw std::runtime_error("allocate memory error");
         strcpy_s(Textures[t].name, len, _fname.c_str());
+        Textures[t].pixels = pixels;
         Textures[t].isCubeMap = false;
         Textures[t].loaded = false;
         Textures[t].ref++;
@@ -2138,11 +2155,11 @@ void Renderer::FindTextureInTree(const std::string &name)
                       found.folders.size(), fmt::join(found.folders, ", "));
 }
 
-int32_t Renderer::FindLoadedTexture(const std::string &name, uint32_t hash) const
+int32_t Renderer::FindLoadedTexture(const std::string &name, uint32_t hash, uint32_t pixels) const
 {
     for (int32_t t = 0; t < MAX_STEXTURES; t++)
         if (Textures[t].ref != 0 && Textures[t].name && Textures[t].hash == hash &&
-            storm::iEquals(Textures[t].name, name))
+            (Textures[t].pixels == 0 || Textures[t].pixels == pixels) && storm::iEquals(Textures[t].name, name))
             return t;
     return -1;
 }
@@ -2623,7 +2640,8 @@ bool Renderer::TextureLoad(int32_t t)
     const char *formatTxt = textureFormats[textureFI].format;
     // Skipping mips
     uint32_t seekposition = 0;
-    for (int32_t nTD = nTextureDegradation; nTD > 0; nTD--)
+    const uint32_t unseen = storm::foliage::UnseenLevels(head.width, head.height, 1.0f, float(Textures[t].pixels));
+    for (int32_t nTD = std::max(nTextureDegradation, int32_t(unseen)); nTD > 0; nTD--)
     {
         if (head.nmips <= 1 || head.width <= 32 || head.height <= 32)
         {
@@ -2963,6 +2981,7 @@ int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> b
     const size_t length = strlen(name) + 1;
     Textures[t].name = new char[length];
     strcpy_s(Textures[t].name, length, name);
+    Textures[t].pixels = 0;
     Textures[t].isCubeMap = false;
     Textures[t].loaded = false;
     Textures[t].dwSize = 0;
@@ -2993,6 +3012,8 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
     if (problem)
         return fail(problem->reason);
     const auto format = static_cast<D3DFORMAT>(storm::texture::dxt_d3d_format(file.layout.format));
+    skip_levels = std::max(skip_levels, storm::foliage::UnseenLevels(file.layout.width, file.layout.height, 1.0f,
+                                                                     float(Textures[t].pixels)));
     // Skipping mips, with the .tx textures' limit
     uint32_t first = 0;
     for (uint32_t skips = std::max(static_cast<uint32_t>(nTextureDegradation), skip_levels); skips > 0; skips--)

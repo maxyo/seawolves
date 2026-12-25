@@ -48,6 +48,8 @@ struct LayerTextures
 {
     std::string albedo, normal, rma;
     float tiling = 1.0f;
+
+    bool operator==(const LayerTextures &) const = default;
 };
 
 // A lamp's glow ("fonar"): a soft corona round the object's centre on screen and lens flares (Caribbean Legend; its
@@ -62,6 +64,8 @@ struct Fonar
     float max_distance = 80.0f;     // seen up to
     float flare_distance = 25.0f;
     std::array<float, 3> offset{}; // from the object's centre
+
+    bool operator==(const Fonar &) const = default;
 };
 
 // How an object's foot takes the ground's material where it meets it (Caribbean Legend's terrain blending): within
@@ -70,6 +74,8 @@ struct Fonar
 struct TerrainBlending
 {
     float height = 0.45f, strength = 0.8f, noise = 0.25f, depth = 0.15f, preserve_luminance = 1.0f;
+
+    bool operator==(const TerrainBlending &) const = default;
 };
 
 struct ModelMaterial
@@ -101,6 +107,7 @@ struct ModelMaterial
     bool puddle_material = false;
     std::string puddle_mask_texture, puddle_normal_texture;
     std::optional<Fonar> fonar;
+    std::string light_group; // the light type (a lights.ini section) a lamp's glow follows: its prefab's; empty: none
     std::optional<TerrainBlending> terrain_blending; // "terrain_blending": true, with its terrain_blending_* keys
     // "terrain_blending_source" as written; absent: decided by where the model lives (TerrainSource).
     std::optional<bool> terrain_source;
@@ -110,6 +117,8 @@ struct ModelMaterial
     bool wdm_material = false;
     std::string ocean_mask, large_normal_map, medium_normal_map, small_normal_map, foam_noise_map, cloud_texture,
         cloud_noise_texture;
+
+    bool operator==(const ModelMaterial &) const = default;
 };
 
 // Whether a material is ground the blending objects take their material from: as its terrain_blending_source says,
@@ -128,6 +137,8 @@ struct PresetMaterial
     std::optional<std::array<float, 4>> albedo_uv; // its "uv_region", as ModelMaterial::albedo_uv
     // In place of the model's second texture (the occlusion on the second uv set); null: drawn without one.
     std::optional<std::optional<std::string>> ao_texture;
+
+    bool operator==(const PresetMaterial &) const = default;
 };
 
 // A text the game writes on a model while it is played (a ship's name on its board, a shop's sign): how it is drawn at
@@ -171,7 +182,6 @@ struct ModelSidecar
     // By preset id, then by .gm object name.
     std::map<std::string, std::map<std::string, PresetMaterial>> texture_presets;
     std::string lod_profile; // "lod": {"profile": <name>}; empty: none named
-    std::string light_group; // the prefab's light type (a lights.ini section); empty: none
 };
 
 ModelSidecar ParseModelSidecar(std::string_view json, Report &report);

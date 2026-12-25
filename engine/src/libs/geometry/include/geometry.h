@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geos.h"
+#include "model_part.hpp"
 #include "model_textures.hpp"
 #include "dynamic_vertex_stream.hpp"
 #include "vertex_source_lifetime.hpp"
@@ -48,6 +49,12 @@ class VGEOMETRY : public SERVICE
     virtual GEOS *CreateGeometryDeferred(const char *file_name, const char *light_file_name, int32_t flags,
                                          const char *lmPath = nullptr) = 0;
     virtual void DeleteGeometry(GEOS *) = 0;
+    // Models that stand still against each other as one (composed_model.hpp): the returned name loads it like any model
+    // (CreateGeometry, a MODELR) until ForgetComposed(name). What cannot be placed is logged when it loads. `nearest`:
+    // how near it comes to the camera, metres; its textures come without the mip levels finer than the screen there.
+    virtual std::string ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts,
+                                     float nearest) = 0;
+    virtual void ForgetComposed(const std::string &name) = 0;
     virtual ANIMATION *LoadAnimation(const char *anim) = 0;
     virtual void SetTechnique(const char *name) = 0;
     virtual void SetVBConvertFunc(VERTEX_TRANSFORM _transform_func, void *context = nullptr) = 0;

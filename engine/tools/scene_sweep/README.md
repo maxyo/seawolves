@@ -125,7 +125,7 @@ products are reported in `report.json` (`background`) unless the variant waits f
   nearest the height `y`, which is at or under that floor (the teleport only lifts him; without it the lowest floor),
   for places no locator marks; not together with `at=`.
 - `above=<metres>` (sea scenes): the free camera stands that high over the water above the hero's ship (with
-  `away=<metres>`, that far back from it) and looks along `look=` from the ship's bow (clockwise from above) raised by
+  `away=<metres>`, that far back from it, a negative one ahead of it) and looks along `look=` from the ship's bow (clockwise from above) raised by
   `look_up=` (-89: straight down); it follows the ship; its event in `events.log` records the ship's heading (degrees, the game's `ay`), so that `look=` can be
   aimed at a known direction (the light's azimuth less that heading). A variant without it has the game's camera; there `look=`
   alone turns the ship camera to look that way from the bow (the aiming camera takes the board it looks at).

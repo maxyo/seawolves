@@ -45,6 +45,7 @@ struct STEXTURE
     uint32_t hash;
     int32_t ref;
     uint32_t dwSize;
+    uint32_t pixels; // TextureCreateFar's, rounded up to a power of two; 0: whole
     bool isCubeMap;
     bool loaded;
 };
@@ -183,6 +184,7 @@ class Renderer : public VRenderer
 
     // Renderer: Textures Section
     int32_t TextureCreate(const char *fname) override;
+    int32_t TextureCreateFar(const char *fname, float pixels) override;
     int32_t TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes, uint32_t skip_levels) override;
     std::vector<std::string> TextureFileCandidates(const char *fname) override;
     std::optional<std::string> TextureFilePath(const char *fname) override;
@@ -640,5 +642,7 @@ private:
     std::optional<storm::texture::TextureTree> textureTree_; // made at the first name not found where it is named
     std::set<std::string> textureTreeReported_;
     // The slot of a loaded texture of that name (TextureVariantName), or -1.
-    int32_t FindLoadedTexture(const std::string &name, uint32_t hash) const;
+    // `pixels`: STEXTURE's; a whole one serves any.
+    int32_t FindLoadedTexture(const std::string &name, uint32_t hash, uint32_t pixels = 0) const;
+    int32_t CreateNamedTexture(const char *fname, uint32_t pixels);
 };

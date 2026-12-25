@@ -79,6 +79,7 @@ void ISLAND::Uninit()
     for (const Company &company : companies_)
         core.EraseEntity(company.model);
     companies_.clear();
+    town_.Clear();
 
     if (!bForeignModels)
     {
@@ -193,6 +194,7 @@ void ISLAND::Realize(uint32_t Delta_Time)
                 building->mtx = pModel->mtx * company.place;
                 building->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
             }
+        town_.Draw(pModel->mtx, Delta_Time);
         // The trees' reach is inside the nearest slice (PlaceDrawer::Draw checks it against the far plane): drawn once.
         if (foliage_ && j == 0 && !bDrawReflections)
             foliage_->Draw({0.0f, -fCurrentImmersion, 0.0f});
@@ -309,6 +311,7 @@ uint64_t ISLAND::ProcessMessage(MESSAGE &message)
         Mount(cModelsID, cModelsDir, nullptr);
         CreateHeightMap(cFoamDir, cModelsID);
         OfferSeaShore();
+        town_.Load(*static_cast<MODEL *>(core.GetEntityPointer(model_id)), cModelsDir);
         foliage_ = storm::foliage::PlaceDrawer::Load(*pRS, cModelsDir, storm::foliage::Scene::Island);
     }
     break;
@@ -324,9 +327,14 @@ uint64_t ISLAND::ProcessMessage(MESSAGE &message)
         Realize(0);
         bDrawReflections = false;
         break;
-    case MSG_MODEL_SET_MAX_VIEW_DIST:
-        core.Send_Message(model_id, "lf", MSG_MODEL_SET_MAX_VIEW_DIST, message.Float());
+    case MSG_MODEL_SET_MAX_VIEW_DIST: {
+        const float distance = message.Float();
+        core.Send_Message(model_id, "lf", MSG_MODEL_SET_MAX_VIEW_DIST, distance);
+        for (const Company &company : companies_)
+            core.Send_Message(company.model, "lf", MSG_MODEL_SET_MAX_VIEW_DIST, distance);
+        town_.SetMaxViewDistance(distance);
         break;
+    }
     }
     return 1;
 }

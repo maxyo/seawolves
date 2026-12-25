@@ -3,6 +3,9 @@
 
 #include "foliage_files.hpp"
 
+#include <glm/glm.hpp>
+
+#include <array>
 #include <vector>
 
 namespace storm::foliage
@@ -40,9 +43,17 @@ struct DrawVertex
 static_assert(sizeof(DrawVertex) == 56);
 void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vector<uint16_t> &indices);
 
-// How dense a mesh's texture coordinates lie on it: their units per metre, a tenth of its surface lies looser. 0 for a
-// mesh without an area.
+// How dense texture coordinates lie on a triangle, their units per metre, and its weight by its area.
+struct UvTriangle
+{
+    float density = 0.f, area = 0.f;
+};
+UvTriangle MakeUvTriangle(const std::array<glm::vec3, 3> &corners, const std::array<glm::vec2, 3> &uv);
+// The density of a surface of such triangles: a tenth of it lies looser. 0 for one without an area.
+float UvDensity(std::vector<UvTriangle> triangles);
 float UvDensity(const Mesh &mesh);
+// What a metre a metre away takes of a screen of 1080 lines with the locations' camera (its vertical scale 2.375).
+inline constexpr float kPixelsPerMetre = 1283.f;
 // The top mip levels of a texture of width × height that nobody sees at `uv_density` where a metre never takes more
 // than `pixels` of the screen: the first level kept is the coarsest that still has a texel for each of them.
 uint32_t UnseenLevels(uint32_t width, uint32_t height, float uv_density, float pixels);

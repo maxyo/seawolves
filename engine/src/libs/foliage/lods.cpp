@@ -65,29 +65,42 @@ void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vecto
     }
 }
 
+UvTriangle MakeUvTriangle(const std::array<glm::vec3, 3> &corners, const std::array<glm::vec2, 3> &uv)
+{
+    const float area = glm::length(glm::cross(corners[1] - corners[0], corners[2] - corners[0]));
+    const glm::vec2 b = uv[1] - uv[0], c = uv[2] - uv[0];
+    return {area > 0.f ? std::sqrt(std::abs(b.x * c.y - b.y * c.x) / area) : 0.f, area};
+}
+
+float UvDensity(std::vector<UvTriangle> triangles)
+{
+    std::ranges::sort(triangles, {}, &UvTriangle::density);
+    float whole = 0, passed = 0;
+    for (const UvTriangle &triangle : triangles)
+        whole += triangle.area;
+    for (const UvTriangle &triangle : triangles)
+        if (triangle.area > 0.f && (passed += triangle.area) >= 0.1f * whole)
+            return triangle.density;
+    return 0.f;
+}
+
 float UvDensity(const Mesh &mesh)
 {
-    std::vector<std::pair<float, float>> triangles; // density, area
-    float whole = 0;
+    std::vector<UvTriangle> triangles;
+    triangles.reserve(mesh.indices.size() / 3);
     for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3)
     {
-        const MeshVertex &a = mesh.vertices[mesh.indices[t]], &b = mesh.vertices[mesh.indices[t + 1]],
-                         &c = mesh.vertices[mesh.indices[t + 2]];
-        const glm::vec3 p = glm::make_vec3(a.position);
-        const float area = glm::length(glm::cross(glm::make_vec3(b.position) - p, glm::make_vec3(c.position) - p));
-        const float uv_area =
-            std::abs((b.uv[0] - a.uv[0]) * (c.uv[1] - a.uv[1]) - (b.uv[1] - a.uv[1]) * (c.uv[0] - a.uv[0]));
-        if (area <= 0.f)
-            continue;
-        triangles.emplace_back(std::sqrt(uv_area / area), area);
-        whole += area;
+        std::array<glm::vec3, 3> corners;
+        std::array<glm::vec2, 3> uv;
+        for (size_t c = 0; c < 3; ++c)
+        {
+            const MeshVertex &vertex = mesh.vertices[mesh.indices[t + c]];
+            corners[c] = glm::make_vec3(vertex.position);
+            uv[c] = glm::make_vec2(vertex.uv);
+        }
+        triangles.push_back(MakeUvTriangle(corners, uv));
     }
-    std::ranges::sort(triangles);
-    float passed = 0;
-    for (const auto &[density, area] : triangles)
-        if ((passed += area) >= 0.1f * whole)
-            return density;
-    return 0.f;
+    return UvDensity(std::move(triangles));
 }
 
 uint32_t UnseenLevels(uint32_t width, uint32_t height, float uv_density, float pixels)

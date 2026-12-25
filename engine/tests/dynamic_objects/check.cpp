@@ -3,6 +3,8 @@
 
 #include "core_fake.hpp"
 #include "message.h"
+#include "object_container.hpp"
+#include "v_file_service.h"
 
 #include <catch2/catch.hpp>
 #include <nlohmann/json.hpp>
@@ -13,6 +15,8 @@
 
 using storm::location::DynamicObjectActor;
 using storm::location::DynamicObjects;
+
+VFILE_SERVICE *fio = nullptr; // object_container.cpp reads files; nothing here asks it to
 
 namespace
 {
@@ -811,4 +815,16 @@ TEST_CASE("a location's next load drops the created records that live until it, 
     second.DropLoadLifetimeRecords();
     REQUIRE(host.created.GetAttributesNum() == 1);
     CHECK(host.created.GetAttributeClass("0f0e6e3a-1111-4222-8333-944455556666") != nullptr);
+}
+
+TEST_CASE("a placement's saved look is found by its id in any case, one that is not a name is none")
+{
+    const auto state = nlohmann::json::parse(
+        R"({"ab12-x":{"texture_preset":"blue"},"plain":{},"wrong":{"texture_preset":3},"list":[]})");
+    using storm::location::PlacementPreset;
+    CHECK(PlacementPreset(state, "town", "AB12-X") == "blue");
+    CHECK_FALSE(PlacementPreset(state, "town", "plain"));
+    CHECK_FALSE(PlacementPreset(state, "town", "wrong"));
+    CHECK_FALSE(PlacementPreset(state, "town", "list"));
+    CHECK_FALSE(PlacementPreset(state, "town", "nobody"));
 }

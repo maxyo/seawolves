@@ -96,7 +96,6 @@ class GEOM : public GEOS
     // (the profile's transition_ms: both levels draw, dithered).
     storm::geometry::MeshLods mesh_lods_;
     std::string lod_profile_name_; // the material file's "lod" profile
-    std::string light_group_;      // the material file's light_group (the lamp glow follows its schedule)
     std::string material_file_;    // the model the material file belongs to (named in errors)
     std::map<std::string, std::map<std::string, storm::scene_data::PresetMaterial>> texture_presets_;
     // The model's texts (geom_text.cpp): each made at its first draw in sight.
