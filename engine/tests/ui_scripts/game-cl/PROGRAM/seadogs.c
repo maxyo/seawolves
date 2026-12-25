@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[30];
+object Interfaces[31];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -44,6 +44,7 @@ void Main()
 	Interfaces[27].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";
 	Interfaces[28].IniFile = "RESOURCE\INI\INTERFACES\alchemy.ini";
 	Interfaces[29].IniFile = "RESOURCE\INI\INTERFACES\encyclopedia.ini";
+	Interfaces[30].IniFile = "RESOURCE\INI\INTERFACES\itemsbox.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();

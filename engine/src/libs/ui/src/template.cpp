@@ -238,8 +238,6 @@ std::string GroupDigits(const Json &value)
     size_t end = text.find_first_not_of("0123456789", start);
     if (end == std::string::npos)
         end = text.size();
-    if (end - start < 5) // 4-digit numbers stay solid, as in the mock-ups
-        return text;
     std::string grouped = text.substr(0, start);
     for (size_t i = start; i < end; ++i)
     {

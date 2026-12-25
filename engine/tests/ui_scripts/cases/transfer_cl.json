@@ -480,48 +480,8 @@
        "press"
       ]
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
+     {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
      {
       "node": "TABSTR_1",
       "type": "text",
@@ -1261,48 +1221,8 @@
        "press"
       ]
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
+     {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
      {
       "node": "TABSTR_1",
       "type": "text",
@@ -1998,48 +1918,8 @@
        "press"
       ]
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+     {"node": "TABBTN_2", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
      {
       "node": "TABSTR_1",
       "type": "text",
@@ -3476,48 +3356,8 @@
       "enabled": false,
       "actions": []
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
+     {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
      {
       "node": "TABSTR_1",
       "type": "text",
@@ -4278,48 +4118,8 @@
       "enabled": false,
       "actions": []
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
+     {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
      {
       "node": "TABSTR_1",
       "type": "text",
@@ -5259,48 +5059,8 @@
       "enabled": false,
       "actions": []
      },
-     {
-      "node": "TABBTN_1",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 401,
-        "imageRevision": 401,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabSelected"
-        }
-       }
-      ]
-     },
-     {
-      "node": "TABBTN_2",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 400,
-        "imageRevision": 400,
-        "width": 32,
-        "height": 32,
-        "source": {
-         "kind": "atlas",
-         "group": "TABS",
-         "image": "TabDeSelected"
-        }
-       }
-      ]
-     },
+     {"node": "TABBTN_1", "type": "image", "value": "1", "index": -1, "actions": ["press"], "images": [{"handle": 401, "imageRevision": 401, "width": 32, "height": 32, "source": {"kind": "atlas", "group": "TABS", "image": "TabSelected"}}]},
+     {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
      {
       "node": "TABSTR_1",
       "type": "text",

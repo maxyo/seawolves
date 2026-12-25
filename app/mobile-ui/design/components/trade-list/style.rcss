@@ -19,7 +19,7 @@ c-trade-list .tl-hcol { flex: 0 0 auto; box-sizing: border-box; display: flex; f
 /* Icon headers retain their captions for long-press explanations; numbers set column widths. */
 c-trade-list .tl-hrow { display: flex; flex-direction: row; align-items: center; gap: 3dp; }
 /* a caption never outgrows its numbers by much: the game's long ones («Товара в магазине») take two lines, the name column keeps the width */
-c-trade-list .tl-hrow > div { max-width: 76dp; max-height: 32dp; overflow: hidden; white-space: normal; text-align: right; line-height: 1.15; }
+c-trade-list .tl-hrow > ui-clamp { max-width: 76dp; text-align: right; line-height: 1.15; }
 c-trade-list .tl-hcol.sorted { color: @{color.brass}; }
 c-trade-list .tl-hcol.pressed { color: @{color.textSelected}; }
 c-trade-list .tl-hq { flex: 0 0 auto; width: @{spec.quickHit}dp; }
@@ -85,6 +85,8 @@ c-trade-list .tl-object-text { flex: 1 1 0; min-width: 0; display: flex; flex-di
 c-trade-list .tl-title { font-size: @{type.title}dp; font-family: "@{font.carved}"; font-weight: normal; line-height: 1.15; max-height: 35dp; color: @{color.text}; }
 c-trade-list .tl-facts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
 c-trade-list .tl-fact { flex: 0 0 auto; max-width: 100%; display: flex; flex-direction: row; align-items: center; gap: 3dp; }
+/* a fact in words stands beside the figures and takes its lines there */
+c-trade-list .tl-fact.words { flex: 1 1 120dp; min-width: 0; line-height: 1.2; }
 c-trade-list .tl-fact.tone-gold { color: @{color.brass}; }
 c-trade-list .tl-fact.tone-ok { color: @{color.ok}; }
 c-trade-list .tl-fact.tone-danger { color: @{color.danger}; }

@@ -890,7 +890,7 @@
        "amount": "50",
        "off": false,
        "place": "<trade.in_hold>",
-       "price": "52",
+       "price": "46",
        "tone": "",
        "word": "<trade.sell>"
       },
@@ -898,7 +898,7 @@
        "amount": "0",
        "off": true,
        "place": "<trade.theirs>",
-       "price": "46",
+       "price": "52",
        "tone": "",
        "word": "<trade.buy>"
       }
@@ -971,12 +971,12 @@
         "0",
         {
          "bold": true,
-         "text": "52",
+         "text": "46",
          "tone": ""
         },
         {
          "bold": true,
-         "text": "46",
+         "text": "52",
          "tone": ""
         }
        ],
@@ -999,12 +999,12 @@
         "120",
         {
          "bold": true,
-         "text": "30",
+         "text": "27",
          "tone": ""
         },
         {
          "bold": true,
-         "text": "27",
+         "text": "30",
          "tone": ""
         }
        ],
@@ -2374,7 +2374,7 @@
        "amount": "50",
        "off": false,
        "place": "<trade.in_hold>",
-       "price": "52",
+       "price": "46",
        "tone": "",
        "word": "<trade.sell>"
       },
@@ -2382,7 +2382,7 @@
        "amount": "0",
        "off": true,
        "place": "<trade.theirs>",
-       "price": "46",
+       "price": "52",
        "tone": "",
        "word": "<trade.buy>"
       }
@@ -2455,12 +2455,12 @@
         "0",
         {
          "bold": true,
-         "text": "52",
+         "text": "46",
          "tone": ""
         },
         {
          "bold": true,
-         "text": "46",
+         "text": "52",
          "tone": ""
         }
        ],
@@ -2483,12 +2483,12 @@
         "120",
         {
          "bold": true,
-         "text": "30",
+         "text": "27",
          "tone": ""
         },
         {
          "bold": true,
-         "text": "27",
+         "text": "30",
          "tone": ""
         }
        ],

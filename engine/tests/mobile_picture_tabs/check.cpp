@@ -9,10 +9,11 @@
 struct Pictures
 {
     bool found = true;
+    FXYRECT deselected{0, 0, .5f, .5f};
     bool GetTexturePos(const char *group, const char *name, FXYRECT &out) const
     {
         assert(std::string(group) == "TABS" && std::string(name) == "TabDeSelected");
-        out = {0, 0, .5f, .5f};
+        out = deselected;
         return found;
     }
 } pictures;
@@ -56,7 +57,7 @@ int main()
         return widgets.front();
     };
     for (const char *node : {"TABBTN_QUEST", "TABBTN_QUESTARJ", "TABBTN_INFO", "TABBTN_CASHBOOK", "TABBTN_STATISTIC",
-                             "TABBTN_SHIP_PLACE", "TABBTN_STOREBOOK", "TABBTN_1", "TABBTN_4"})
+                             "TABBTN_SHIP_PLACE", "TABBTN_STOREBOOK", "TABBTN_1", "TABBTN_5"})
     {
         picture.m_nodeName = node;
         assert(read().value == "1");
@@ -73,7 +74,7 @@ int main()
     picture.m_nodeName = "TABBTN_1";
     assert(read().value == "1");
     screen = "questbook";
-    for (const char *node : {"TABBTN_QUEST_UNKNOWN", "TABBTN_5", "TABBTN_QUESTARJ2", "ICON"})
+    for (const char *node : {"TABBTN_QUEST_UNKNOWN", "TABBTN_10", "TABBTN_QUESTARJ2", "ICON"})
     {
         picture.m_nodeName = node;
         assert(read().value.empty());
@@ -93,6 +94,22 @@ int main()
     picture.commands = false;
     assert(read().actions.empty());
     picture.commands = true;
+    // An atlas whose TabDeSelected is empty: the active tab is the one drawn, another is still pressed.
+    pictures.deselected = {0, .5f, 0, .5f};
+    picture.m_nodeName = "TABBTN_1";
+    w = read();
+    assert(w.value == "1" && w.images.size() == 1);
+    picture.m_v[0].tv = picture.m_v[3].tv = .5f;
+    picture.m_v[3].tu = 0;
+    w = read();
+    assert(w.value == "0" && w.images.empty() && w.actions == std::vector<std::string>{"press"});
+    picture.m_pcGroupName = "OTHER"; // not a tab: a picture that draws nothing is no picture
+    std::vector<MobileWidget> nothing;
+    MobilePictureCollect(picture, screen, nothing);
+    assert(nothing.empty());
+    pictures.deselected = {0, 0, .5f, .5f};
+    picture.m_v[0].tv = 0;
+    picture.m_v[3].tu = .5f;
     // The image's source: the atlas entry, else the texture and the rectangle shown.
     picture.m_pcGroupName = "PERK_ENABLE";
     picture.m_mobilePictureName = "BasicDefense";

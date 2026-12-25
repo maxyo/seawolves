@@ -6,6 +6,9 @@ s-skill-grid .sg-words { flex: 0.35 0 auto; display: flex; flex-direction: row; 
 s-skill-grid .sg-columns { flex: 1 0 auto; display: flex; flex-direction: row; align-items: stretch; }
 s-skill-grid .sg-column { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 s-skill-grid .sg-cell { position: relative; flex: 1 0 auto; min-height: 56dp; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1dp; padding: 2dp 3dp; }
+/* the longer names step down a little rather than touch their neighbours */
+s-skill-grid .sg-column .sg-cell { padding: 2dp 5dp; }
+s-skill-grid .sg-column .sg-name { width: 100%; }
 s-skill-grid .sg-column .sg-cell + .sg-cell { border-top: 1dp @{color.brassLine/.2}; }
 s-skill-grid .sg-words .sg-cell { min-width: 54dp; min-height: 48dp; padding: 2dp 5dp; }
 s-skill-grid .sg-figure { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6dp; line-height: 1.2; }
