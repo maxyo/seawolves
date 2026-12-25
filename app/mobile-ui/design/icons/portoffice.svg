@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="1.4" data-tone="0.66">
+  <path d="M23 3V14" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+ </g>
+ <g data-bevel="2" data-tone="0.95">
+  <path d="M23.6 3.2L40 3.2L36.6 7.2L40 11.2L23.6 11.2Z"/>
+ </g>
+ <g data-bevel="2.6" data-tone="0.78">
+  <path d="M6 23H42V45.4H6Z"/>
+  <g data-cut="1"><path d="M10.4 29h7v7h-7zM30.6 29h7v7h-7zM20.4 45.4V33.6Q20.4 29.6 24 29.6Q27.6 29.6 27.6 33.6V45.4Z" fill="#000" stroke="none"/></g>
+ </g>
+ <g data-bevel="3.4" data-tone="0.9">
+  <path d="M24 10.8L46 24.4V28H2V24.4Z"/>
+ </g>
+</svg>

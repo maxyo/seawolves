@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <use data-icon="ship" transform="translate(-1.6 5) scale(.8)"/>
+ <g data-bevel="1.4" data-tone="0.86">
+  <path d="M36.5 15.6H45" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+  <path d="M37.5 23H46" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+  <path d="M38 30.6H43" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+ </g>
+</svg>

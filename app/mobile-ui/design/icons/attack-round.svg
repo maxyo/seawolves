@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="2.4" data-tone="0.74">
+  <path d="M36.4 38.7A19.2 19.2 0 1 1 38.4 11.8" fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="butt"/>
+  <path d="M44.4 6.6L45.6 20L32.6 16.2Z" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>
+ </g>
+ <use data-icon="sabre" transform="translate(10.8 10.2) scale(.56)"/>
+</svg>

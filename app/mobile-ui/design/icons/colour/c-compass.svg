@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <radialGradient id="g-comp-f" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fff8df"/><stop offset="1" stop-color="#d9c088"/></radialGradient>
+ <circle cx="24" cy="24" r="19" fill="url(#g-comp-f)"/>
+ <path d="M24 7.4V10.6M24 37.4V40.6M7.4 24H10.6M37.4 24H40.6" fill="none" stroke="#6e5730" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+ <linearGradient id="g-comp-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b4"/><stop offset="0.45" stop-color="#cfa450"/><stop offset="1" stop-color="#6e4a1c"/></linearGradient>
+ <linearGradient id="g-comp-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3a14"/><stop offset="0.55" stop-color="#a67c36"/><stop offset="1" stop-color="#f0d793"/></linearGradient>
+ <circle cx="24" cy="24" r="21.35" fill="none" stroke="url(#g-comp-a)" stroke-width="2.8"/>
+ <circle cx="24" cy="24" r="18.85" fill="none" stroke="url(#g-comp-b)" stroke-width="2.8"/>
+ <circle cx="24" cy="24" r="17.6" fill="none" stroke="#2a1a0a" stroke-width="1"/>
+ <g transform="rotate(35 24 24)">
+  <path d="M24 8.6L29.6 24H24Z" fill="#8e121a"/>
+  <path d="M24 8.6L18.4 24H24Z" fill="#e8504a"/>
+  <path d="M24 39.4L29.6 24H24Z" fill="#1c2226"/>
+  <path d="M24 39.4L18.4 24H24Z" fill="#64717a"/>
+ </g>
+ <circle cx="24" cy="24" r="3" fill="url(#g-comp-a)" stroke="#2a1a0a" stroke-width=".8"/>
+</svg>

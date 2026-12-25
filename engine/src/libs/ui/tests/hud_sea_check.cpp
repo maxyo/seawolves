@@ -551,7 +551,7 @@ struct BattleRun
     {
         // The ship abilities: one small button that lays them out as HUD buttons beside it (a picker of the scene,
         // Fan).
-        Expect(shown["abilities"]["icon"] == "rank" && shown["abilities"]["cue"] == true &&
+        Expect(shown["abilities"]["icon"] == "actions" && shown["abilities"]["cue"] == true &&
                    !shown["abilities"].contains("badge") && shown["abilities"]["fill"] == 50 &&
                    shown["abilities"]["fillTone"] == "reload" && !mount.Has("abilities-1") && mount.shown.sheet.empty(),
                "collapsed abilities: a dot for the ready one, the fill of the running one: " +
@@ -624,7 +624,7 @@ struct BattleRun
                                                 {"fill", 0},
                                                 {"left", 0}}});
         bench.Set("ship", single);
-        Expect(shown["abilities"]["icon"] == "rank" && shown["abilities"]["cue"] == true,
+        Expect(shown["abilities"]["icon"] == "actions" && shown["abilities"]["cue"] == true,
                "one ability: still the abilities button: " + shown["abilities"].dump());
         bench.Press("abilities");
         Expect(mount.Has("abilities-1") && !mount.Has("abilities-2"), "… whose row has the one ability");

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="4.4" data-tone="0.76">
+  <path d="M18 9H30V13Q40.6 15 40.6 21V42Q40.6 46 36.6 46H11.4Q7.4 46 7.4 42V21Q7.4 15 18 13Z"/>
+ </g>
+ <g data-bevel="2" data-tone="0.94">
+  <path d="M14.4 2.4H33.6V9.2H14.4Z"/>
+ </g>
+ <g data-bevel="2.6" data-tone="0.98">
+  <path d="M20.4 19.6H27.6V26.4H34.4V33.6H27.6V40.4H20.4V33.6H13.6V26.4H20.4Z"/>
+ </g>
+</svg>

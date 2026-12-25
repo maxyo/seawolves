@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <use data-icon="chest" transform="translate(6.4 17) scale(.67)"/>
+ <g data-bevel="2.6" data-tone="0.96">
+  <path d="M19.6 1.4H28.4V7.8H36L24 18.2L12 7.8H19.6Z"/>
+ </g>
+</svg>
