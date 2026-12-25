@@ -885,10 +885,11 @@ void Device::apply_view_order(bool frame_end)
     }
     if (frame_end)
         display_depth_parked = false;
-    // setViewOrder swaps from the current order: identity first, then the game views.
-    bgfx::setViewOrder(0, UINT16_MAX, nullptr);
+    // setViewOrder swaps from the current order: identity first where the last one was set, then the game views.
+    bgfx::setViewOrder(render::kGameViewBegin, views_ordered, nullptr);
+    views_ordered = static_cast<uint16_t>(view_order.size());
     if (!view_order.empty())
-        bgfx::setViewOrder(render::kGameViewBegin, static_cast<uint16_t>(view_order.size()), view_order.data());
+        bgfx::setViewOrder(render::kGameViewBegin, views_ordered, view_order.data());
 }
 
 HRESULT Device::GetBackBuffer(UINT, UINT, D3DBACKBUFFER_TYPE, Surface **surface)

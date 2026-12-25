@@ -840,6 +840,7 @@ struct Device final : Object
     // before every bgfx::frame()).
     ViewSchedule schedule{render::kGameViewBegin};
     std::vector<uint16_t> view_order;
+    uint16_t views_ordered = 0; // the game views whose order bgfx has from the last apply_view_order
     ViewSchedule::Lane lane_of(const TexStore &color) const;
     // Names a game view by its lane and target (the effects profile's gpu_views and scene passes): "scene" (the game
     // picture before the scene boundary), "picture" (the processed one) or "target", with its size.
