@@ -46,7 +46,7 @@ class ProbeScene final : public Scene
     {
         calls.push_back("hidden");
     }
-    void Drawn(const States &) override
+    void Drawn(const States &, bool) override
     {
         calls.push_back("drawn");
     }
@@ -448,7 +448,7 @@ struct ScenesRun
         Expect(hud.Visible() && hud.Interactive() && mount.visible && mount.shown.layout == "probe" &&
                    mount.shown.elements["button"]["label"] == "Reload",
                "explore with a free screen: the scene is shown with its props");
-        hud.Drawn();
+        hud.Drawn(true);
         Expect(calls.back() == "drawn", "a drawn frame reaches the scene");
         const int shows = mount.shows;
         hud.Tick();

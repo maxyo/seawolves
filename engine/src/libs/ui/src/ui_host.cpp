@@ -814,7 +814,7 @@ bool HostImpl::Prepare(double &delay)
             ReportSwitch(true); // nothing more to draw: the screen has settled
         // The frame on the screen still shows everything: acknowledgements that wait
         // for a drawn frame are given for it.
-        hud_->Drawn();
+        hud_->Drawn(false);
         PublishTouchMap(true);
         ReleaseHeld();
     }
@@ -870,7 +870,7 @@ void HostImpl::Draw()
     ReportSlowFrame();
     last_frame_ = counters_;
     counters_ = FrameStats(); // what happens until the next frame counts for it
-    hud_->Drawn();
+    hud_->Drawn(true);
     if (last_frame_.laid_out > 0 || last_frame_.touched > 0)
         regions_moved_ = true; // boxes moved, or elements came, went or changed their classes
     PublishTouchMap(true);

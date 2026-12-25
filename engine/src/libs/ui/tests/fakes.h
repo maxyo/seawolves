@@ -452,6 +452,7 @@ struct FakeMount final : storm::ui::hud::Mount
     bool mirrored = false;
     bool marked_texts = true; // Text gives "<key>"; false: the key itself
     int shows = 0;
+    int patches = 0; // PatchHud calls
     std::vector<std::string> commands, slots, logs, errors, alerts;
     std::string language;
     double now = 0.0;
@@ -474,6 +475,14 @@ struct FakeMount final : storm::ui::hud::Mount
         shown = view;
         visible = true;
         return true;
+    }
+    // What the host does with `changed` leaves the same view shown as a ShowHud of `view`.
+    void PatchHud(const storm::ui::hud::View &view, const storm::ui::hud::Patches &changed) override
+    {
+        ++patches;
+        for (const auto &[id, prop] : changed)
+            shown.elements[id][prop] = view.elements.at(id).at(prop);
+        Expect(shown == view, "a patched HUD view names every prop it changed");
     }
     void HideHud() override
     {

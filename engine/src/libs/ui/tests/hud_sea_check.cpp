@@ -178,6 +178,25 @@ struct SailingRun
         Expect(mount.errors.empty(), "sailing: no errors");
     }
 
+    // A state whose readings alone moved goes into the view shown: no build, no new view for the mount.
+    void Follows()
+    {
+        Json ship = State("ship");
+        const auto set = [&](const char *name, const Json &value) {
+            ship[name] = value;
+            bench.router.SetState("ship", ship);
+            const std::pair before(mount.shows, mount.patches);
+            bench.hud.Tick();
+            return std::pair(mount.shows - before.first, mount.patches - before.second);
+        };
+        Expect(set("shipSpeedKnots", 7.5) == std::pair(0, 1) && shown["minimap"]["speed"] == "7common.decimal_mark5",
+               "another speed is one prop of the view shown: " + shown["minimap"].dump());
+        Expect(set("windSpeed", 11.0) == std::pair(0, 0), "a number nothing shows changes nothing");
+        Expect(set("hull", 600) == std::pair(1, 0) && shown["fleet"]["ships"][0]["bars"][0]["value"] == 20,
+               "a number the script reads is built");
+        bench.Feed("ship", "ship");
+    }
+
     void FirstFrame()
     {
         // nothing can be activated before a frame is drawn
@@ -485,6 +504,7 @@ static void CheckSailing()
 {
     SailingRun run;
     run.Shown();
+    run.Follows();
     run.FirstFrame();
     run.Shortcuts();
     run.Helm();

@@ -118,19 +118,19 @@ static void CheckOverlay()
     Expect(hud.Visible() && mount.shown.layout == "sea" && mount.shown.elements.empty() &&
                mount.shown.overlay == "s-hud-spyglass" && mount.shown.overlay_props["name"] == "Санта-Каталина",
            "the card alone over the sea, no scene elements");
-    hud.Drawn();
+    hud.Drawn(true);
     Expect(std::count(mount.commands.begin(), mount.commands.end(), "hudowner:spyglass") == 1,
            "the HUD declares that it presents the spyglass");
     const size_t sent = mount.commands.size();
-    hud.Drawn();
+    hud.Drawn(true);
     mount.now += 5.0;
-    hud.Drawn();
+    hud.Drawn(true);
     Expect(mount.commands.size() == sent && hud.Tick() > 5.0,
            "a drawn card sends nothing, however far apart frames are");
 
     bench.Feed("presentation", State("presentation-menu"));
     hud.Tick();
-    hud.Drawn();
+    hud.Drawn(true);
     Expect(!hud.Visible(), "under a menu: hidden");
     bench.Feed("presentation", State("presentation-game"));
     bench.Feed("spyglass", State("spyglass-down"));
