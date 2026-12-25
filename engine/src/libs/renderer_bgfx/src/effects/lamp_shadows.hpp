@@ -159,6 +159,11 @@ class LampShadows
     {
         return last_static_faces_;
     }
+    // The lamp grid's builds since the start: one for every change of the lamps it holds, none in a still place.
+    uint32_t grid_builds() const
+    {
+        return grid_builds_;
+    }
 
     void shutdown();
     // The programs of the edge maps, as Casters::prepare_programs.
@@ -304,6 +309,7 @@ class LampShadows
     bool plain_room_ = false;
     bool layout_dirty_ = true; // the lamps or the geometry changed: every slot is chosen and drawn again at once
     bool grid_dirty_ = true;
+    uint32_t grid_builds_ = 0;
     bool prepared_ = false, active_ = false;
     bool nothing_lit_ = false; // the last prepare() found no light and no room light
     bool geometry_dirty_ = false, room_dirty_ = false, room_ready_ = false;

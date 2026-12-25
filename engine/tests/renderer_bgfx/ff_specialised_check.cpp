@@ -888,9 +888,9 @@ TEST_CASE("prepare_programs prepares exactly the lit, baked and ground programs 
                     Harness harness({});
                     const auto taken = [&] {
                         std::set<Pair> pairs;
-                        for (const auto &[ids, handle] : harness.device().programs)
-                            if (compared.contains(ids.second))
-                                pairs.insert(ids);
+                        for (const auto &[key, handle] : harness.device().programs)
+                            if (const auto fs = static_cast<uint32_t>(key); compared.contains(fs))
+                                pairs.insert({static_cast<uint32_t>(key >> 32), fs});
                         return pairs;
                     };
                     REQUIRE(taken().empty());

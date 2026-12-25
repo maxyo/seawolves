@@ -37,7 +37,8 @@ BonePalettes::Slot BonePalettes::place(TexStore &palette)
     // A palette stays within one column.
     while (column_ < kColumns && rows_in(column_) + bones > capacity_rows())
         ++column_;
-    if (level.data.empty() || palette.width != kTexelsPerBone || column_ == kColumns)
+    const size_t floats = static_cast<size_t>(bones) * row_floats;
+    if (level.data.size() < floats * sizeof(float) || palette.width != kTexelsPerBone || column_ == kColumns)
     {
         if (render::Once(full_logged_))
             render::Log().error("bone palettes: {} columns of {} rows used in this frame, a palette of {} bones "
@@ -47,12 +48,8 @@ BonePalettes::Slot BonePalettes::place(TexStore &palette)
     }
     const Slot slot{rows_in(column_), column_};
     std::vector<float> &rows = columns_[column_];
-    const uint32_t pitch = level_pitch(palette.format, palette.width);
-    const size_t start = rows.size();
-    rows.resize(start + static_cast<size_t>(bones) * row_floats);
-    for (uint32_t bone = 0; bone < bones; ++bone)
-        std::memcpy(rows.data() + start + bone * row_floats, level.data.data() + static_cast<size_t>(bone) * pitch,
-                    row_floats * sizeof(float));
+    const auto *texels = reinterpret_cast<const float *>(level.data.data()); // a level's rows are not padded
+    rows.insert(rows.end(), texels, texels + floats);
     // The palette's own texture is not uploaded for these contents (TexStore::sync is not called for it).
     palette.any_dirty = false;
     level.dirty = false;

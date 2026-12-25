@@ -280,7 +280,8 @@ void BillBoardProcessor::Draw()
     ParticleSorter.QSort([](const BB_ParticleData *a, const BB_ParticleData *b) { return a->CamDistance > b->CamDistance; },
                          Particles.data(), Particles.size());
 
-    auto *pVerts = static_cast<RECT_VERTEX *>(pRS->LockVertexBuffer(pVBuffer, D3DLOCK_DISCARD));
+    auto *pVerts = static_cast<RECT_VERTEX *>(pRS->LockVertexBufferPart(
+        pVBuffer, static_cast<uint32_t>(Particles.size() * sizeof(RECT_VERTEX) * 4), D3DLOCK_DISCARD));
 
     glm::mat4 matView;
     pRS->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(matView));

@@ -1,0 +1,233 @@
+Encoder: the bindings of a draw are found without a murmur hash of the whole block or a map.
+
+Every submit hashed the 16 bindings byte by byte and looked them up in a map with a node per entry, and setUniform
+copied through a function call per value. A 64-bit hash of the block's words, an open table of the frame's bindings
+(BindTable: entries of an older frame are free, nothing is allocated or cleared per frame) and a comparison of the
+block itself replace them; a full table stores the block again, as bgfx did for an unknown one.
+
+diff --git a/src/bgfx.cpp b/src/bgfx.cpp
+index 1543ef9..74288f0 100644
+--- a/src/bgfx.cpp
++++ b/src/bgfx.cpp
+@@ -1863,8 +1863,8 @@ namespace bgfx
+ 
+ 		BGFX_PROFILER_SCOPE("bgfx/DedupBind", kColorSubmit);
+ 
+-		Context::BindHashMap& bindHashMap = s_ctx->m_renderBindHashMap;
+-		bindHashMap.clear();
++		BindTable& bindTable = s_ctx->m_renderBindTable;
++		bindTable.begin();
+ 
+ 		RenderItemCount* remap = s_ctx->m_tempValues;
+ 
+@@ -1872,26 +1872,21 @@ namespace bgfx
+ 		for (uint32_t ii = 0, num = m_numRenderBinds; ii < num; ++ii)
+ 		{
+ 			const RenderBind& renderBind = m_renderBind[ii];
+-			const uint32_t hash = hashBindings(renderBind.m_bind);
+ 
+-			Context::BindHashMap::const_iterator it = bindHashMap.find(hash);
+-
+-			if (it != bindHashMap.end()
+-			&&   0 == bx::memCmp(renderBind.m_bind, m_renderBind[it->second].m_bind, sizeof(renderBind.m_bind) ) )
+-			{
+-				remap[ii] = RenderItemCount(it->second);
+-			}
+-			else
+-			{
+-				if (numUnique != ii)
++			remap[ii] = RenderItemCount(bindTable.findOrAdd(hashBindings(renderBind.m_bind)
++				, [&](uint32_t _idx)
+ 				{
+-					m_renderBind[numUnique] = renderBind;
++					return bindingsEqual(renderBind.m_bind, m_renderBind[_idx].m_bind);
+ 				}
++				, [&]()
++				{
++					if (numUnique != ii)
++					{
++						m_renderBind[numUnique] = renderBind;
++					}
+ 
+-				bindHashMap.insert(stl::make_pair(hash, numUnique) );
+-				remap[ii] = RenderItemCount(numUnique);
+-				++numUnique;
+-			}
++					return numUnique++;
++				}) );
+ 		}
+ 
+ 		m_numRenderBinds = numUnique;
+diff --git a/src/bgfx_p.h b/src/bgfx_p.h
+index cea029e..7cb66c9 100644
+--- a/src/bgfx_p.h
++++ b/src/bgfx_p.h
+@@ -2319,7 +2319,13 @@ namespace bgfx
+ 
+ 		void write(uint32_t _value)
+ 		{
+-			write(&_value, sizeof(uint32_t) );
++			BX_ASSERT(m_pos + sizeof(uint32_t) < m_size, "Write would go out of bounds. pos %d, max size: %d).", m_pos, m_size);
++
++			if (m_pos + sizeof(uint32_t) < m_size)
++			{
++				bx::storeUnaligned(&m_buffer[m_pos], _value);
++				m_pos += sizeof(uint32_t);
++			}
+ 		}
+ 
+ 		const char* read(uint32_t _size)
+@@ -2623,17 +2629,22 @@ namespace bgfx
+ 			, bindingsMask(_bind)
+ 			);
+ 
+-		bx::HashMurmur3 murmur;
+-		murmur.begin();
+-
+-		murmur.add(_mask);
++		// Storm Engine patch (bgfx-z4-encoder-bindings.patch): three multiplications a binding, inline.
++		uint64_t hash = _mask;
+ 
+ 		for (bx::BitMaskToIndexIteratorT<uint32_t> it(_mask); !it.isDone(); it.next() )
+ 		{
+-			murmur.add(_bind[it.getIndex()]);
++			uint64_t word[sizeof(Binding)/sizeof(uint64_t)];
++			__builtin_memcpy(word, &_bind[it.getIndex()], sizeof(word) );
++
++			for (uint64_t value : word)
++			{
++				hash  = (hash ^ value) * UINT64_C(0x9e3779b97f4a7c15);
++				hash ^= hash >> 32;
++			}
+ 		}
+ 
+-		return murmur.end();
++		return uint32_t(hash);
+ 	}
+ 
+ 	inline uint32_t hashBindings(const Binding _bind[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS])
+@@ -2666,6 +2677,59 @@ namespace bgfx
+ 		return true;
+ 	}
+ 
++	// Storm Engine patch (bgfx-z4-encoder-bindings.patch): where a frame has each set of bindings already, by hash. Forgotten
++	// at begin(), nothing is allocated; a set it has no room for is only kept once more.
++	class BindTable
++	{
++	public:
++		void begin()
++		{
++			if (0 == ++m_frame)
++			{
++				bx::memSet(m_slots, 0, sizeof(m_slots) );
++				m_frame = 1;
++			}
++		}
++
++		// The index of the bindings for which `_isSame(index)` holds, or that of `_add()`.
++		template<typename IsSameFn, typename AddFn>
++		uint32_t findOrAdd(uint32_t _hash, IsSameFn _isSame, AddFn _add)
++		{
++			for (uint32_t ii = 0; ii < kMaxProbes; ++ii)
++			{
++				Slot& slot = m_slots[(_hash + ii) & (kNumSlots-1)];
++
++				if (slot.frame != m_frame)
++				{
++					slot = { m_frame, _hash, _add() };
++					return slot.index;
++				}
++
++				if (slot.hash == _hash
++				&&  _isSame(slot.index) )
++				{
++					return slot.index;
++				}
++			}
++
++			return _add();
++		}
++
++	private:
++		static constexpr uint32_t kNumSlots  = 2048;
++		static constexpr uint32_t kMaxProbes = 16;
++
++		struct Slot
++		{
++			uint32_t frame;
++			uint32_t hash;
++			uint32_t index;
++		};
++
++		Slot     m_slots[kNumSlots] = {};
++		uint32_t m_frame = 0;
++	};
++
+ 	struct Stream
+ 	{
+ 		void clear()
+@@ -4688,7 +4752,7 @@ namespace bgfx
+ 			m_numSubmitted = 0;
+ 			m_numDropped   = 0;
+ 
+-			m_bindHashMap.clear();
++			m_bindTable.begin();
+ 			m_bindLlastIdx  = 0;
+ 			m_bindEmptyIdx = UINT32_MAX;
+ 			m_bindDirty    = true;
+@@ -4727,24 +4791,17 @@ namespace bgfx
+ 
+ 		uint32_t bindStateIndex()
+ 		{
+-			const uint32_t hash = hashBindings(m_bind.m_bind, m_bindOccupied);
+-
+-			BindHashMap::const_iterator it = m_bindHashMap.find(hash);
+-			if (it != m_bindHashMap.end()
+-			&&  bindingsEqual(m_frame->m_renderBind[it->second].m_bind, m_bind.m_bind) )
+-			{
+-				return it->second;
+-			}
+-
+-			const uint32_t idx = bx::atomicFetchAndAddsat<uint32_t>(&m_frame->m_numRenderBinds, 1, m_frame->m_maxDrawCalls);
+-			m_frame->m_renderBind[idx] = m_bind;
+-
+-			if (it == m_bindHashMap.end() )
+-			{
+-				m_bindHashMap.insert(stl::make_pair(hash, idx) );
+-			}
+-
+-			return idx;
++			return m_bindTable.findOrAdd(hashBindings(m_bind.m_bind, m_bindOccupied)
++				, [this](uint32_t _idx)
++				{
++					return bindingsEqual(m_frame->m_renderBind[_idx].m_bind, m_bind.m_bind);
++				}
++				, [this]()
++				{
++					const uint32_t idx = bx::atomicFetchAndAddsat<uint32_t>(&m_frame->m_numRenderBinds, 1, m_frame->m_maxDrawCalls);
++					m_frame->m_renderBind[idx] = m_bind;
++					return idx;
++				});
+ 		}
+ 
+ 		uint32_t bindStateIndexCached()
+@@ -5287,8 +5344,7 @@ namespace bgfx
+ 		HandleSet m_uniformSet;
+ 		HandleSet m_occlusionQuerySet;
+ 
+-		typedef stl::unordered_map<uint32_t, uint32_t> BindHashMap;
+-		BindHashMap m_bindHashMap;
++		BindTable   m_bindTable;
+ 		uint32_t    m_bindLlastIdx;
+ 		uint32_t    m_bindEmptyIdx;
+ 		uint32_t    m_bindMask;
+@@ -8949,8 +9005,7 @@ namespace bgfx
+ 		uint32_t         m_tempObserve;
+ 		uint32_t         m_numDrawCallsPeak;
+ 
+-		typedef stl::unordered_map<uint32_t, uint32_t> BindHashMap;
+-		BindHashMap m_renderBindHashMap;
++		BindTable m_renderBindTable;
+ 
+ 		HandleArenaT<IndexBuffer,  BGFX_CONFIG_MAX_INDEX_BUFFERS>  m_indexBuffers;
+ 		HandleArenaT<VertexBuffer, BGFX_CONFIG_MAX_VERTEX_BUFFERS> m_vertexBuffers;

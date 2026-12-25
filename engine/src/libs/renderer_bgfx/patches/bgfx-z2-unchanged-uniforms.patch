@@ -1,0 +1,588 @@
+Uniforms: a value that did not change is not copied, compared or sent again.
+
+bgfx wrote a program's whole uniform block for every draw after any uniform update, whether the update changed a value
+of this program or not, and bound the descriptor set again for the new offset.
+
+- RendererContextI::updateUniform compares the value and raises the uniform's version only when it changed.
+- Vulkan: every shader has its uniform block (UniformBlockVK) with the versions it was filled from; the block goes to the
+  scratch buffer only if one of its values changed or the frame has no copy of it, the vertex and the fragment block
+  apart. An equal vkCmdBindDescriptorSets is left out.
+
+diff --git a/src/bgfx_p.h b/src/bgfx_p.h
+index 7a53c6b..cea029e 100644
+--- a/src/bgfx_p.h
++++ b/src/bgfx_p.h
+@@ -5975,6 +5975,7 @@ namespace bgfx
+ 		RendererContextI()
+ 		{
+ 			bx::memSet(m_uniforms, 0, sizeof(m_uniforms) );
++			bx::memSet(m_stormUniformVersion, 0, sizeof(m_stormUniformVersion) );
+ 		}
+ 
+ 		virtual ~RendererContextI() = 0;
+@@ -6045,6 +6046,7 @@ namespace bgfx
+ 			void* data = bx::alloc(g_allocator, size);
+ 			bx::memSet(data, 0, size);
+ 			m_uniforms[_handle.idx] = data;
++			m_stormUniformVersion[_handle.idx] = ++m_stormUniformEpoch;
+ 			m_uniformReg.add(_handle, _name);
+ 		}
+ 
+@@ -6057,11 +6059,20 @@ namespace bgfx
+ 
+ 		void updateUniform(uint16_t _loc, const void* _data, uint32_t _size)
+ 		{
+-			bx::memCopy(m_uniforms[_loc], _data, _size);
++			// Storm Engine patch (bgfx-z2-unchanged-uniforms.patch): the renderers copy only what has a new version.
++			if (0 != bx::memCmp(m_uniforms[_loc], _data, _size) )
++			{
++				bx::memCopy(m_uniforms[_loc], _data, _size);
++				m_stormUniformVersion[_loc] = ++m_stormUniformEpoch;
++			}
+ 		}
+ 
+ 		UniformRegistry m_uniformReg;
+ 		void* m_uniforms[BGFX_CONFIG_MAX_UNIFORMS];
++
++		// Storm Engine patch (bgfx-z2-unchanged-uniforms.patch): the epoch of a uniform's last change; no two changes have the same.
++		uint32_t m_stormUniformVersion[BGFX_CONFIG_MAX_UNIFORMS];
++		uint32_t m_stormUniformEpoch = 0;
+ 	};
+ 
+ 	inline RendererContextI::~RendererContextI()
+diff --git a/src/renderer_gl.cpp b/src/renderer_gl.cpp
+index f1cfd9b..e867e7f 100644
+--- a/src/renderer_gl.cpp
++++ b/src/renderer_gl.cpp
+@@ -9899,7 +9899,7 @@ namespace bgfx { namespace gl
+ 		{
+ 			const UniformCacheItem& uci = _ucs.advance();
+ 
+-			bx::memCopy(m_uniforms[uci.m_handle], &_ucs.m_frame->m_uniformCacheFrame.m_data[uci.m_offset], uci.m_size);
++			updateUniform(uci.m_handle, &_ucs.m_frame->m_uniformCacheFrame.m_data[uci.m_offset], uci.m_size);
+ 		}
+ 	}
+ 
+diff --git a/src/renderer_vk.cpp b/src/renderer_vk.cpp
+index a8ccdf4..3e0efcd 100644
+--- a/src/renderer_vk.cpp
++++ b/src/renderer_vk.cpp
+@@ -4457,19 +4457,11 @@ VK_IMPORT_DEVICE
+ 
+ 			PredefinedUniform& predefined = m_program[_blitter.m_program.idx].m_predefined[0];
+ 			uint8_t flags = predefined.m_type;
++			stormCommit(program);
+ 			setShaderUniform(flags, predefined.m_loc, proj, 4);
+ 
+-			UniformBuffer* vcb = program.m_vsh->m_constantBuffer;
+-
+-			if (NULL != vcb)
+-			{
+-				commit(*vcb);
+-			}
+-
+-			ChunkedScratchBufferVK& uniformScratchBuffer = m_uniformScratchBuffer;
+-
+ 			ChunkedScratchBufferOffset sbo;
+-			uniformScratchBuffer.write(sbo, m_vsScratch, program.m_vsh->m_size);
++			const uint32_t numOffsets = stormWriteUniforms(sbo);
+ 
+ 			const TextureVK& texture = m_textures[_blitter.m_texture.idx];
+ 
+@@ -4488,7 +4480,7 @@ VK_IMPORT_DEVICE
+ 				, 0
+ 				, 1
+ 				, &descriptorSet
+-				, 1
++				, numOffsets
+ 				, sbo.offsets
+ 				);
+ 
+@@ -4699,14 +4691,7 @@ VK_IMPORT_DEVICE
+ 
+ 		void setShaderUniform(uint8_t _flags, uint32_t _regIndex, const void* _val, uint32_t _numRegs)
+ 		{
+-			if (_flags & kUniformFragmentBit)
+-			{
+-				bx::memCopy(&m_fsScratch[_regIndex], _val, _numRegs*16);
+-			}
+-			else
+-			{
+-				bx::memCopy(&m_vsScratch[_regIndex], _val, _numRegs*16);
+-			}
++			m_stormBlocks[0 != (_flags & kUniformFragmentBit)]->write(_regIndex, _val, _numRegs*16);
+ 		}
+ 
+ 		void setShaderUniform4f(uint8_t _flags, uint32_t _regIndex, const void* _val, uint32_t _numRegs)
+@@ -7464,85 +7449,105 @@ VK_IMPORT_DEVICE
+ 			return _visible == (0 != _render->m_occlusion[_handle.idx]);
+ 		}
+ 
+-		void commit(UniformBuffer& _uniformBuffer)
++		// Storm Engine patch (bgfx-z2-unchanged-uniforms.patch): the program whose constants setShaderUniform() sets, with
++		// the uniforms changed since its shaders were last looked at.
++		void stormCommit(const ProgramVK& _program)
+ 		{
+-			_uniformBuffer.reset();
++			m_stormBlocks[0] = _program.m_vsh->m_stormBlock;
++			m_stormBlocks[1] = NULL != _program.m_fsh ? _program.m_fsh->m_stormBlock : NULL;
+ 
+-			for (;;)
++			for (UniformBlockVK* block : m_stormBlocks)
+ 			{
+-				uint32_t opcode = _uniformBuffer.read();
+-
+-				if (UniformType::End == opcode)
++				if (NULL == block
++				||  block->m_epoch == m_stormUniformEpoch)
+ 				{
+-					break;
++					continue;
+ 				}
+ 
+-				uint8_t type;
+-				uint16_t loc;
+-				uint16_t num;
+-				uint16_t copy;
+-				UniformBuffer::decodeOpcode(opcode, type, loc, num, copy);
++				block->m_epoch = m_stormUniformEpoch;
+ 
+-				const char* data;
+-				if (copy)
+-				{
+-					data = _uniformBuffer.read(g_uniformTypeSize[type]*num);
+-				}
+-				else
++				for (UniformBlockVK::Item& item : block->m_items)
+ 				{
+-					UniformHandle handle;
+-					bx::memCopy(&handle, _uniformBuffer.read(sizeof(UniformHandle) ), sizeof(UniformHandle) );
+-					data = (const char*)m_uniforms[handle.idx];
+-				}
++					const uint32_t version = m_stormUniformVersion[item.handle];
+ 
+-				switch (type)
+-				{
+-				case UniformType::Mat3:
+-				case UniformType::Mat3|kUniformFragmentBit:
++					if (item.version == version)
+ 					{
+-						 float* value = (float*)data;
+-						 for (uint32_t ii = 0, count = num/3; ii < count; ++ii,  loc += 3*16, value += 9)
+-						{
+-							 Matrix4 mtx;
+-							 mtx.un.val[ 0] = value[0];
+-							 mtx.un.val[ 1] = value[1];
+-							 mtx.un.val[ 2] = value[2];
+-							 mtx.un.val[ 3] = 0.0f;
+-							 mtx.un.val[ 4] = value[3];
+-							 mtx.un.val[ 5] = value[4];
+-							 mtx.un.val[ 6] = value[5];
+-							 mtx.un.val[ 7] = 0.0f;
+-							 mtx.un.val[ 8] = value[6];
+-							 mtx.un.val[ 9] = value[7];
+-							 mtx.un.val[10] = value[8];
+-							 mtx.un.val[11] = 0.0f;
+-							 setShaderUniform(uint8_t(type), loc, &mtx.un.val[0], 3);
+-						 }
++						continue;
+ 					}
+-					break;
+ 
+-				case UniformType::Sampler:
+-				case UniformType::Sampler|kUniformFragmentBit:
+-					// do nothing, but VkDescriptorSetImageInfo would be set before drawing
+-					break;
++					item.version = version;
++
++					const float* value = (const float*)m_uniforms[item.handle];
+ 
+-				case UniformType::Vec4:
+-				case UniformType::Vec4 | kUniformFragmentBit:
+-				case UniformType::Mat4:
+-				case UniformType::Mat4 | kUniformFragmentBit:
++					if (!item.mat3)
+ 					{
+-						setShaderUniform(uint8_t(type), loc, data, num);
++						block->write(item.loc, value, item.num*16);
++						continue;
+ 					}
+-					break;
+ 
+-				case UniformType::End:
+-					break;
++					for (uint32_t ii = 0, count = item.num/3; ii < count; ++ii, value += 9)
++					{
++						const float mtx[12] =
++						{
++							value[0], value[1], value[2], 0.0f,
++							value[3], value[4], value[5], 0.0f,
++							value[6], value[7], value[8], 0.0f,
++						};
++						block->write(item.loc + ii*3*16, mtx, sizeof(mtx) );
++					}
++				}
++			}
++		}
+ 
+-				default:
+-					BX_TRACE("%4d: INVALID 0x%08x, t %d, l %d, n %d, c %d", _uniformBuffer.getPos(), opcode, type, loc, num, copy);
+-					break;
++		// The blocks of the program last committed, for the GPU: what did not change since it was written for this frame
++		// stays where it is. Returns the number of offsets, and the buffer all of them are in.
++		uint32_t stormWriteUniforms(ChunkedScratchBufferOffset& _outSbo)
++		{
++			UniformBlockVK* blocks[2];
++			uint32_t num = 0;
++
++			for (UniformBlockVK* block : m_stormBlocks)
++			{
++				if (NULL != block
++				&&  0 < block->m_size)
++				{
++					blocks[num++] = block;
++				}
++			}
++
++			_outSbo.buffer = VK_NULL_HANDLE;
++
++			for (uint32_t ii = 0; ii < num; ++ii)
++			{
++				UniformBlockVK& block = *blocks[ii];
++
++				if (block.m_written != m_stormUniformFrame)
++				{
++					ChunkedScratchBufferOffset sbo;
++					m_uniformScratchBuffer.write(sbo, block.m_data.data(), block.m_size);
++					block.m_buffer  = sbo.buffer;
++					block.m_offset  = sbo.offsets[0];
++					block.m_written = m_stormUniformFrame;
++				}
++
++				_outSbo.buffer      = block.m_buffer;
++				_outSbo.offsets[ii] = block.m_offset;
++			}
++
++			if (2 == num
++			&&  blocks[0]->m_buffer.vk != blocks[1]->m_buffer.vk)
++			{
++				// A set has one buffer, and the ring went over to another between the two.
++				m_uniformScratchBuffer.write(_outSbo, blocks[0]->m_data.data(), blocks[0]->m_size, blocks[1]->m_data.data(), blocks[1]->m_size);
++
++				for (uint32_t ii = 0; ii < num; ++ii)
++				{
++					blocks[ii]->m_buffer = _outSbo.buffer;
++					blocks[ii]->m_offset = _outSbo.offsets[ii];
+ 				}
+ 			}
++
++			return num;
+ 		}
+ 
+ 		void clearQuad(const Rect& _rect, const Clear& _clear, const float _palette[][4])
+@@ -8068,8 +8073,8 @@ VK_IMPORT_DEVICE
+ 
+ 		TextVideoMem m_textVideoMem;
+ 
+-		uint8_t m_fsScratch[64<<10];
+-		uint8_t m_vsScratch[64<<10];
++		UniformBlockVK* m_stormBlocks[2] = {}; // vertex or compute, fragment: of the program last committed
++		uint32_t m_stormUniformFrame = 0;      // steps when the uniform memory of a new frame begins
+ 
+ 		FrameBufferHandle m_fbh;
+ 		VkImageLayout     m_readOnlyDepthLayout;
+@@ -8850,6 +8855,8 @@ VK_DESTROY
+ 
+ 		bx::ErrorAssert err;
+ 
++		m_stormBlock = BX_NEW(g_allocator, UniformBlockVK);
++
+ 		uint32_t magic;
+ 		bx::read(&reader, magic, &err);
+ 
+@@ -9070,13 +9077,15 @@ VK_DESTROY
+ 
+ 						if (NULL != info)
+ 						{
+-							if (NULL == m_constantBuffer)
+-							{
+-								m_constantBuffer = UniformBuffer::create(1024);
+-							}
+-
+ 							kind = "user";
+-							m_constantBuffer->writeUniformHandle(type|fragmentBit, regIndex, info->m_handle, regCount);
++							m_stormBlock->m_items.push_back(UniformBlockVK::Item
++							{
++								.version = 0,
++								.handle  = info->m_handle.idx,
++								.loc     = regIndex,
++								.num     = regCount,
++								.mat3    = UniformType::Mat3 == (type & ~kUniformMask),
++							});
+ 						}
+ 					}
+ 				}
+@@ -9093,10 +9102,6 @@ VK_DESTROY
+ 				BX_UNUSED(kind);
+ 			}
+ 
+-			if (NULL != m_constantBuffer)
+-			{
+-				m_constantBuffer->finish();
+-			}
+ 		}
+ 
+ 		uint32_t shaderSize;
+@@ -9179,6 +9184,24 @@ VK_DESTROY
+ 
+ 		bx::read(&reader, m_size, &err);
+ 
++		{
++			// What is set can reach past what the shader reads.
++			uint32_t size = m_size;
++
++			for (const UniformBlockVK::Item& item : m_stormBlock->m_items)
++			{
++				size = bx::max(size, item.loc + item.num*16u);
++			}
++
++			for (uint32_t ii = 0; ii < m_numPredefined; ++ii)
++			{
++				size = bx::max(size, m_predefined[ii].m_loc + m_predefined[ii].m_count*16u);
++			}
++
++			m_stormBlock->m_data.resize(size, 0);
++			m_stormBlock->m_size = m_size;
++		}
++
+ 		// fill binding description with uniform information
+ 		uint16_t bidx = 0;
+ 		if (m_size > 0)
+@@ -9244,10 +9267,10 @@ VK_DESTROY
+ 
+ 	void ShaderVK::destroy()
+ 	{
+-		if (NULL != m_constantBuffer)
++		if (NULL != m_stormBlock)
+ 		{
+-			UniformBuffer::destroy(m_constantBuffer);
+-			m_constantBuffer = NULL;
++			bx::deleteObject(g_allocator, m_stormBlock);
++			m_stormBlock = NULL;
+ 		}
+ 
+ 		m_numPredefined = 0;
+@@ -14009,7 +14032,7 @@ VK_DESTROY
+ 		{
+ 			const UniformCacheItem& uci = _ucs.advance();
+ 
+-			bx::memCopy(m_uniforms[uci.m_handle], &_ucs.m_frame->m_uniformCacheFrame.m_data[uci.m_offset], uci.m_size);
++			updateUniform(uci.m_handle, &_ucs.m_frame->m_uniformCacheFrame.m_data[uci.m_offset], uci.m_size);
+ 		}
+ 	}
+ 
+@@ -14086,6 +14109,15 @@ VK_DESTROY
+ 		VkPipeline currentPipeline = VK_NULL_HANDLE;
+ 		VkDescriptorSet currentDescriptorSet = VK_NULL_HANDLE;
+ 		DescriptorSetSourceVK currentSetSource = {}; // of currentDescriptorSet, or none
++
++		// Storm Engine patch (bgfx-z2-unchanged-uniforms.patch): what the draws have bound, or no set.
++		struct BoundSet
++		{
++			VkDescriptorSet  set;
++			VkPipelineLayout layout;
++			uint32_t         offsets[2];
++		};
++		BoundSet boundSet = { VK_NULL_HANDLE, VK_NULL_HANDLE, { 0, 0 } };
+ 		uint32_t descriptorSetCount = 0;
+ 		ChunkedScratchBufferOffset currentSbo = { .buffer = VK_NULL_HANDLE, .offsets = { 0, 0 } };
+ 		uint32_t currentNumOffsets = 0;
+@@ -14146,6 +14178,7 @@ VK_DESTROY
+ 
+ 		ChunkedScratchBufferVK& uniformScratchBuffer = m_uniformScratchBuffer;
+ 		uniformScratchBuffer.begin();
++		++m_stormUniformFrame;
+ 
+ 		StagingScratchBufferVK& stagingScratchBuffer = m_scratchStagingBuffer[m_cmd.m_currentFrameInFlight];
+ 
+@@ -14232,6 +14265,7 @@ VK_DESTROY
+ 					{
+ 						wasCompute = false;
+ 						currentSetSource = {};
++						boundSet.set = VK_NULL_HANDLE;
+ 					}
+ 
+ 					if (beginRenderPass && (false
+@@ -14517,6 +14551,7 @@ VK_DESTROY
+ 					{
+ 						wasCompute = true;
+ 						currentSetSource = {};
++						boundSet.set = VK_NULL_HANDLE;
+ 
+ 						BGFX_VK_PROFILER_END();
+ 						setViewType(viewName, "C");
+@@ -14564,13 +14599,7 @@ VK_DESTROY
+ 
+ 						currentProgram = key.m_program;
+ 						ProgramVK& program = m_program[currentProgram.idx];
+-
+-						UniformBuffer* vcb = program.m_vsh->m_constantBuffer;
+-
+-						if (NULL != vcb)
+-						{
+-							commit(*vcb);
+-						}
++						stormCommit(program);
+ 
+ 						hasPredefined = 0 < program.m_numPredefined;
+ 						constantsChanged = true;
+@@ -14591,14 +14620,7 @@ VK_DESTROY
+ 						if (constantsChanged
+ 						||  hasPredefined)
+ 						{
+-							currentSbo.buffer = VK_NULL_HANDLE;
+-							currentNumOffsets = 0;
+-
+-							if (vsSize > 0)
+-							{
+-								uniformScratchBuffer.write(currentSbo, m_vsScratch, vsSize);
+-								currentNumOffsets = 1;
+-							}
++							currentNumOffsets = stormWriteUniforms(currentSbo);
+ 						}
+ 
+ 						// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): what the set of the last draw was made of.
+@@ -14919,21 +14941,7 @@ VK_DESTROY
+ 					{
+ 						currentProgram = key.m_program;
+ 						ProgramVK& program = m_program[currentProgram.idx];
+-
+-						UniformBuffer* vcb = program.m_vsh->m_constantBuffer;
+-						if (NULL != vcb)
+-						{
+-							commit(*vcb);
+-						}
+-
+-						if (NULL != program.m_fsh)
+-						{
+-							UniformBuffer* fcb = program.m_fsh->m_constantBuffer;
+-							if (NULL != fcb)
+-							{
+-								commit(*fcb);
+-							}
+-						}
++						stormCommit(program);
+ 
+ 						hasPredefined = 0 < program.m_numPredefined;
+ 						constantsChanged = true;
+@@ -14956,15 +14964,7 @@ VK_DESTROY
+ 						if (constantsChanged
+ 						||  hasPredefined)
+ 						{
+-							currentSbo.buffer = VK_NULL_HANDLE;
+-							currentNumOffsets = 0;
+-
+-							if (0 < vsSize
+-							||  0 < fsSize)
+-							{
+-								uniformScratchBuffer.write(currentSbo, m_vsScratch, vsSize, m_fsScratch, fsSize);
+-								currentNumOffsets = (0 < vsSize) + (0 < fsSize);
+-							}
++							currentNumOffsets = stormWriteUniforms(currentSbo);
+ 						}
+ 
+ 						// Storm Engine patch (bgfx-z1-vulkan-unchanged-descriptors.patch): what the set of the last draw was made of.
+@@ -14985,16 +14985,24 @@ VK_DESTROY
+ 							descriptorSetCount++;
+ 						}
+ 
+-						vkCmdBindDescriptorSets(
+-							  m_commandBuffer
+-							, VK_PIPELINE_BIND_POINT_GRAPHICS
+-							, program.m_pipelineLayout
+-							, 0
+-							, 1
+-							, &currentDescriptorSet
+-							, currentNumOffsets
+-							, currentSbo.offsets
+-							);
++						if (boundSet.set.vk     != currentDescriptorSet.vk
++						||  boundSet.layout.vk  != program.m_pipelineLayout.vk
++						||  (0 < currentNumOffsets && boundSet.offsets[0] != currentSbo.offsets[0])
++						||  (1 < currentNumOffsets && boundSet.offsets[1] != currentSbo.offsets[1]) )
++						{
++							boundSet = { currentDescriptorSet, program.m_pipelineLayout, { currentSbo.offsets[0], currentSbo.offsets[1] } };
++
++							vkCmdBindDescriptorSets(
++								  m_commandBuffer
++								, VK_PIPELINE_BIND_POINT_GRAPHICS
++								, program.m_pipelineLayout
++								, 0
++								, 1
++								, &currentDescriptorSet
++								, currentNumOffsets
++								, currentSbo.offsets
++								);
++						}
+ 					}
+ 
+ 					VkBuffer bufferIndirect = VK_NULL_HANDLE;
+diff --git a/src/renderer_vk.h b/src/renderer_vk.h
+index d3584b1..2864679 100644
+--- a/src/renderer_vk.h
++++ b/src/renderer_vk.h
+@@ -698,6 +698,37 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 		uint32_t m_commandBuffer = 0;
+ 	};
+ 
++	// Storm Engine patch (bgfx-z2-unchanged-uniforms.patch): the constants of a shader as the shader reads them, kept from draw to
++	// draw: a draw copies the uniforms which changed, and writes the block for the GPU if that changed it.
++	struct UniformBlockVK
++	{
++		struct Item
++		{
++			uint32_t version; // m_stormUniformVersion of what is in m_data
++			uint16_t handle;
++			uint16_t loc;
++			uint16_t num;     // registers
++			bool     mat3;
++		};
++
++		void write(uint32_t _offset, const void* _data, uint32_t _size)
++		{
++			if (0 != bx::memCmp(&m_data[_offset], _data, _size) )
++			{
++				bx::memCopy(&m_data[_offset], _data, _size);
++				m_written = 0;
++			}
++		}
++
++		stl::vector<Item>    m_items;
++		stl::vector<uint8_t> m_data;
++		uint32_t m_size    = 0; // of what the shader reads
++		uint32_t m_epoch   = 0; // m_stormUniformEpoch when the items were last looked at
++		uint32_t m_written = 0; // m_stormUniformFrame when it was last written for the GPU, 0: changed since
++		uint32_t m_offset  = 0; // where to
++		VkBuffer m_buffer  = VK_NULL_HANDLE;
++	};
++
+ 	struct ShaderVK
+ 	{
+ 		char m_stormName[48] = {}; // Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): bgfx::setName
+@@ -705,7 +736,6 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 
+ 		ShaderVK()
+ 			: m_module(VK_NULL_HANDLE)
+-			, m_constantBuffer(NULL)
+ 			, m_hash(0)
+ 			, m_numUniforms(0)
+ 			, m_numPredefined(0)
+@@ -719,7 +749,7 @@ VK_DESTROY_FUNC(DescriptorSet);
+ 		void destroy();
+ 
+ 		VkShaderModule m_module;
+-		UniformBuffer* m_constantBuffer;
++		UniformBlockVK* m_stormBlock = NULL;
+ 
+ 		PredefinedUniform m_predefined[PredefinedUniform::Count];
+ 		uint16_t m_attrMask[Attrib::Count];

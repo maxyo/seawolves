@@ -3684,11 +3684,17 @@ bool Renderer::LiveBuffer(int32_t id, bool index, const char *call) const
 
 void *Renderer::LockVertexBuffer(int32_t id, uint32_t dwFlags)
 {
-    if (!LiveBuffer(id, false, "LockVertexBuffer"))
+    return LiveBuffer(id, false, "LockVertexBuffer") ? LockVertexBufferPart(id, VertexBuffers[id].size, dwFlags)
+                                                     : nullptr;
+}
+
+void *Renderer::LockVertexBufferPart(int32_t id, uint32_t bytes, uint32_t dwFlags)
+{
+    if (!LiveBuffer(id, false, "LockVertexBufferPart"))
         return nullptr;
     uint8_t *ptr;
     VertexBuffers[id].dwNumLocks++;
-    if (CHECKD3DERR(VertexBuffers[id].buff->Lock(0, VertexBuffers[id].size, (void **)&ptr, dwFlags)))
+    if (CHECKD3DERR(VertexBuffers[id].buff->Lock(0, bytes, (void **)&ptr, dwFlags)))
         return nullptr;
 
     dwNumLV++;

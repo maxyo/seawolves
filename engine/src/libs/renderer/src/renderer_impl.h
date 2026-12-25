@@ -273,6 +273,7 @@ class Renderer : public VRenderer
 
     int32_t GetVertexBufferFVF(int32_t id) override;
     void *LockVertexBuffer(int32_t id, uint32_t dwFlags = 0) override;
+    void *LockVertexBufferPart(int32_t id, uint32_t bytes, uint32_t dwFlags = 0) override;
     void UnLockVertexBuffer(int32_t id) override;
     int32_t GetVertexBufferSize(int32_t id) override;
     void *LockIndexBuffer(int32_t id, uint32_t dwFlags = 0) override;

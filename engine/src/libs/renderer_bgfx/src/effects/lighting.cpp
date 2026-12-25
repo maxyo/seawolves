@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstring>
 #include <optional>
+#include <utility>
 
 namespace storm::effects
 {
@@ -187,11 +188,26 @@ std::shared_ptr<const AggregateUpload> Lighting::aggregate_upload(std::span<cons
         reason = 4;
     if (!reason)
     {
-        upload->texture =
-            bgfx::createTexture2D(fx::kAggregateTextureSide, fx::kAggregateTextureSide, false, 1,
-                                  bgfx::TextureFormat::RGBA32F, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP,
-                                  bgfx::copy(upload->payload.texels.data(), sizeof(upload->payload.texels)));
-        if (!bgfx::isValid(upload->texture))
+        if (aggregate_free_.empty())
+            upload->texture =
+                bgfx::createTexture2D(fx::kAggregateTextureSide, fx::kAggregateTextureSide, false, 1,
+                                      bgfx::TextureFormat::RGBA32F, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
+        else
+        {
+            upload->texture = aggregate_free_.back();
+            aggregate_free_.pop_back();
+        }
+        if (bgfx::isValid(upload->texture))
+        {
+            // The rows that hold the payload: the shader reads no texel past it.
+            const auto rows = static_cast<uint16_t>((upload->payload.used + fx::kAggregateTextureSide - 1) /
+                                                    fx::kAggregateTextureSide);
+            const uint32_t bytes = rows * fx::kAggregateTextureSide * sizeof(upload->payload.texels[0]);
+            bgfx::updateTexture2D(upload->texture, 0, 0, 0, 0, fx::kAggregateTextureSide, rows,
+                                  bgfx::copy(upload->payload.texels.data(), bytes));
+            frame_.aggregate_bytes += bytes;
+        }
+        else
         {
             aggregate_failed_ = true;
             reason = 8;
@@ -207,7 +223,6 @@ std::shared_ptr<const AggregateUpload> Lighting::aggregate_upload(std::span<cons
     }
     upload->used_frame = aggregate_frame_;
     ++frame_.aggregate_uploads;
-    frame_.aggregate_bytes += sizeof(upload->payload.texels);
     aggregate_cache_.push_back(upload);
     return upload;
 }
@@ -2509,9 +2524,15 @@ void Lighting::log_census()
 
 void Lighting::end_frame()
 {
-    // Uploads this frame did not draw with are released (bgfx queues the destroy after the frame's submissions);
-    // the rest are reused by the next frame instead of being made again.
-    std::erase_if(aggregate_cache_, [&](const auto &cached) { return cached->used_frame != aggregate_frame_; });
+    // Uploads this frame did not draw with are dropped, their textures kept for the next ones (lights that flicker
+    // make one every frame); the rest are reused by the next frame as they are.
+    std::erase_if(aggregate_cache_, [&](const auto &cached) {
+        if (cached->used_frame == aggregate_frame_)
+            return false;
+        if (cached.use_count() == 1)
+            aggregate_free_.push_back(std::exchange(cached->texture, BGFX_INVALID_HANDLE));
+        return true;
+    });
     ++aggregate_frame_;
     frame_.flashes = static_cast<uint32_t>(flash_lights_.size()); // the flashes this frame drew with
     last_frame_ = frame_;
@@ -2563,6 +2584,9 @@ void Lighting::shutdown()
             *u = BGFX_INVALID_HANDLE;
         }
     aggregate_cache_.clear();
+    for (const bgfx::TextureHandle texture : aggregate_free_)
+        bgfx::destroy(texture);
+    aggregate_free_.clear();
     if (bgfx::isValid(aggregate_open_))
         bgfx::destroy(aggregate_open_);
     if (bgfx::isValid(s_aggregate_))

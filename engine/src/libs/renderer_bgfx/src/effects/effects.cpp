@@ -1072,7 +1072,7 @@ void Host::profile_frame()
                 "thermal={} background_cpu={}/{} scene_lines={} scene_views={:.1f} scene_passes={:.1f} "
                 "sea_backdrop_draws={:.0f} gpu_views={} post_views={} lit_draws={} baked_draws={} coverage_draws={} "
                 "relief_draws={} parallax_draws={} gloss_draws={} aerial_draws={} shadowed_draws={} "
-                "sun_ground_draws={} ao_draws={} lamp_draws={} lamp_slots={} lamp_static_faces={} "
+                "sun_ground_draws={} ao_draws={} lamp_draws={} lamp_slots={} lamp_static_faces={} lamp_grid_builds={} "
                 "sun_static_redraws={} sun_static_tiles={} sun_static_triangles={} sun_far_triangles={} "
                 "sun_dynamic_frames={} sun_blend_frames={} "
                 "sun_dynamic_casters={} lightmapped_draws={} town_relit_draws={} town_ratio_missed={} "
@@ -1090,13 +1090,14 @@ void Host::profile_frame()
                 static_cast<double>(sea_backdrop_draws_) / kProfileFrames, views, last_post_views_, counts.lit,
                 counts.baked, counts.coverage, counts.relief, counts.parallax, counts.glossy, counts.aerial,
                 counts.shadowed, counts.ground, counts.ao, counts.lamp_lit, lighting_.lamp_shadows().last_slots(),
-                lighting_.lamp_shadows().last_static_faces(), sun.static_redraws, sun.static_tiles,
-                sun.static_triangles, sun.far_triangles, sun.dynamic_frames, sun.blend_frames, sun.dynamic_casters,
-                lighting_.town_light().last_counts()[0], lighting_.town_light().last_counts()[1],
-                lighting_.town_light().last_counts()[2], town.place_draws, town.composes, counts.town_walls, counts.wet,
-                counts.aggregate_uploads, counts.aggregate_bytes, counts.aggregate_members, counts.aggregate_fallbacks,
-                lighting_.take_flash_events(), counts.flashes, counts.flashed,
-                caster_counts(lighting_.shadow_casters().last()), render::far_lod::Take(kProfileFrames));
+                lighting_.lamp_shadows().last_static_faces(), lighting_.lamp_shadows().grid_builds(),
+                sun.static_redraws, sun.static_tiles, sun.static_triangles, sun.far_triangles, sun.dynamic_frames,
+                sun.blend_frames, sun.dynamic_casters, lighting_.town_light().last_counts()[0],
+                lighting_.town_light().last_counts()[1], lighting_.town_light().last_counts()[2], town.place_draws,
+                town.composes, counts.town_walls, counts.wet, counts.aggregate_uploads, counts.aggregate_bytes,
+                counts.aggregate_members, counts.aggregate_fallbacks, lighting_.take_flash_events(), counts.flashes,
+                counts.flashed, caster_counts(lighting_.shadow_casters().last()),
+                render::far_lod::Take(kProfileFrames));
             profile_count_ = profile_gpu_frames_ = profile_view_frames_ = 0;
             sea_backdrop_draws_ = 0;
             profile_scene_views_ = profile_scene_passes_ = 0;

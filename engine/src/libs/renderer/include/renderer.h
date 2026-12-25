@@ -464,4 +464,7 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     // addresses it), opaque (alpha 1: a scene target's alpha is not a picture's). Nothing waits and nothing is read:
     // it can be drawn and drawn into, not locked. -1 (logged) on failure. Without a surface nothing is drawn, so nothing is copied: -1.
     virtual int32_t CopyRenderTargetToTexture(uint32_t width = 0, uint32_t height = 0) = 0;
+    // LockVertexBuffer of the first `bytes` alone, all that will be written: a lock of the whole buffer uploads all of
+    // it, however little changed.
+    virtual void *LockVertexBufferPart(int32_t id, uint32_t bytes, uint32_t dwFlags = 0) = 0;
 };
