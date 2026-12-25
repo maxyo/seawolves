@@ -270,6 +270,7 @@
   на светлом небе.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
+- Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 
 **English**
@@ -553,6 +554,7 @@
   bright sky.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
+- Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.
 - To Each His Own: the death screen waits for a choice instead of closing by itself after five seconds; back leads to the
   main menu.
 
