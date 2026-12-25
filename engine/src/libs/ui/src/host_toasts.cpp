@@ -69,12 +69,11 @@ void HostImpl::GameMessage(const std::string &text, const std::string &target)
         Shown(target.empty() ? "game log" : "game log, opens " + target, "info", text);
         return;
     }
-    const bool sheet = hud_->Visible() && hud_->Shown().modal;
-    if (sheet || (InterfaceActive() && !hud_->Visible()))
+    if (hud_->LogComing() || (InterfaceActive() && !hud_->Visible()))
     {
         // Over a game window or a sheet of the HUD: it comes in the log when the game is back, not over the window.
-        Rml::Log::Message(Rml::Log::LT_INFO, "held for the HUD (game log over a %s): %s", sheet ? "sheet" : "window",
-                          text.c_str());
+        Rml::Log::Message(Rml::Log::LT_INFO, "held for the HUD (game log over a %s): %s",
+                          hud_->Visible() ? "sheet" : "window", text.c_str());
         held_messages_.emplace_back(text, target);
         return;
     }
@@ -94,7 +93,7 @@ void HostImpl::ReleaseHeldMessages()
         held_messages_.clear();
         return;
     }
-    if (!hud_->Visible() || hud_->Shown().modal)
+    if (!hud_->Visible() || hud_->LogComing())
         return;
     for (const auto &[text, target] : held_messages_)
     {

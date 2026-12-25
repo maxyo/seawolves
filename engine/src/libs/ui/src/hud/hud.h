@@ -396,6 +396,8 @@ class Hud
     void ExpectLandTransition(const std::string &what, const LandCommands &commands, const std::string &id);
 
     // --- for the host ---
+    // The event lines are out for a moment: a sheet is open over the scene, or the scene is just coming back.
+    bool LogComing() const;
     // An event line for the top-centre log; false while no scene shows one. `target`: where a
     // tap on it leads (Host::GameMessage), "" = nowhere.
     bool Notice(const std::string &text, const std::string &tone, const std::string &target = {});
@@ -505,6 +507,7 @@ class Hud
     bool changed_ = true;
     bool visible_ = false;
     bool menu_only_ = false; // shown is only the layout "menu" (the game-menu button)
+    double menu_since_ = 0.0;
     bool live_ = false;
     bool interface_ = false;
     double dialogue_since_ = -1.0; // when the game's dialogue began (presentation), -1 = none

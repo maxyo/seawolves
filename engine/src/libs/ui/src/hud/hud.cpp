@@ -17,6 +17,7 @@ namespace
 {
 
 constexpr size_t kLines = 3;
+constexpr double kLogWait = 1.0;      // s: how long the menu button alone may be the change back to a scene (LogComing)
 constexpr double kDialogueWait = 0.5; // s: a dialogue hides the HUD by then even if its panel has not come
 // s: a dialogue no screen shows for this long is ended (WatchDialogue). Measured: the panel follows
 // the game's dialogue start in 0.1–0.6 s on the emulator (DialogMain, 3 frames, the dialogue file
@@ -375,6 +376,11 @@ Json Hud::LogLines() const
     return lines;
 }
 
+bool Hud::LogComing() const
+{
+    return visible_ && !view_.log && (view_.modal || (menu_only_ && mount_.Now() - menu_since_ < kLogWait));
+}
+
 bool Hud::Notice(const std::string &text, const std::string &tone, const std::string &target)
 {
     if (!visible_ || text.empty() || !view_.log)
@@ -492,6 +498,8 @@ void Hud::Present(bool visible, bool menu_only)
 {
     if (visible == visible_ && menu_only == menu_only_)
         return;
+    if (menu_only && !menu_only_)
+        menu_since_ = mount_.Now();
     visible_ = visible;
     menu_only_ = menu_only;
     // The scene sweep reads this line to tell whether a scene has its HUD.

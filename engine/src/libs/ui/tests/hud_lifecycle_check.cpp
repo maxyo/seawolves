@@ -347,6 +347,10 @@ static void MessageUnderSheet(const std::string &pack)
     Rml::Element *toasts = element("toasts");
     Expect(toasts && toasts->GetNumChildren() == 0 && !element("log"), "under the sheet the message waits");
     feed("landCommands", "land-commands-idle");
+    feed("gameplay", "gameplay-orders"); // no gameplay mode for a moment, as when the engine ends its menu
+    frame();
+    Expect(toasts->GetNumChildren() == 0 && !element("log"), "until the scene is back the message waits");
+    feed("gameplay", "gameplay-explore");
     frame();
     auto *log = dynamic_cast<ComponentElement *>(element("log"));
     Expect(log && log->Prop("lines").dump().find("Item received") != std::string::npos && toasts->GetNumChildren() == 0,
