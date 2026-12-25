@@ -8,6 +8,19 @@
 
 namespace storm::model
 {
+// Whether a sphere keeps clear of the segment from src to src + dir: a trace need not look at the mesh it bounds.
+inline bool SphereOffSegment(const glm::vec3 &center, float radius, const glm::vec3 &src, const glm::vec3 &dir)
+{
+    const glm::vec3 to = center - src;
+    const float along = glm::dot(to, dir), length2 = glm::dot(dir, dir);
+    if (along < 0.0f)
+        return glm::dot(to, to) > radius * radius; // behind the start
+    if (along > length2)
+        return glm::dot(to - dir, to - dir) > radius * radius; // beyond the end
+    const glm::vec3 off = glm::cross(to, dir);
+    return glm::dot(off, off) > length2 * radius * radius;
+}
+
 // The largest length of the matrix's three axes.
 inline float MatrixScale(const glm::mat4 &m)
 {
