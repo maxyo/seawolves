@@ -176,6 +176,8 @@ if(NOT STORM_CHECK_ASAN) # the ASan tree creates no test of it
 endif()
 # It counts the GL backend's glUniform calls (patches/bgfx-gl-uniform-commit.patch).
 storm_renderer_check(uniform_commit_check GPU GLES_ONLY)
+# What the backends keep between draws (patches/bgfx-z*.patch) against textures, samplers, buffers and uniforms that change.
+storm_renderer_check(unchanged_bindings_check GPU)
 # bgfx's Vulkan backend resolves in the render pass (patches/bgfx-vulkan-resolve-in-pass.patch).
 storm_renderer_check(msaa_resolve_check GPU VULKAN_ONLY)
 # The scene's render passes and their traffic on Vulkan (patches/bgfx-vulkan-traffic-counters.patch).
