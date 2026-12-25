@@ -459,7 +459,7 @@
          "texture": "atlas:GOODS/Food"
         },
         "text": "Провиант",
-        "sub": "<trade.per_units>"
+        "sub": "<trade.per_units> 20"
        },
        "1835",
        {
@@ -483,7 +483,7 @@
         },
         "text": "Ром",
         "subTone": "ok",
-        "sub": "<trade.export> · <trade.per_units>"
+        "sub": "<trade.export> · <trade.per_units> 20"
        },
        "940",
        {
@@ -507,7 +507,7 @@
         },
         "text": "Табак",
         "subTone": "danger",
-        "sub": "<trade.contraband_goods> · <trade.per_units>"
+        "sub": "<trade.contraband_goods> · <trade.per_units> 20"
        },
        "45",
        {
@@ -971,7 +971,7 @@
          "texture": "atlas:GOODS/Balls"
         },
         "text": "Ядро",
-        "sub": "<trade.per_units>"
+        "sub": "<trade.per_units> 20"
        },
        "277",
        {
@@ -994,7 +994,7 @@
          "texture": "atlas:GOODS/Food"
         },
         "text": "Еда",
-        "sub": "<trade.per_units>"
+        "sub": "<trade.per_units> 20"
        },
        "374",
        {
