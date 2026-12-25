@@ -4119,7 +4119,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 return false;
 
             CompileToken(Segment, CALL);
-            CompileToken(Segment, Token_type, 1, (char *)&dwCallVarCode, sizeof(uint32_t));
+            CompileToken(Segment, sttVar, 1, (char *)&dwCallVarCode, sizeof(uint32_t));
             CompileToken(Segment, ARGS_NUM, 1, (char *)&func_args, sizeof(uint32_t));
             CompileToken(Segment, POP_NZ); // pop return value if function returned value
 
