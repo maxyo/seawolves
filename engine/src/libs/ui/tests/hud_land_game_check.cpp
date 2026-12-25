@@ -80,7 +80,7 @@ static void CheckPlaceIcons(const std::string &root)
     // what the location id says it is ("SentJons_tavern", "FleuronTavern", "SanAugustineResidence")
     const std::pair<const char *, const char *> kinds[] = {
         {"store", "store"},         {"shipyard", "shipyard"}, {"tavern", "tavern"}, {"townhall", "residence"},
-        {"residence", "residence"}, {"bank", "usurer"},       {"church", "church"}, {"portoffice", "portoffice"},
+        {"residence", "residence"}, {"bank", "money"},        {"church", "church"}, {"portoffice", "portoffice"},
         {"prison", "prison"},       {"brothel", "lantern"}};
     int places = 0, wrong = 0;
     std::string town;

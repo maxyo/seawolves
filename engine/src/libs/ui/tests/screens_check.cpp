@@ -2741,9 +2741,8 @@ struct ShipRun
         Expect(surface.errors.empty(), "no errors: " + Json(surface.errors).dump());
         const Json card = surface.props["card"];
         Expect(card["title"] == "Swallow" && card["sub"] == "Sloop \xC2\xB7 <yard.class> 6" &&
-                   card["captain"] == "<ship.companion> Peter Marsh" &&
-                   surface.props["gauges"][0]["value"] == 50 && surface.props["gauges"][2]["mark"] == 22 &&
-                   surface.props["shipActions"][1]["id"] == "ship-exchange",
+                   card["captain"] == "<ship.companion> Peter Marsh" && surface.props["gauges"][0]["value"] == 50 &&
+                   surface.props["gauges"][2]["mark"] == 22 && surface.props["shipActions"][1]["id"] == "ship-exchange",
                "the game's name, type and class, a companion's captain, the gauges, the exchange: " + card.dump());
         router.OnEvent({"ship-rename", "click", ""});
         ExpectEqual(surface.text.text, "Swallow", "the quill asks for the name in the game's field");
