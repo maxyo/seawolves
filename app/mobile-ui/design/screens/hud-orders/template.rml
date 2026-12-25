@@ -5,7 +5,7 @@
 <div class="ho-ships"><t-for each="recipients" as="r"><div class="ho-ship{{ opt(r.bars) ? ' barred' : '' }}"><c-list-row id="{{r.id}}" image="{{ json(r.image) }}" title="{{r.title}}" selected="{{ r.selected ? 1 : 0 }}"><t-if test="r.main"><c-icon icon="helm" size="18" tone="brass"/></t-if></c-list-row><t-if test="opt(r.bars)"><div class="ho-bars"><c-bar mode="hud" kind="health" value="{{opt(r.bars.hull)}}" height="{{spec.barHeight}}"/><c-bar mode="hud" kind="crew" value="{{opt(r.bars.crew)}}" height="{{spec.barHeight}}"/><c-bar mode="hud" kind="sails" value="{{opt(r.bars.sails)}}" height="{{spec.barHeight}}"/></div></t-if></div></t-for></div>
 <div class="ho-orders">
 <t-if test="crumb"><div class="ho-crumb"><c-label text="{{crumb}}"/></div></t-if>
-<t-if test="len(tiles) > 0"><div class="ho-tiles"><t-for each="tiles" as="o"><div class="ho-tile"><c-tile id="{{o.id}}" label="{{o.title}}" icon="{{o.image.icon}}" layout="column" size="{{spec.tileIcon}}" pressed="{{ o.pressed ? 1 : 0 }}" disabled="{{ o.disabled ? 1 : 0 }}"/></div></t-for></div></t-if>
+<t-if test="len(tiles) > 0"><div class="ho-tiles{{ len(tiles) > 6 ? ' many' : '' }}"><t-for each="tiles" as="o"><div class="ho-tile"><c-tile id="{{o.id}}" label="{{o.title}}" icon="{{o.image.icon}}" layout="column" size="{{ len(tiles) > 6 ? spec.tileManyIcon : spec.tileIcon }}" pressed="{{ o.pressed ? 1 : 0 }}" disabled="{{ o.disabled ? 1 : 0 }}"/></div></t-for></div></t-if>
 <t-for each="rows" as="o"><c-list-row id="{{o.id}}" image="{{ json(o.image) }}" title="{{o.title}}" pressed="{{ o.pressed ? 1 : 0 }}" disabled="{{ o.disabled ? 1 : 0 }}" cooldown="{{ o.cooldown }}"/></t-for>
 </div>
 </div>

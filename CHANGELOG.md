@@ -281,6 +281,9 @@
   текст открывается с начала и прокручивается целыми строками.
 - Обмен и сундуки: «Взять все вещи» не предлагается, когда у другой стороны ничего нет; под вопросом о записи её кнопки
   остаются на месте.
+- Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
+  на светлом небе.
+- Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки.
 
 **English**
 
@@ -575,6 +578,9 @@
   long text opens at its beginning and scrolls by whole lines.
 - Exchange and chests: «Take all» is not offered when the other side has nothing; under the question about a save its
   buttons stay where they were.
+- Items on a narrow phone: the name of the person in the header stays on its line. The «i» over a ship's picture is seen on a
+  bright sky.
+- Orders to a companion: all eight are seen on a phone at once, without scrolling.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

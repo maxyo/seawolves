@@ -19,7 +19,8 @@
   "classes": {
     "has-back": "!close && back",
     "sectioned": "sections != ''",
-    "untitled": "sections != '' && subject || len(tabs) > 3"
+    "untitled": "sections != '' && subject || len(tabs) > 3",
+    "figured": "sections != '' && subject && len(stats) > 0"
   },
   "behaviors": ["press"],
   "constants": {

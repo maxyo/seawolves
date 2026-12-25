@@ -24,3 +24,5 @@ s-hud-orders .ho-tile { box-sizing: border-box; width: 33.33%; padding: 4dp; }
 s-hud-orders .ho-tile c-tile { width: 100%; height: @{spec.tile}dp; box-sizing: border-box; }
 /* an order's name may take two lines */
 s-hud-orders .ho-tile c-tile .ti-label { white-space: normal; text-align: center; max-height: 2.5em; }
+/* three rows of orders (a companion's) stand under the header of a 360 dp screen whole, a two-line name too */
+s-hud-orders .ho-tiles.many c-tile { height: @{spec.tileMany}dp; padding: 4dp; gap: 3dp; }

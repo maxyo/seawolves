@@ -17,6 +17,7 @@ c-quantity .cap { width: 100%; text-align: center; overflow: hidden; text-overfl
 c-quantity .count { width: 100%; height: 22dp; overflow: hidden; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 5dp; }
 c-quantity .num { flex: 0 0 auto; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 22dp; text-align: center; color: @{color.text}; }
 c-quantity .unit, c-quantity .sum { flex: 0 0 auto; font-size: @{type.caption}dp; line-height: 14dp; color: @{color.textSecond}; }
+c-quantity .unit + .sum { margin-left: -2dp; } /* a word after a word: a space, not the figure's gap */
 c-quantity .num.pos { color: @{color.ok}; }
 c-quantity .num.neg { color: @{color.danger}; }
 c-quantity .face.less .cap { color: @{color.danger}; }

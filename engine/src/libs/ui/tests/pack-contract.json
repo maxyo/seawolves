@@ -93,6 +93,8 @@
       "ship=states/ship.json", "seaOrders=states/sea-orders-idle.json", "seaQuickAction=states/sea-quick-moor-map.json"], "covers": ["hud_sea"]},
     {"name": "hud-sea-orders", "states": ["presentation=states/presentation-game.json", "gameplay=states/gameplay-sailing.json",
       "ship=states/ship.json", "seaOrders=states/sea-orders-root.json", "seaQuickAction=states/sea-quick-none.json"], "covers": ["hud_sea"]},
+    {"name": "hud-sea-orders-eight", "states": ["presentation=states/presentation-game.json", "gameplay=states/gameplay-sailing.json",
+      "ship=states/ship.json", "seaOrders=states/sea-orders-eight.json", "seaQuickAction=states/sea-quick-none.json"], "covers": ["hud_sea"], "size": "780x360", "whole": ["#item-i7 .ti-label"]},
     {"name": "hud-sea-battle", "states": ["presentation=states/presentation-game.json", "gameplay=states/gameplay-naval.json",
       "ship=states/ship-battle.json", "seaOrders=states/sea-orders-targets.json", "seaQuickAction=states/sea-quick-board.json"], "covers": ["hud_sea"]},
     {"name": "hud-sea-abilities", "states": ["presentation=states/presentation-game.json", "gameplay=states/gameplay-naval.json",

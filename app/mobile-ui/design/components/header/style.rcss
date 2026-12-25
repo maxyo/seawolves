@@ -78,6 +78,8 @@ c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
     c-header { gap: 6dp; }
     c-header > .subject > .who { padding: 0 4dp; }
     c-header > .stat + .stat { margin-left: 4dp; }
+    /* six sections, a name and a figure: the lit section says what the title would, and the name stays on its line */
+    c-header.figured > .titles { display: none; }
 }
 /* the lit section or tab says where one is: beside a subject or four tabs on a very narrow row the title would be a
    lone «…» */
