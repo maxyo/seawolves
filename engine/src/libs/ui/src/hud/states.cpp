@@ -45,6 +45,8 @@ void Hud::Set(const HudState &state)
                 states.world_map = value;
             else if constexpr (std::is_same_v<T, Presentation>)
                 states.presentation = value;
+            else if constexpr (std::is_same_v<T, GameNotes>)
+                states.game_notes = value;
             else
                 states.spyglass = value;
         },
@@ -877,6 +879,21 @@ std::string ReadContextAction(const Json &state, ContextAction &out)
     return {};
 }
 
+std::string ReadGameNotes(const Json &state, GameNotes &out)
+{
+    if (!state.is_array())
+        return "expected an array of boxes";
+    for (const Json &box : state)
+    {
+        const bool four = box.is_array() && box.size() == 4 &&
+                          std::ranges::all_of(box, [](const Json &value) { return value.is_number_integer(); });
+        if (!four)
+            return "a box is four whole numbers";
+        out.boxes.push_back(box.get<std::array<int, 4>>());
+    }
+    return {};
+}
+
 } // namespace
 
 void AddStateConsumers(std::vector<std::unique_ptr<screens::StateConsumer>> &consumers)
@@ -894,6 +911,7 @@ void AddStateConsumers(std::vector<std::unique_ptr<screens::StateConsumer>> &con
     consumers.push_back(std::make_unique<Consumer<WorldMap, ReadWorldMap>>("worldMap"));
     consumers.push_back(std::make_unique<Consumer<Presentation, ReadPresentation>>(app::channel::presentation));
     consumers.push_back(std::make_unique<Consumer<Spyglass, ReadSpyglass>>("spyglass"));
+    consumers.push_back(std::make_unique<Consumer<GameNotes, ReadGameNotes>>("gameNotes"));
 }
 
 } // namespace storm::ui::hud

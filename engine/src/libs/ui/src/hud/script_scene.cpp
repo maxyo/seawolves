@@ -236,6 +236,7 @@ class ScriptScene final : public Scene, private ScriptCall
         CoverNavigator(states, hud_.Interactive());
         CoverOrders(states, hud_.Interactive() && hud_.Shown().modal);
         FollowBand();
+        Yield(states);
         // A tapped row goes on once the sheet showing the menu's new revision is on the screen (select, then activate
         // against the revision that reports the selection).
         const Menu &menu = MenuOf(choice_menu_);
@@ -507,6 +508,9 @@ class ScriptScene final : public Scene, private ScriptCall
             view.elements = std::move(shown["elements"]);
             sheet = std::move(shown["sheet"]);
         }
+        for (const auto &[id, box] : yielding_)
+            if (Noted(box, states))
+                view.elements.erase(id);
         if (log_)
             if (Json lines = hud_.LogLines(); !lines.empty())
             {
@@ -1076,6 +1080,31 @@ class ScriptScene final : public Scene, private ScriptCall
         return clear > 0.0f ? static_cast<int>(std::ceil(clear + kBandGap)) : 0;
     }
 
+    // The labels that give way to what the game draws itself in their place (GameNotes): each keeps the box it had when
+    // it was last on the screen.
+    void Yield(const States &states)
+    {
+        for (const auto &[id, props] : hud_.Shown().elements.items())
+        {
+            const LayoutElement *element = hud_.Element(hud_.Shown().layout, id);
+            Placement box;
+            if (!element || !element->yields || !hud_.Measure(id, "", box) || box.screen_width <= 0.0f ||
+                box.screen_height <= 0.0f)
+                continue;
+            yielding_[id] = box;
+            if (Noted(box, states))
+                hud_.Rebuild();
+        }
+    }
+    static bool Noted(const Placement &box, const States &states)
+    {
+        const float x = GameNotes::kGrid / box.screen_width, y = GameNotes::kGrid / box.screen_height;
+        return std::ranges::any_of(states.game_notes.boxes, [&](const std::array<int, 4> &note) {
+            return note[0] < (box.x + box.width) * x && note[2] > box.x * x && note[1] < (box.y + box.height) * y &&
+                   note[3] > box.y * y;
+        });
+    }
+
     // The band of event lines (the declared band: the log runs right of `after`'s last column and beside the `row`
     // of buttons; where that leaves it under the pack's minimum it drops under the row, left of `under`). On a short
     // screen the fleet wraps into further columns towards the middle; measured in the design's orientation and
@@ -1463,6 +1492,7 @@ class ScriptScene final : public Scene, private ScriptCall
     uint64_t navigator_layout_ = 0, navigator_visible_ = 0;
     uint64_t orders_covered_ = 0; // the sea orders' revision the sheet was said to cover, 0 = none
     uint64_t quick_tapped_ = 0;
+    std::map<std::string, Placement> yielding_; // the labels that yield, where each was last drawn
     struct BandView
     {
         std::string after;

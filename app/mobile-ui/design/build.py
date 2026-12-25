@@ -1192,6 +1192,8 @@ def hud_rect(element, width, height, where, notice_spec=None):
             x1 = x0 + lines * item_w + (lines - 1) * gap_w
             y1 = y0 + min(count, per) * (item_h + gap_h) - gap_h
         else:
+            inset = element.get("props", {}).get("pad", 0) + 2  # c-hud-plate's own side padding
+            x0, x1 = x0 + inset, x1 - inset
             per = max(1, int((x1 - x0 + gap_w) // (item_w + gap_w)))
             lines = -(-count // per)
             y1 = y0 + lines * item_h + (lines - 1) * gap_h

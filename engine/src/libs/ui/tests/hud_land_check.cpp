@@ -57,6 +57,15 @@ struct ExploreRun
         bench.Set("worldInfo", Json("1 октября 1654 11:15"));
         Expect(!mount.Has("location"), "a date alone is no location");
         bench.Feed("worldInfo", "world-info");
+        // the game's own notes (hud_state.h GameNotes) over the line: it gives way to them, and comes back after them
+        mount.boxes["location "] = {600, 54, 300, 26, 0, 0, 915, 412, 1.0f, 915, 412};
+        bench.Frame();
+        bench.Set("gameNotes", Json::array({Json::array({44, 20, 64, 24})}));
+        Expect(mount.Has("location"), "a note under the location line leaves it");
+        bench.Set("gameNotes", Json::array({Json::array({44, 20, 64, 24}), Json::array({44, 9, 64, 13})}));
+        Expect(!mount.Has("location"), "a note over the location line takes its place");
+        bench.Set("gameNotes", Json::array());
+        Expect(mount.Has("location"), "the location line comes back after the note");
         Expect(mount.Has("hero") && mount.shown.elements["hero"]["disabled"] == false && mount.Has("pause") &&
                    mount.Has("move") && mount.Has("actions") && mount.Has("abilities") && !mount.Has("potion") &&
                    mount.Has("weapon") && !mount.Has("context") && !mount.Has("strike") && !mount.shown.modal,

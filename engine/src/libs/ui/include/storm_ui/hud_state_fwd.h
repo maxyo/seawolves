@@ -18,6 +18,7 @@ struct SeaQuick;
 struct WorldMap;
 struct Presentation;
 struct Spyglass;
+struct GameNotes;
 } // namespace storm::ui::hud
 
 namespace storm::ui
@@ -25,5 +26,5 @@ namespace storm::ui
 // One state of a HUD channel; the channel is the type.
 using HudState = std::variant<hud::Gameplay, hud::Combat, hud::Vitals, hud::WorldInfo, hud::ContextAction, hud::Door,
                               hud::LandCommands, hud::Ship, hud::SeaOrders, hud::SeaQuick, hud::WorldMap,
-                              hud::Presentation, hud::Spyglass>;
+                              hud::Presentation, hud::Spyglass, hud::GameNotes>;
 } // namespace storm::ui

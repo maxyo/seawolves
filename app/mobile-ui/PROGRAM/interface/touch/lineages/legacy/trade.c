@@ -547,8 +547,9 @@ void TouchAdpTrade_State(aref ui, aref out)
 	aref sides;
 	makearef(sides, out.sides);
 	TouchLegLib_Choices(model, data.owners, sides);
-	out.switch = open < 0;
-	if (open >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
+	// (an amount window without one, a panel always open on the selected row, follows the switch by itself)
+	out.switch = open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON");
+	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
