@@ -166,7 +166,8 @@
             "pieces": false,
             "types": false,
             "owners": "CHARACTERS_SCROLL",
-            "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"}
+            "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"},
+            "theirs": {"TABBTN_1": true, "TABBTN_3": true}
           }
         },
         {
@@ -1449,7 +1450,7 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
-            "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         },

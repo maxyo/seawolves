@@ -1743,3 +1743,33 @@ TEST_CASE("the purchase list's script gives the pack screen the props and action
 {
     CheckCases("goods-order", "goods_order", "goods_order");
 }
+
+TEST_CASE("under the game's question the save's detail keeps the buttons it had")
+{
+    const Json cases = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/saves.json")).at("cases");
+    Vm vm(PackList(), "game");
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    storm::ui::InterfaceModel list, asked;
+    REQUIRE(storm::ui::ParseInterfaceModel(cases.at(0).at("model").dump(), list));
+    REQUIRE(storm::ui::ParseInterfaceModel(cases.at(3).at("model").dump(), asked));
+    const auto spec = PackScreen("saves");
+    SetGame(cases.at(0));
+    const auto &screen = Screen(vm, "saves");
+    Calls calls(*spec);
+    calls.widgets = list.widgets;
+    port.Build(screen, calls.Admitted(screen), calls);
+    const Json before = calls.props.at("detail");
+    REQUIRE(before.at("delete") == true);
+    // the question over the same list: the game takes nothing of the list while it is open
+    for (auto &widget : calls.widgets)
+        widget.actions.clear();
+    for (const auto &widget : asked.widgets)
+        if (widget.node.starts_with("CONFIRM"))
+            calls.widgets.push_back(widget);
+    calls.first = false;
+    port.Build(screen, calls.Admitted(screen), calls);
+    REQUIRE(calls.props.contains("confirm"));
+    CHECK(calls.props.at("detail").at("delete") == before.at("delete"));
+    CHECK(calls.props.at("detail").at("disabled") == before.at("disabled"));
+}

@@ -10,7 +10,8 @@
 object TouchSaves;
 object TouchSaves_Game;  // the adapter's state of the last build
 // What the screen keeps between builds: fromTitle; chosen (the record's key); asked, askedKey, askedName (what the player asked for last); watching (its answer is awaited); here (the
-// open question answers it); answered, named (the question, the name editor answered for the player).
+// open question answers it); answered, named (the question, the name editor answered for the player); deletable, locked
+// (the detail's buttons as they stood before the question).
 object TouchSaves_State;
 // Where and whose a record is, under its name: «<hero> · <location>», the location, else its file; the new record's: where
 // the hero stands (whose it is needs no words).
@@ -262,6 +263,14 @@ void TouchSaves_View(aref ui, aref game, aref state)
 		record = GetAttributeN(&order, chosen);
 		state.chosen = record.key;
 		TouchSaves_Detail(game, record);
+		// Under its question the game offers nothing of the list: the detail behind it stays as it was.
+		if (CheckAttribute(game, "question") && state.deletable != "")
+		{
+			TouchSaves.detail.delete = state.deletable;
+			TouchSaves.detail.disabled = state.locked;
+		}
+		state.deletable = TouchSaves.detail.delete;
+		state.locked = TouchSaves.detail.disabled;
 	}
 	TouchSaves_Question(ui, game, state);
 	UiOn("header-back", "");
@@ -283,6 +292,8 @@ void TouchSaves_Build()
 		state.watching = false;
 		state.answered = false;
 		state.named = false;
+		state.deletable = "";
+		state.locked = "";
 		// The title opens the list with a note; without one a game is in progress.
 		object note;
 		state.fromTitle = UiTake("saves", &note) && note.from == "title";

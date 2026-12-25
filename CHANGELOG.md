@@ -279,6 +279,8 @@
   скрипта, заданное именем константы, больше не теряется.
 - Caribbean Legend: значки клавиш и крупные вставки в текстах окон стоят на своей строке, а не свисают под неё; длинный
   текст открывается с начала и прокручивается целыми строками.
+- Обмен и сундуки: «Взять все вещи» не предлагается, когда у другой стороны ничего нет; под вопросом о записи её кнопки
+  остаются на месте.
 
 **English**
 
@@ -571,6 +573,8 @@
   a named constant no longer loses it.
 - Caribbean Legend: key signs and larger pieces inside a window's text stand on their line instead of hanging below it; a
   long text opens at its beginning and scrolls by whole lines.
+- Exchange and chests: «Take all» is not offered when the other side has nothing; under the question about a save its
+  buttons stay where they were.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
