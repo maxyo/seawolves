@@ -7,5 +7,6 @@ s-goods-order .sg-actions { flex: 0 0 auto; display: flex; flex-direction: row; 
 /* a low screen (780 dp at the largest interface size): the row chosen in the list names the good, the amount keeps its slider */
 @media (max-height: 340dp) {
     s-goods-order .tl-dock > .tl-chosen { display: none; }
-    s-goods-order .sg-switch { margin: -8dp 0; }
+    s-goods-order .sg-switch { margin: -6dp 0; }
+    s-goods-order .tl-slot { gap: 2dp; }
 }

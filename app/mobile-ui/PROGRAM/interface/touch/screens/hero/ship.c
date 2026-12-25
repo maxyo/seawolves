@@ -234,7 +234,17 @@ void TouchShip_Crew(aref game, aref view)
 				crew.low = sti(game.crew.count) < sti(game.crew.least);
 			}
 		}
-		TouchLib_Copy(crew, "groups", game, "quality.groups");
+		crew.groups = "";
+		aref groups;
+		makearef(groups, crew.groups);
+		for (int g = 0; g < TouchLib_Count(game, "quality.groups"); g++)
+		{
+			aref group = TouchLib_Item(game, "quality.groups", g);
+			aref bar = TouchLib_Add(groups, "g");
+			bar.label = group.label;
+			bar.value = group.value;
+			bar.word = group.word;
+		}
 		crew.moraleLabel = UiText("ship.morale");
 		crew.morale = game.quality.morale;
 		crew.moraleWord = game.quality.moraleWord;

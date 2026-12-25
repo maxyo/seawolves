@@ -15,8 +15,11 @@ c-compare .v.tone-ok > .text { color: @{color.ok}; }
 c-compare .v.tone-danger > .text { color: @{color.danger}; }
 c-compare .v.tone-danger > .sub { color: @{color.danger}; }
 c-compare .v.tone-dim > .text { color: @{color.textMuted}; }
+/* a narrow screen gives the icons' width to the words */
 @media (max-width: @{spec.narrowBelow}dp) {
-    c-compare > .head, c-compare > .rows > .row { gap: @{space.sm}dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
+    c-compare > .rows > .row > c-icon { display: none; }
+    c-compare > .rows > .row > .k { margin-left: 0; }
+    c-compare > .head, c-compare > .rows > .row { gap: 6dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
     c-compare .v { flex-basis: 28%; }
     c-compare .v > .text { font-size: @{type.small}dp; }
 }

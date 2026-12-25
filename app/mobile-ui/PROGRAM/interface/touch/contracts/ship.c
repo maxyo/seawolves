@@ -14,7 +14,7 @@
 //   figures.f<k>.{key ("hull", "sails", "speed", "turn", "upwind", "capacity"), label, now, most (-1: none written)}
 //   written.r<k>.{image (the game's picture, "" none), icon (ours, "" none), label, value}: the ship's lines as the window writes them in
 //     words of its own, where it does not write them as figures
-//   crew.{count, least, full (-1: not written)}; quality.{groups.g<k>.{label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
+//   crew.{count, least, full (-1: not written)}; quality.{groups.g<k>.{key, label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
 //   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), most (how many it takes, "" not written), can (opens
 //     the guns' window)}
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep

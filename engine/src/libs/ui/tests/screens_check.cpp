@@ -1601,27 +1601,24 @@ static void Crew(const std::string &models)
     router.SetInterface(Load(models, "hirecrew.json"));
     Expect(router.Using() == "hirecrew" && surface.tag == "s-crew" && surface.errors.empty(),
            "hirecrew is drawn by the crew screen: " + Json(surface.errors).dump());
-    Json row = surface.props["list"]["rows"][0];
-    Expect(row["q"]["value"] == 40 && row["q"]["max"] == 65 && row["cells"][2]["text"] == "23",
-           "crew on the ship, the rail over the ship's and the tavern's men, price per man: " + row.dump());
-    Expect(surface.props["primary"].is_null(), "nothing to confirm yet: no deal button");
-    {
-        // Both crews: the game's captions and words, each crew's own figures (the fixture game's characters).
-        const Json &ship = surface.props["ship"], &tavern = surface.props["tavern"];
-        Expect(ship["groups"].size() == 3 && ship["groups"][0]["label"] == "Матросы" &&
-                   ship["groups"][0]["value"] == 71 && ship["groups"][0]["word"] == "опытные" &&
-                   ship["groups"][2]["value"] == 18 && ship["morale"] == 62 && ship["moraleWord"] == "Хорошая" &&
-                   ship["moraleLabel"] == "<ship.morale>",
-               "the ship's crew: experience bars and morale with the game's words: " + ship.dump());
-        Expect(tavern["groups"].size() == 3 && tavern["groups"][0]["value"] == 22 &&
-                   tavern["groups"][0]["word"] == "неопытные" && tavern["groups"][1]["value"] == 30 &&
-                   tavern["morale"] == 55,
-               "the tavern's men: the colony's crew: " + tavern.dump());
-    }
+    const auto crew_q = [&surface]() { return surface.props["q"]; };
+    Expect(crew_q()["value"] == 40 && crew_q()["max"] == 65 && surface.props["price"] == "23",
+           "crew on the ship, the rail over the ship's and the tavern's men, price per man: " + crew_q().dump());
+    Expect(surface.props["primary"]["label"] == "<crew.hire>" && surface.props["primary"]["disabled"] == true,
+           "nothing to confirm yet: the deal's button is dim");
+    // Both crews line by line: the game's captions and words, each crew's own figures (the fixture game's characters).
+    const auto cell = [&surface](int row, int side) { return surface.props["rows"][row]["cells"][side]; };
+    Expect(surface.props["rows"].size() == 5 && surface.props["rows"][1]["k"] == "Матросы" &&
+               cell(1, 0)["bar"] == 71 && cell(1, 0)["text"] == "опытные" && cell(3, 0)["bar"] == 18 &&
+               surface.props["rows"][4]["k"] == "<ship.morale>" && cell(4, 0)["bar"] == 62 &&
+               cell(4, 0)["text"] == "Хорошая",
+           "the ship's crew: experience and morale with the game's words: " + surface.props["rows"].dump());
+    Expect(cell(1, 1)["bar"] == 22 && cell(1, 1)["text"] == "неопытные" && cell(2, 1)["bar"] == 30 &&
+               cell(4, 1)["bar"] == 55,
+           "the tavern's men: the colony's crew: " + surface.props["rows"].dump());
     // hirecrew.json: 40 on the ship, 25 in the tavern, 23 a man; the window started from 40 (the game's
     // TavernBak). The amount goes to the game (hirecrew.c ChangeQTY_EDIT clamps it and sets it on both crews); the
     // screen shows what the game answered, not a limit or a cost of its own.
-    const auto crew_q = [&surface]() { return surface.props["list"]["rows"][0]["q"]; };
     Expect(crew_q()["value"] == 40 && crew_q()["origin"] == 40 && crew_q()["min"] == 0 &&
                !crew_q().contains("moreReason") && surface.errors.empty(),
            "the hire opens on the pivot, with no reason of ours: " + crew_q().dump());
@@ -1644,9 +1641,9 @@ static void Crew(const std::string &models)
     answer(61, 4, "Стоимость найма 483");
     Expect(crew_q()["value"] == 61 && crew_q()["origin"] == 40 &&
                surface.props["primary"]["label"] == "<crew.hire> 21" && surface.props["primary"]["sub"] == "483" &&
-               surface.props["stats"][0]["value"] == "40" && surface.props["stats"][0]["preview"] == "61",
+               cell(0, 0)["text"] == "40 › 61" && cell(0, 1)["text"] == "25 › 4",
            "the game's clamp and cost: «Нанять 21» for 483: " + surface.props["primary"].dump() + crew_q().dump() +
-               surface.props["stats"].dump());
+               surface.props["rows"][0].dump());
     surface.commands.clear();
     router.OnEvent({"primary", "click", ""});
     router.Tick();
@@ -1772,15 +1769,15 @@ struct TransferRun
     {
         router.SetInterface(Load(models, "real-loot-prize.json"));
         Expect(router.Using() == "transfer_main" && surface.tag == "s-transfer" && surface.errors.empty() &&
-                   surface.props["tabs"].size() == 3 && surface.props["ships"].is_null(),
+                   surface.props["tabs"].size() == 3 && surface.props["ships"] == false,
                "loot is drawn by the transfer script screen, cargo open: " + Json(surface.errors).dump());
         surface.commands.clear();
         router.OnEvent({"header", "tab", "2"});
         Expect(surface.commands.empty() && surface.props["tabs"][2]["selected"] == true &&
-                   surface.props["ships"]["rows"][0]["icon"] == "hull",
+                   surface.props["rows"][0]["icon"] == "hull",
                "the ships tab is ours: nothing is sent, the figures are listed");
         router.OnEvent({"header", "tab", "0"});
-        Expect(surface.props["ships"].is_null() && surface.props["tabs"][0]["selected"] == true, "back to the cargo");
+        Expect(surface.props["ships"] == false && surface.props["tabs"][0]["selected"] == true, "back to the cargo");
         // «Корабли» from the crew window: the game closes it first, the models until it has still show it open.
         InterfaceModel crew = Load(models, "real-loot-crew.json");
         crew.revision = 100;
@@ -1790,12 +1787,12 @@ struct TransferRun
         AnswerAll(router, surface, true);
         crew.revision += 1;
         router.SetInterface(crew);
-        Expect(surface.props["tabs"][2]["selected"] == true && surface.props["ships"].is_null(),
+        Expect(surface.props["tabs"][2]["selected"] == true && surface.props["ships"] == false,
                "while the crew window is still open: the ships tab is chosen, the crew stays drawn");
         InterfaceModel closed = Load(models, "real-loot-prize.json");
         closed.revision = crew.revision + 1;
         router.SetInterface(closed);
-        Expect(surface.props["tabs"][2]["selected"] == true && !surface.props["ships"].is_null(),
+        Expect(surface.props["tabs"][2]["selected"] == true && surface.props["ships"] == true,
                "the crew window closed: the ships tab opens");
     }
 
@@ -3905,7 +3902,9 @@ static void GoodsOrder(const std::string &models)
     Expect(rows.size() == 6 && rows[0]["name"] == "Ядра" && rows[0]["image"]["texture"] == "atlas:GOODS/Balls" &&
                rows[0]["cells"][0] == "400" && rows[0]["cells"][1] == "600" && rows[4]["cells"][0] == "—",
            "one row per good: picture, in the hold, the order: " + rows.dump());
-    Expect(rows[0].count("q") == 0, "no quantity until a good is opened");
+    Expect(rows[0]["selected"] == true && surface.props["chosen"]["name"] == "Ядра" &&
+               surface.props["deal"]["value"] == 600 && surface.props["primary"]["disabled"] == true,
+           "the first good is open beside the list, nothing to save");
     Expect(surface.props["subject"]["label"] == "Люггер 'Ласточка'" &&
                surface.props["subject"]["sub"] == "1 <common.of> 2" && surface.props["subject"]["prev"] == false &&
                surface.props["subject"]["next"] == true,
@@ -3915,10 +3914,11 @@ static void GoodsOrder(const std::string &models)
 
     router.OnEvent({"goods", "row", "Powder"});
     const Json open = surface.props["list"]["rows"][3];
-    Expect(open["selected"] == true && open["q"]["value"] == 400 && open["q"]["min"] == 0 && open["q"]["max"] == 1000 &&
-               open["q"]["label"] == "<goods.order>" && open["q"]["all"] == false,
-           "a tap opens the good's order as a quantity: " + open.dump());
-    Expect(surface.commands.empty() && surface.props["primary"].is_null(),
+    const Json deal = surface.props["deal"];
+    Expect(open["selected"] == true && deal["value"] == 400 && deal["min"] == 0 && deal["max"] == 1000 &&
+               deal["label"] == "<goods.order>" && deal["all"] == false,
+           "a tap opens the good's order as a quantity: " + deal.dump());
+    Expect(surface.commands.empty() && surface.props["primary"]["disabled"] == true,
            "opening a row sends nothing and offers nothing to save");
     router.OnEvent({"goods", "change", "500"});
     Expect(surface.props["list"]["rows"][3]["cells"][1] == "500", "the amount shows at once");
@@ -3939,12 +3939,12 @@ static void GoodsOrder(const std::string &models)
         InterfaceModel saved = list;
         saved.revision += 5;
         router.SetInterface(saved);
-        Expect(surface.props["list"]["rows"][3]["q"]["value"] == 520 && surface.props["primary"].is_null(),
+        Expect(surface.props["deal"]["value"] == 520 && surface.props["primary"]["disabled"] == true,
                "the game's new order: nothing left to save");
         router.OnEvent({"goods", "change", "300"});
         surface.commands.clear();
         router.OnEvent({"header-back", "click", ""});
-        Expect(surface.commands.empty() && surface.props["list"]["rows"][3]["q"]["value"] == 520,
+        Expect(surface.commands.empty() && surface.props["deal"]["value"] == 520,
                "← first drops a changed order, saving nothing");
         ScriptGame::Get().Set("TestHero.TransferGoods.Marsh.Powder", "400");
         router.SetInterface(list);
@@ -3963,7 +3963,7 @@ static void GoodsOrder(const std::string &models)
     Scripted(window);
     window.SetInterface(Load(models, "goodstransfer-window.json"));
     const Json powder = surface2.props["list"]["rows"][3];
-    Expect(window.Using() == "goodstransfer" && powder["selected"] == true && powder["q"]["disabled"] == true &&
+    Expect(window.Using() == "goodstransfer" && powder["selected"] == true && surface2.props["deal"]["disabled"] == true &&
                surface2.props["list"]["rows"][0]["disabled"] == true,
            "the game's window marks its good and locks the list: " + Json(surface2.errors).dump());
     window.OnEvent({"header-back", "click", ""});

@@ -19,7 +19,7 @@
   "classes": {
     "has-back": "!close && back",
     "sectioned": "sections != ''",
-    "untitled": "sections != '' && subject"
+    "untitled": "sections != '' && subject || len(tabs) > 3"
   },
   "behaviors": ["press"],
   "constants": {
