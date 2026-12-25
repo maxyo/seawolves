@@ -19,7 +19,7 @@
 <div class="ln-dock"><c-button id="delete-game" label="{{installed.delete}}" variant="ghost"/></div></div>
 <c-panel pad="0" gap="0"><div class="ln-scroll rows"><div class="ln-label"><c-label text="{{setup.prompt}}"/></div>
 <c-list-row id="folder" icon="load" title="{{setup.folder}}" chevron="1"/>
-<c-list-row id="archive" icon="archive" title="{{setup.archive}}" meta="{{setup.archiveMeta}}" chevron="1"/>
+<c-list-row id="archive" icon="archive" title="{{setup.archive}}" meta="{{setup.archiveMeta}}" meta-lines="2" chevron="1"/>
 <c-list-row id="library" icon="jolly-roger" title="{{setup.library}}" chevron="1"/>
 <div class="ln-dock"><c-button id="help" label="{{setup.help}}" variant="ghost"/></div></div></c-panel>
 </div>

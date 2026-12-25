@@ -72,6 +72,7 @@ s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-hei
 @media (max-width: 700dp) {
     s-shipyard .sy-left { flex-grow: 1.45; }
     s-shipyard .sy-portrait { display: none; }
+    s-shipyard .sy-nothing { flex-grow: 2; }
     s-shipyard .sy-head { display: flex; margin-bottom: 0; }
     s-shipyard .sy-title { display: block; }
     s-shipyard .sy-read { display: flex; flex: 0 0 auto; margin: -14dp -12dp -14dp -14dp; }

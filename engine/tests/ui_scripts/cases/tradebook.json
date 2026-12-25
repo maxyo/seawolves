@@ -483,7 +483,7 @@
         },
         "text": "Ром",
         "subTone": "ok",
-        "sub": "<trade.export> · <trade.per_units> 20"
+        "sub": "<trade.export>, <trade.per_units> 20"
        },
        "940",
        {
@@ -507,7 +507,7 @@
         },
         "text": "Табак",
         "subTone": "danger",
-        "sub": "<trade.contraband_goods> · <trade.per_units> 20"
+        "sub": "<trade.contraband_goods>, <trade.per_units> 20"
        },
        "45",
        {
@@ -536,7 +536,7 @@
         "icon": "nation-spain",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "14 <common.month_9> 1654 · Куба",
+        "sub": "14 <common.month_9> 1654, Куба",
         "text": "Гавана"
        }
       ],
@@ -550,7 +550,7 @@
         "icon": "nation-england",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "2 <common.month_10> 1654 · Ямайка",
+        "sub": "2 <common.month_10> 1654, Ямайка",
         "text": "Порт-Ройал"
        }
       ],
@@ -564,7 +564,7 @@
         "icon": "nation-pirates",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "<tradebook.no_data> · Эспаньола",
+        "sub": "<tradebook.no_data>, Эспаньола",
         "text": "Ла Вега"
        }
       ],
@@ -1023,7 +1023,7 @@
         "icon": "nation-france",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "1 <common.month_10> 1654 · Островок",
+        "sub": "1 <common.month_10> 1654, Островок",
         "text": "Городок"
        }
       ],

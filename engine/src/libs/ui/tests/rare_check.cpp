@@ -332,9 +332,9 @@ static void TradeBook(const std::string &models)
     Expect(surface.errors.empty() && surface.props["extras"]["rows"].empty(), "every node of the trade book is known");
     const Json &towns = surface.props["towns"];
     Expect(towns.size() == 3 && towns[1]["selected"] == true && towns[0]["cells"][0]["icon"] == "nation-spain" &&
-               towns[0]["cells"][0]["sub"] == "14 <common.month_9> 1654 · Куба",
+               towns[0]["cells"][0]["sub"] == "14 <common.month_9> 1654, Куба",
            "towns: flag, town, date, island");
-    Expect(towns[2]["cells"][0]["sub"] == "<tradebook.no_data> · Эспаньола" &&
+    Expect(towns[2]["cells"][0]["sub"] == "<tradebook.no_data>, Эспаньола" &&
                towns[2]["cells"][0]["icon"] == "nation-pirates",
            "unknown prices say so");
     const Json &columns = surface.props["columns"];
@@ -373,7 +373,7 @@ static void TradeBookAsSent(const std::string &models)
     const Json &town = surface.props["towns"][0];
     Expect(town["selected"] == true && surface.props["columns"][0]["label"] == "Городок",
            "before a choice the first town is the one shown and named over the prices");
-    Expect(town["cells"][0]["sub"] == "1 <common.month_10> 1654 · Островок", "the date without the hour");
+    Expect(town["cells"][0]["sub"] == "1 <common.month_10> 1654, Островок", "the date without the hour");
     Expect(surface.props["prices"].size() == 2 && surface.props["prices"][1]["cells"][1] == "374",
            "the shown town's prices");
     router.OnEvent({"header-back", "click", ""});

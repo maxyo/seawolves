@@ -228,7 +228,7 @@ static void Saves(const std::string &models)
     ExpectEqual(surface.props["title"], "<save.title_save>", "save title");
     Expect(surface.props["rows"][0]["cells"][0]["text"] == "<save.new>" &&
                surface.props["rows"][0]["selected"] == true &&
-               surface.props["rows"][0]["cells"][0]["sub"] == "Anne Bonny · Сен-Пьер улицы" &&
+               surface.props["rows"][0]["cells"][0]["sub"] == "Сен-Пьер улицы" &&
                surface.props["rows"][0]["cells"][1] == "",
            "«Новая запись» leads, chosen, named by the game in progress, without dates");
     Expect(surface.props["detail"]["title"] == "Сен-Пьер улицы" && surface.props["detail"]["facts"].size() == 1,

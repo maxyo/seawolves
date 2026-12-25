@@ -133,7 +133,7 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
 /* a low screen (780 dp at the largest interface size): the chosen row is one line, its name and the main figures; the
    amount scrolls if it must, the main button keeps its place */
 @media (max-height: @{spec.lowBelow}dp) {
-    c-trade-list .tl-chosen { flex-direction: row; align-items: center; gap: @{space.md}dp; }
+    c-trade-list .tl-chosen { min-height: 35dp; flex-direction: row; align-items: center; gap: @{space.md}dp; }
     c-trade-list .tl-chosen > .tl-object { flex: 1 1 0; min-width: 0; min-height: 0; }
     c-trade-list .tl-object > c-row-image, c-trade-list .tl-chosen .tl-facts, c-trade-list .tl-chosen .tl-stock, c-trade-list .tl-chosen > .tl-text { display: none; }
     c-trade-list .tl-title { font-size: @{type.name}dp; max-height: 35dp; }

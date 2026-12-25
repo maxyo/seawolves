@@ -30,7 +30,7 @@
   "trade.head_sell": "Verkauf",
   "trade.in_storage": "Im Lager",
   "trade.empty": "Leer",
-  "trade.per_units": "je {1} Stk.",
+  "trade.per_units": "je {1} Stk.",
   "trade.sell_all": "Alles verkaufen",
   "trade.buy_all": "Alles kaufen",
   "trade.give_all": "Alles abgeben",

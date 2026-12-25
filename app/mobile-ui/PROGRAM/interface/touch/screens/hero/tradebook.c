@@ -24,7 +24,7 @@ void TouchTradebook_Places(aref game, aref view)
 		row.cells.c0.sub = UiText("tradebook.no_data");
 		if (CheckAttribute(place, "day"))
 			row.cells.c0.sub = TouchLib_Day(sti(place.day.number), sti(place.day.month), sti(place.day.year));
-		if (place.sub != "") row.cells.c0.sub = row.cells.c0.sub + " · " + place.sub;
+		if (place.sub != "") row.cells.c0.sub = row.cells.c0.sub + ", " + place.sub;
 		if (place.flag != "")
 		{
 			row.cells.c0.icon = place.flag;
@@ -82,7 +82,7 @@ void TouchTradebook_Prices(aref game, aref view)
 		}
 		if (sti(goods.pack) > 1)
 		{
-			if (kind != "") kind += " · ";
+			if (kind != "") kind += ", ";
 			kind += UiFill(UiText("trade.per_units"), goods.pack);
 		}
 		if (kind != "") row.cells.c0.sub = kind;

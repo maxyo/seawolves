@@ -12,7 +12,8 @@ object TouchSaves_Game;  // the adapter's state of the last build
 // What the screen keeps between builds: fromTitle; chosen (the record's key); asked, askedKey, askedName (what the player asked for last); watching (its answer is awaited); here (the
 // open question answers it); answered, named (the question, the name editor answered for the player).
 object TouchSaves_State;
-// Where and whose a record is, under its name: «<hero> · <location>», the location, else its file.
+// Where and whose a record is, under its name: «<hero> · <location>», the location, else its file; the new record's: where
+// the hero stands (whose it is needs no words).
 string TouchSaves_Identity(aref record)
 {
 	if (record.location == "")
@@ -20,7 +21,7 @@ string TouchSaves_Identity(aref record)
 		if (sti(record.fresh)) return "";
 		return record.title;
 	}
-	if (record.hero == "") return record.location;
+	if (record.hero == "" || sti(record.fresh)) return record.location;
 	return record.hero + " · " + record.location;
 }
 

@@ -85,6 +85,7 @@ s-ship c-dialog.sh-gunsheet > .outer > .box > .body { flex: 1 1 0; min-height: 0
 s-ship .sh-guns { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; gap: @{space.xxl}dp; }
 s-ship .sh-calibres { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.md}dp; }
 s-ship .sh-stock { flex: 1 1 0; min-height: 0; width: 100%; }
+s-ship .sh-stock .tb-sub { white-space: normal; }
 s-ship .sh-sidecol { flex: 1.15 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.md}dp; }
 s-ship .sh-sides { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: border-box; padding-right: @{space.sm}dp; display: flex; flex-direction: column; justify-content: space-around; }
 s-ship .sh-gunside { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 50dp; }
