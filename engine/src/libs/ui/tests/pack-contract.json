@@ -35,6 +35,7 @@
      "whole": ["s-items .it-title", "s-items .it-sub", "s-items .it-fig-v", "s-items .it-fig-k", "#item-equip"]},
     {"name": "items-600", "interface": "models/items.json", "size": "600x277",
      "seen": ["s-items .it-title", "#item-equip", "s-item-grid .sel", "s-item-slots .takes"]},
+    {"name": "items-map-780", "interface": "models/real-items-map.json", "size": "780x360", "seen": ["#paper-map"]},
     {"name": "map-view", "interface": "models/map-view.json", "size": "780x360", "whole": ["#maps .tb-t"]},
     {"name": "map-best", "interface": "models/map-best.json"},
     {"name": "map-best-colony", "interface": "models/map-best-colony.json", "size": "780x360",
