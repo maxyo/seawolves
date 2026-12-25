@@ -81,6 +81,4 @@ class PrefetchScope
 
 // The entry of an open PrefetchScope for this resolved path, or nullptr. Game thread only.
 const Prefetched *FindPrefetched(const std::string &resolved);
-// Whether a PrefetchScope holds anything (a reader that would have to resolve its path first asks this).
-bool AnyPrefetched();
 } // namespace storm::io

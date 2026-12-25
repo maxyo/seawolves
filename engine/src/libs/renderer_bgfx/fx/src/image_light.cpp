@@ -1,9 +1,9 @@
 #include "storm/fx/image_light.hpp"
+#include "file_read.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <fstream>
 #include <iterator>
 #include <string_view>
 
@@ -149,14 +149,13 @@ std::optional<RadianceImage> ParseRadiance(std::span<const uint8_t> file, std::s
 
 std::optional<ImageLight> ReadImageLight(const std::filesystem::path &path, std::string &error)
 {
-    std::ifstream stream(path, std::ios::binary);
-    if (!stream)
+    const auto file = io::ReadFile<std::vector<uint8_t>>(path);
+    if (!file)
     {
-        error = "cannot be opened";
+        error = "cannot be read";
         return std::nullopt;
     }
-    const std::vector<uint8_t> file{std::istreambuf_iterator<char>(stream), {}};
-    const std::optional<RadianceImage> image = ParseRadiance(file, error);
+    const std::optional<RadianceImage> image = ParseRadiance(*file, error);
     return image ? StripImageLight(image->rgb, image->width, image->height, error) : std::nullopt;
 }
 

@@ -185,7 +185,7 @@ foreach(sanitizer address thread)
         OPTIONS -pthread -g ${flags} -fno-omit-frame-pointer LIBS ${sdl_runtime}
         ENV SDL_VIDEODRIVER=dummy TSAN_OPTIONS=ignore_noninstrumented_modules=1 TIMEOUT 120 CATCH2)
 endforeach()
-storm_host_check(atomic_save INCLUDES ${src}/libs/core/src OPTIONS -O2 ${warnings} ${asan_strict} LIBS -lz
+storm_host_check(atomic_save INCLUDES ${src}/libs/core/src ${util_include} OPTIONS -O2 ${warnings} ${asan_strict} LIBS -lz
     CATCH2)
 storm_host_check(background_read SOURCES check.cpp ${src}/libs/core/src/background_read.cpp
     INCLUDES ${glm_headers} ${src}/libs/core/include ${src}/libs/geometry/src ${util_include} ${fmt_headers}
@@ -233,7 +233,7 @@ storm_host_check(island_impact INCLUDES ${src}/libs/touch/src
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
 storm_host_check(island_map_zipper SOURCES check.cpp ${src}/libs/island/src/map_zipper.cpp
     INCLUDES stubs ${src}/libs/island/src ${util_include} ${fmt_headers}
-    DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS -O1 -g ${warnings} ${asan_strict} -pthread CATCH2)
+    DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS -O1 -g ${warnings} -Wno-deprecated-declarations ${asan_strict} -pthread CATCH2)
 storm_host_check(island_overhang INCLUDES ${glm_headers} ${src}/libs/island/include
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
 storm_host_check(island_zap INCLUDES ${src}/libs/island/include OPTIONS -O1 -g ${warnings} ${asan} CATCH2)
@@ -386,11 +386,11 @@ endforeach()
 # An attribute that holds a script reference: text writes make it plain, a move keeps it.
 storm_host_check(attribute_references SOURCES check.cpp ${core_fake_sources} INCLUDES ${core_fake_includes}
     DEFINES ${core_fake_defines} OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
-storm_host_check(save_check INCLUDES ${src}/libs/core/src OPTIONS ${warnings} ${asan_strict} LIBS -lz CATCH2)
+storm_host_check(save_check INCLUDES ${src}/libs/core/src ${util_include} OPTIONS ${warnings} ${asan_strict} LIBS -lz CATCH2)
 # A real save of the game: $STORM_BOOT_SAVE (Not Run without it).
-storm_host_check(save_check.real SOURCES real.cpp INCLUDES ${src}/libs/core/src OPTIONS ${warnings} ${asan_strict}
+storm_host_check(save_check.real SOURCES real.cpp INCLUDES ${src}/libs/core/src ${util_include} OPTIONS ${warnings} ${asan_strict}
     LIBS -lz)
-storm_host_check(save_trash INCLUDES ${src}/libs/core/src OPTIONS ${warnings} ${asan_strict} LIBS -lz CATCH2)
+storm_host_check(save_trash INCLUDES ${src}/libs/core/src ${util_include} OPTIONS ${warnings} ${asan_strict} LIBS -lz CATCH2)
 storm_host_check(scene_detail INCLUDES ${src}/libs/renderer/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(script_cache_files INCLUDES ${src}/libs/core/src ${util_include}
     OPTIONS ${warnings} ${asan_strict} CATCH2)

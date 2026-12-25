@@ -7,6 +7,7 @@
 
 #include <spdlog/spdlog.h>
 #include "vma.hpp"
+#include "file_read.hpp"
 
 #define COMMENT ';'
 #define SECTION_A '['
@@ -374,17 +375,13 @@ bool IFS::LoadFile(const char *_file_name)
         text = std::move(*held);
     else
     {
-        auto fileS = fs->_CreateFile(_file_name, std::ios::binary | std::ios::in);
-        if (!fileS.is_open())
+        auto bytes = storm::io::ReadFile(std::filesystem::u8path(fs->ConvertPathResource(_file_name)));
+        if (!bytes)
         {
             spdlog::trace("Unable to load file: {}", _file_name);
             return false;
         }
-        text.resize(fs->_GetFileSize(_file_name));
-        const bool read = fs->_ReadFile(fileS, text.data(), text.size());
-        fs->_CloseFile(fileS);
-        if (!read)
-            return false;
+        text = std::move(*bytes);
     }
     const auto file_size = text.size();
     auto *const file_data = new char[file_size + 1]; // +1 for zero at the end

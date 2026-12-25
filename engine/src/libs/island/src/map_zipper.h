@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -19,8 +18,6 @@ class MapZipper
 
     std::vector<uint16_t> wordTable;
     std::vector<uint8_t> realData;
-
-    bool Read(std::fstream &fileS, const std::string &name);
 
   public:
     uint32_t GetSizeX() const
