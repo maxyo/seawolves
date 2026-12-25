@@ -15,6 +15,7 @@ int TouchLegRest_Range(aref slider)
 
 void TouchAdpRest_State(aref ui, aref out)
 {
+	DeleteAttribute(out, "");
 	// the hours the game's slider handler made of its position (TavernWait.c), a global of the interface
 	out.hours = UiGameInt("iHourWait");
 	out.canGo = UiOffers("OK_BTN", "press");

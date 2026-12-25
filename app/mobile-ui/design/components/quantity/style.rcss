@@ -23,7 +23,7 @@ c-quantity .face.less .cap { color: @{color.danger}; }
 c-quantity .face.more .cap { color: @{color.ok}; }
 
 /* the slider */
-c-quantity .track { position: absolute; left: 0; right: 0; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.45}; }
+c-quantity .track { position: absolute; left: 0; right: 0; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLine/.3}; }
 c-quantity .fill { position: absolute; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLow}; }
 c-quantity.signed .fill { decorator: none; background-color: @{color.danger}; }
 c-quantity.signed .fill.pos { background-color: @{color.ok}; }

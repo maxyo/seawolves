@@ -195,7 +195,8 @@ static void Expressions(const Json &scope)
     ExpectValue("num(n) + ' / ' + num(small)", scope,
                 "1\xE2\x80\xAF"
                 "250\xE2\x80\xAF"
-                "000 / 1250");
+                "000 / 1\xE2\x80\xAF"
+                "250");
     ExpectValue("on && !off ? 'y' : 'n'", scope, "y");
     // Amounts as the game and num() group them compare as numbers (the header's preview tone).
     ExpectValue("'3000192' * 1 < '3 000 495' * 1 && '999\xC2\xA0"

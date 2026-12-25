@@ -143,7 +143,10 @@
         "fn:GetGoodWeightByType/2", "fn:GetGoodQuantityByWeight/2", "var:GameInterface", "var:Items", "var:Goods"
       ],
       "provides": ["adapter:trade"],
-      "uses": ["adapter:cargo_weight"],
+      "uses": ["adapter:cargo_weight"]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
       "binds": [
         {
           "capability": "trade_chest",
@@ -164,12 +167,7 @@
             "owners": "CHARACTERS_SCROLL",
             "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"}
           }
-        }
-      ]
-    },
-    {
-      "file": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
-      "binds": [
+        },
         {
           "capability": "trade_storage",
           "interface": "storage",
@@ -1230,7 +1228,7 @@
           "data": {
             "more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON",
             "tabs": {
-              "TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "c-amulet", "TABBTN_4": "potion", "TABBTN_5": "sack"
+              "TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"
             },
             "show": {"node": "HAT_CHECKBOX", "group": "hat", "on": "items.hat_show", "off": "items.hat_hide"},
             "first": {"node": "MUSKET_PRIORITY_CHECKBOX", "blade": "items.first_blade", "musket": "items.first_musket"},
@@ -1354,7 +1352,7 @@
             ["STORE_CAPACITY", "text"], ["KEY_STRS", "text"]
           ],
           "data": {
-            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": -1, "items": false,
+            "own": 0, "other": 5, "name": 3, "buy": 4, "sell": 2, "pack": -1, "packWeight": -1, "items": false,
             "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL", "panel": true
           }
         },
@@ -1447,6 +1445,22 @@
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
             "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
+          }
+        },
+        {
+          "capability": "trade_chest",
+          "interface": "itemsbox",
+          "nodes": [
+            "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
+            ["TABSTR_*", "text"], ["STORECAPTION", "text"], ["MAIN_CHARACTER_WEIGHT", "text"], ["OTHER_WEIGHT", "text"], ["LEFTSCROLLBUTTON", "button"],
+            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
+            ["OTHER_TABLE_CAPTION", "text"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"],
+            ["KEY_STRS", "text"], "@qty-window"
+          ],
+          "data": {
+            "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
+            "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         }

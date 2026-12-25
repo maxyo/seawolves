@@ -1048,6 +1048,15 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
         CHECK(calls.props == recorded.at("props"));
         if (capability.empty() || recorded.contains("modals"))
             CHECK(calls.modals == recorded.at("modals").get<std::vector<std::string>>());
+        // Built again on the same model (the game's window changed something the screen does not show): the same
+        // picture, unless the first build asked the game for something.
+        if (calls.calls.empty())
+        {
+            Calls again = calls;
+            again.first = false;
+            port.Build(screen, again.Admitted(screen), again);
+            CHECK(again.props == calls.props);
+        }
         for (const Json &event : recorded.at("events"))
         {
             // ["build"]: the screen built again, as the runtime does after a tap that asked for it (an amount set on
@@ -1264,7 +1273,7 @@ TEST_CASE("Caribbean Legend's own reading and exchange windows give the pack scr
     CheckCases("reading", "card_wages_cl", "card_wages");
     CheckCases("reading", "story_cl", "story");
     CheckCases("reading", "wardrobe_cl", "wardrobe");
-    CheckCases("trade", "trade_exchange_cl", "trade_exchange");
+    CheckCases("trade", "trade_exchange_cl");
 }
 
 TEST_CASE("the colonies book's script gives the pack screen the props and actions of the recorded models")

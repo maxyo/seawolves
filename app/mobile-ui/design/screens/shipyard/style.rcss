@@ -51,7 +51,7 @@ s-shipyard .sy-bar c-button { flex: 1 1 0; min-width: 0; padding-left: 2dp; padd
 /* the repair's parts share the sheet's height */
 s-shipyard .sy-parts { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: space-evenly; }
 s-shipyard .sy-parts c-setting { flex: 0 0 auto; }
-s-shipyard .sy-parts c-setting .set-row { min-height: @{size.touch}dp; padding: 4dp 0; }
+s-shipyard .sy-parts c-setting .set-row, s-shipyard .sy-parts c-setting .set-texts { min-height: @{size.touch}dp; padding-top: 0; padding-bottom: 0; }
 /* the cannons window as the stock one: the game's deck plan, bow to the left; the guns of each side beside it
    (starboard above, port below, bow left, stern right) */
 s-shipyard .sy-plan { display: flex; flex-direction: column; align-items: center; gap: 2dp; padding: @{space.sm}dp 0; }

@@ -15,7 +15,9 @@ string TouchLegTable_Picture(aref model, string node)
 {
 	if (!CheckAttribute(model, node)) return "";
 	if (model.(node).type != "image") return "";
-	return model.(node).label;
+	if (model.(node).label != "") return model.(node).label;
+	if (!CheckAttribute(model, node + ".images.i0.image")) return "";
+	return model.(node).images.i0.image;
 }
 
 // "dice_3_1" -> 3.
