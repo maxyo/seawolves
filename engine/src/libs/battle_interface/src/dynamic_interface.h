@@ -10,6 +10,7 @@
 
 #include "entity.h"
 #include "bi_rich_text.h"
+#include "passing_lines.hpp"
 
 #include <cstdint>
 #include <map>
@@ -75,4 +76,5 @@ class DynamicInterfaceService : public Entity
     std::map<std::string, Group> groups_;
     std::set<std::string> duplicates_; // reported once
     std::unique_ptr<BIFonts> fonts_;
+    PassingLines passing_; // the log host's (touch interface)
 };

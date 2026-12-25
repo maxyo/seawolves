@@ -252,7 +252,7 @@
   "save.autosave": "Autospeicherung",
   "save.load_failed": "Der Spielstand konnte nicht geladen werden",
   "save.delete_failed": "Der Spielstand konnte nicht gelöscht werden",
-  "save.unreadable": "Der Spielstand ist beschädigt: ohne Beschreibung kann das Spiel ihn nicht laden",
+  "save.unreadable": "Dieser Spielstand lässt sich nicht öffnen: Er ist beschädigt oder stammt aus einer anderen Version des Spiels",
   "save.save_failed": "Speichern fehlgeschlagen",
   "save.save_failed_space": "Speichern fehlgeschlagen: nicht genug Speicherplatz",
   "save.autosave_failed": "Die automatische Speicherung wurde nicht geschrieben",

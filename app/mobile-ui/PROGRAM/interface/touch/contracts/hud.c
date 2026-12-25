@@ -5,6 +5,9 @@
 // storage, company (a trading company's office), plantation, cemetery; "" for a picture the adapter does not know (it
 // says so).
 extern string TouchAdpHud_Place(string picture);
+// SeaPlace(text): the name of the waters the ship is in, from the engine's location text (the ship channel's
+// `location`): without the word for the sea the game ends it with.
+extern string TouchAdpHud_SeaPlace(string text);
 // Role(dialog): whom the hero would talk to, by the dialog file the target talks through (combat `interactDialog`):
 // a place kind of Place, ammo, officer, smuggler, soldier; "" for an ordinary person.
 extern string TouchAdpHud_Role(string dialog);

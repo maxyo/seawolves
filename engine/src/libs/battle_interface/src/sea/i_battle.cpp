@@ -462,7 +462,8 @@ void BATTLE_INTERFACE::ReadAndroidCaptions(storm::android::ShipTelemetryFrame &f
         {
             auto *strings = static_cast<VSTRSERVICE *>(core.GetService("STRSERVICE"));
             const auto *prefix = strings ? strings->GetString("Date:") : nullptr;
-            if (prefix) frame.dateTimeText = storm::android::scriptCaption(storm::android::shipDateTimeText(value, prefix), "ship");
+            frame.dateTimeText = storm::android::scriptCaption(
+                storm::android::shipDateTimeText(value, prefix ? prefix : ""), "ship");
         }
         else if (storm::iEquals(text.sourceName, "Location"))
             frame.locationText = storm::android::scriptCaption(value, "ship");

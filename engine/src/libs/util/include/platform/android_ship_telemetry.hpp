@@ -44,10 +44,11 @@ inline std::optional<double> shipNumberValue(std::string_view text)
         return {};
     return value;
 }
-// The date of the battle interface's "Date: …" caption without its prefix (the game's string "Date:"), or "".
+// The date of the battle interface's "Date: …" caption without its prefix (the game's string "Date:"), or "". A game
+// without such a string (an empty prefix) writes the date alone.
 inline std::string shipDateTimeText(std::string_view text, std::string_view prefix)
 {
-    if (prefix.empty() || !text.starts_with(prefix))
+    if (!text.starts_with(prefix))
         return {};
     return std::string(text.substr(prefix.size()));
 }

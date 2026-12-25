@@ -252,7 +252,7 @@
   "save.autosave": "Autosave",
   "save.load_failed": "Could not load the record",
   "save.delete_failed": "Could not delete the record",
-  "save.unreadable": "The record is damaged: it has no description, the game cannot load it",
+  "save.unreadable": "This record cannot be opened: it is damaged or made by another version of the game",
   "save.save_failed": "Could not save",
   "save.save_failed_space": "Could not save: not enough storage space",
   "save.autosave_failed": "The autosave was not written",

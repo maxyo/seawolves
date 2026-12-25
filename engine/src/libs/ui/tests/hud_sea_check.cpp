@@ -332,8 +332,11 @@ struct SailingRun
         Json drawn = State("ship");
         drawn["sequence"] = 22;
         drawn["navigatorLayoutId"] = 1;
+        drawn["locationText"] = "Мартиника - Sea"; // the fixture game's word for the sea
         bench.Set("ship", drawn);
         bench.Frame(0.3);
+        ExpectEqual(shown["minimap"]["place"].get<std::string>(), std::string("Мартиника"),
+                    "the waters by their name, without the game's word for the sea");
         Expect(Sent(mount.commands, "navigator:9\t3\t4\tvisible\t1"),
                "the engine drew into the aperture: the readouts are called visible");
         bench.Press("minimap", "zoom");
