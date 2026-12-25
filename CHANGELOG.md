@@ -269,6 +269,7 @@
 - Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
   на светлом небе.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки.
+- «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 
 **English**
 
@@ -550,6 +551,8 @@
 - Items on a narrow phone: the name of the person in the header stays on its line. The «i» over a ship's picture is seen on a
   bright sky.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling.
+- To Each His Own: the death screen waits for a choice instead of closing by itself after five seconds; back leads to the
+  main menu.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

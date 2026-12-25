@@ -111,6 +111,9 @@ void TouchAdpMenu_Over(aref ui, aref out)
 	aref model = TouchLegLib_Model(ui);
 	if (!CheckAttribute(ui, "data.buttons"))
 	{
+		// The game takes its picture down by a timer (StartPictureAsVideo); with choices over it the picture waits for
+		// one, and that ends it (END).
+		ClearPostEventsForEvent("PictureAsVideoBreak");
 		out.kind = TouchLegLib_Label(model, "KIND");
 		out.text = "";
 		return;

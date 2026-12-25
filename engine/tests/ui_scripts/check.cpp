@@ -1744,6 +1744,37 @@ TEST_CASE("the purchase list's script gives the pack screen the props and action
     CheckCases("goods-order", "goods_order", "goods_order");
 }
 
+TEST_CASE("the death screen waits for a choice: the game's timer does not take it down")
+{
+    const Json cases = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/menu.json")).at("cases");
+    const auto death = std::ranges::find_if(cases, [](const Json &c) { return c.value("folder", "") == "game-over"; });
+    REQUIRE(death != cases.end());
+    storm::ui::InterfaceModel model;
+    REQUIRE(storm::ui::ParseInterfaceModel(death->at("model").dump(), model));
+    Vm vm(PackList(), "game");
+    vm.Start();
+    const auto play = [&vm] {
+        for (int frame = 0; frame < 4; ++frame)
+            vm.compiler.ProcessFrame(2000);
+    };
+    core_internal.PostEvent("PictureAsVideoBreak", 5300, nullptr);
+    play();
+    REQUIRE(vm.Integer("PicturesEnded") == 1);
+
+    core_internal.PostEvent("PictureAsVideoBreak", 5300, nullptr);
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const auto spec = PackScreen("game-over");
+    SetGame(*death);
+    const auto &screen = Screen(vm, "menu_game_over");
+    Calls calls(*spec);
+    calls.widgets = model.widgets;
+    port.Build(screen, calls.Admitted(screen), calls);
+    play();
+    CHECK(vm.Integer("PicturesEnded") == 1);
+    core_internal.Event("PictureAsVideoBreak");
+    CHECK(vm.Integer("PicturesEnded") == 2);
+}
+
 TEST_CASE("under the game's question the save's detail keeps the buttons it had")
 {
     const Json cases = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/saves.json")).at("cases");

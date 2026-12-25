@@ -1500,7 +1500,9 @@
      ]
     }
    },
-   "modals": [],
+   "modals": [
+    "back go-title"
+   ],
    "calls": [
     "pass title intent=Continue",
     "send END press ",
