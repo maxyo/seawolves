@@ -1,5 +1,5 @@
 <t-if test="in(view, 'setup', 'ready', 'busy')">
-<div class="ln-above"></div><div class="ln-below"></div>
+<div class="ln-above"></div><div class="ln-below{{ view == 'setup' ? ' deep' : '' }}"></div>
 <div class="ln-head{{ view == 'busy' ? ' wide' : '' }}" style="left: {{ 24 + safe.left }}dp; top: {{ 12 + safe.top }}dp;"><div class="ln-name">{{title}}</div>
 <t-if test="len(notices) > 0"><div class="ln-notices"><t-for each="notices" as="n"><t-if test="opt(n.dismiss)"><c-notice tone="{{n.tone}}" text="{{n.text}}"><c-icon-button id="{{n.dismiss}}" icon="close" label="{{ tr('common.close') }}" look="bare"/></c-notice><t-else/><c-notice tone="{{n.tone}}" lead="{{opt(n.lead)}}" text="{{n.text}}"/></t-if><t-if test="opt(n.action)"><div class="ln-act"><c-button id="{{n.action.id}}" label="{{n.action.label}}" variant="secondary"/></div></t-if></t-for></div></t-if>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if></div>

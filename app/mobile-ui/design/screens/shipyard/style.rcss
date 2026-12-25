@@ -71,6 +71,13 @@ s-shipyard c-dialog.variant-sheet { align-items: stretch; padding-top: 58dp; }
 s-shipyard c-dialog.variant-sheet > .outer > .box { height: 100%; max-height: 460dp; overflow-y: auto; gap: @{space.sm}dp; padding: @{space.md}dp @{space.panelPadH}dp; }
 s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-height: 0; }
 
+/* a tall screen (a tablet): the sheet is as high as what it says and stands in the lower corner, as every other sheet */
+@media (min-height: 560dp) {
+    s-shipyard c-dialog.variant-sheet { align-items: flex-end; }
+    s-shipyard c-dialog.variant-sheet > .outer > .box { height: auto; }
+    s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 0 1 auto; }
+    s-shipyard .sy-parts { flex: 0 0 auto; gap: @{space.lg}dp; padding: @{space.sm}dp 0; }
+}
 /* a narrow screen: the words need the room of the picture (the list has a small one), her name stands over the figures */
 @media (max-width: 700dp) {
     s-shipyard .sy-left { flex-grow: 1.45; }

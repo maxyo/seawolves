@@ -5,6 +5,8 @@ s-launcher { display: block; position: absolute; left: 0; top: 0; right: 0; bott
 s-launcher.view-setup, s-launcher.view-ready, s-launcher.view-busy { decorator: image(textures/front.jpg cover); }
 s-launcher .ln-above { position: absolute; left: 0; top: 0; right: 0; height: 110dp; decorator: linear-gradient(180deg, @{color.scrim/.5}, @{color.scrim/0}); }
 s-launcher .ln-below { position: absolute; left: 0; right: 0; bottom: 0; height: 170dp; decorator: linear-gradient(180deg, @{color.scrim/0}, @{color.scrim/.5} 45%, @{color.scrim/.85}); }
+/* the question over the plate is read over the sails: the shade from below goes further up */
+s-launcher .ln-below.deep { height: 250dp; decorator: linear-gradient(180deg, @{color.scrim/0}, @{color.scrim/.6} 22%, @{color.scrim/.8}); }
 /* notices are read over the picture: the shade from above goes further down */
 s-launcher.noted .ln-above { height: 100%; decorator: linear-gradient(180deg, @{color.scrim/.78}, @{color.scrim/.66} 45%, @{color.scrim/0}); }
 
