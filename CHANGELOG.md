@@ -158,8 +158,6 @@
   над кнопкой «Изучить».
 - Разговоры: если вариантов ответа больше, чем видно, у нижнего края листа есть стрелка.
 - На суше герой и трое офицеров стоят в одном ряду, свиток задания — под портретом героя, а не посреди экрана.
-- Caribbean Legend: сообщения игры («Получен предмет…») больше не ложатся на название места: оно уступает им и
-  возвращается.
 - Caribbean Legend: в лавке, на складе и в других окнах торговли снова можно выбрать другой корабль эскадры.
 - Caribbean Legend: в новой сборке у окон верфи, отдыха, алхимии, карт, энциклопедии, перегрузки и осмотра захваченного
   корабля есть сенсорные экраны; между разделами героя можно переходить из любого из них.
@@ -443,8 +441,6 @@
 - Conversations: when there are more replies than fit, an arrow at the sheet's lower edge says so.
 - On land the hero and three officers stand in one row, and the quest scroll is under the hero's portrait instead of
   standing alone in the scene.
-- Caribbean Legend: the game's own notes ("Item received…") no longer lie over the place's name: it gives way to them
-  and comes back.
 - Caribbean Legend: the store, the storage and the other trade windows let you choose another ship of the squadron again.
 - Caribbean Legend: in the new build the shipyard, rest, alchemy, map, encyclopedia, cargo transfer and captured ship
   windows have touch screens, and every section of the hero is one tap away from the others.

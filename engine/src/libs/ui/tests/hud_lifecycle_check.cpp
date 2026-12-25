@@ -304,6 +304,55 @@ static void SceneProps(const std::string &pack)
     ExpectEqual(context->Prop("icon").dump(), given.dump(), "the context button shows the scene's icon again");
 }
 
+// A message of the game written under an open sheet of the HUD waits for the sheet to close and stands in the event
+// lines then: a toast of the overlay would stay over the HUD's buttons when the sheet has gone.
+static void MessageUnderSheet(const std::string &pack)
+{
+    auto files = DirectoryFiles(pack);
+    NoBackend backend;
+    double clock = 0.0;
+    Config config = CheckConfig(*files, backend, clock);
+    std::string error;
+    auto host = Host::Create(config, &error);
+    Expect(host != nullptr, "runtime starts: " + error);
+    if (!host)
+        return;
+    host->SetScriptScreens(ScriptGame::Get().Screens(), &ScriptGame::Get().Port());
+    const auto feed = [&](const char *channel, const char *file) { Expect(host->SetState(channel, Text(file)), file); };
+    const auto frame = [&] {
+        for (int i = 0; i < 4; ++i)
+        {
+            clock += 1.0 / 60.0;
+            host->Frame();
+        }
+    };
+    feed("presentation", "presentation-game");
+    feed("gameplay", "gameplay-explore");
+    feed("combat", "combat-explore");
+    feed("vitals", "vitals");
+    feed("worldInfo", "world-info");
+    feed("contextAction", "context-door");
+    feed("landCommands", "land-commands-root");
+    frame();
+    const auto element = [](const char *id) -> Rml::Element * {
+        Rml::Context *rml = Rml::GetContext(0);
+        for (int i = 0; rml && i < rml->GetNumDocuments(); ++i)
+            if (Rml::Element *found = rml->GetDocument(i)->GetElementById(id))
+                return found;
+        return nullptr;
+    };
+    Expect(element("sheet") != nullptr, "the land menu is open as a sheet");
+    host->GameMessage("Item received", "");
+    frame();
+    Rml::Element *toasts = element("toasts");
+    Expect(toasts && toasts->GetNumChildren() == 0 && !element("log"), "under the sheet the message waits");
+    feed("landCommands", "land-commands-idle");
+    frame();
+    auto *log = dynamic_cast<ComponentElement *>(element("log"));
+    Expect(log && log->Prop("lines").dump().find("Item received") != std::string::npos && toasts->GetNumChildren() == 0,
+           "the sheet closed: the message is one of the HUD's event lines");
+}
+
 int main(int argc, char **argv)
 {
     states_directory = argc > 1 ? argv[1] : "tests/states";
@@ -314,6 +363,7 @@ int main(int argc, char **argv)
     ChangeScene(pack, true);
     Undrawable(pack);
     SceneProps(pack);
+    MessageUnderSheet(pack);
     if (!failures)
         std::printf("HUD lifecycle checks passed\n");
     return failures ? 1 : 0;

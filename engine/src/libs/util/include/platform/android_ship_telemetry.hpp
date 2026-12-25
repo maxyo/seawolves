@@ -44,13 +44,13 @@ inline std::optional<double> shipNumberValue(std::string_view text)
         return {};
     return value;
 }
-// The date of the battle interface's "Date: …" caption without its prefix (the game's string "Date:"), or "". A game
-// without such a string (an empty prefix) writes the date alone.
+// The date of the battle interface's date caption: without the game's string "Date:" where the caption starts with it
+// (Caribbean Legend writes the date alone).
 inline std::string shipDateTimeText(std::string_view text, std::string_view prefix)
 {
-    if (!text.starts_with(prefix))
-        return {};
-    return std::string(text.substr(prefix.size()));
+    if (text.starts_with(prefix))
+        text.remove_prefix(prefix.size());
+    return std::string(text);
 }
 inline std::optional<double> shipDisplayedSpeed(double value)
 {
