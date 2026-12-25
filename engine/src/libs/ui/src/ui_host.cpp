@@ -49,8 +49,9 @@ class DirectorySource final : public FileSource
         std::ifstream file(root_ + "/" + path, std::ios::binary);
         if (!file)
             return false;
-        out.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-        return true;
+        out.resize(static_cast<size_t>(file.seekg(0, std::ios::end).tellg()));
+        file.seekg(0).read(reinterpret_cast<char *>(out.data()), static_cast<std::streamsize>(out.size()));
+        return static_cast<bool>(file);
     }
 
   private:

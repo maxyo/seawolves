@@ -30,6 +30,7 @@
 #include <fstream>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -141,9 +142,9 @@ class Store
             const std::vector<std::filesystem::path> lists = PictureLists();
             for (const std::filesystem::path &path : lists)
             {
-                std::ifstream file(path, std::ios::binary);
-                const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-                atlas_->Load(text);
+                std::ostringstream text;
+                text << std::ifstream(path, std::ios::binary).rdbuf();
+                atlas_->Load(std::move(text).str());
             }
             if (lists.empty())
                 atlas_missing_ = root_.empty() ? "no game root to read the picture lists from"
