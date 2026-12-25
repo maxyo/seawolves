@@ -237,6 +237,11 @@ def parse_arguments():
         'parallel courses)',
     )
     parser.add_argument(
+        '--texture-cache',
+        type=Path,
+        help="keep the engine's transcoded textures and baked maps between runs in this directory",
+    )
+    parser.add_argument(
         '--program-cache',
         type=Path,
         metavar='DIR',
@@ -765,10 +770,14 @@ class Shard(threading.Thread):
             (folders['saves'] / 'sweep').mkdir(parents=True)
             shutil.copyfile(self.arguments.save, folders['saves'] / 'sweep/boot')
         cache = folders['cache']
-        if self.arguments.program_cache:
-            cache.mkdir(parents=True, exist_ok=True)
-            self.arguments.program_cache.mkdir(parents=True, exist_ok=True)
-            (cache / 'ProgramCache').symlink_to(self.arguments.program_cache.resolve(), target_is_directory=True)
+        for name, kept in (
+            ('ProgramCache', self.arguments.program_cache),
+            ('TextureCache', self.arguments.texture_cache),
+        ):
+            if kept:
+                cache.mkdir(parents=True, exist_ok=True)
+                kept.mkdir(parents=True, exist_ok=True)
+                (cache / name).symlink_to(kept.resolve(), target_is_directory=True)
         if self.arguments.script_cache and self.arguments.script_cache.is_dir():
             # Copied in and out, not linked: the engine resets a stale cache by deleting its folder.
             shutil.copytree(self.arguments.script_cache, cache / 'Cache')
