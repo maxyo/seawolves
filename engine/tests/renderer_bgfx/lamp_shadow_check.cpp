@@ -28,10 +28,11 @@
 //   * a plate whose material casts no lamp shadows (render::EffectsSurfaceMaterial::point_shadow false: a lamp's own
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
 //   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
-//     the world's origin, as the renderer hands it over: the device's world is relative to the camera;
+//     the world's origin, as the renderer hands it over: the device's world is relative to the camera; it is as strong
+//     as the light's body is seen past a wall;
 //   * the glow of a lamp whose own surface shines (EffectsHalo::surface) is that of the part of it the camera sees:
-//   with
-//     a wall before its half, the glow of a lamp of the other half alone; it follows a wall that moves without a jump.
+//     with a wall before its half, the glow of a lamp of the other half alone; it follows a wall that moves without a
+//     jump.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "lamps.hpp"
@@ -822,7 +823,6 @@ int main()
                                            .color = {2.0f, 2.0f, 2.0f},
                                            .max_distance = 30.0f,
                                            .group = {}};
-            // The picture of the glow once it follows the wall: its lamp's visibility is known some frames later.
             const auto settled = [&](std::optional<float> wall, int frames) {
                 std::vector<uint8_t> picture;
                 for (int frame = 0; frame < frames; ++frame)
@@ -870,6 +870,33 @@ int main()
                           differing(alone, beside), lit(alone), lit(beside), lit(hidden));
             expect(weight > 0.0 && differing(alone, beside) == 0 && lit(hidden) == 0,
                    "a glow is whole while its lamp is seen and gone when the lamp is hidden", detail);
+
+            // A lamp half behind a wall glows by half, still round its middle: seen from 5 m, the wall 1 m over the
+            // ground hides the right half of a body 0.8 m wide. Dim, so that no light is lost at the picture's white.
+            render::EffectsHalo partly = glow;
+            partly.body = 0.4f;
+            partly.color = {0.3f, 0.3f, 0.3f};
+            const auto light_of = [&](std::optional<float> wall) {
+                std::vector<uint8_t> picture;
+                for (int frame = 0; frame < 60; ++frame)
+                {
+                    render::SetSceneEnvironment(weather);
+                    picture = harness.render_glows(camera, std::span(&partly, 1), wall);
+                    SDL_Delay(5);
+                }
+                double light = 0.0;
+                for (size_t i = 1; i < picture.size(); i += 4)
+                {
+                    const float v = picture[i] / 255.0f;
+                    light += v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f);
+                }
+                return light;
+            };
+            const double open_light = light_of(std::nullopt), half_light = light_of(40.8f);
+            std::snprintf(detail, sizeof(detail), "light %.1f in the open, %.1f half behind a wall", open_light,
+                          half_light);
+            expect(open_light > 0.0 && std::fabs(half_light / open_light - 0.5) < 0.1,
+                   "a glow round a point is as strong as its lamp is seen", detail);
 
             // A candle's glow over the dark and over a lit wall is what a screen in the shown picture's linear light
             // gives: its numbers are light, not the display's (there it is a faint red spot instead of a warm one).

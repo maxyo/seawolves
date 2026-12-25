@@ -338,10 +338,8 @@ class Lighting
     // The glows of lights (render::DrawEffectsHalos), world space, seen by the device's camera, join the frame's when
     // it draws into the game picture.
     void add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos);
-    // The end of the scene (Device::scene_complete): which of the frame's lamps are seen, over the scene's depth; the
-    // glows for the post chain's composite (they are light of the shown picture, not of the scene); the frame's are
-    // done.
-    void ask_halos(shim::Device &device);
+    // The end of the scene (Device::scene_complete): the glows for the post chain's composite (they are light of the
+    // shown picture, not of the scene); the frame's are done.
     void give_halos(fx::PostChain::Frame &frame);
     void forget_halos();
     // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow

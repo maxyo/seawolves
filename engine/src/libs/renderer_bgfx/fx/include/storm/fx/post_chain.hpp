@@ -91,7 +91,7 @@ class PostChain
             glm::vec3 color{1.0f};
         };
         std::optional<Shafts> shafts;
-        // The lamps' glows (Settings::lamp_halos; asked already, Halos::Ask), laid over the composite's picture.
+        // The lamps' glows (Settings::lamp_halos, with the scene's depth), laid over the composite's picture.
         Halos *halos = nullptr;
         std::span<const Halo> glows;
         SurfaceHalos *surface_halos = nullptr; // the lamps whose own surface shines, copied already
@@ -218,7 +218,7 @@ class PostChain
     uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts, or the glows, of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
-    bool reported_depth_ = false, reported_sky_ = false;
+    bool reported_depth_ = false, reported_sky_ = false, reported_glow_depth_ = false;
     bgfx::UniformHandle s_glows_ = BGFX_INVALID_HANDLE, u_glow_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, s_shaft_sky_ = BGFX_INVALID_HANDLE,
                         u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_up_ = BGFX_INVALID_HANDLE,

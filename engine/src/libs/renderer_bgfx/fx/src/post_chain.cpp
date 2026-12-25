@@ -547,12 +547,19 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     SubmitScreenTriangle(view++, composite, kWriteColor, composite_is_final && frame.flip_v);
 }
 
-// The lamps' glows (Frame::glows, Frame::surface_halos) into glows_. False when none is seen: glows_ then keeps an
+// The lamps' glows (Frame::glows, Frame::surface_halos) into glows_. False when there are none: glows_ then keeps an
 // earlier frame's.
 bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
 {
     const bool surfaces = frame.surface_halos && !frame.surface_halos->Empty();
-    const bool points = frame.halos && !frame.glows.empty();
+    bool points = frame.halos && !frame.glows.empty();
+    // Without the scene's depth nothing says what hides a lamp.
+    if (points && !bgfx::isValid(frame.scene_depth))
+    {
+        if (render::Once(reported_glow_depth_))
+            render::Log().error("fx: halos: the scene's depth cannot be read: lamps have no glow");
+        points = false;
+    }
     if (!surfaces && !points)
         return false;
     if (surfaces)
@@ -561,9 +568,10 @@ bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
     SetupView(view, "fx lamp glows", glows_.fb, glows_.width, glows_.height, true);
     if (surfaces)
         frame.surface_halos->Draw(view);
-    const bool drawn = points && frame.halos->Draw(view, glows_.height, frame.glows);
+    if (points)
+        frame.halos->Draw(view, glows_.height, {frame.scene_depth, frame.scene_width, frame.scene_height}, frame.glows);
     ++view;
-    return drawn || surfaces;
+    return true;
 }
 
 // The sun shafts (Frame::shafts) into shafts_: their source on the sky, then smeared towards the light. False when

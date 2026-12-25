@@ -32,20 +32,20 @@ const bgfx::VertexLayout &Layout()
     return layout;
 }
 
-constexpr float kFadeSeconds = 0.125f;
 constexpr float kNear = 0.1f; // nothing nearer is drawn
-// A lamp that moved less than this since the last frame is the same one (a ship's lantern under way).
-constexpr float kSameLamp = 1.0f;
-// Questions a frame: the backends hold 256 at once, over the frames still on their way.
-constexpr size_t kQuestions = 32;
-// An answer this soon after a lamp's first question may be an older lamp's, whose query it took over.
-constexpr uint32_t kAnswerFrames = 3;
-// A backend that has not answered for this many frames does not answer at all.
-constexpr uint32_t kSilentFrames = 60;
-// The question's quad is never smaller than this share of the picture's half height, so that it covers a pixel.
-constexpr float kLeastQuad = 0.004f;
+// A lamp's body is looked for over at least that many pixels each way, or a far one's glow would come and go at once.
+constexpr float kLeastBody = 2.0f;
 // A lobe narrower than this many texels of its target would flicker as it moves between them: it is drawn as wide.
 constexpr float kLeastDeviation = 0.7f;
+
+// A place of the camera's space in clip space.
+std::array<float, 4> Clip(const std::array<float, 16> &p, float x, float y, float z)
+{
+    std::array<float, 4> clip;
+    for (int c = 0; c < 4; ++c)
+        clip[c] = x * p[c] + y * p[4 + c] + z * p[8 + c] + p[12 + c];
+    return clip;
+}
 } // namespace
 
 Halos::~Halos()
@@ -62,41 +62,14 @@ bool Halos::Prepare(int &budget)
     program_ = LoadProgram("vs_fx_halo", "fs_fx_halo");
     u_halo_ = bgfx::createUniform("u_halo", bgfx::UniformType::Vec4);
     u_halo_shape_ = bgfx::createUniform("u_haloShape", bgfx::UniformType::Vec4);
+    u_halo_seen_ = bgfx::createUniform("u_haloSeen", bgfx::UniformType::Vec4, 2);
+    s_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
     --budget;
     return bgfx::isValid(program_);
 }
 
-// The lamp of last frame nearest to the glow's, else a new one; null when no more can be known.
-Halos::Lamp *Halos::Find(const Halo &halo)
-{
-    Lamp *nearest = nullptr;
-    float least = kSameLamp * kSameLamp;
-    for (Lamp &lamp : lamps_)
-    {
-        float d2 = 0.0f;
-        for (int i = 0; i < 3; ++i)
-            d2 += (lamp.place[i] - halo.place[i]) * (lamp.place[i] - halo.place[i]);
-        if (!lamp.claimed && d2 < least)
-        {
-            nearest = &lamp;
-            least = d2;
-        }
-    }
-    if (!nearest)
-    {
-        const bgfx::OcclusionQueryHandle query = bgfx::createOcclusionQuery();
-        if (!bgfx::isValid(query))
-            return nullptr;
-        nearest = &lamps_.emplace_back();
-        nearest->query = query;
-    }
-    nearest->place = halo.place;
-    nearest->claimed = true;
-    return nearest;
-}
-
-// A camera-facing quad of half side `half` round the glow's centre at the depth `z`; its coordinates reach `extent`.
-bool Halos::Quad(const Halo &halo, float half, float z, float extent)
+// A camera-facing quad of half side `half` round the glow's centre; its coordinates reach 1.
+bool Halos::Quad(const Halo &halo, float half)
 {
     if (bgfx::getAvailTransientVertexBuffer(4, Layout()) < 4)
     {
@@ -109,128 +82,61 @@ bool Halos::Quad(const Halo &halo, float half, float z, float extent)
     bgfx::allocTransientVertexBuffer(&buffer, 4, Layout());
     auto *v = reinterpret_cast<HaloVertex *>(buffer.data);
     const float corners[4][2] = {{-1.0f, -1.0f}, {1.0f, -1.0f}, {-1.0f, 1.0f}, {1.0f, 1.0f}};
-    const auto &p = halo.projection;
     for (int i = 0; i < 4; ++i)
     {
-        const float x = halo.centre[0] + corners[i][0] * half, y = halo.centre[1] + corners[i][1] * half;
-        float clip[4];
-        for (int c = 0; c < 4; ++c)
-            clip[c] = x * p[c] + y * p[4 + c] + z * p[8 + c] + p[12 + c];
-        v[i] = {clip[0], clip[1], clip[2], corners[i][0] * extent, corners[i][1] * extent, clip[3]};
+        const std::array<float, 4> clip = Clip(halo.projection, halo.centre[0] + corners[i][0] * half,
+                                               halo.centre[1] + corners[i][1] * half, halo.centre[2]);
+        v[i] = {clip[0], clip[1], clip[2], corners[i][0], corners[i][1], clip[3]};
     }
     bgfx::setVertexBuffer(0, &buffer);
     return true;
 }
 
-bool Halos::Glow(bgfx::ViewId view, uint16_t height, const Halo &halo, float shown)
-{
-    const float w = halo.centre[2] * halo.projection[11] + halo.projection[15];
-    const HaloShape shape =
-        HaloAtLeast(halo.shape, kLeastDeviation * 2.0f * std::fabs(w / halo.projection[5]) / height);
-    const float reach = HaloReach(shape);
-    // A glow round the eye is left out.
-    if (halo.centre[2] - reach < kNear || !Quad(halo, reach, halo.centre[2], 1.0f))
-        return false;
-    const float light[4] = {halo.color[0] * shown, halo.color[1] * shown, halo.color[2] * shown, 0.0f};
-    const float lobes[4] = {shape.core, shape.core_rate * reach * reach, shape.wide, shape.wide_rate * reach * reach};
-    bgfx::setUniform(u_halo_, light);
-    bgfx::setUniform(u_halo_shape_, lobes);
-    // A screen, as the composite lays them over the picture: two glows come to what one after the other would.
-    bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_PT_TRISTRIP |
-                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
-    bgfx::submit(view, program_);
-    return true;
-}
-
-void Halos::Ask(bgfx::ViewId view, std::span<const Halo> halos)
+void Halos::Draw(bgfx::ViewId view, uint16_t height, const Scene &scene, std::span<const Halo> halos)
 {
     if (!bgfx::isValid(program_))
         return;
-    for (Lamp &lamp : lamps_)
-        lamp.claimed = false;
-    std::vector<Halo> asked;
-    std::vector<int> index;
-    for (const Halo &halo : halos)
-        if (const Lamp *lamp = Find(halo))
-        {
-            asked.push_back(halo);
-            index.push_back(static_cast<int>(lamp - lamps_.data()));
-        }
-    // Is any of the lamp seen: a quad half the body's size, before the body. It writes nothing.
-    const size_t count = std::min(asked.size(), kQuestions);
-    for (size_t i = 0; i < count; ++i)
-    {
-        const size_t turn = (next_asked_ + i) % asked.size();
-        const Halo &halo = asked[turn];
-        Lamp &lamp = lamps_[static_cast<size_t>(index[turn])];
-        const float z = std::max(halo.centre[2] - halo.body, kNear);
-        const float w = z * halo.projection[11] + halo.projection[15];
-        if (!Quad(halo, std::max(halo.body / 2.0f, kLeastQuad * std::fabs(w / halo.projection[5])), z, 0.0f))
-            break;
-        const float none[4] = {};
-        bgfx::setUniform(u_halo_, none);
-        bgfx::setUniform(u_halo_shape_, none);
-        bgfx::setState(BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_PT_TRISTRIP);
-        bgfx::submit(view, program_, lamp.query);
-        lamp.asked = std::max(lamp.asked, 1u);
-    }
-    next_asked_ = asked.size() > kQuestions ? (next_asked_ + kQuestions) % asked.size() : 0;
-    std::erase_if(lamps_, [](const Lamp &lamp) {
-        if (!lamp.claimed)
-            bgfx::destroy(lamp.query);
-        return !lamp.claimed;
-    });
-}
-
-bool Halos::Draw(bgfx::ViewId view, uint16_t height, std::span<const Halo> halos)
-{
-    if (!bgfx::isValid(program_))
-        return false;
-    const auto now = std::chrono::steady_clock::now();
-    const float step = std::min(std::chrono::duration<float>(now - drawn_).count() / kFadeSeconds, 1.0f);
-    drawn_ = now;
-    for (Lamp &lamp : lamps_)
-    {
-        lamp.claimed = false;
-        const bgfx::OcclusionQueryResult::Enum answer =
-            lamp.asked >= kAnswerFrames ? bgfx::getResult(lamp.query) : bgfx::OcclusionQueryResult::NoResult;
-        if (answer != bgfx::OcclusionQueryResult::NoResult)
-        {
-            const float seen = answer == bgfx::OcclusionQueryResult::Visible ? 1.0f : 0.0f;
-            lamp.shown = lamp.known ? std::clamp(seen, lamp.shown - step, lamp.shown + step) : seen;
-            lamp.known = true;
-        }
-        if (lamp.asked > 0)
-            ++lamp.asked;
-    }
-    bool drawn = false;
+    const bool rows_up = bgfx::getCaps()->originBottomLeft, deep = bgfx::getCaps()->homogeneousDepth;
+    const float width = scene.width, rows = scene.height;
     for (const Halo &halo : halos)
     {
-        const Lamp *lamp = Find(halo);
-        if ((!lamp || (!lamp->known && lamp->asked >= kSilentFrames)) && render::Once(unanswered_logged_))
-            render::Log().error("fx: halos: no occlusion query's answer for a lamp ({} have a query): its glow is not "
-                                "drawn, for it would show through walls",
-                                lamps_.size());
-        if (lamp && lamp->shown > 0.0f)
-            drawn |= Glow(view, height, halo, lamp->shown);
+        const float w = halo.centre[2] * halo.projection[11] + halo.projection[15];
+        const HaloShape shape =
+            HaloAtLeast(halo.shape, kLeastDeviation * 2.0f * std::fabs(w / halo.projection[5]) / height);
+        const float reach = HaloReach(shape);
+        // A glow round the eye is left out.
+        if (halo.centre[2] - reach < kNear || !Quad(halo, reach))
+            continue;
+        // The lamp's body as a square before it on the way to the eye: what is in the body does not hide it.
+        const float nearer = std::max(halo.centre[2] - halo.body, kNear) / halo.centre[2];
+        const std::array<float, 4> body =
+            Clip(halo.projection, halo.centre[0] * nearer, halo.centre[1] * nearer, halo.centre[2] * nearer);
+        const float x = body[0] / body[3] * 0.5f + 0.5f, y = body[1] / body[3] * (rows_up ? 0.5f : -0.5f) + 0.5f,
+                    depth = body[2] / body[3];
+        const float half = halo.body / std::fabs(body[3]) * 0.5f;
+        const float seen[2][4] = {{x * width, y * rows,
+                                   std::max(half * std::fabs(halo.projection[0]) * width, kLeastBody),
+                                   std::max(half * std::fabs(halo.projection[5]) * rows, kLeastBody)},
+                                  {width, rows, deep ? depth * 0.5f + 0.5f : depth, 0.0f}};
+        const float light[4] = {halo.color[0], halo.color[1], halo.color[2], 0.0f};
+        const float lobes[4] = {shape.core, shape.core_rate * reach * reach, shape.wide,
+                                shape.wide_rate * reach * reach};
+        bgfx::setUniform(u_halo_, light);
+        bgfx::setUniform(u_halo_shape_, lobes);
+        bgfx::setUniform(u_halo_seen_, seen, 2);
+        bgfx::setTexture(0, s_depth_, scene.depth, kClampPoint);
+        // A screen, as the composite lays them over the picture: two glows come to what one after the other would.
+        bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_PT_TRISTRIP |
+                       BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
+        bgfx::submit(view, program_);
     }
-    return drawn;
 }
 
 void Halos::Shutdown()
 {
-    for (const Lamp &lamp : lamps_)
-        bgfx::destroy(lamp.query);
-    lamps_.clear();
-    if (bgfx::isValid(program_))
-        bgfx::destroy(program_);
-    for (bgfx::UniformHandle *u : {&u_halo_, &u_halo_shape_})
-    {
-        if (bgfx::isValid(*u))
-            bgfx::destroy(*u);
-        *u = BGFX_INVALID_HANDLE;
-    }
-    program_ = BGFX_INVALID_HANDLE;
+    Destroy(program_);
+    for (bgfx::UniformHandle *u : {&u_halo_, &u_halo_shape_, &u_halo_seen_, &s_depth_})
+        Destroy(*u);
 }
 
 } // namespace storm::fx

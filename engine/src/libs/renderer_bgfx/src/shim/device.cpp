@@ -661,8 +661,6 @@ void Device::scene_complete()
         return;
     }
     auto &host = effects::Host::instance();
-    if (rt == back_color)
-        host.lighting().ask_halos(*this);
     host.temporal().scene_complete(*this); // the camera's motion vectors, from the scene's depth
     scene_done = true;
     process_scene();

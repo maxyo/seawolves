@@ -360,13 +360,13 @@ drawn as wide with its light kept (`HaloAtLeast`), or a far lamp would flicker a
 
 A point's glow falls to nothing at its reach (`HaloReach`), inside its quad, and is drawn whole, without the depth test: a
 flat quad at a lamp on a wall runs into the wall beside it, and the depth test would cut it there along a straight
-line. Whether the lamp is seen is asked for the whole of it (`Halos::Ask`): an occlusion query of a small quad right
-before the lamp's body over the finished scene's depth, answered some frames later; the glow follows the answer over an
-eighth of a second. A frame asks for 32 lamps, in turn when there are more. On a backend that does not answer, the glow
-is not drawn, and the log says so once. The game's lens flares (`flare_*`) are not drawn, and its dimming of a point's
-glow over the lamp's own body is not done.
+line. It is drawn in the share the lamp is seen, as that game does it: the vertex shader reads the finished scene's
+depth at 8 x 8 places over a square right before the lamp's body (64 texels a corner, 256 a lamp), so a lamp half
+behind a wall glows by half, in the same frame. A body smaller than 4 pixels of the scene is looked for over 4 x 4, or a
+far lamp would come and go at once (that game takes 2). The game's lens flares (`flare_*`) are not drawn, and its dimming
+of a point's glow over the lamp's own body is not done.
 
-**The glow of a shining surface** (`surface_halos.hpp`) is made anew every frame, without a query and without a fade:
+**The glow of a shining surface** (`surface_halos.hpp`):
 
 1. the lamp's draw is submitted a second time (`Device::submit_draw`, `Lighting::place_surface_halo`) into a tile of an
    atlas of 512 x 256: the part of the picture round what of the lamp shines (its box is measured once, when the model is
@@ -380,8 +380,8 @@ glow over the lamp's own body is not done.
 
 That game draws the lamps into a mask of the whole picture (RGBA16F) and copies each one's part of it into a tile of 64 x
 64 before the same blur; drawing into the tiles needs neither. The atlas holds 32 tiles of the largest size; a lamp that
-finds no room has no glow that frame, and the log says so once. The passes need the scene's depth as a texture
-(`RendererState::scene_depth_read`).
+finds no room has no glow that frame, and the log says so once. Both kinds of glow need the scene's depth as a texture
+(`RendererState::scene_depth_read`); without it there are none, logged once.
 
 On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post chain and its grading table.
 

@@ -62,8 +62,8 @@ bool SurfaceHalos::Prepare(int &budget)
         bgfx::ProgramHandle &program;
         const char *vertex, *fragment;
     } programs[] = {{copy_, "vs_fx_surface_halo", "fs_fx_surface_halo"},
-                    {blur_, "vs_fx_halo", "fs_fx_surface_halo_blur"},
-                    {glow_, "vs_fx_halo", "fs_fx_surface_halo_glow"}};
+                    {blur_, "vs_fx_surface_halo_quad", "fs_fx_surface_halo_blur"},
+                    {glow_, "vs_fx_surface_halo_quad", "fs_fx_surface_halo_glow"}};
     for (const auto &p : programs)
     {
         if (bgfx::isValid(p.program))
@@ -82,8 +82,7 @@ bgfx::FrameBufferHandle SurfaceHalos::Atlas()
 {
     for (bgfx::FrameBufferHandle &target : atlas_)
         if (!bgfx::isValid(target))
-            target =
-                bgfx::createFrameBuffer(kAtlasWidth, kAtlasHeight, LightFormat(), BGFX_TEXTURE_RT | kClampLinear);
+            target = bgfx::createFrameBuffer(kAtlasWidth, kAtlasHeight, LightFormat(), BGFX_TEXTURE_RT | kClampLinear);
     return atlas_[0];
 }
 
@@ -143,15 +142,15 @@ void SurfaceHalos::Copy(bgfx::ViewId view, bgfx::TextureHandle emission, uint32_
     const glm::vec2 offset = first - texel * step;
     // A pixel's width at the lamp is no difference of depth: its own frame does not hide a far lamp's glass.
     const float slack = p.lamp.depth_scale * 2.0f / (pixels.y * p.lamp.scale[1]);
-    const float halo[2][4] = {{step.x, step.y, offset.x, offset.y},
-                              {pixels.x, pixels.y, slack, p.lamp.strength}};
+    const float halo[2][4] = {{step.x, step.y, offset.x, offset.y}, {pixels.x, pixels.y, slack, p.lamp.strength}};
     bgfx::setUniform(u_surface_, halo, 2);
     bgfx::setTexture(0, s_emission_, emission, emission_flags);
     bgfx::setTexture(1, s_depth_, p.scene.depth, kClampPoint);
     const uint16_t top = sign < 0.0f ? p.tile[1] : static_cast<uint16_t>(kAtlasHeight - p.tile[1] - p.tile[3]);
     bgfx::setScissor(p.tile[0], top, p.tile[2], p.tile[3]);
     bgfx::setStencil(BGFX_STENCIL_NONE);
-    bgfx::setState(BGFX_STATE_WRITE_RGB | primitive | BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE) |
+    bgfx::setState(BGFX_STATE_WRITE_RGB | primitive |
+                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE) |
                    BGFX_STATE_BLEND_EQUATION(BGFX_STATE_BLEND_EQUATION_MAX));
     bgfx::submit(view, copy_);
 }
@@ -226,9 +225,9 @@ void SurfaceHalos::Draw(bgfx::ViewId view)
         const float bottom = (sign > 0.0f ? lo.y : hi.y) / atlas.y, top = (sign > 0.0f ? hi.y : lo.y) / atlas.y;
         if (!Quad({r.lo.x, r.lo.y, r.hi.x, r.hi.y}, {lo.x / atlas.x, bottom, hi.x / atlas.x, top}))
             return;
-        const float halo[2][4] = {{p.lamp.color[0], p.lamp.color[1], p.lamp.color[2], 0.0f},
-                                  {(lo.x + 0.5f) / atlas.x, (lo.y + 0.5f) / atlas.y, (hi.x - 0.5f) / atlas.x,
-                                   (hi.y - 0.5f) / atlas.y}};
+        const float halo[2][4] = {
+            {p.lamp.color[0], p.lamp.color[1], p.lamp.color[2], 0.0f},
+            {(lo.x + 0.5f) / atlas.x, (lo.y + 0.5f) / atlas.y, (hi.x - 0.5f) / atlas.x, (hi.y - 0.5f) / atlas.y}};
         bgfx::setUniform(u_surface_, halo, 2);
         bgfx::setTexture(0, s_shining_, bgfx::getTexture(atlas_[0]), kClampLinear);
         bgfx::setTexture(1, s_blurred_, bgfx::getTexture(atlas_[2]), kClampLinear);

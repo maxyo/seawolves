@@ -793,8 +793,7 @@ void Lighting::note_halo(const DrawPrep &p)
         const glm::vec3 world = world_of(at), eye = view_of(world);
         const float shown = HaloFade(eye, h.max_distance);
         if (shown > 0.0f)
-            halo_pending_.push_back({{world.x + origin_.x, world.y + origin_.y, world.z + origin_.z},
-                                     {eye.x, eye.y, eye.z},
+            halo_pending_.push_back({{eye.x, eye.y, eye.z},
                                      body,
                                      shape,
                                      {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
@@ -885,19 +884,12 @@ void Lighting::add_halos(const shim::Device &device, std::span<const render::Eff
                 eye[c] = at.x * v[c] + at.y * v[4 + c] + at.z * v[8 + c] + v[12 + c];
             const float shown = HaloFade({eye[0], eye[1], eye[2]}, h.max_distance);
             if (shown > 0.0f)
-                frame_halos_.push_back({{at.x, at.y, at.z},
-                                        eye,
+                frame_halos_.push_back({eye,
                                         h.body,
                                         fx::MakeHaloShape(h.size),
                                         {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
                                         projection});
         }
-}
-
-void Lighting::ask_halos(shim::Device &device)
-{
-    // Asked without glows too: a lamp gone out of the picture is forgotten.
-    halos_.Ask(frame_halos_.empty() ? bgfx::ViewId(0) : device.effects_view(false), frame_halos_);
 }
 
 void Lighting::give_halos(fx::PostChain::Frame &frame)
