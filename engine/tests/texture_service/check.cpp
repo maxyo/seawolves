@@ -117,6 +117,12 @@ Layout output_layout(const Layout &layout)
 {
     return layout;
 }
+KeyBuilder::KeyBuilder(const Layout &, bool) : state_(0)
+{
+}
+void KeyBuilder::add(const uint8_t *, size_t)
+{
+}
 std::optional<Blob> read_cache_file(const std::filesystem::path &, uint64_t, const Layout &)
 {
     return {};

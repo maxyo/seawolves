@@ -652,6 +652,42 @@ void test_service(const fs::path &directory)
     // the cache file is written before the job reports Done
     auto hit = service.lookup(key, layout);
     CHECK(hit && hit->size == job->result->size && memcmp(hit->data.get(), job->result->data.get(), hit->size) == 0);
+    // Looked for ahead: the same file under the same key; not taken for another layout; dropped while it still waits
+    // for the cache's thread, and then found on the spot.
+    {
+        const std::vector<std::span<const uint8_t>> levels = {std::span(payload).first(100),
+                                                              std::span(payload).subspan(100)};
+        KeyBuilder split(layout, false);
+        for (const auto level : levels)
+            split.add(level.data(), level.size());
+        CHECK(service.submit(layout, split.key(), GpuFormat::Etc2Rgb8, payload) != nullptr);
+        while (!service.lookup(split.key(), layout))
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        const auto same = [&](const std::optional<Blob> &blob) {
+            return blob && blob->size == hit->size && memcmp(blob->data.get(), hit->data.get(), hit->size) == 0;
+        };
+        uint64_t found = 0;
+        auto ahead = service.look_ahead(layout, false, levels);
+        CHECK(ahead != nullptr);
+        ahead->state.wait(Lookahead::Queued);
+        ahead->settle();
+        CHECK(ahead->state == Lookahead::Done && ahead->key == split.key());
+        auto taken = ahead;
+        CHECK(same(service.lookup(layout, false, levels, taken, found)));
+        CHECK(!taken && found == split.key() && !ahead->blob); // the file read ahead, not read again
+        Layout other = layout;
+        other.texels = TexelSpace::Data;
+        ahead = service.look_ahead(layout, false, levels);
+        CHECK(!service.lookup(other, false, levels, ahead, found) && found != split.key());
+        std::atomic<bool> open{false};
+        CHECK(service.post_cache(std::make_shared<CacheTask>(), [&] { open.wait(false); }));
+        ahead = service.look_ahead(layout, false, levels);
+        taken = ahead;
+        CHECK(same(service.lookup(layout, false, levels, taken, found)) && found == split.key());
+        CHECK(ahead->state == Lookahead::Dropped);
+        open = true;
+        open.notify_all();
+    }
     // a cancelled job is skipped
     auto cancelled_payload = payload;
     cancelled_payload[0] ^= 1;

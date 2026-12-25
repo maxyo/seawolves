@@ -1,5 +1,5 @@
 // Background transcode service for DXT textures (their mip chains rebuilt, mips.hpp; encoded as ETC2 or BC,
-// cache.hpp): cache lookups (main thread), a small
+// cache.hpp): cache lookups (main thread, or ahead of it on the cache's), a small
 // low-priority worker pool, cache writes/eviction and the summary log line.
 // No bgfx calls happen here; the shim swaps textures on its own thread.
 #pragma once
@@ -13,6 +13,8 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
+#include <span>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -70,6 +72,30 @@ struct CacheTask
     std::shared_ptr<void> bytes; // read/ready payload reservation; released after consumer upload/discard
 };
 
+// The cache file of a texture that will be drawn soon, looked for by the cache's thread (Service::look_ahead).
+struct Lookahead
+{
+    enum State : int
+    {
+        Queued,
+        Running,
+        Done,
+        Dropped,
+    };
+    Layout layout;
+    bool bc = false;
+    std::vector<std::span<const uint8_t>> levels; // the texture's own memory: unchanged until settled()
+    std::atomic<int> state{Queued};
+    std::shared_ptr<CacheTask> task = std::make_shared<CacheTask>();
+    // Once Done:
+    uint64_t key = 0;
+    std::optional<Blob> blob;
+
+    // Main thread. No thread reads the texture's memory any more: a lookup not begun yet is dropped, one under way
+    // is waited for.
+    void settle();
+};
+
 class Service
 {
   public:
@@ -86,6 +112,12 @@ class Service
 
     // Main thread. Counts a hit or a miss.
     std::optional<Blob> lookup(uint64_t key, const Layout &layout);
+    // Main thread. The same for a texture's levels: its key and its cache file, which `ahead` (may be null, is reset)
+    // found if it looked for the same thing and is done; counts a hit or a miss.
+    std::optional<Blob> lookup(const Layout &layout, bool bc, std::span<const std::span<const uint8_t>> levels,
+                               std::shared_ptr<Lookahead> &ahead, uint64_t &key);
+    // Main thread. Begins that lookup on the cache's thread; null where there is no cache or no room.
+    std::shared_ptr<Lookahead> look_ahead(const Layout &layout, bool bc, std::vector<std::span<const uint8_t>> levels);
     // Main thread. Returns nullptr when the queue is full (try again later), unless `now`: the caller completes the
     // job at once (complete_now), so it is not held back by the queue's bounds.
     // Returns a job the caller holds until it calls release(); identical contents share one job.

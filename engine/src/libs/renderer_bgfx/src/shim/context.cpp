@@ -122,6 +122,8 @@ void MarkTextureImmutable(shim::BaseTexture *texture)
     store->immutable = true;
     if (bgfx::isValid(store->handle) && !store->any_dirty)
         store->release_shadow(); // already uploaded
+    else
+        store->look_ahead();
 }
 
 void SetGamePictureProvider(GamePictureProvider *provider)
