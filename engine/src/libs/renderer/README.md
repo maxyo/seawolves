@@ -42,8 +42,8 @@ Android the app's graphics settings decide and the scripts' choices are not appl
   supersampling as MSAA 2x/4x with alpha to coverage, its TAA and DLAA, the game's default, as MSAA 4x with alpha to
   coverage; its options show the TAA they asked for), the island foliage's density (`foliage/selection.hpp`),
   anisotropic filtering (its 0, 4, 8, 16), warmth and saturation over the colour grade, vsync, full screen (taken at
-  the next start); apart from the options: gamma, contrast and brightness on the window's colour ramp (brightness as a
-  gain), the window's size (engine.ini `screen_x`, `screen_y`, taken at the next start), the display's modes, the GPU's
+  the next start); apart from the options: gamma, contrast and brightness as the scene's tone (`SetPictureTone`; the
+  sliders' defaults are the picture as it is), the window's size (engine.ini `screen_x`, `screen_y`, taken at the next start), the display's modes, the GPU's
   memory (half the system's where the backend cannot tell).
 - Not available, answered as off and logged once when asked for: DLSS, frame generation, other occlusion modes, a
   separate switch for characters' shadows, FSR upscaling.

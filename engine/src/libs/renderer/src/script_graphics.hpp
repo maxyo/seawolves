@@ -6,6 +6,7 @@
 
 #include "graphics_options.hpp"
 #include "os_window.hpp"
+#include "picture_tone.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -161,6 +162,30 @@ inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics
 inline int BloomStrengthOfGlow(int intensity)
 {
     return std::max(intensity, 0) * 2;
+}
+
+// The defaults of the scripts' gamma and contrast sliders (GAMMA_DEFAULT, CONTRAST_DEFAULT): the picture as it is.
+inline constexpr float kScriptGammaAsIs = 1.06f, kScriptContrastAsIs = 1.006f;
+
+// Graphics_SetGamma, _SetContrast and _SetBrightness as the picture's tone. The game's brightness is an offset to the
+// exposure's gain, which never falls below 0.1; its contrast belongs to the tone curve.
+inline PictureTone ScriptPictureTone(float gamma, float contrast, float brightness)
+{
+    return {.exposure = std::log2(std::max(0.1f, 1.0f + brightness)),
+            .contrast = contrast / kScriptContrastAsIs,
+            .gamma = gamma / kScriptGammaAsIs};
+}
+
+// The tone as effects options, in thousandths; what may be below zero counts from a neutral above it, for a negative
+// option is the preset's own value.
+inline std::vector<EffectsOption> PictureToneEffects(const PictureTone &tone)
+{
+    const auto thousandths = [](float value) { return std::max(static_cast<int>(std::lround(value * 1000.0f)), 0); };
+    return {{"fx_exposure", thousandths(tone.exposure + 5.0f)},
+            {"fx_contrast", thousandths(tone.contrast)},
+            {"fx_gamma", thousandths(tone.gamma)},
+            {"fx_gain", thousandths(tone.gain)},
+            {"fx_offset", thousandths(tone.offset + 1.0f)}};
 }
 
 // Registers the natives (the renderer's script library).

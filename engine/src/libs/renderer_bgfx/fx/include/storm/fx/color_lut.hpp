@@ -32,6 +32,8 @@ struct ColorGrade
     glm::vec3 lift{0.0f, 0.0f, 0.0f};
     glm::vec3 gamma{1.0f, 1.0f, 1.0f};
     glm::vec3 gain{1.0f, 1.0f, 1.0f};
+    // The output ramp, last: ramp_gain * x^(1 / ramp_gamma) + ramp_offset.
+    float ramp_gamma = 1.0f, ramp_gain = 1.0f, ramp_offset = 0.0f;
 
     static ColorGrade Preset(GradePreset preset);
     // Mood of a place and hour; see SceneGrade().
@@ -52,7 +54,7 @@ struct ColorGrade
     glm::vec3 Apply(glm::vec3 rgb) const;
 };
 
-// The player's grade: the preset at its strength, with the player's warmth and saturation.
+// The player's grade: the preset at its strength, with the player's own warmth, saturation and tone.
 ColorGrade PlayerGrade(const Settings &settings);
 
 inline constexpr int kDefaultLutSize = 32;

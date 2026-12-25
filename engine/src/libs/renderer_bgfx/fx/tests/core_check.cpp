@@ -210,6 +210,23 @@ void CheckSettings()
     grey_out.grade_saturation = 0.0f;
     const glm::vec3 red = PlayerGrade(grey_out).Apply({0.8f, 0.2f, 0.2f});
     CHECK((Near(red.r, red.g, 0.01f) && Near(red.g, red.b, 0.01f)));
+    // Its tone: light, contrast about mid grey, then the output ramp gain * x^(1 / gamma) + offset, over any preset.
+    CHECK(PlayerGrade(original).IsIdentity());
+    const auto tone = [&](auto set) {
+        Settings player = original;
+        set(player);
+        CHECK(!player.PostIsIdentity());
+        return PlayerGrade(player).Apply(glm::vec3{0.25f}).r;
+    };
+    CHECK(Near(tone([](Settings &s) { s.grade_gamma = 2.0f; }), 0.5f, 1e-3f));
+    CHECK(Near(tone([](Settings &s) { s.grade_gain = 1.2f; }), 0.3f, 1e-3f));
+    CHECK(Near(tone([](Settings &s) { s.grade_offset = -0.1f; }), 0.15f, 1e-3f));
+    CHECK(tone([](Settings &s) { s.grade_exposure = 1.0f; }) > 0.3f);
+    CHECK(tone([](Settings &s) { s.grade_contrast = 1.2f; }) < 0.25f);
+    Settings ramp = original;
+    ramp.grade_gain = 1.25f;
+    ramp.grade_offset = -0.2f;
+    CHECK(Near(PlayerGrade(ramp).Apply(glm::vec3{1.0f}).r, 1.0f, 1e-3f)); // held to 0..1 at the end only
 }
 
 void CheckLut()

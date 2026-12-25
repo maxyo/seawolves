@@ -11,6 +11,39 @@ void GameSettings_OnScreen()
 	if (description != "screens/legacy_option_screen.json") return;
 	GameSettings_Open();
 	GameSettings_ShowPage(1);
+	PostEventNoTimeScale("GameSettingsSettle", 1); // after the game's own preparations
+}
+
+// The game closes these in a window, where its engine could not draw them; this one draws them in the picture itself.
+#event_handler("GameSettingsSettle", "GameSettings_OnSettle");
+void GameSettings_OnSettle()
+{
+	SetSelectable("GAMMA_SLIDE", true);
+	SetSelectable("BRIGHT_SLIDE", true);
+	SetSelectable("CONTRAST_SLIDE", true);
+}
+
+// Their hints without the game's «only on the full screen».
+#event_handler("ShowInfo", "GameSettings_OnShowInfo");
+void GameSettings_OnShowInfo()
+{
+	if (!CheckAttribute(&GameSettings_Screen, "rows")) return;
+	switch (GetCurrentNode())
+	{
+		case "GAMMA_SLIDE": PostEventNoTimeScale("GameSettingsHint", 1, "sss", "GAMMA_SLIDE", "gamma", "gamma_descr"); break;
+		case "BRIGHT_SLIDE": PostEventNoTimeScale("GameSettingsHint", 1, "sss", "BRIGHT_SLIDE", "Brightness", "brightness_descr"); break;
+		case "CONTRAST_SLIDE": PostEventNoTimeScale("GameSettingsHint", 1, "sss", "CONTRAST_SLIDE", "Contrast", "Contrast_descr"); break;
+	}
+}
+
+#event_handler("GameSettingsHint", "GameSettings_OnHint");
+void GameSettings_OnHint()
+{
+	string node = GetEventData();
+	string label = GetEventData();
+	string hint = GetEventData();
+	CloseTooltip();
+	GameSettings_ShowHint(node, XI_ConvertString(label), XI_ConvertString(hint), "", "");
 }
 
 // .pages.p<n>: the pages behind the tabs; .page: the open one.

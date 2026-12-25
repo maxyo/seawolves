@@ -771,7 +771,8 @@ uint32_t _SetColorCorrection(VS_STACK *pS)
     if (!pVR)
         return IFUNCRESULT_FAILED;
 
-    pVR->SetColorParameters(fGamma, fBright, fContrast);
+    // contrast * x^(1 / gamma) + brightness in 256ths of white, the ramp these scripts' sliders are made for
+    pVR->SetPictureTone({.gamma = fGamma, .gain = fContrast, .offset = fBright / 256.0f});
     return IFUNCRESULT_OK;
 }
 

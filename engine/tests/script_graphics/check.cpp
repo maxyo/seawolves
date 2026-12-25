@@ -213,6 +213,25 @@ TEST_CASE("script_graphics.display_sizes")
     REQUIRE(ScriptDisplaySizes(modes) == std::vector<std::pair<int, int>>{{1280, 720}, {1600, 900}, {1920, 1080}});
 }
 
+TEST_CASE("script_graphics.picture_tone")
+{
+    // The sliders at their defaults leave the picture as it is; each moves its own part of the tone.
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, 0.0f) == PictureTone{});
+    CHECK(ScriptPictureTone(1.5f, kScriptContrastAsIs, 0.0f).gamma > 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, 1.156f, 0.0f).contrast > 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, 1.0f).exposure == 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, -1.0f).exposure > -4.0f); // dark, not black
+    // Darker reaches the effects too: a negative option would be the preset's own value.
+    const auto effect = [](const PictureTone &tone, std::string_view name) {
+        const std::vector<EffectsOption> all = PictureToneEffects(tone);
+        return std::ranges::find(all, name, &EffectsOption::name)->value;
+    };
+    CHECK(effect({}, "fx_exposure") == 5000);
+    CHECK(effect({.exposure = -2.0f}, "fx_exposure") == 3000);
+    CHECK(effect({}, "fx_offset") == 1000);
+    CHECK(effect({.offset = -0.2f}, "fx_offset") == 800);
+}
+
 TEST_CASE("script_graphics.settings_texts")
 {
     // The desktop's settings screen words every option of the table and every value it offers, in each language.

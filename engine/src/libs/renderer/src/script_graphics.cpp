@@ -26,8 +26,7 @@ namespace
 {
 ScriptGraphics graphics;
 ScriptKeptLevels levels;
-// The colour ramp of the window (Renderer::SetColorParameters), which the legacy games' own sliders also set.
-float gamma = 1.0f, contrast = 1.0f, brightness = 0.0f;
+float gamma = kScriptGammaAsIs, contrast = kScriptContrastAsIs, brightness = 0.0f;
 
 int32_t IntArg(VS_STACK *stack)
 {
@@ -122,8 +121,7 @@ uint32_t Apply(std::string_view changed)
 
 void ApplyColours()
 {
-    // The game's brightness is an exposure offset (1 + brightness, at least 0.1): a gain on the ramp.
-    Renderer::pRS->SetColorParameters(gamma, 0.0f, contrast * std::max(0.1f, 1.0f + brightness));
+    Renderer::pRS->SetPictureTone(ScriptPictureTone(gamma, contrast, brightness));
 }
 
 uint32_t SetShadows(VS_STACK *stack)

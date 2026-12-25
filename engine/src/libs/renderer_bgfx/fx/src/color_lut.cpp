@@ -25,6 +25,11 @@ ColorGrade PlayerGrade(const Settings &settings)
                                         std::clamp(settings.grade_strength, 0.0f, 1.0f));
     grade.temperature += settings.grade_temperature;
     grade.saturation *= settings.grade_saturation;
+    grade.exposure += settings.grade_exposure;
+    grade.contrast *= settings.grade_contrast;
+    grade.ramp_gamma = settings.grade_gamma;
+    grade.ramp_gain = settings.grade_gain;
+    grade.ramp_offset = settings.grade_offset;
     return grade;
 }
 
@@ -311,16 +316,15 @@ ColorGrade ColorGrade::Lerp(const ColorGrade &a, const ColorGrade &b, float t)
     g.lift = glm::mix(a.lift, b.lift, t);
     g.gamma = glm::mix(a.gamma, b.gamma, t);
     g.gain = glm::mix(a.gain, b.gain, t);
+    g.ramp_gamma = glm::mix(a.ramp_gamma, b.ramp_gamma, t);
+    g.ramp_gain = glm::mix(a.ramp_gain, b.ramp_gain, t);
+    g.ramp_offset = glm::mix(a.ramp_offset, b.ramp_offset, t);
     return g;
 }
 
 bool ColorGrade::IsIdentity() const
 {
-    const ColorGrade identity;
-    return exposure == identity.exposure && temperature == identity.temperature && tint == identity.tint &&
-           contrast == identity.contrast && saturation == identity.saturation && vibrance == identity.vibrance &&
-           shadow_tint == identity.shadow_tint && highlight_tint == identity.highlight_tint && lift == identity.lift &&
-           gamma == identity.gamma && gain == identity.gain;
+    return *this == ColorGrade{};
 }
 
 glm::vec3 ColorGrade::Apply(glm::vec3 c) const
@@ -360,6 +364,7 @@ glm::vec3 ColorGrade::Apply(glm::vec3 c) const
     glm::vec3 v = c + shadow_tint * shadow + highlight_tint * highlight;
     v = v * gain + lift * (1.0f - v);
     v = glm::pow(glm::clamp(v, 0.0f, 1.0f), 1.0f / glm::max(gamma, 1e-3f));
+    v = ramp_gain * glm::pow(v, glm::vec3(1.0f / std::max(ramp_gamma, 1e-3f))) + ramp_offset;
     return glm::clamp(v, 0.0f, 1.0f);
 }
 

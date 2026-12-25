@@ -498,6 +498,8 @@ std::vector<storm::render::EffectsOption> effectsOptions;
 uint16_t effectsAutoHeight = 0;
 // The game's own glow setting (SetGlowParams), % of the preset's bloom. The game keeps it and sends it at each start.
 int bloomStrength = 100;
+// Its gamma, brightness and contrast (SetPictureTone), likewise.
+PictureTone pictureTone;
 
 #ifdef __ANDROID__
 // «Качество текстур» (fx::TextureQuality: 0 Низкое, 1 Среднее, 2 Высокое): engine.ini texture_quality and the player's
@@ -560,6 +562,7 @@ void ApplyEffects(int preset, uint16_t auto_height, const std::vector<storm::ren
 {
     std::vector<storm::render::EffectsOption> applied = DesktopEffectsOptions();
     applied.push_back({"fx_bloom_strength", bloomStrength});
+    std::ranges::move(storm::render::PictureToneEffects(pictureTone), std::back_inserter(applied));
     for (const auto &option : options)
     {
         std::erase_if(applied, [&](const auto &script) { return script.name == option.name; });
@@ -5354,17 +5357,15 @@ void Renderer::ReleaseProgressView()
     storm::render::LoadingScreen::release(*this);
 }
 
-void Renderer::SetColorParameters(float fGamma, float fBrightness, float fContrast)
+void Renderer::SetPictureTone(const PictureTone &tone)
 {
-    uint16_t rgb[256];
-    for (uint32_t i = 0; i < 256; i++)
-    {
-        float fRamp = std::clamp(fContrast * 255.0f * 256.0f * powf(static_cast<float>(i / 255.0f), 1.0f / fGamma) +
-                                     fBrightness * 256.0f,
-                                 0.0f, 65535.0f);
-        rgb[i] = static_cast<uint16_t>(fRamp);
-    }
-    core.GetWindow()->SetGamma(rgb, rgb, rgb);
+    if (tone == pictureTone)
+        return;
+    pictureTone = tone;
+    spdlog::info("graphics effects: the game's tone: exposure {:+.2f}, contrast {:.3f}, gamma {:.3f}, gain {:.3f}, "
+                 "offset {:+.3f}",
+                 tone.exposure, tone.contrast, tone.gamma, tone.gain, tone.offset);
+    ApplyEffects(effectsPreset, effectsAutoHeight, effectsOptions);
 }
 
 void Renderer::MakeDrawVector(RS_LINE *pLines, uint32_t dwNumSubLines, const glm::mat4 &mMatrix, glm::vec3 vUp, glm::vec3 v1,
