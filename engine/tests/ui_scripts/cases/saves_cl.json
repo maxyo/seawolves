@@ -844,7 +844,8 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "",
-     "title": "xxxx-xxxxxxxxx - xxxx"
+     "title": "xxxx-xxxxxxxxx - xxxx",
+     "deleting": false
     },
     "rows": [
      {
@@ -1343,7 +1344,8 @@
      "primary": "<save.save>",
      "reason": "",
      "sub": "xxxxx xx xxx",
-     "title": "xxxx-xxxxxxxxx - xxxx"
+     "title": "xxxx-xxxxxxxxx - xxxx",
+     "deleting": false
     },
     "rows": [
      {

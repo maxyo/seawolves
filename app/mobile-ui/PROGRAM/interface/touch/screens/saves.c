@@ -145,7 +145,9 @@ void TouchSaves_Detail(aref game, aref record)
 	detail.reason = record.reason;
 	if (unloadable) detail.reason = UiText("save.unreadable");
 	detail.delete = sti(record.canDelete) && !sti(record.autosave); // no quick delete of an autosave
-	detail.busy = UiPending("primary") || UiPending("delete");
+	// what was pressed waits, the other is out of reach meanwhile
+	detail.busy = UiPending("primary");
+	detail.deleting = UiPending("delete");
 	UiOn("primary", "");
 	UiOn("delete", "");
 }

@@ -49,7 +49,7 @@ s-launcher .ln-pair > c-panel { flex: 1 1 0; min-width: 0; }
 /* the installed game: a page of the front's picture, its edge a panel's */
 s-launcher .ln-card { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp;
     decorator: image(textures/front.jpg cover); shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
-s-launcher .ln-card .ln-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: linear-gradient(180deg, @{color.scrim/.7}, @{color.scrim/.2} 70%, @{color.scrim/.7}); }
+s-launcher .ln-card .ln-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: linear-gradient(180deg, @{color.scrim/.78}, @{color.scrim/.62} 45%, @{color.scrim/.2} 72%, @{color.scrim/.7}); }
 s-launcher.noted .ln-card .ln-shade, s-launcher .ln-card.noted .ln-shade { decorator: linear-gradient(180deg, @{color.scrim/.8}, @{color.scrim/.6}); }
 s-launcher .ln-card .ln-scroll, s-launcher .ln-card .ln-dock { position: relative; }
 s-launcher .ln-card .ln-dock { margin-left: -@{space.panelPadH}dp; }

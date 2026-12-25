@@ -68,5 +68,7 @@ c-button.disabled.variant-primary, c-button.disabled.variant-danger { decorator:
 c-button.disabled .sub, c-button.disabled.variant-primary .sub { color: @{color.textMuted}; }
 c-button.disabled .sub.reason { color: @{color.textReason}; }
 c-button.surface-parchment.disabled { color: @{color.inkDisabledQuiet}; }
+/* its plate is the dark one on paper too */
+c-button.surface-parchment.disabled.variant-primary, c-button.surface-parchment.disabled.variant-danger { color: @{color.textMuted}; }
 
 c-button.shake { animation: 0.36s cubic-in-out 2 ui-refused; }

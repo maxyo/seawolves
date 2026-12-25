@@ -9,8 +9,8 @@
 <t-if test="detail.preview"><div class="sv-preview"><ui-game-image texture="{{detail.preview}}" uv="0,0,1,1" fit="contain"/></div></t-if>
 <t-if test="!detail.preview"><div class="sv-grow"></div></t-if>
 <t-if test="detail.disabled && detail.reason"><div class="sv-reason">{{detail.reason}}</div></t-if>
-<div class="sv-actions"><t-if test="detail.delete"><c-icon-button id="delete" icon="trash" label="{{ tr('save.delete_label') }}" danger="1" disabled="{{ detail.busy ? 1 : 0 }}"/></t-if>
-<c-button id="primary" variant="primary" label="{{detail.primary}}" disabled="{{ detail.disabled ? 1 : 0 }}" reason="{{detail.reason}}" busy="{{ detail.busy ? 1 : 0 }}" style="flex: 1 1 0"/></div>
+<div class="sv-actions"><t-if test="detail.delete"><c-icon-button id="delete" icon="trash" label="{{ tr('save.delete_label') }}" danger="1" disabled="{{ detail.busy || detail.deleting ? 1 : 0 }}"/></t-if>
+<c-button id="primary" variant="primary" label="{{detail.primary}}" disabled="{{ detail.disabled || detail.deleting ? 1 : 0 }}" reason="{{detail.reason}}" busy="{{ detail.busy ? 1 : 0 }}" style="flex: 1 1 0"/></div>
 </c-panel></div></t-if>
 <t-if test="confirm"><c-dialog id="confirm" key="confirm" preset="{{confirm.preset}}" title="{{confirm.title}}" subject="{{confirm.subject}}" text="{{confirm.text}}" confirm="{{confirm.yes}}" cancel="{{confirm.no}}" width="470"/></t-if>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

@@ -229,6 +229,15 @@ string TouchShipyard_Price(string text)
 	return TouchLib_Thousands(UiAmount(text, "the price"));
 }
 
+// The sum of an exchange, which way it goes said in words.
+string TouchShipyard_Total(string total)
+{
+	if (!UiHasAmount(total)) return total;
+	int sum = UiAmount(total, "the sum of the exchange");
+	if (sum < 0) return UiFill(UiText("yard.gives_back"), TouchLib_Thousands(-sum));
+	return UiFill(UiText("yard.to_pay"), TouchLib_Thousands(sum));
+}
+
 // The card: her name, type and class, her figures and her deals.
 void TouchShipyard_Detail(aref game, aref view)
 {
@@ -338,8 +347,7 @@ void TouchShipyard_Deals(aref game, aref detail)
 			action.id = "primary";
 			action.variant = "primary";
 			action.busy = UiPending("primary");
-			// the game's own sum where it says one
-			if (game.card.total != "") action.sub = TouchShipyard_Price(game.card.total);
+			if (game.card.total != "") action.sub = TouchShipyard_Total(game.card.total);
 		}
 		aref at = TouchLib_Add(actions, "a");
 		CopyAttributes(at, &action);

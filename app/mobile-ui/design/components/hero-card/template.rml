@@ -1,5 +1,5 @@
 <div class="hc-pic" data-action="portrait"><div class="hc-sil"><c-icon icon="hero" size="72" tone="dim"/></div><ui-game-image class="hc-face" texture="{{portrait}}" fit="cover"/>
-<div class="hc-names"><ui-clamp class="hc-title" lines="2" min-size="@{type.min}" text="{{title}}"/><t-if test="sub"><div class="hc-sub">{{sub}}</div></t-if><t-if test="roles"><div class="hc-roles">{{roles}}</div></t-if></div></div>
+<div class="hc-names"><ui-clamp class="hc-title" lines="2" min-size="@{type.min}" text="{{title}}"/><t-if test="sub || roles"><div class="hc-sub">{{sub}}<t-if test="roles"><span class="hc-roles">{{ sub ? ' · ' + roles : roles }}</span></t-if></div></t-if></div></div>
 <div class="hc-body">
 <c-bar icon="life" label="" value="{{ health.value }}" text="{{health.text}}" kind="health" height="8"/>
 <c-bar icon="energy" label="" value="{{ energy.value }}" text="{{energy.text}}" kind="energy" height="8"/>
