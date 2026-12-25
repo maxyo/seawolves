@@ -20,6 +20,10 @@ std::array<uint64_t, static_cast<size_t>(Check::Count)> counts{}; // the game th
 
 const struct AtExit
 {
+    AtExit()
+    {
+        spdlog::default_logger(); // made before this, so it is still there for the report
+    }
     ~AtExit()
     {
         Report();
