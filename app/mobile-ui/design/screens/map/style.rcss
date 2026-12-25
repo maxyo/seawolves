@@ -20,4 +20,4 @@ s-map .mp-gval { flex: 0 0 auto; font-weight: bold; color: @{color.leaf}; }
 s-map .mp-line { font-size: @{type.body}dp; color: @{color.ink}; }
 s-map .mp-siege { padding-bottom: 4dp; font-size: @{type.body}dp; font-weight: bold; color: @{color.wax}; }
 /* a map's name is read whole */
-s-map .mp-list .tb-t { white-space: normal; }
+s-map .mp-list .tb-t { white-space: normal; text-overflow: clip; }

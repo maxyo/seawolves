@@ -28,6 +28,8 @@ s-new-game .ng-starts { flex: 0 0 auto; display: flex; flex-direction: row; just
 s-new-game .ng-starts c-button { flex: 0 1 auto; }
 /* the game's words for its ways to begin take two lines rather than be cut */
 s-new-game .ng-starts c-button .label { white-space: normal; text-align: center; line-height: 1.1; }
+/* on a tablet the choices have the room for the game's longer names on one line */
+@media (min-width: 1100dp) { s-new-game .ng-main .set-zone { flex-basis: 360dp; } }
 @media (max-width: 700dp) { s-new-game .ng-hero { flex-basis: 224dp; }
     /* the portrait gives the hero's name the room, his story is read by the icon on the portrait */
     s-new-game .ng-who { position: relative; gap: @{space.sm}dp; }

@@ -203,7 +203,8 @@ Json EvaluateExpression(std::string_view expression, const Json &scope);
 bool Truthy(const Json &value);
 std::string ToText(const Json &value);
 // Text as it is shown: a no-break space binds a one-letter Russian word (в, к, с, у, о, и, а, я) to the next word, and
-// a number to what it is read with (5 %, 120 ц, 8 шт., 12 500), so a line never ends between them. Applied to the text
+// a number to what it is read with (5 %, 120 ц, 8 шт., 12 500), so a line never ends between them; and the dot
+// between two facts («Шлюп · класс 6») to the fact before it, so a line never begins with one. Applied to the text
 // the templates show (not to attribute values) and to the text of ui-clamp, ui-pages and the tooltip.
 std::string BindWords(std::string_view text);
 

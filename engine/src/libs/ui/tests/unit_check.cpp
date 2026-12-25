@@ -232,6 +232,8 @@ static void ShortWords()
            "short words: a one-letter Russian word holds on to the next word");
     Expect(storm::ui::BindWords("слово в") == "слово в" && storm::ui::BindWords("ив яд") == "ив яд",
            "short words: a word at the end or inside a longer word stays");
+    Expect(storm::ui::BindWords("Peter Marsh · companion") == "Peter Marsh\xC2\xA0· companion",
+           "the dot between two facts stays with the first: a line never begins with it");
 }
 
 static void NumbersWithUnits()

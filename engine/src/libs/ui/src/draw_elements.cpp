@@ -614,7 +614,11 @@ class PaperElement final : public DrawElement
                 Triangle(overlay, centre, ring[i], ring[(i + 1) % count]);
         }
 
-        // Foxing: two faint stains, three small spots; and one fold.
+        // Foxing: two faint stains, three small spots; and one fold. A stain near the edge ends at the edge.
+        const auto on_sheet = [&](Rml::Vector2f p) {
+            return Rml::Vector2f(std::clamp(p.x, bite, std::max(bite, w - bite)),
+                                 std::clamp(p.y, bite, std::max(bite, h - bite)));
+        };
         const auto blot = [&](float cx, float cy, float rx, float ry, float alpha, float core) {
             const Rml::Colourb stain(138, 92, 46, static_cast<Rml::byte>(alpha * 255.0f));
             const int centre = Push(mesh, {cx, cy}, stain.ToPremultiplied(opacity));
@@ -624,10 +628,10 @@ class PaperElement final : public DrawElement
             {
                 const float angle = 2.0f * kPi * static_cast<float>(i) / segments;
                 const Rml::Vector2f direction = {std::cos(angle), std::sin(angle)};
-                const int mid = Push(mesh, {cx + direction.x * rx * core, cy + direction.y * ry * core},
+                const int mid = Push(mesh, on_sheet({cx + direction.x * rx * core, cy + direction.y * ry * core}),
                                      stain.ToPremultiplied(opacity));
-                const int rim =
-                    Push(mesh, {cx + direction.x * rx, cy + direction.y * ry}, Rml::ColourbPremultiplied(0, 0, 0, 0));
+                const int rim = Push(mesh, on_sheet({cx + direction.x * rx, cy + direction.y * ry}),
+                                     Rml::ColourbPremultiplied(0, 0, 0, 0));
                 if (i == 0)
                 {
                     first = mid;

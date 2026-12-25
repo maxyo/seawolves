@@ -22,7 +22,7 @@ c-list-row .lr-title { white-space: nowrap; overflow: hidden; text-overflow: ell
 /* lines > 0 (or wrap): cut to that many lines; lines -1: the whole title, as many lines as it takes */
 c-list-row.clamp .lr-title { white-space: normal; line-height: @{spec.titleLine}; }
 c-list-row .lr-meta { font-size: @{spec.font.meta}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textMuted}; }
-c-list-row.meta-clamp .lr-meta { white-space: normal; }
+c-list-row.meta-clamp .lr-meta { white-space: normal; text-overflow: clip; }
 c-list-row .lr-meta.reason { font-style: italic; color: @{color.textReason}; }
 c-list-row .lr-value { flex: 0 0 auto; font-size: @{spec.font.value}dp; white-space: nowrap; color: @{color.text}; }
 c-list-row .lr-meta.tone-gold, c-list-row .lr-value.tone-gold { color: @{color.brass}; }

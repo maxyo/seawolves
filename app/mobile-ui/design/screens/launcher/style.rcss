@@ -22,7 +22,7 @@ s-launcher .ln-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; displa
 s-launcher .ln-notices > * { flex-shrink: 0; }
 s-launcher .ln-head c-notice.box .ntc-body, s-launcher .ln-card c-notice.box .ntc-body { min-height: 0; padding: 4dp 0; background-color: transparent; shadow: none; font-size: @{type.body}dp; font-effect: shadow(0dp 1dp @{color.black}); }
 /* a result shows whole: the reader's detail (an entry or file names, long and without spaces) on lines of its own */
-s-launcher #roots .tb-t, s-launcher #roots .tb-sub { white-space: normal; }
+s-launcher #roots .tb-t, s-launcher #roots .tb-sub { white-space: normal; text-overflow: clip; }
 /* what happened stands over why */
 s-launcher c-notice.box .ntc-text b { display: block; }
 s-launcher c-notice.box .ntc-text { max-height: none; white-space: pre-line; word-break: break-word; }

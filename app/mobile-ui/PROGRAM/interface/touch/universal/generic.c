@@ -701,6 +701,7 @@ void TouchGeneric_BlockView(aref view, aref acts, aref model, aref block, string
 				shown.text = "";
 				if (CheckAttribute(at, "cells." + cell)) shown.text = at.cells.(cell).text;
 				if (sti(numeric.(cell))) { shown.text = TouchGeneric_Grouped(shown.text); shown.bold = true; }
+				else shown.lines = 2;
 			}
 		}
 		aref act = TouchGeneric_Act(acts, first.node, "table", first);

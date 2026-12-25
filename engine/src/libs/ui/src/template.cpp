@@ -94,6 +94,8 @@ std::string ToText(const Json &value)
 namespace
 {
 constexpr std::string_view kNoBreakSpace = "\xC2\xA0";
+// The dot between two facts of a line («Шлюп · класс 6»): it ends a line, it does not begin one.
+constexpr std::string_view kDot = "\xC2\xB7";
 
 bool Digit(char c)
 {
@@ -162,7 +164,8 @@ std::string BindWords(std::string_view text)
     {
         if (space == 0 || space + 1 == text.size() || text[space + 1] == ' ')
             continue;
-        if (!ShortWordBefore(text, space) && !(Digit(text[space - 1]) && OfNumber(WordAt(text, space + 1))))
+        if (WordAt(text, space + 1) != kDot && !ShortWordBefore(text, space) &&
+            !(Digit(text[space - 1]) && OfNumber(WordAt(text, space + 1))))
             continue;
         out.append(text, copied, space - copied);
         out += kNoBreakSpace;
