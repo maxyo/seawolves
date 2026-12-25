@@ -277,6 +277,7 @@
 - Нации на узком телефоне: подписаны все три значка отношений.
 - Записи: пока запись удаляется, знак ожидания больше не крутится на «Загрузить».
 - Недоступная кнопка на пергаменте («Выплатить», «Взять») читается.
+- Caribbean Legend: в день зарплаты «Заплатить всё» — главная кнопка, отказ — обычным словом.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
 - Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
@@ -576,6 +577,7 @@
 - Nations on a narrow phone: all three signs of relations are explained.
 - Saves: while a record is being deleted, the waiting sign no longer turns on "Load".
 - A button that is not available on parchment ("Pay", "Take") is readable.
+- Caribbean Legend: on the pay day "Pay all" is the main button, refusing is a plain word.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
 - Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.

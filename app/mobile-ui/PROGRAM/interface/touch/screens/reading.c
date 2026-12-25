@@ -74,10 +74,19 @@ void TouchReading_Card(aref ui, aref game)
 		                    TouchReading_Key(look, "declineRefused"));
 		if (sti(look.aside) && sti(decline.can)) aside = "cancel";
 	}
+	// The answers as the game orders them, the window's main one last, on the plate.
+	int chief = -1;
+	aref other;
 	for (k = 0; k < TouchLib_Count(game, "answers"); k++)
 	{
-		aref other = TouchLib_Item(game, "answers", k);
+		other = TouchLib_Item(game, "answers", k);
+		if (sti(other.main)) { chief = k; continue; }
 		TouchReading_Button(actions, other, "answer-" + GetAttributeName(other), "secondary", "", "");
+	}
+	if (chief >= 0)
+	{
+		other = TouchLib_Item(game, "answers", chief);
+		TouchReading_Button(actions, other, "answer-" + GetAttributeName(other), look.accept, "", "");
 	}
 	if (CheckAttribute(game, "accept"))
 	{

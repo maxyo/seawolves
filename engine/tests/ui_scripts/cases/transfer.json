@@ -3870,16 +3870,16 @@
     },
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "", "text": "12.41 / 15.20", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "15.91", "tone": "ok"}
+      {"bar": 0, "kind": "", "sub": "", "text": "12,41 / 15,20", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "", "text": "15,91", "tone": "ok"}
      ],
      "icon": "speed",
      "k": "Скорость"
     },
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "", "text": "29.00 / 58.80", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "47.41", "tone": "danger"}
+      {"bar": 0, "kind": "", "sub": "", "text": "29,00 / 58,80", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "", "text": "47,41", "tone": "danger"}
      ],
      "icon": "maneuver",
      "k": "Манёвренность"

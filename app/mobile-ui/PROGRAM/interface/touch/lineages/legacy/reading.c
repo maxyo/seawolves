@@ -5,7 +5,8 @@
 // (the line that is the window's sum), picture with its ornament (the window's own frame texture, no picture of the
 // moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
 // (its text nodes in order, in place of INFO_TEXT…), pad (the mark its texts start their lines with), facts {node,
-// label: the label's column, the value the next}, answers (its other answer buttons in order) and turn {back, next}
+// label: the label's column, the value the next}, answers (its other answer buttons in order), main (the one of them that
+// is the way on) and turn {back, next}
 // (its ‹ › switch), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
 
 // The flags' nations, and between two of them the game's relation picture (NationLegend.c GetRelationName): Enemy is
@@ -134,6 +135,7 @@ void TouchAdpReading_State(aref ui, aref out)
 			other.label = TouchLib_Trim(UiOneLine(other.label));
 			if (pad != "") other.label = TouchLib_Unpad(other.label, pad);
 			other.node = button.text;
+			other.main = CheckAttribute(data, "main") && data.main == button.text;
 		}
 	}
 	if (CheckAttribute(data, "turn"))
