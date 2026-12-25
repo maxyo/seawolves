@@ -618,6 +618,7 @@ class Lighting
     // Immutable snapshots: an upload stays valid while the frames keep drawing with the same refs; one not used in
     // a frame is released at its end (Lighting::end_frame).
     std::vector<std::shared_ptr<AggregateUpload>> aggregate_cache_;
+    std::vector<bgfx::TextureHandle> aggregate_free_; // of dropped uploads, for the next ones
     uint64_t aggregate_frame_ = 1;
     bgfx::UniformHandle s_aggregate_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle aggregate_open_ = BGFX_INVALID_HANDLE;
