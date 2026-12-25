@@ -19,7 +19,7 @@ void main()
 #ifdef FX_GAME_BLOOM
     // The soft-knee threshold on the brightest channel: a quadratic over 2 * knee about the threshold, linear above it
     // (the quadratic threshold of Unity's open post-processing stack v2, Bloom).
-    c = fxExpandLdr(c);
+    c = fxExpandCamera(c);
     float brightest = max(c.r, max(c.g, c.b));
     float knee = u_fxBloom.w;
     float into = clamp(brightest - u_fxBloom.z + knee, 0.0, 2.0 * knee);

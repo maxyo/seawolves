@@ -88,6 +88,12 @@ class Host
     {
         return device_ready_ && (!settings_.PostIsIdentity() || wobble_.on);
     }
+    // The post chain takes the scene with the game's camera: the scene holds its light in the camera's range
+    // (fx_scene_out.sh).
+    bool draws_camera() const
+    {
+        return device_ready_ && env_.grade && fx::PostChain::DrawsCamera(settings_);
+    }
     void set_wobble(const render::EffectsWobble &wobble)
     {
         wobble_ = wobble;

@@ -107,7 +107,7 @@ void Host::draw_sky()
         return world;
     };
     sky_.Draw(device->effects_view(false), {corner(-1.0f, -1.0f), corner(1.0f, -1.0f), corner(-1.0f, 1.0f)},
-              shim::Context::instance().flip_y());
+              shim::Context::instance().flip_y(), device->scene_out());
     // The game draws its sky first: the scene target holds only the sky now, which the sun shafts compare the finished
     // scene with. The sky drawn into a reflection is not the scene's.
     if (settings_.sun_shafts && device->rt && device->view_color &&

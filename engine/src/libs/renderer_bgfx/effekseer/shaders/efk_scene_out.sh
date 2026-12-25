@@ -10,7 +10,7 @@
 vec4 efkSceneOut(vec4 color)
 {
     if (u_fxSceneOut.x > 0.0)
-        return vec4(fxSceneLight(color.rgb * u_fxSceneOut.x), color.a);
+        return fxSceneAdded(vec4(fxSceneLight(color.rgb * u_fxSceneOut.x), color.a));
     return color;
 }
 #endif

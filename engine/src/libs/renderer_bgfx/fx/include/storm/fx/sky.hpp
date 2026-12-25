@@ -51,8 +51,10 @@ class Sky
     // The sky into `view` behind what it holds (depth test at the far plane): the atmosphere, the stars by night, the
     // sun's and the moon's discs, the clouds, the haze band at the horizon and the height fog. `corners`: the world
     // directions through the view's bottom-left, bottom-right and top-left corners as D3D orients them; `flip_y`: the
-    // backend's clip space is upside down to D3D's.
-    void Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y);
+    // backend's clip space is upside down to D3D's; `scene_out`: shim::Device::scene_out, whose range the light is
+    // written in (fx_scene_out.sh).
+    void Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
+              const std::array<float, 4> &scene_out);
 
     void Shutdown();
 
@@ -82,6 +84,7 @@ class Sky
     bool resources_ = false;
     bgfx::UniformHandle u_aerial_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_sky_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_scene_out_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sun_disc_ = BGFX_INVALID_HANDLE, s_moon_disc_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle blank_ = BGFX_INVALID_HANDLE; // on a disc's sampler without its sprite
     // The generated layers (their cubes: base A, B, upper A, B, rain A, B), the seed the base and upper ones were

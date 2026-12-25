@@ -12,7 +12,8 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   constant buffers and each sampler's unit); sprites, ribbons, rings and tracks of a material use the material vertex
   layout (EffekseerRenderer::DynamicVertex, no custom data), models the model layout.
 - Every colour fragment shader ends in efkSceneOut (efk_scene_out.sh, in the engine), as the materials' do; every
-  program's u_fxSceneOut takes the host's value (SetSceneOut).
+  program's u_fxSceneOut takes the host's value (SetSceneOut). An additive draw into a scene in the camera's range is
+  blended as a screen (SetScreened).
 - A material node whose material is not drawn as a material (none loaded, or one Effekseer's collector refuses) is not
   drawn at all, for every node kind: Effekseer would draw it as a plain unlit node without its textures.
 - No scene background or depth copy: distortion nodes are skipped by Effekseer, soft particles are drawn hard.
@@ -20,7 +21,7 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   counted for Effekseer's statistics; the view is set per frame (SetViewId).
 
 diff --git a/renderer/bgfxrenderer.cpp b/renderer/bgfxrenderer.cpp
-index 6124dad..3142b1c 100644
+index 6124dad..39f98e4 100644
 --- a/renderer/bgfxrenderer.cpp
 +++ b/renderer/bgfxrenderer.cpp
 @@ -11,11 +11,14 @@
@@ -617,7 +618,26 @@ index 6124dad..3142b1c 100644
  			}
  		}
  	}
-@@ -1219,20 +1026,53 @@ public:
+@@ -1212,6 +1019,18 @@ public:
+ 	void SetCurrentState(uint64_t state) {
+ 		BGFX(encoder_set_state)(m_encoder, state, 0);
+ 	}
++	// An additive draw into a scene in the camera's range is a screen (the engine's fx_scene_out.sh, fxSceneAdded):
++	// whether this one is, told to its shader, whose uniforms were submitted before its render state.
++	bool SetScreened(bool additive) {
++		const bool screened = additive && m_sceneOut[0] > 0.0f && m_sceneOut[1] > 0.0f;
++		const float value = screened ? 1.0f : 0.0f;
++		if (m_sceneOut[2] != value) {
++			m_sceneOut[2] = value;
++			if (m_currentShader != nullptr)
++				SumbitUniforms(m_currentShader);
++		}
++		return screened;
++	}
+ 	Effekseer::Backend::GraphicsDeviceRef GetGraphicsDevice() const override {
+ 		return m_device;
+ 	}
+@@ -1219,20 +1038,53 @@ public:
  	virtual int AddRef() override { return Effekseer::ReferenceObject::AddRef(); }
  	virtual int Release() override { return Effekseer::ReferenceObject::Release(); }
  
@@ -676,7 +696,7 @@ index 6124dad..3142b1c 100644
  			s->m_render = nullptr;
  			return false;
  		}
-@@ -1255,6 +1095,56 @@ public:
+@@ -1255,6 +1107,56 @@ public:
  		}
  		return true;
  	}
@@ -733,7 +753,7 @@ index 6124dad..3142b1c 100644
  	void ReleaseShader(Shader *s) const {
  		if (s->isValid()) {
  			BGFX(destroy_program)(s->m_program);
-@@ -1324,16 +1214,35 @@ public:
+@@ -1324,16 +1226,35 @@ public:
  		return i;
  	}
  
@@ -778,7 +798,7 @@ index 6124dad..3142b1c 100644
  	}
  	void ReleaseTexture(Texture *t) const {
  		bgfx_texture_handle_t h = t->RemoveInterface();
-@@ -1366,43 +1275,6 @@ public:
+@@ -1366,43 +1287,6 @@ public:
  			return false;
  		return true;
  	}
@@ -822,7 +842,7 @@ index 6124dad..3142b1c 100644
  };
  
  void RenderState::Update(bool forced) {
-@@ -1413,43 +1285,43 @@ void RenderState::Update(bool forced) {
+@@ -1413,43 +1297,48 @@ void RenderState::Update(bool forced) {
  		| BGFX_STATE_FRONT_CCW
  		| BGFX_STATE_MSAA;
  
@@ -851,6 +871,8 @@ index 6124dad..3142b1c 100644
 +		state |= m_mirror ? BGFX_STATE_CULL_CW : BGFX_STATE_CULL_CCW;
  	}
 -	if (m_next.AlphaBlend == ::Effekseer::AlphaBlendType::Opacity ||
++	const bool screened = m_renderer->SetScreened(next_.AlphaBlend == ::Effekseer::AlphaBlendType::Add &&
++		m_renderer->GetRenderMode() != ::Effekseer::RenderMode::Wireframe);
 +	if (next_.AlphaBlend == ::Effekseer::AlphaBlendType::Opacity ||
  		m_renderer->GetRenderMode() == ::Effekseer::RenderMode::Wireframe) {
  			state |= BGFX_STATE_BLEND_EQUATION_SEPARATE(BGFX_STATE_BLEND_EQUATION_ADD, BGFX_STATE_BLEND_EQUATION_MAX);
@@ -866,9 +888,13 @@ index 6124dad..3142b1c 100644
 +		if (next_.AlphaBlend == ::Effekseer::AlphaBlendType::Blend) {
  			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
 -		} else if (m_next.AlphaBlend == ::Effekseer::AlphaBlendType::Add) {
-+		} else if (next_.AlphaBlend == ::Effekseer::AlphaBlendType::Add) {
- 			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
+-			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
 -		} else if (m_next.AlphaBlend == ::Effekseer::AlphaBlendType::Mul) {
++		} else if (next_.AlphaBlend == ::Effekseer::AlphaBlendType::Add) {
++			if (screened)
++				state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
++			else
++				state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
 +		} else if (next_.AlphaBlend == ::Effekseer::AlphaBlendType::Mul) {
  			state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_SRC_COLOR, BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_ONE);
  		}
@@ -879,7 +905,7 @@ index 6124dad..3142b1c 100644
  }
  
  Effekseer::Backend::TextureRef GraphicsDevice::CreateTexture(const Effekseer::Backend::TextureParameter& param, const Effekseer::CustomVector<uint8_t>& initialData) {
-@@ -1469,6 +1341,11 @@ Texture::~Texture() {
+@@ -1469,6 +1358,11 @@ Texture::~Texture() {
  	m_render->ReleaseTexture(this);
  }
  
@@ -891,7 +917,7 @@ index 6124dad..3142b1c 100644
  // Create Renderer
  
  EffekseerRenderer::RendererRef CreateRenderer(struct InitArgs *init) {
-@@ -1484,4 +1361,29 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
+@@ -1484,4 +1378,29 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
  	return modelRenderer.DownCast<RendererImplemented::ModelRenderer>()->Initialize(init) ? modelRenderer : nullptr;
  }
  

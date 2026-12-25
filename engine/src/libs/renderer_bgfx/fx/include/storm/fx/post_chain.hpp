@@ -121,6 +121,9 @@ class PostChain
     // `budget` of them; `budget` is reduced by the number created. True once all of them exist. A settings switch
     // prepares them while the previous settings are still drawn, so the first frame of the new ones links nothing.
     bool Prepare(const Settings &settings, int &budget);
+    // A frame with a game's camera (Frame::aces) is composited by it under these settings: its scene then holds its
+    // light in the camera's range (fx_scene_out.sh).
+    static bool DrawsCamera(const Settings &settings);
     // Uses the programs of `owner` (the game's chain): another chain on the same device (the GPU self-test) then
     // links nothing of its own.
     void SharePrograms(const PostChain &owner)

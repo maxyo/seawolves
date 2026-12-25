@@ -32,6 +32,7 @@
 #include "storm/fx/shadow_model.hpp"
 #include "storm/fx/cloud_cubes.hpp"
 #include "storm/fx/sky_model.hpp"
+#include "shader_scalars.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -50,6 +51,11 @@
 
 using namespace storm::fx;
 
+namespace shader
+{
+#include "../shaders/include/fx_camera_range.sh"
+} // namespace shader
+
 namespace
 {
 float Max3Of(glm::vec3 v)
@@ -60,6 +66,30 @@ float Max3Of(glm::vec3 v)
 bool Near(float a, float b, float eps)
 {
     return std::fabs(a - b) <= eps;
+}
+
+// A light brighter than the scene picture's 8 bits hold comes back out of it for a game's camera with its hue.
+void CheckCameraRange()
+{
+    // The picture holds what the camera's table takes, no more and no less.
+    CHECK(Near(std::log2(static_cast<float>(FX_CAMERA_WHITE)), kAcesLutLog2Max, 1e-5f));
+    AcesCamera camera;
+    camera.by_luminance = true;
+    const auto held = [](glm::vec3 light) {
+        const glm::vec3 c = glm::sqrt(light * shader::fxCameraCompress(Max3Of(light)));
+        const glm::vec3 bytes = glm::round(glm::min(c, glm::vec3(1.0f)) * 255.0f) / 255.0f;
+        const glm::vec3 back = bytes * bytes;
+        return back * shader::fxCameraExpand(Max3Of(back));
+    };
+    // Sunlit pale sand, a white wall, red cloth, a lamp's flame, a dim leaf; the display's difference, gamma encoded.
+    for (const glm::vec3 light :
+         {glm::vec3{3.8f, 2.9f, 1.8f}, glm::vec3{4.6f, 4.5f, 4.2f}, glm::vec3{2.2f, 0.25f, 0.2f},
+          glm::vec3{12.0f, 5.0f, 1.2f}, glm::vec3{0.06f, 0.1f, 0.02f}})
+    {
+        const glm::vec3 seen = glm::pow(AcesCameraTransform(held(light), camera), glm::vec3(1.0f / 2.2f));
+        const glm::vec3 meant = glm::pow(AcesCameraTransform(light, camera), glm::vec3(1.0f / 2.2f));
+        CHECK(Max3Of(glm::abs(seen - meant)) < 3.0f / 255.0f);
+    }
 }
 
 // The shader's own helper on the CPU, over GLM's GLSL types and functions.
@@ -4410,6 +4440,7 @@ int main()
     CheckSettings();
     CheckLut();
     CheckToneCurve();
+    CheckCameraRange();
     CheckSky();
     CheckLighting();
     CheckSupport();

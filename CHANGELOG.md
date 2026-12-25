@@ -115,6 +115,9 @@
   скрипта, заданное именем константы, больше не теряется.
 - Caribbean Legend: значки клавиш и крупные вставки в текстах окон стоят на своей строке, а не свисают под неё; длинный
   текст открывается с начала и прокручивается целыми строками.
+- Caribbean Legend: яркие цветные поверхности на солнце и у огня сохраняют свой цвет, а не выгорают в плоский жёлтый:
+  песок Сан-Андреса, светлые стены; пламя свечей, факелов и очагов больше не жёлто-зелёное, а свет ламп на освещённой
+  стене не белеет.
 
 **English**
 
@@ -231,6 +234,9 @@
   a named constant no longer loses it.
 - Caribbean Legend: key signs and larger pieces inside a window's text stand on their line instead of hanging below it; a
   long text opens at its beginning and scrolls by whole lines.
+- Caribbean Legend: bright coloured surfaces in the sun and by a fire keep their colour instead of burning out to a flat
+  yellow: the sand of San Andres, pale walls; the flames of candles, torches and hearths are no longer yellow-green, and
+  a lamp's glow over a lit wall no longer turns it white.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

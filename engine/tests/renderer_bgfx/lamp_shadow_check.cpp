@@ -847,6 +847,24 @@ int main()
             expect(weight > 0.0 && differing(alone, beside) == 0 && lit == 0,
                    "a glow is whole while its lamp is seen and gone when the lamp is hidden", detail);
 
+            // Three warm glows over each other: red nears the picture's white and does not reach it, green stays behind
+            // it (added, both are white there).
+            render::EffectsHalo warm = glow;
+            warm.color = {0.6f, 0.3f, 0.06f};
+            const std::vector<render::EffectsHalo> three(3, warm);
+            std::vector<uint8_t> glows;
+            for (int frame = 0; frame < 60; ++frame)
+            {
+                render::SetSceneEnvironment(weather);
+                glows = harness.render_glows(camera, three);
+                SDL_Delay(5);
+            }
+            int red = 0, green = 0;
+            for (size_t i = 0; i < glows.size(); i += 4)
+                red = std::max<int>(red, glows[i + 2]), green = std::max<int>(green, glows[i + 1]);
+            std::snprintf(detail, sizeof(detail), "brightest red %d, green %d", red, green);
+            expect(red > 200 && red < 255 && green < red - 8, "glows over each other keep their colour", detail);
+
             render::SetEffectsDynamicLights({});
             host_check::SetLamps({});
             render::SetEffectsLocationGeometry({});

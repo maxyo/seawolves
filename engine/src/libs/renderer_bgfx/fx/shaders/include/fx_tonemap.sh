@@ -2,6 +2,7 @@
 // (ExpandLdr / AgxCurve); change both together.
 #ifndef FX_TONEMAP_SH
 #define FX_TONEMAP_SH
+#include "fx_camera_range.sh"
 
 // The legacy scene is LDR. Give it highlight headroom before bloom is added: inverse of an extended Reinhard
 // shoulder, 1.0 -> 3.0, on the luminance (per channel it would saturate bright colours).
@@ -12,11 +13,22 @@ vec3 fxExpandLdr(vec3 c)
 }
 
 // Its inverse, for light brighter than the picture holds (the material programs: their light times the scene's
-// exposure): a luminance up to 3.0 lands at 1.0 and the composite's expansion gives it back.
+// exposure): a luminance up to 3.0 lands at 1.0 and the composite's expansion gives it back. Shown as it is, it is a
+// tone curve of its own.
 vec3 fxCompressHdr(vec3 c)
 {
     float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
     return c * (1.0 / (1.0 + 0.6666667 * y));
+}
+
+// The same two for a picture a game's camera takes (FX_ACES): fx_camera_range.sh.
+vec3 fxExpandCamera(vec3 c)
+{
+    return c * fxCameraExpand(max(c.r, max(c.g, c.b)));
+}
+vec3 fxCompressCamera(vec3 c)
+{
+    return c * fxCameraCompress(max(c.r, max(c.g, c.b)));
 }
 
 // AgX tone curve on a grey value (linear in, linear out): the log2 encoding between -12.47 and +4.03 EV around
@@ -47,11 +59,12 @@ vec3 fxToneLuma(vec3 c)
 // Linear luminance below which the tone curve fades out (see fs_fx_composite.sc).
 #define FX_TONE_SHADOW_END 0.12
 
-// Bloom targets are RGBA8: sqrt(colour / range).
+// Bloom targets are RGBA8: sqrt(colour / range), a brighter glow scaled down to the range in its hue.
 #define FX_BLOOM_RANGE 4.0
 vec3 fxBloomEncode(vec3 c)
 {
-    return sqrt(clamp(c * (1.0 / FX_BLOOM_RANGE), 0.0, 1.0));
+    vec3 held = max(c * (1.0 / FX_BLOOM_RANGE), vec3(0.0, 0.0, 0.0));
+    return sqrt(held / max(max(held.r, max(held.g, held.b)), 1.0));
 }
 vec3 fxBloomDecode(vec3 c)
 {

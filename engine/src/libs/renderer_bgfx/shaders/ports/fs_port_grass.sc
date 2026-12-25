@@ -28,6 +28,6 @@ void main()
     float facing = max(dot(N, L), 0.0);
     float sun = facing > 0.0 ? facing * fxSunShadow(P, N) : 0.0;
     vec3 color = fxSrgbDecode(albedo.rgb) * (fxLightColor(u_fxLight[1].rgb) * sun + fxAmbient(N));
-    color = fxCompressHdr(color * u_fxSceneOut.x);
+    color = fxSceneCompress(color * u_fxSceneOut.x);
     gl_FragColor = ffFinish(vec4(sqrt(clamp(color, 0.0, 1.0)), albedo.a));
 }

@@ -131,8 +131,9 @@ void Halos::Glow(bgfx::ViewId view, const Halo &halo, float shown, uint64_t dept
                             halo.shape.wide_rate * reach * reach};
     bgfx::setUniform(u_halo_, light);
     bgfx::setUniform(u_halo_shape_, lobes);
+    // A screen, not a sum: what is there gives way as it nears white, so a warm glow over a lit wall stays warm.
     bgfx::setState(BGFX_STATE_WRITE_RGB | depth_test | BGFX_STATE_PT_TRISTRIP |
-                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE));
+                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
     bgfx::submit(view, program_);
 }
 
