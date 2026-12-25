@@ -37,6 +37,7 @@
     "whoTwoLines": 31,
     "titleTwoLines": 46,
     "narrowBelow": 820,
+    "moreAbove": 870,
     "titleAbove": 700,
     "arrowsAbove": 620,
     "font": {"title": @{type.header}, "titleLong": @{type.headerLong}, "titleMin": 15, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},

@@ -67,6 +67,10 @@ c-header > .subject > .who > .who-text > .who-label { font-size: @{type.body}dp;
 c-header > .subject > .who > .who-text.with-sub > .who-label { max-height: @{spec.whoTwoLines}dp; }
 c-header > .subject > .who > .who-text > .who-sub { font-size: @{spec.font.label}dp; white-space: nowrap; color: @{color.textSecond}; }
 c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
+/* a figure beside the subject: the name takes the chevron's room sooner, to stay on one line */
+@media (max-width: @{spec.moreAbove}dp) {
+    c-header > .subject.listed > .who > .who-more { display: none; }
+}
 @media (max-width: @{spec.narrowBelow}dp) {
     c-header > .subject > .who > .who-more { display: none; }
     c-header > .subject > .arrow { width: @{spec.subjectArrowNarrow}dp; }

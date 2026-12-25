@@ -19,7 +19,7 @@
 </div>
 <div class="g-note">segment с картинками: слово под картинкой, на узком экране — одна картинка</div>
 <div class="g-row g-wood">
-  <div style="width: 340dp"><c-tabs id="tabs-pictured" look="segment" stretch="1" items='[{"label":"Все","icon":"chest","selected":true},{"label":"Снаряжение","icon":"swords","selected":false},{"label":"Разное","icon":"sack","selected":false},{"label":"Амулеты","icon":"c-amulet","selected":false}]'/></div>
+  <div style="width: 400dp"><c-tabs id="tabs-pictured" look="segment" stretch="1" items='[{"label":"Все","icon":"chest","selected":true},{"label":"Снаряжение","icon":"swords","selected":false},{"label":"Разное","icon":"sack","selected":false},{"label":"Амулеты","icon":"c-amulet","selected":false}]'/></div>
 </div>
 <div class="g-note">rail (обычный и compact)</div>
 <div class="g-row g-wood">
