@@ -1,0 +1,809 @@
+OpenGL: state the context already has is not set again.
+
+- Vertex attributes: the pointer, buffer, divisor and enable of every attribute are remembered (s_stormAttrib), as they
+  belong to the bound vertex array object; forgotten when that object or a vertex buffer is destroyed.
+- Samplers: a unit's bound sampler is remembered; the sampler's key holds the border colour itself (a border colour made
+  a new sampler object at every bind, never released).
+- Textures: a change of program binds the draw's textures again only at the units the new program reads as another
+  target; the binding's lod range is part of the comparison.
+- Uniforms: a program sends those of its uniforms whose version changed since it sent them last (bgfx-z2), and the
+  predefined ones when their value differs.
+
+diff --git a/src/renderer_gl.cpp b/src/renderer_gl.cpp
+index e867e7f..3ff3bd2 100644
+--- a/src/renderer_gl.cpp
++++ b/src/renderer_gl.cpp
+@@ -1294,72 +1294,119 @@ namespace bgfx { namespace gl
+ 
+ 	void lazyEnableVertexAttribArray(GLuint index)
+ 	{
+-		if constexpr (BX_ENABLED(BX_PLATFORM_EMSCRIPTEN) )
+-		{
+-			if (index >= 64)
+-			{
+-				// On WebGL platform calling out to WebGL API is detrimental to performance, so optimize
+-				// out redundant API calls to glEnable/DisableVertexAttribArray.
+-				GL_CHECK(glEnableVertexAttribArray(index) );
+-				return;
+-			}
+-
+-			const uint64_t mask = UINT64_C(1) << index;
+-			s_vertexAttribArraysPendingEnable  |=  mask & (~s_currentlyEnabledVertexAttribArrays);
+-			s_vertexAttribArraysPendingDisable &= ~mask;
+-		}
+-		else
++		if (index >= 64)
+ 		{
+ 			GL_CHECK(glEnableVertexAttribArray(index) );
++			return;
+ 		}
++
++		const uint64_t mask = UINT64_C(1) << index;
++		s_vertexAttribArraysPendingEnable  |=  mask & (~s_currentlyEnabledVertexAttribArrays);
++		s_vertexAttribArraysPendingDisable &= ~mask;
+ 	}
+ 
+ 	void lazyDisableVertexAttribArray(GLuint index)
+ 	{
+-		if constexpr (BX_ENABLED(BX_PLATFORM_EMSCRIPTEN) )
++		if (index >= 64)
+ 		{
+-			if (index >= 64)
+-			{
+-				// On WebGL platform calling out to WebGL API is detrimental to performance, so optimize
+-				// out redundant API calls to glEnable/DisableVertexAttribArray.
+-				GL_CHECK(glDisableVertexAttribArray(index) );
+-				return;
+-			}
+-
+-			const uint64_t mask = UINT64_C(1) << index;
+-			s_vertexAttribArraysPendingDisable |=  mask & s_currentlyEnabledVertexAttribArrays;
+-			s_vertexAttribArraysPendingEnable  &= ~mask;
++			GL_CHECK(glDisableVertexAttribArray(index) );
++			return;
+ 		}
+-		else
++
++		const uint64_t mask = UINT64_C(1) << index;
++		s_vertexAttribArraysPendingDisable |=  mask & s_currentlyEnabledVertexAttribArrays;
++		s_vertexAttribArraysPendingEnable  &= ~mask;
++	}
++
++	void applyLazyEnabledVertexAttributes()
++	{
++		while (s_vertexAttribArraysPendingDisable)
+ 		{
++			uint32_t index = bx::countTrailingZeros(s_vertexAttribArraysPendingDisable);
++			uint64_t mask  = ~(UINT64_C(1) << index);
++			s_vertexAttribArraysPendingDisable   &= mask;
++			s_currentlyEnabledVertexAttribArrays &= mask;
+ 			GL_CHECK(glDisableVertexAttribArray(index) );
+ 		}
++
++		while (s_vertexAttribArraysPendingEnable)
++		{
++			uint32_t index = bx::countTrailingZeros(s_vertexAttribArraysPendingEnable);
++			uint64_t mask  = UINT64_C(1) << index;
++			s_vertexAttribArraysPendingEnable    &= ~mask;
++			s_currentlyEnabledVertexAttribArrays |= mask;
++			GL_CHECK(glEnableVertexAttribArray(index) );
++		}
+ 	}
+ 
+-	void applyLazyEnabledVertexAttributes()
++	// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): what the vertex array object holds for each attribute, so
++	// that a draw sends only the attributes that differ. Forgotten with the object, and when a vertex buffer is
++	// deleted (its id comes back for another).
++	struct AttribPointerGL
++	{
++		GLuint   buffer;
++		uint32_t offset;
++		uint16_t stride;
++		uint8_t  num;
++		uint8_t  type;       // AttribType
++		uint8_t  normalized;
++		uint8_t  integer;
++		uint8_t  divisor;
++		uint8_t  known;
++	};
++	static_assert(16 == sizeof(AttribPointerGL), "Compared as bytes: no padding.");
++
++	static AttribPointerGL s_stormAttrib[32];
++
++	void stormForgetAttribs()
+ 	{
+-		if constexpr (BX_ENABLED(BX_PLATFORM_EMSCRIPTEN) )
++		bx::memSet(s_stormAttrib, 0, sizeof(s_stormAttrib) );
++	}
++
++	static void stormAttribPointer(GLuint _loc, GLuint _buffer, uint8_t _num, AttribType::Enum _type, bool _normalized, bool _integer, uint32_t _stride, uint32_t _offset, uint8_t _divisor)
++	{
++		const AttribPointerGL wanted =
+ 		{
+-			while (s_vertexAttribArraysPendingDisable)
+-			{
+-				uint32_t index = bx::countTrailingZeros(s_vertexAttribArraysPendingDisable);
+-				uint64_t mask  = ~(UINT64_C(1) << index);
+-				s_vertexAttribArraysPendingDisable   &= mask;
+-				s_currentlyEnabledVertexAttribArrays &= mask;
+-				GL_CHECK(glDisableVertexAttribArray(index) );
+-			}
++			.buffer     = _buffer,
++			.offset     = _offset,
++			.stride     = uint16_t(_stride),
++			.num        = _num,
++			.type       = uint8_t(_type),
++			.normalized = _normalized,
++			.integer    = _integer,
++			.divisor    = _divisor,
++			.known      = 1,
++		};
+ 
+-			while (s_vertexAttribArraysPendingEnable)
+-			{
+-				uint32_t index = bx::countTrailingZeros(s_vertexAttribArraysPendingEnable);
+-				uint64_t mask  = UINT64_C(1) << index;
+-				s_vertexAttribArraysPendingEnable    &= ~mask;
+-				s_currentlyEnabledVertexAttribArrays |= mask;
+-				GL_CHECK(glEnableVertexAttribArray(index) );
+-			}
++		AttribPointerGL unknown = {};
++		AttribPointerGL& held = _loc < BX_COUNTOF(s_stormAttrib) ? s_stormAttrib[_loc] : unknown;
++
++		if (0 == bx::memCmp(&held, &wanted, sizeof(wanted) ) )
++		{
++			return;
++		}
++
++		if (0 == held.known
++		||  held.divisor != _divisor)
++		{
++			GL_CHECK(glVertexAttribDivisor(_loc, _divisor) );
++		}
++
++		held = wanted;
++
++		GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, _buffer) );
++
++		if (_integer)
++		{
++			GL_CHECK(glVertexAttribIPointer(_loc, _num, s_attribType[_type], _stride, (void*)(uintptr_t)_offset) );
++		}
++		else
++		{
++			GL_CHECK(glVertexAttribPointer(_loc, _num, s_attribType[_type], _normalized, _stride, (void*)(uintptr_t)_offset) );
+ 		}
+ 	}
+ 
++
+ 	void setTextureFormat(TextureFormat::Enum _format, GLenum _internalFmt, GLenum _fmt, GLenum _type = GL_ZERO)
+ 	{
+ 		TextureFormatInfo& tfi = s_textureFormat[_format];
+@@ -2377,6 +2424,7 @@ namespace bgfx { namespace gl
+ 			GLint* cmpFormat     = NULL;
+ 
+ 			initLazyEnabledVertexAttributes();
++			stormForgetAttribs();
+ 
+ 			if (_init.debug
+ 			||  _init.profile)
+@@ -4292,7 +4340,7 @@ namespace bgfx { namespace gl
+ 
+ 			if (m_samplerObjectSupport)
+ 			{
+-				GL_CHECK(glBindSampler(0, 0) );
++				stormBindSampler(0, 0);
+ 			}
+ 		}
+ 
+@@ -4305,14 +4353,13 @@ namespace bgfx { namespace gl
+ 				m_vertexBuffers[_blitter.m_vb->handle.idx].update(0, numVertices*_blitter.m_layout.m_stride, _blitter.m_vb->data);
+ 
+ 				VertexBufferGL& vb = m_vertexBuffers[_blitter.m_vb->handle.idx];
+-				GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, vb.m_id) );
+ 
+ 				IndexBufferGL& ib = m_indexBuffers[_blitter.m_ib->handle.idx];
+ 				GL_CHECK(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib.m_id) );
+ 
+ 				ProgramGL& program = m_program[_blitter.m_program.idx];
+ 				program.bindAttributesBegin();
+-				program.bindAttributes(_blitter.m_layout, 0);
++				program.bindAttributes(vb.m_id, _blitter.m_layout, 0);
+ 				program.bindAttributesEnd();
+ 
+ 				GL_CHECK(glDrawElements(GL_TRIANGLES
+@@ -4380,19 +4427,33 @@ namespace bgfx { namespace gl
+ 
+ 		void setShaderUniform4f(uint8_t /*_flags*/, uint32_t _regIndex, const void* _val, uint32_t _numRegs)
+ 		{
+-			setUniform4fv(_regIndex
+-				, _numRegs
+-				, (const GLfloat*)_val
+-				);
++			if (!stormHoldsPredefined(_regIndex, _val, _numRegs*16) )
++			{
++				setUniform4fv(_regIndex
++					, _numRegs
++					, (const GLfloat*)_val
++					);
++			}
+ 		}
+ 
+ 		void setShaderUniform4x4f(uint8_t /*_flags*/, uint32_t _regIndex, const void* _val, uint32_t _numRegs)
+ 		{
+-			setUniformMatrix4fv(_regIndex
+-				, _numRegs
+-				, GL_FALSE
+-				, (const GLfloat*)_val
+-				);
++			if (!stormHoldsPredefined(_regIndex, _val, _numRegs*64) )
++			{
++				setUniformMatrix4fv(_regIndex
++					, _numRegs
++					, GL_FALSE
++					, (const GLfloat*)_val
++					);
++			}
++		}
++
++		// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): whether the draw's program holds this value already.
++		bool stormHoldsPredefined(uint32_t _loc, const void* _val, uint32_t _size)
++		{
++			return NULL != m_stormPredefined
++				&& m_stormPredefined->holdsPredefined(_loc, _val, _size)
++				;
+ 		}
+ 
+ 		bool isPendingResolve(TextureHandle _handle) const
+@@ -4483,6 +4544,8 @@ namespace bgfx { namespace gl
+ 				GL_CHECK(glDeleteVertexArrays(1, &m_vao) );
+ 				GL_CHECK(glGenVertexArrays(1, &m_vao) );
+ 				GL_CHECK(glBindVertexArray(m_vao) );
++				initLazyEnabledVertexAttributes();
++				stormForgetAttribs();
+ 			}
+ 
+ 			if (m_srgbWriteControlSupport)
+@@ -4837,6 +4900,7 @@ namespace bgfx { namespace gl
+ 			if (m_samplerObjectSupport)
+ 			{
+ 				m_samplerStateCache.invalidate();
++				bx::memSet(m_stormSampler, 0, sizeof(m_stormSampler) ); // a deleted sampler is unbound
+ 			}
+ 
+ 			m_textureViewStateCache.invalidate();
+@@ -4860,35 +4924,20 @@ namespace bgfx { namespace gl
+ 
+ 				GLuint sampler;
+ 
+-				bool hasBorderColor = false;
+-				bx::HashMurmur2A murmur;
+-				uint32_t hash;
++				// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): the key is what the sampler is made of; a border
++				// colour's sampler has the colour in it (it was made anew at every bind).
++				const bool hasBorderColor = needBorderColor(_flags) && NULL != _rgba;
++				uint64_t key = uint64_t(lod)<<32 | _flags;
+ 
+-				murmur.begin();
+-				murmur.add(_flags);
+-				murmur.add(lod);
+-				if (!needBorderColor(_flags) )
++				if (hasBorderColor)
+ 				{
+-					murmur.add(-1);
+-					hash = murmur.end();
+-
+-					sampler = m_samplerStateCache.find(hash).idx;
++					bx::HashMurmur2A murmur;
++					murmur.begin();
++					murmur.add(_rgba, sizeof(float)*4);
++					key = (UINT64_C(1)<<63 | uint64_t(murmur.end() )<<31) ^ key;
+ 				}
+-				else
+-				{
+-					murmur.add(index);
+-					hash = murmur.end();
+ 
+-					if (NULL != _rgba)
+-					{
+-						hasBorderColor = true;
+-						sampler = 0;
+-					}
+-					else
+-					{
+-						sampler = m_samplerStateCache.find(hash).idx;
+-					}
+-				}
++				sampler = m_samplerStateCache.find(key).idx;
+ 
+ 				if (0 == sampler)
+ 				{
+@@ -4952,14 +5001,24 @@ namespace bgfx { namespace gl
+ 							) );
+ 					}
+ 
+-					m_samplerStateCache.add(hash, SamplerGL{sampler});
++					m_samplerStateCache.add(key, SamplerGL{sampler});
+ 				}
+ 
+-				GL_CHECK(glBindSampler(_stage, sampler) );
++				stormBindSampler(_stage, sampler);
+ 			}
+ 			else
+ 			{
+-				GL_CHECK(glBindSampler(_stage, 0) );
++				stormBindSampler(_stage, 0);
++			}
++		}
++
++		// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch)
++		void stormBindSampler(uint32_t _stage, GLuint _sampler)
++		{
++			if (m_stormSampler[_stage] != _sampler)
++			{
++				m_stormSampler[_stage] = _sampler;
++				GL_CHECK(glBindSampler(_stage, _sampler) );
+ 			}
+ 		}
+ 
+@@ -5103,50 +5162,43 @@ namespace bgfx { namespace gl
+ 		// (ProgramGL::m_uniformShadow); a program switch alone uploads nothing that program already holds.
+ 		void commit(ProgramGL& _program)
+ 		{
+-			UniformBuffer& _uniformBuffer = *_program.m_constantBuffer;
+-			_uniformBuffer.reset();
+-			uint8_t* shadow = _program.m_uniformShadow;
+ 			const bool shadowValid = _program.m_uniformShadowValid;
+ 
+-			for (;;)
++			// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): only the uniforms of a new version are looked at.
++			if (shadowValid
++			&&  _program.m_uniformEpoch == m_stormUniformEpoch)
+ 			{
+-				uint32_t opcode = _uniformBuffer.read();
++				return;
++			}
+ 
+-				if (UniformType::End == opcode)
+-				{
+-					break;
+-				}
++			_program.m_uniformEpoch = m_stormUniformEpoch;
+ 
+-				uint8_t type;
+-				uint16_t ignore;
+-				uint16_t num;
+-				uint16_t copy;
+-				UniformBuffer::decodeOpcode(opcode, type, ignore, num, copy);
++			for (ProgramGL::UniformItem& item : _program.m_uniformItems)
++			{
++				const uint32_t version = m_stormUniformVersion[item.handle.idx];
+ 
+-				const char* data;
+-				if (copy)
+-				{
+-					data = _uniformBuffer.read(g_uniformTypeSize[type]*num);
+-				}
+-				else
++				if (shadowValid
++				&&  item.version == version)
+ 				{
+-					UniformHandle handle;
+-					bx::memCopy(&handle, _uniformBuffer.read(sizeof(UniformHandle) ), sizeof(UniformHandle) );
+-					data = (const char*)m_uniforms[handle.idx];
++					continue;
+ 				}
+ 
+-				uint32_t loc = _uniformBuffer.read();
++				item.version = version;
++
++				const uint8_t  type   = item.type;
++				const uint16_t num    = item.num;
++				const uint32_t loc    = item.loc;
++				const uint32_t size   = g_uniformTypeSize[type]*num;
++				const char*    data   = (const char*)m_uniforms[item.handle.idx];
++				uint8_t*       shadow = &_program.m_uniformShadow[item.shadow];
+ 
+-				const uint32_t size = g_uniformTypeSize[type]*num;
+-				BX_ASSERT(shadow + size <= _program.m_uniformShadow + _program.m_uniformShadowSize, "Uniform shadow overrun.");
+ 				if (shadowValid
+ 				&&  0 == bx::memCmp(shadow, data, size) )
+ 				{
+-					shadow += size;
+ 					continue;
+ 				}
++
+ 				bx::memCopy(shadow, data, size);
+-				shadow += size;
+ 
+ 				switch (type)
+ 				{
+@@ -5198,7 +5250,7 @@ namespace bgfx { namespace gl
+ 					break;
+ 
+ 				default:
+-					BX_TRACE("%4d: INVALID 0x%08x, t %d, l %d, n %d, c %d", _uniformBuffer.getPos(), opcode, type, loc, num, copy);
++					BX_TRACE("INVALID uniform, t %d, l %d, n %d", type, loc, num);
+ 					break;
+ 				}
+ 			}
+@@ -5534,12 +5586,10 @@ namespace bgfx { namespace gl
+ 				const VertexBufferGL&   vb = m_vertexBuffers[_clearQuad.m_vb.idx];
+ 				const VertexLayout& layout = m_vertexLayouts[_clearQuad.m_layout.idx];
+ 
+-				GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, vb.m_id) );
+-
+ 				ProgramGL& program = m_program[_clearQuad.m_program[numMrt-1].idx];
+ 				setProgram(program.m_id);
+ 				program.bindAttributesBegin();
+-				program.bindAttributes(layout, 0);
++				program.bindAttributes(vb.m_id, layout, 0);
+ 				program.bindAttributesEnd();
+ 
+ 				if (!isValid(m_clearQuadColor) )
+@@ -5607,10 +5657,7 @@ namespace bgfx { namespace gl
+ 					updateUniform(m_clearQuadColor.idx, mrtClearColor[0], numMrt * sizeof(float) * 4);
+ 				}
+ 
+-				if (NULL != program.m_constantBuffer)
+-				{
+-					commit(program);
+-				}
++				commit(program);
+ 
+ 				const uint8_t skipMask = _clear.getColorSkipMask(numMrt);
+ 				GLenum buffers[BGFX_CONFIG_MAX_FRAME_BUFFER_ATTACHMENTS];
+@@ -5759,6 +5806,9 @@ namespace bgfx { namespace gl
+ 		OcclusionQueryGL m_occlusionQuery;
+ 
+ 		StateCacheT<SamplerGL> m_samplerStateCache;
++		GLuint   m_stormSampler[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS] = {}; // bound to each unit
++		uint32_t m_stormTexParamEpoch = 0; // steps with every change of a texture's own levels or stencil reading
++		ProgramGL* m_stormPredefined = NULL; // whose predefined uniforms a draw is setting
+ 		StateCacheT<TextureViewGL> m_textureViewStateCache;
+ 		UniformStateCache m_uniformStateCache;
+ 
+@@ -6204,12 +6254,9 @@ namespace bgfx { namespace gl
+ 
+ 	void ProgramGL::destroy()
+ 	{
+-		if (NULL != m_constantBuffer)
+-		{
+-			UniformBuffer::destroy(m_constantBuffer);
+-			m_constantBuffer = NULL;
+-		}
++		m_uniformItems.clear();
+ 		m_numPredefined = 0;
++		m_predefinedHeld.clear();
+ 
+ 		// storm (bgfx-gl-uniform-commit.patch): the values belonged to the deleted GL program.
+ 		bx::free(g_allocator, m_uniformShadow);
+@@ -6446,14 +6493,16 @@ namespace bgfx { namespace gl
+ 
+ 				if (NULL != info)
+ 				{
+-					if (NULL == m_constantBuffer)
+-					{
+-						m_constantBuffer = UniformBuffer::create(1024);
+-					}
+-
+ 					UniformType::Enum type = convertGlType(gltype);
+-					m_constantBuffer->writeUniformHandle(uint8_t(type), 0, info->m_handle, uint16_t(num) );
+-					m_constantBuffer->write(loc);
++					m_uniformItems.push_back(UniformItem
++					{
++						.version = 0,
++						.shadow  = m_uniformShadowSize,
++						.loc     = loc,
++						.handle  = info->m_handle,
++						.num     = uint16_t(num),
++						.type    = uint8_t(type),
++					});
+ 					m_uniformShadowSize += g_uniformTypeSize[type]*uint16_t(num); // storm (bgfx-gl-uniform-commit.patch)
+ 
+ 					const GLenum target = samplerTarget(gltype);
+@@ -6479,10 +6528,8 @@ namespace bgfx { namespace gl
+ 			BX_UNUSED(offset);
+ 		}
+ 
+-		if (NULL != m_constantBuffer)
++		if (!m_uniformItems.empty() )
+ 		{
+-			m_constantBuffer->finish();
+-
+ 			// storm (bgfx-gl-uniform-commit.patch): filled by the first commit().
+ 			BX_ASSERT(NULL == m_uniformShadow, "Program uniform shadow already allocated.");
+ 			m_uniformShadow = (uint8_t*)bx::alloc(g_allocator, m_uniformShadowSize);
+@@ -6568,7 +6615,7 @@ namespace bgfx { namespace gl
+ 		bx::memCopy(m_unboundUsedAttrib, m_used, sizeof(m_unboundUsedAttrib) );
+ 	}
+ 
+-	void ProgramGL::bindAttributes(const VertexLayout& _layout, uint32_t _baseVertex, bool _lastStream)
++	void ProgramGL::bindAttributes(GLuint _buffer, const VertexLayout& _layout, uint32_t _baseVertex, bool _lastStream)
+ 	{
+ 		for (uint32_t ii = 0, iiEnd = m_usedCount; ii < iiEnd; ++ii)
+ 		{
+@@ -6611,34 +6658,13 @@ namespace bgfx { namespace gl
+ 			}
+ 
+ 			lazyEnableVertexAttribArray(loc);
+-			GL_CHECK(glVertexAttribDivisor(loc, 0) );
+-
+-			if (!isFloat(type)
+-			&&  !normalized)
+-			{
+-				GL_CHECK(glVertexAttribIPointer(loc
+-					, num
+-					, s_attribType[type]
+-					, _layout.m_stride
+-					, (void*)(uintptr_t)baseVertex)
+-					);
+-			}
+-			else
+-			{
+-				GL_CHECK(glVertexAttribPointer(loc
+-					, num
+-					, s_attribType[type]
+-					, normalized
+-					, _layout.m_stride
+-					, (void*)(uintptr_t)baseVertex)
+-					);
+-			}
++			stormAttribPointer(loc, _buffer, num, type, normalized, !isFloat(type) && !normalized, _layout.m_stride, baseVertex, 0);
+ 
+ 			m_unboundUsedAttrib[ii] = Attrib::Count;
+ 		}
+ 	}
+ 
+-	void ProgramGL::bindInstanceData(uint32_t _stride, uint32_t _baseVertex) const
++	void ProgramGL::bindInstanceData(GLuint _buffer, uint32_t _stride, uint32_t _baseVertex) const
+ 	{
+ 		for (uint32_t ii = 0; -1 != m_instanceData[ii]; ++ii)
+ 		{
+@@ -6646,8 +6672,7 @@ namespace bgfx { namespace gl
+ 			lazyEnableVertexAttribArray(loc);
+ 
+ 			const uint32_t baseVertex = _baseVertex + m_instanceOffset[ii];
+-			GL_CHECK(glVertexAttribPointer(loc, 4, GL_FLOAT, GL_FALSE, _stride, (void*)(uintptr_t)baseVertex) );
+-			GL_CHECK(glVertexAttribDivisor(loc, 1) );
++			stormAttribPointer(loc, _buffer, 4, AttribType::Float, false, false, _stride, baseVertex, 1);
+ 		}
+ 	}
+ 
+@@ -6696,6 +6721,7 @@ namespace bgfx { namespace gl
+ 	void VertexBufferGL::destroy()
+ 	{
+ 		m_ring.destroy(m_target, m_id);
++		stormForgetAttribs();
+ 	}
+ 
+ 	bool TextureGL::init(GLenum _target, uint32_t _width, uint32_t _height, uint32_t _depth, uint8_t _numMips, uint64_t _flags, uint64_t _external)
+@@ -7898,6 +7924,7 @@ namespace bgfx { namespace gl
+ 
+ 			if (s_renderGL->m_depthStencilTexturingSupported)
+ 			{
++				++s_renderGL->m_stormTexParamEpoch;
+ 				GL_CHECK(glTexParameteri(target, GL_DEPTH_STENCIL_TEXTURE_MODE, 0 != (flags & BGFX_SAMPLER_SAMPLE_STENCIL)
+ 					? GL_STENCIL_INDEX
+ 					: GL_DEPTH_COMPONENT
+@@ -7933,6 +7960,7 @@ namespace bgfx { namespace gl
+ 			{
+ 				GL_CHECK(glTexParameteri(m_target, GL_TEXTURE_BASE_LEVEL, baseLevel) );
+ 				GL_CHECK(glTexParameteri(m_target, GL_TEXTURE_MAX_LEVEL,  maxLevel) );
++				++s_renderGL->m_stormTexParamEpoch;
+ 				m_baseLevel = baseLevel;
+ 				m_maxLevel  = maxLevel;
+ 			}
+@@ -9967,6 +9995,9 @@ namespace bgfx { namespace gl
+ 
+ 		RenderBind currentBind;
+ 		currentBind.clear();
++		GLenum   bindTarget[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS] = {}; // that the program reads currentBind's texture as
++		uint32_t currentBindIdx    = UINT32_MAX;                    // of the draw currentBind is from
++		uint32_t bindTexParamEpoch = m_stormTexParamEpoch;
+ 
+ 		static ViewState viewState;
+ 		viewState.reset(_render);
+@@ -10278,7 +10309,7 @@ namespace bgfx { namespace gl
+ 							rendererUpdateUniforms(this, _render->m_uniformBuffer[compute.m_uniformIdx], compute.m_uniformBegin, compute.m_uniformEnd);
+ 
+ 							if (constantsChanged
+-							&&  NULL != program.m_constantBuffer)
++							&&  !program.m_uniformItems.empty() )
+ 							{
+ 								commit(program);
+ 							}
+@@ -10354,6 +10385,7 @@ namespace bgfx { namespace gl
+ 							currentState.clear();
+ 							currentState.m_scissor = !draw.m_scissor;
+ 							currentBind.clear();
++							currentBindIdx = UINT32_MAX;
+ 						}
+ 
+ 						continue;
+@@ -10379,6 +10411,7 @@ namespace bgfx { namespace gl
+ 					currentState.m_stencil    = newStencil;
+ 
+ 					currentBind.clear();
++					currentBindIdx = UINT32_MAX;
+ 				}
+ 
+ 				uint16_t scissor = draw.m_scissor;
+@@ -10816,19 +10849,38 @@ namespace bgfx { namespace gl
+ 					ProgramGL& program = m_program[currentProgram.idx];
+ 
+ 					if (constantsChanged
+-					&&  NULL != program.m_constantBuffer)
++					&&  !program.m_uniformItems.empty() )
+ 					{
+ 						commit(program);
+ 					}
+ 
++					m_stormPredefined = &program;
+ 					viewState.setPredefined<1>(this, view, *renderView, program, _render, draw);
++					m_stormPredefined = NULL;
+ 
++					// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): a program change alone binds a texture
++					// again only where the program reads it as another target.
++					if (programChanged
++					||  currentBindIdx != draw.m_bindIdx
++					||  bindTexParamEpoch != m_stormTexParamEpoch)
+ 					{
++						currentBindIdx = draw.m_bindIdx;
++						const bool texParamsChanged = bindTexParamEpoch != m_stormTexParamEpoch;
+ 						GLbitfield barrier = 0;
+ 						for (uint32_t stage = 0; stage < BGFX_CONFIG_MAX_TEXTURE_SAMPLERS; ++stage)
+ 						{
+ 							const Binding& bind = renderBind.m_bind[stage];
+ 							Binding& current = currentBind.m_bind[stage];
++
++							if (kInvalidHandle == bind.m_idx
++							&&  kInvalidHandle == current.m_idx)
++							{
++								continue;
++							}
++
++							const bool isTexture = kInvalidHandle != bind.m_idx && Binding::Texture == bind.m_type;
++							const GLenum target  = isTexture ? wantTargetOf(program, stage, m_uniforms) : GL_ZERO;
++
+ 							if (current.m_idx          != bind.m_idx
+ 							||  current.m_type         != bind.m_type
+ 							||  current.m_samplerFlags != bind.m_samplerFlags
+@@ -10836,7 +10888,12 @@ namespace bgfx { namespace gl
+ 							||  current.m_numLayers    != bind.m_numLayers
+ 							||  current.m_firstMip     != bind.m_firstMip
+ 							||  current.m_numMips      != bind.m_numMips
+-							||  programChanged)
++							||  (isTexture
++								? current.m_lod.min    != bind.m_lod.min
++								||  current.m_lod.max  != bind.m_lod.max
++								||  bindTarget[stage]  != target
++								||  texParamsChanged
++								: programChanged) )
+ 							{
+ 								if (kInvalidHandle != bind.m_idx)
+ 								{
+@@ -10884,7 +10941,8 @@ namespace bgfx { namespace gl
+ 									case Binding::Texture:
+ 										{
+ 											TextureGL& texture = m_textures[bind.m_idx];
+-											texture.commit(stage, bind.m_samplerFlags, _render->m_colorPalette, bind.m_firstMip, bind.m_numMips, bind.m_firstLayer, bind.m_numLayers, bind.m_lod.min, bind.m_lod.max, wantTargetOf(program, stage, m_uniforms) );
++											texture.commit(stage, bind.m_samplerFlags, _render->m_colorPalette, bind.m_firstMip, bind.m_numMips, bind.m_firstLayer, bind.m_numLayers, bind.m_lod.min, bind.m_lod.max, target);
++											bindTarget[stage] = target;
+ 										}
+ 										break;
+ 
+@@ -10908,6 +10966,8 @@ namespace bgfx { namespace gl
+ 							current = bind;
+ 						}
+ 
++						bindTexParamEpoch = m_stormTexParamEpoch;
++
+ 						if (0 != barrier)
+ 						{
+ 							GL_CHECK(glMemoryBarrier(barrier) );
+@@ -11001,15 +11061,13 @@ namespace bgfx { namespace gl
+ 										const uint16_t decl = isValid(draw.m_stream[idx].m_layoutHandle)
+ 											? draw.m_stream[idx].m_layoutHandle.idx
+ 											: vb.m_layoutHandle.idx;
+-										GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, vb.m_id) );
+-										program.bindAttributes(m_vertexLayouts[decl], draw.m_stream[idx].m_startVertex, idx == lastStream);
++										program.bindAttributes(vb.m_id, m_vertexLayouts[decl], draw.m_stream[idx].m_startVertex, idx == lastStream);
+ 									}
+ 								}
+ 
+ 								if (isValid(draw.m_instanceDataBuffer) )
+ 								{
+-									GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffers[draw.m_instanceDataBuffer.idx].m_id) );
+-									program.bindInstanceData(draw.m_instanceDataStride, draw.m_instanceDataOffset);
++									program.bindInstanceData(m_vertexBuffers[draw.m_instanceDataBuffer.idx].m_id, draw.m_instanceDataStride, draw.m_instanceDataOffset);
+ 								}
+ 
+ 								program.bindAttributesEnd();
+diff --git a/src/renderer_gl.h b/src/renderer_gl.h
+index f7c7414..db659e8 100644
+--- a/src/renderer_gl.h
++++ b/src/renderer_gl.h
+@@ -1700,7 +1700,6 @@ namespace bgfx { namespace gl
+ 		ProgramGL()
+ 			: m_id(0)
+ 			, m_numSamplerTargets(0)
+-			, m_constantBuffer(NULL)
+ 			, m_numPredefined(0)
+ 			, m_uniformShadow(NULL)
+ 			, m_uniformShadowSize(0)
+@@ -1720,8 +1719,8 @@ namespace bgfx { namespace gl
+ 		void init();
+ 
+ 		void bindAttributesBegin();
+-		void bindAttributes(const VertexLayout& _layout, uint32_t _baseVertex = 0, bool _lastStream = true);
+-		void bindInstanceData(uint32_t _stride, uint32_t _baseVertex = 0) const;
++		void bindAttributes(GLuint _buffer, const VertexLayout& _layout, uint32_t _baseVertex = 0, bool _lastStream = true);
++		void bindInstanceData(GLuint _buffer, uint32_t _stride, uint32_t _baseVertex = 0) const;
+ 		void bindAttributesEnd();
+ 		void unbindInstanceData() const;
+ 		void unbindAttributes();
+@@ -1748,7 +1747,62 @@ namespace bgfx { namespace gl
+ 		SamplerTarget m_samplerTarget[BGFX_CONFIG_MAX_TEXTURE_SAMPLERS];
+ 		uint8_t m_numSamplerTargets;
+ 
+-		UniformBuffer* m_constantBuffer;
++		// Storm Engine patch (bgfx-z3-gl-unchanged-state.patch): the program's uniforms, and the version of each that
++		// commit() last looked at.
++		struct UniformItem
++		{
++			uint32_t      version; // m_stormUniformVersion
++			uint32_t      shadow;  // offset in m_uniformShadow
++			GLint         loc;
++			UniformHandle handle;
++			uint16_t      num;
++			uint8_t       type;
++		};
++
++		stl::vector<UniformItem> m_uniformItems;
++		uint32_t m_uniformEpoch = 0; // m_stormUniformEpoch of the last commit()
++
++		// The predefined uniforms (a matrix at most) the draws have set.
++		struct PredefinedHeld
++		{
++			uint32_t loc;
++			uint32_t size;
++			float    value[16];
++		};
++
++		bool holdsPredefined(uint32_t _loc, const void* _val, uint32_t _size)
++		{
++			if (sizeof(PredefinedHeld::value) < _size)
++			{
++				return false;
++			}
++
++			for (PredefinedHeld& held : m_predefinedHeld)
++			{
++				if (held.loc == _loc)
++				{
++					if (held.size == _size
++					&&  0 == bx::memCmp(held.value, _val, _size) )
++					{
++						return true;
++					}
++
++					held.size = _size;
++					bx::memCopy(held.value, _val, _size);
++					return false;
++				}
++			}
++
++			PredefinedHeld held;
++			held.loc  = _loc;
++			held.size = _size;
++			bx::memCopy(held.value, _val, _size);
++			m_predefinedHeld.push_back(held);
++			return false;
++		}
++
++		stl::vector<PredefinedHeld> m_predefinedHeld;
++
+ 		PredefinedUniform m_predefined[PredefinedUniform::Count];
+ 		uint8_t m_numPredefined;
+ 
