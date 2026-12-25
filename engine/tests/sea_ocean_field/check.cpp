@@ -42,6 +42,12 @@ double FieldVariance(const Field &field)
     }
     return variance;
 }
+
+// A texel's four values.
+glm::vec4 Values(const Texel &texel)
+{
+    return {glm::unpackHalf2x16(texel.dx_h), glm::unpackHalf2x16(texel.dz_foam)};
+}
 } // namespace
 
 TEST_CASE("a single wave travels along k at the deep-water speed and leans towards its crest")
@@ -56,7 +62,7 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
     spectrum.omega[4] = spectrum.omega[n - 4] = omega;
     Field field({{n, 64.0f}});
     spectrum.choppiness = 0.5f;
-    field.SetSpectra({spectrum}, 0.0f);
+    SetSpectra(field, {spectrum}, 0.0f);
 
     field.Update(0.0);
     CHECK(field.Offset(0.0f, 3.0f, 1).y == Approx(2.0f).margin(1e-4));
@@ -71,16 +77,16 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
 
     // The normal on the slope halfway down (no lean: the plain height field): its tilt is the slope, 2 k.
     spectrum.choppiness = 0.0f;
-    field.SetSpectra({spectrum}, 0.0f);
+    SetSpectra(field, {spectrum}, 0.0f);
     field.Update(0.0);
     glm::vec3 normal;
     field.Height(4.0f, 1.0f, 1, &normal);
     CHECK(normal.x / normal.y == Approx(2.0f * k).epsilon(0.03));
     CHECK(normal.z == Approx(0.0f).margin(1e-4));
     // The pixel shader's slopes: the height's derivative along x there, -2 k sin(k x), by central differences.
-    const Slope &slope = field.Slopes(0)[static_cast<size_t>(1) * n + 4];
-    CHECK(slope.hx == Approx(-2.0f * k).epsilon(0.03));
-    CHECK(slope.hz == Approx(0.0f).margin(1e-4));
+    const glm::vec2 slope = glm::unpackHalf2x16(field.SlopeMoments(0)[static_cast<size_t>(1) * n + 4]);
+    CHECK(slope.x == Approx(-2.0f * k).epsilon(0.03));
+    CHECK(slope.y == Approx(0.0f).margin(1e-4));
 }
 
 TEST_CASE("a weather change eases from the old sea to the new one")
@@ -89,7 +95,7 @@ TEST_CASE("a weather change eases from the old sea to the new one")
     const SeaSpectra calm_sea = BuildSea(calm, SeaLayout(calm, 2, 64)),
                      rough_sea = BuildSea(rough, SeaLayout(rough, 2, 64));
     Field easing = Make(calm, 2, 64), old_sea = Make(calm, 2, 64), new_sea = Make(rough, 2, 64);
-    easing.EaseTo(rough_sea.spectra, rough_sea.mean_level);
+    easing.EaseTo(std::make_shared<const SeaWaves>(FoldSea(rough_sea, easing.Layout())));
     const auto same = [](const Field &a, const Field &b) {
         return std::memcmp(a.Samples(0).data(), b.Samples(0).data(), a.Samples(0).size() * sizeof(Displacement)) == 0;
     };
@@ -240,56 +246,15 @@ TEST_CASE("the vertex texture holds exactly the samples the CPU reads")
     field.Update(77.7);
     for (size_t c = 0; c < 3; c++)
     {
-        const std::vector<uint64_t> &halves = field.SampleHalves(c);
+        const std::vector<Texel> &halves = field.SampleHalves(c);
         REQUIRE(halves.size() == field.Samples(c).size());
         for (size_t i = 0; i < halves.size(); i++)
         {
-            const glm::vec4 texel = glm::unpackHalf4x16(halves[i]);
+            const glm::vec4 texel = Values(halves[i]);
             const Displacement &d = field.Samples(c)[i];
             REQUIRE((texel.x == d.dx && texel.y == d.h && texel.z == d.dz));
         }
     }
-}
-
-TEST_CASE("a slope level holds the mean slope of the samples it covers")
-{
-    // 4 x 4 samples: along x the slope alternates +1 / -1 column by column; along z it is 0.5 everywhere, with the
-    // choppy displacement squeezing x by half in the first row (twice as steep) and past a fold in the second
-    // (steepening capped at four times).
-    constexpr int n = 4;
-    std::vector<Slope> slopes(n * n);
-    for (int y = 0; y < n; y++)
-        for (int x = 0; x < n; x++)
-            slopes[y * n + x] = {(x % 2) ? -1.0f : 1.0f, 0.5f, y == 0 ? -0.5f : y == 1 ? -2.0f : 0.0f, 0.0f};
-    std::vector<uint32_t> moments;
-    PackSlopeMoments(slopes, n, moments);
-    REQUIRE(SlopeLevels(n) == 3);
-    REQUIRE(moments.size() == SlopeLevelOffset(n, 3));
-    REQUIRE(moments.size() == 16 + 4 + 1);
-    const auto texel = [&](int level, int x, int y) {
-        return glm::unpackHalf2x16(moments[SlopeLevelOffset(n, level) + y * (n >> level) + x]);
-    };
-    CHECK(texel(0, 0, 0).x == Approx(2.0f));
-    CHECK(texel(0, 1, 1).x == Approx(-4.0f));
-    CHECK(texel(0, 2, 3).y == Approx(0.5f));
-    // Level 1, texel (1, 0): rows 0 and 1, columns 2 and 3: slopes 2, -2, 4, -4 along x; 0.5 along z.
-    CHECK(texel(1, 1, 0).x == Approx(0.0f).margin(1e-3));
-    CHECK(texel(1, 1, 0).y == Approx(0.5f));
-    // Level 1, texel (0, 1): rows 2 and 3 (no squeeze): 1, -1, 1, -1.
-    CHECK(texel(1, 0, 1).x == Approx(0.0f).margin(1e-3));
-    // The single top texel: the mean slope 0 along x, 0.5 along z.
-    const glm::vec2 top = texel(2, 0, 0);
-    CHECK(top.x == Approx(0.0f).margin(1e-3));
-    CHECK(top.y == Approx(0.5f));
-}
-
-TEST_CASE("the transform runs only on buffers aligned for av_tx's vector code")
-{
-    InverseFft2d transform(16);
-    FftBuffer data(16 * 16 + 1);
-    REQUIRE(reinterpret_cast<std::uintptr_t>(data.data()) % kFftAlignment == 0);
-    transform.Run(data.data());
-    CHECK_THROWS_AS(transform.Run(data.data() + 1), std::invalid_argument);
 }
 
 TEST_CASE("a sea deleted while its worker makes the next field waits for the worker")
@@ -383,7 +348,7 @@ TEST_CASE("the field read at a frame was made at the sea clock of kLatency frame
     const std::vector<Cascade> layout = SeaLayout(keys, 3, 64);
     const SeaSpectra sea = BuildSea(keys, layout);
     Field reference(layout);
-    reference.SetSpectra(sea.spectra, sea.mean_level);
+    SetSpectra(reference, sea.spectra, sea.mean_level);
     Driver driver;
     std::vector<double> clock{0.02};
     driver.Frame(3, 64, keys, 0.02, true);
@@ -511,10 +476,11 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     CascadeSpectrum flat = wave;
     flat.amplitude[4] = 0.0f;
     Field field({{n, 64.0f}, {n, 64.0f}});
-    field.SetSpectra({flat, wave}, 0.0f);
+    SetSpectra(field, {flat, wave}, 0.0f);
     field.Update(0.0);
     std::vector<float> source;
-    WhitecapSource(field, 0, caps, source); // the main cascade flat, the finer one carries the wave
+    FoamWork work;
+    WhitecapSource(field, 0, caps, work, source); // the main cascade flat, the finer one carries the wave
     const float crest = source[static_cast<size_t>(5) * n + 0], trough = source[static_cast<size_t>(5) * n + 8];
     CHECK(crest == Approx(caps.strength)); // J far below the threshold: all of the strength
     CHECK(trough == 0.0f);
@@ -538,14 +504,10 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     for (int frame = 0; frame < 40; frame++)
     {
         driver.Frame(3, 64, input, 0.05, false);
-        for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
-            most = std::max(most, d.foam);
+        for (const Texel &t : driver.Current().SampleHalves(kFftMainCascade))
+            most = std::max(most, Values(t).w);
     }
     CHECK(most > 0.0f);
-    const Field &current = driver.Current();
-    for (size_t i = 0; i < current.Samples(kFftMainCascade).size(); i++)
-        REQUIRE(glm::unpackHalf1x16(static_cast<uint16_t>(current.SampleHalves(kFftMainCascade)[i] >> 48)) ==
-                current.Samples(kFftMainCascade)[i].foam);
 }
 
 TEST_CASE("a storm of script waves raises the whitecaps to the settings' storm whitecaps")
@@ -571,8 +533,8 @@ TEST_CASE("a storm of script waves raises the whitecaps to the settings' storm w
         for (int frame = 0; frame < 30; frame++)
             driver.Frame(3, 64, input, 0.05, false);
         size_t count = 0;
-        for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
-            count += d.foam > caps.cutoff ? 1 : 0;
+        for (const Texel &t : driver.Current().SampleHalves(kFftMainCascade))
+            count += Values(t).w > caps.cutoff ? 1 : 0;
         return count;
     };
     const size_t plain = shown(with(Script(100.0f, 3.0f), false)), raised = shown(with(Script(100.0f, 3.0f), true));
@@ -590,8 +552,8 @@ TEST_CASE("crest foam rides the wind's long waves, not the scripts' swell")
         for (int frame = 0; frame < 20; frame++)
         {
             driver.Frame(3, 64, input, 0.05, false);
-            for (const Displacement &d : driver.Current().Samples(kFftMainCascade - 1))
-                most = std::max(most, d.foam);
+            for (const Texel &t : driver.Current().SampleHalves(kFftMainCascade - 1))
+                most = std::max(most, Values(t).w);
         }
         return most;
     };
@@ -611,11 +573,12 @@ TEST_CASE("crest foam: made only at the share of the long waves' samples squeeze
     wave.amplitude[4] = 1.0f;
     wave.choppiness = 1.5f;
     Field field({{n, 64.0f}});
-    field.SetSpectra({wave}, 0.0f);
+    SetSpectra(field, {wave}, 0.0f);
     field.Update(0.0);
     std::vector<float> source;
     // One column's share: foam in the crest's columns (one per wave, four waves), none beside them.
-    CrestSource(field, 0, 4.0f / n, source);
+    FoamWork work;
+    CrestSource(field, 0, 4.0f / n, work, source);
     float made = 0.0f;
     for (float s : source)
         made += s;
@@ -624,7 +587,7 @@ TEST_CASE("crest foam: made only at the share of the long waves' samples squeeze
     CHECK(source[static_cast<size_t>(5) * n + 1] == 0.0f);
     CHECK(source[static_cast<size_t>(5) * n + 8] == 0.0f); // the trough
 
-    CrestSource(field, 0, 0.0f, source);
+    CrestSource(field, 0, 0.0f, work, source);
     CHECK(std::all_of(source.begin(), source.end(), [](float s) { return s == 0.0f; }));
 }
 
@@ -685,7 +648,7 @@ TEST_CASE("under a land place's cap the chop loses its long waves and the ripple
 
     // Over a minute at a point the level moves as little as the cap's sea lets it.
     Field field(layout);
-    field.SetSpectra(sheltered.spectra, sheltered.mean_level);
+    SetSpectra(field, sheltered.spectra, sheltered.mean_level);
     float low = 1e9f, high = -1e9f;
     for (int i = 0; i < 240; i++)
     {

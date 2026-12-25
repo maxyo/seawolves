@@ -43,12 +43,7 @@ class Driver
     {
         return *fields_[current_];
     }
-    // The current field's slope texture of `cascade` with all its levels (PackSlopeMoments), made by the worker.
-    const std::vector<uint32_t> &SlopeMoments(size_t cascade) const
-    {
-        return moments_[current_][cascade];
-    }
-    // The share of a breaking crest the current field's whitecaps show on (ShownOnCrests; 0 without whitecaps).
+    // The share of a breaking crest the current field's whitecaps show on (ShownOnCrests; 0 without breaking crests).
     float CrestShown() const
     {
         return crest_shown_[current_];
@@ -78,22 +73,30 @@ class Driver
 
     Worker worker_;
     std::unique_ptr<Field> fields_[kFields];
-    std::vector<std::vector<uint32_t>> moments_[kFields];   // per field, per cascade
-    std::vector<std::unique_ptr<InverseFft2d>> transforms_; // per cascade: one per helper thread
-    int current_ = 0, newest_ = 0;                          // the field read; the one started last
-    // The fields started and not yet read, oldest first, with their worker job's number.
-    std::deque<std::pair<int, uint64_t>> pending_;
+    std::unique_ptr<Synthesis> transform_; // the worker's
+    // A field given to the worker and its job's number there.
+    struct Made
+    {
+        int field = 0;
+        uint64_t job = 0;
+    };
+    int current_ = 0; // the field read
+    Made newest_;     // the one started last
+    // The fields of the frames to come, oldest first.
+    std::deque<Made> pending_;
     int cascades_ = 0, size_ = 0;
     SeaInput keys_{};
     std::shared_ptr<const Shore> shore_;
     double clock_ = 0.0, ease_ = 1.0;
-    // A spectrum built by a field's job, taken when that field is read (so at a frame fixed by the frame times).
-    std::optional<SeaSpectra> built_[kFields];
-    std::optional<SeaSpectra> easing_to_; // taken, not yet given to a started field
+    // The waves built by a field's job, taken when that field is read (so at a frame fixed by the frame times).
+    std::shared_ptr<const SeaWaves> built_[kFields];
+    std::shared_ptr<const SeaWaves> easing_to_; // taken, not yet given to a started field
     // The whitecaps' foam on the water (FFT settings' seas), carried from field to field; the worker's.
-    std::vector<float> foam_source_, foam_;
-    // The long waves' crest foam (the cascade before the main one), carried likewise.
-    std::vector<float> crest_source_, crest_;
+    std::vector<float> foam_;
+    // The long waves' crest foam (the cascade before the main one), carried likewise; empty where none is left.
+    std::vector<float> crest_;
+    std::vector<float> foam_source_;
+    FoamWork foam_work_;
     float crest_shown_[kFields] = {};
     double foam_time_ = 0.0;
     std::exception_ptr failure_[kFields];
