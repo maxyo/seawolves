@@ -572,6 +572,10 @@ void HostImpl::Prewarm()
                     strings += entry.value().get<std::string>();
         warmer_.Reset(font_uses_, BlockSample(strings), ratio,
                       static_cast<double>(config_.width) / ratio / prewarm_width_);
+        // The style sheets of the screens' document are parsed and compiled with the first one loaded, for all of them
+        // (patches/rmlui-shared-style-sheets.patch).
+        if (Rml::ElementDocument *screens = screen_path_.empty() ? nullptr : LoadPackDocument(screen_path_))
+            screens->Close();
     }
     if (warmer_.Done())
         return;

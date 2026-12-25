@@ -343,6 +343,34 @@ void KeptLayouts(const std::string &pack)
     document->Close();
 }
 
+// Documents with the same style sheets share the compiled one; a media feature that changes reaches each of them.
+void SharedStyleSheets(const std::string &pack)
+{
+    Runtime runtime(pack);
+    Rml::Context *context = Rml::GetContext(0);
+    const char *source = "<rml><head><style>#box { display: block; width: 20px; height: 5px; } "
+                         "@media (theme: night) { #box { width: 30px; } }</style></head>"
+                         "<body><div id=\"box\"></div></body></rml>";
+    Rml::ElementDocument *documents[] = {context->LoadDocumentFromMemory(source, "same"),
+                                         context->LoadDocumentFromMemory(source, "same")};
+    Expect(documents[0]->GetStyleSheetContainer() == documents[1]->GetStyleSheetContainer(),
+           "two documents of the same style sheets share the compiled one");
+    for (Rml::ElementDocument *document : documents)
+        document->Show();
+    const auto widths = [&](float width) {
+        runtime.Frame();
+        for (Rml::ElementDocument *document : documents)
+            if (document->GetElementById("box")->GetBox().GetSize().x != width)
+                return false;
+        return true;
+    };
+    Expect(widths(20.0f), "both have their styles");
+    context->ActivateTheme("night", true);
+    Expect(widths(30.0f), "a theme switched on reaches both");
+    context->ActivateTheme("night", false);
+    Expect(widths(20.0f), "and switched off");
+}
+
 // The tap budget, in frames: the press shows in the next drawn frame, the action leaves in
 // the touch call itself, and the engine's answer (the interface model) shows in the next
 // drawn frame after it arrives. Nothing in the UI waits a further frame, a timer or a reply.
@@ -672,6 +700,7 @@ int main(int argc, char **argv)
     FilterCache();
     SteadyRuntime(argv[3]);
     KeptLayouts(argv[3]);
+    SharedStyleSheets(argv[3]);
     TapLatency(argv[3]);
     ScrollFling(argv[2]);
     ScrollStretch(argv[2]);
