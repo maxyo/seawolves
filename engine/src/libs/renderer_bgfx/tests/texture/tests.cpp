@@ -755,6 +755,23 @@ void test_alpha_opaque()
                 opaque += fast;
                 CHECK(variant != 2 || !fast);
             }
+    // BC3 blocks by the ends' order and the indices they hold: sixteen of one, and one of another among them.
+    for (const int first : {0, 254, 255})
+        for (const int second : {0, 254, 255})
+            for (uint64_t most = 0; most < 8; ++most)
+                for (uint64_t one = 0; one < 8; ++one)
+                {
+                    uint64_t indices = 0;
+                    for (int i = 0; i < 16; ++i)
+                        indices |= (i == 11 ? one : most) << (3 * i);
+                    std::array<uint8_t, 16> block = {uint8_t(first), uint8_t(second)};
+                    for (int i = 0; i < 6; ++i)
+                        block[size_t(2 + i)] = uint8_t(indices >> (8 * i));
+                    std::array<uint8_t, 16> alpha{};
+                    CHECK(decode_alpha8(0x35545844u, block.data(), 4, 4, alpha.data()));
+                    disagreements += std::ranges::all_of(alpha, [](uint8_t a) { return a == 255; }) !=
+                                     alpha_opaque(0x35545844u, block.data(), 4, 4);
+                }
     CHECK(disagreements == 0);
     CHECK(opaque >= 6);                      // the levels made opaque are seen as such
     CHECK(alpha_opaque(23u, nullptr, 1, 1)); // R5G6B5 has no alpha
