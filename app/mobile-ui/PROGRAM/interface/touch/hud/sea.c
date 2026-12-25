@@ -23,6 +23,9 @@ object TouchHudSea_View;
 string TouchHudSea_Ammo[4] = {"balls", "grapes", "knippels", "bombs"};
 string TouchHudSea_AmmoIcons[4] = {"ammo", "grape", "chain", "bomb"};
 
+// The headings of the compass card but its middle, left to right and down (the adapter's notions).
+string TouchHudSea_Headings[8] = {"northWest", "north", "northEast", "west", "east", "southWest", "south", "southEast"};
+
 // The icon of a sea order by what it does (the adapter's notion).
 string TouchHudSea_OrderIcon(string notion)
 {
@@ -53,6 +56,14 @@ string TouchHudSea_OrderIcon(string notion)
 		case "lightRepair": return "repair";
 		case "instantRepair": return "perk-instantrepair";
 		case "turn180": return "maneuver";
+		case "north": return "course-n";
+		case "northEast": return "course-ne";
+		case "east": return "course-e";
+		case "southEast": return "course-se";
+		case "south": return "course-s";
+		case "southWest": return "course-sw";
+		case "west": return "course-w";
+		case "northWest": return "course-nw";
 	}
 	return "orders";
 }
@@ -321,7 +332,8 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 	sheet.title = UiText("hud.orders.title");
 	sheet.back = !root && sti(orders.canBack);
 	sheet.crumb = "";
-	if (!root) sheet.crumb = orders.title;
+	// The order being completed; the dots a game ends its name with ("Sail to ..") stand for what is chosen below.
+	if (!root) sheet.crumb = TouchLib_Trim(TouchLib_Unpad(orders.title, "."));
 	DeleteAttribute(&TouchHudSea, "rows");
 	DeleteAttribute(&TouchHudSea, "slots");
 	DeleteAttribute(&TouchHudSea, "pressed");
@@ -357,9 +369,14 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 		UiOn(id, "click");
 	}
 	n = TouchLib_Count(orders, "items");
+	object rose;
+	bool card = TouchHudSea_Rose(&rose, orders);
+	sheet.rose = card;
 	for (i = 0; i < n; i++)
 	{
-		item = TouchLib_Item(orders, "items", i);
+		k = i;
+		if (card && i < 8) k = sti(rose.(i));
+		item = TouchLib_Item(orders, "items", k);
 		string kind = item.kind;
 		if (kind == "cancel") continue;
 		string at = "rows";
@@ -383,6 +400,28 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 	UiOn("sheet-close", "click");
 	UiOn("sheet", "close");
 	if (root) UiBackTo("sheet-close"); else UiBackTo("sheet-back");
+}
+
+// The eight headings stand as on a compass card, north on top, whatever order the game lists them in: `rose` gets
+// the item of each of its places, left to right and down. False: the menu is another one.
+bool TouchHudSea_Rose(ref rose, aref orders)
+{
+	int n = TouchLib_Count(orders, "items");
+	int i, place;
+	int found = 0;
+	for (i = 0; i < n && i < 8; i++)
+	{
+		aref item = TouchLib_Item(orders, "items", i);
+		if (item.kind != "option") return false;
+		string notion = TouchAdpHud_Order(item.source);
+		for (place = 0; place < 8; place++)
+		{
+			if (TouchHudSea_Headings[place] != notion) continue;
+			rose.(place) = i;
+			found++;
+		}
+	}
+	return found == 8;
 }
 
 string TouchHudSea_ItemIcon(aref item)

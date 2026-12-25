@@ -1,14 +1,15 @@
 {
   "tag": "s-hud-orders",
-  "doc": "HUD part: the sea orders panel: one modal panel in the middle. Left: the ships that can take an order — `recipients` = [{id, title, main, image: {icon, enamel}, selected, bars: {hull, crew, sails}}], each with its three bars (`main`: the flagship, marked by the helm). Right: `crumb` (the order being completed, on the nested stages), `tiles` = [{id, title, image: {icon}, disabled, pressed}] (orders and their options, three in a row) and `rows` = [{id, title, image: {icon[, enamel]}, disabled, pressed, cooldown}] (ships and forts as enamel tokens) (abilities, targets). A tap acts at once; the first stage has ✕, nested stages have ←; a tap on the scrim closes. Both panes scroll when they are taller than the panel.",
+  "doc": "HUD part: the sea orders panel: one modal panel in the middle. Left: the ships that can take an order — `recipients` = [{id, title, main, image: {icon, enamel}, selected, bars: {hull, crew, sails}}], each with its three bars (`main`: the flagship, marked by the helm). Right: `crumb` (the order being completed, on the nested stages), `tiles` = [{id, title, image: {icon}, disabled, pressed}] (orders and their options, three in a row; with `rose` they are the eight headings, laid round a compass) and `rows` = [{id, title, image: {icon[, enamel]}, disabled, pressed, cooldown}] (ships and forts as enamel tokens) (abilities, targets). A tap acts at once; the first stage has ✕, nested stages have ←; a tap on the scrim closes. Both panes scroll when they are taller than the panel.",
   "props": {
     "title": {"type": "text", "default": ""},
     "back": {"type": "bool", "default": false, "class": false},
     "crumb": {"type": "text", "default": ""},
+    "rose": {"type": "bool", "default": false, "class": false},
     "recipients": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "main": "bool", "image": {"icon": "text", "enamel": "text"}, "selected": "bool", "bars": {"hull": "int", "crew": "int", "sails": "int"}}]},
     "tiles": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"icon": "text", "enamel": "text"}, "disabled": "bool", "pressed": "bool", "cooldown": "int"}]},
     "rows": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"icon": "text", "enamel": "text"}, "disabled": "bool", "pressed": "bool", "cooldown": "int"}]}
   },
   "behaviors": ["press"],
-  "constants": {"pressRoot": false, "width": 680, "ships": 220, "inset": 12, "barHeight": 4, "bars": 18, "tile": 92, "tileIcon": 28, "steady": 271, "tileMany": 77, "tileManyIcon": 24}
+  "constants": {"pressRoot": false, "width": 680, "ships": 220, "inset": 12, "barHeight": 4, "bars": 18, "tile": 92, "tileIcon": 28, "steady": 271, "tileMany": 77, "tileManyIcon": 24, "tileRose": 63, "roseIcon": 40}
 }

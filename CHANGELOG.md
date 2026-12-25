@@ -283,6 +283,7 @@
   остаются на месте.
 - Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
   на светлом небе.
+- Приказ «Уплыть на ..»: стороны света стоят розой ветров, у каждой своя стрелка, все восемь видны без прокрутки.
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
 - Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
@@ -587,6 +588,8 @@
   buttons stay where they were.
 - Items on a narrow phone: the name of the person in the header stays on its line. The «i» over a ship's picture is seen on a
   bright sky.
+- The order "Sail to ..": the headings stand as a compass card, each with its own arrow, all eight in view without
+  scrolling.
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
 - Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.

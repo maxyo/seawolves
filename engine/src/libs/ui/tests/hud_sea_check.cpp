@@ -888,6 +888,22 @@ static void CheckOrders()
                mount.shown.sheet_props["tiles"][1]["image"]["icon"] == "grape" &&
                mount.shown.sheet_props["tiles"][3]["disabled"] == true,
            "options: the charges with the ammunition icons");
+    // the eight headings stand as on a compass card, whatever order the engine lists them in
+    bench.Feed("seaOrders", "sea-orders-directions");
+    {
+        const Json &sheet = mount.shown.sheet_props;
+        std::string card;
+        for (const Json &tile : sheet["tiles"])
+            card += tile["image"]["icon"].get<std::string>() + " ";
+        Expect(sheet["rose"] == true && sheet["crumb"] == "Уплыть на" &&
+                   card == "course-nw course-n course-ne course-w course-e course-sw course-s course-se ",
+               "the headings of 'sail to': " + sheet.dump());
+        bench.Press("item-i7");
+        Expect(mount.Last() == "orders:21\tselectItem\ti7" && mount.shown.sheet_props["tiles"][0]["pressed"] == true,
+               "the tap on the north-west: " + mount.Last());
+    }
+    bench.Feed("seaOrders", "sea-orders-options");
+    Expect(mount.shown.sheet_props["rose"] == false, "the charges are no compass card");
     bench.Press("sheet", "close");
     Expect(mount.Last() == "orders:19\tclose\t", "a tap on the scrim closes: " + mount.Last());
 

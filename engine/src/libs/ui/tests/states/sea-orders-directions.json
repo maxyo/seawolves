@@ -1,0 +1,121 @@
+{
+ "schemaVersion": 1,
+ "sceneEpoch": 6,
+ "revision": 21,
+ "activityGeneration": 2,
+ "available": true,
+ "active": true,
+ "complete": true,
+ "language": "russian",
+ "stage": "options",
+ "mode": 4,
+ "recipientId": "r502_7",
+ "pendingLabel": "Уплыть на ..",
+ "selectedItemId": "",
+ "canBack": true,
+ "canClose": true,
+ "recipients": [
+  {
+   "id": "r501_1",
+   "name": "Аделина",
+   "entityId": "501",
+   "characterIndex": 1,
+   "main": true
+  },
+  {
+   "id": "r502_7",
+   "name": "Сокол",
+   "entityId": "502",
+   "characterIndex": 7,
+   "main": false
+  },
+  {
+   "id": "r503_8",
+   "name": "Ласточка",
+   "entityId": "503",
+   "characterIndex": 8,
+   "main": false
+  },
+  {
+   "id": "r504_9",
+   "name": "Мария",
+   "entityId": "504",
+   "characterIndex": 9,
+   "main": false
+  }
+ ],
+ "items": [
+  {
+   "id": "i0",
+   "kind": "option",
+   "label": "Север",
+   "source": "dir_n",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i1",
+   "kind": "option",
+   "label": "Северо-Восток",
+   "source": "dir_ne",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i2",
+   "kind": "option",
+   "label": "Восток",
+   "source": "dir_e",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i3",
+   "kind": "option",
+   "label": "Юго-Восток",
+   "source": "dir_se",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i4",
+   "kind": "option",
+   "label": "Юг",
+   "source": "dir_s",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i5",
+   "kind": "option",
+   "label": "Юго-Запад",
+   "source": "dir_sw",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i6",
+   "kind": "option",
+   "label": "Запад",
+   "source": "dir_w",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i7",
+   "kind": "option",
+   "label": "Северо-Запад",
+   "source": "dir_nw",
+   "enabled": true,
+   "cooldown": 1.0
+  },
+  {
+   "id": "i8",
+   "kind": "cancel",
+   "label": "Отмена",
+   "source": "Cancel",
+   "enabled": true,
+   "cooldown": 1.0
+  }
+ ]
+}

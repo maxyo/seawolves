@@ -694,6 +694,47 @@
     "<g clip-path=\"url(#k-sea-exit)\"><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M35.2 9A15 15 0 0 1 14 30.2A16.1 16.1 0 0 0 35.2 9Z\"></path><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M18.8 19a5.2 15 0 1 0 10.4 0a5.2 15 0 1 0 -10.4 0ZM21.4 19a2.6 15 0 1 0 5.2 0a2.6 15 0 1 0 -5.2 0Z\"></path><path fill=\"rgba(0,0,0,0.32)\" fill-rule=\"evenodd\" d=\"M9 17.7H39V20.3H9Z\"></path><path fill=\"rgba(255,255,255,0.2)\" d=\"M13 14 A12 12 0 0 1 19 8 L20 10.5 A9.5 9.5 0 0 0 15.5 15 Z\"></path></g>"
    ]
   },
+  "i-course-n": {
+   "els": [
+    "<path d=\"M24 3L38.5 43L24 34.5L9.5 43Z\"></path>",
+    "<path fill=\"rgba(0,0,0,0.3)\" d=\"M24 3L38.5 43L24 34.5Z\"></path>"
+   ]
+  },
+  "i-course-ne": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(45 24 24)\"></use>"
+   ]
+  },
+  "i-course-e": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(90 24 24)\"></use>"
+   ]
+  },
+  "i-course-se": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(135 24 24)\"></use>"
+   ]
+  },
+  "i-course-s": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(180 24 24)\"></use>"
+   ]
+  },
+  "i-course-sw": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(225 24 24)\"></use>"
+   ]
+  },
+  "i-course-w": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(270 24 24)\"></use>"
+   ]
+  },
+  "i-course-nw": {
+   "els": [
+    "<use href=\"#i-course-n\" transform=\"rotate(315 24 24)\"></use>"
+   ]
+  },
   "i-compass": {
    "els": [
     "<path fill-rule=\"evenodd\" d=\"M3.5 24a20.5 20.5 0 1 0 41 0a20.5 20.5 0 1 0 -41 0ZM7.5 24a16.5 16.5 0 1 0 33 0a16.5 16.5 0 1 0 -33 0Z\"></path>",
