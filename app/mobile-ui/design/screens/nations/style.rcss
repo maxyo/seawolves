@@ -1,7 +1,7 @@
 /* s-nations: the matrix takes the width, the reputation and flag column keeps a readable
    width; rows share the height, so a taller screen gives roomier rows, not a bigger UI. */
 s-nations { display: block; width: 100%; height: 100%; }
-s-nations .na-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; max-height: 460dp; }
+s-nations .na-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; }
 s-nations .na-matrix { flex: 1 1 0; min-width: 0; height: 100%; }
 s-nations .na-side { flex: 0 0 auto; width: 34%; min-width: 312dp; max-width: 420dp; height: 100%; }
 s-nations .na-grid { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 @{space.md}dp; }

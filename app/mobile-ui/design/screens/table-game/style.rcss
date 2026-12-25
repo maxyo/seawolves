@@ -1,7 +1,7 @@
 /* s-table-game: the felt is the whole screen, the hands lie one over the other in its middle: his at the top, ours at the bottom,
    the deck or the cup at the bottom left, the words of the deal at the bottom right under the thumb. */
 s-table-game { display: block; width: 100%; height: 100%; }
-s-table-game .tg-table { flex: 1 1 0; min-width: 0; height: 100%; max-height: 460dp; }
+s-table-game .tg-table { flex: 1 1 0; min-width: 0; height: 100%; }
 s-table-game .tg-top { position: absolute; left: 36%; right: 20dp; top: 16dp; display: flex; justify-content: center; }
 s-table-game .tg-pack { position: absolute; left: 24dp; bottom: 20dp; }
 s-table-game .tg-bottom { position: absolute; left: 120dp; right: 212dp; bottom: 18dp; display: flex; justify-content: center; }

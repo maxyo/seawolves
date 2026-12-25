@@ -13,8 +13,6 @@ s-ship .sh-now { font-weight: bold; }
 s-ship .sh-pair { flex: 0 0 auto; display: flex; flex-direction: row; gap: @{space.sm}dp; }
 s-ship .sh-pair c-button { flex: 1 1 auto; min-width: 0; padding: 0 2dp; }
 
-/* on a tablet the two pages keep a page's height */
-s-ship .sh-cols { max-height: 460dp; }
 
 /* overview */
 s-ship .sh-portrait { position: relative; flex: 0.92 1 0; min-width: 0; height: 100%; overflow: hidden; clip: always; background-color: @{color.woodInset}; shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
@@ -31,6 +29,7 @@ s-ship .sh-type { font-size: @{type.body}dp; line-height: 1.25; color: @{color.t
 s-ship .sh-captain { font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; }
 s-ship .sh-state { flex: 1.1 1 0; min-width: 0; }
 s-ship .sh-gauges { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: @{space.lg}dp; }
+@media (min-height: 560dp) { s-ship .sh-gauges { max-height: 300dp; margin-bottom: auto; } }
 s-ship .sh-gauge { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp; }
 s-ship .sh-gauge-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3dp; }
 s-ship .sh-gauge-line { display: flex; flex-direction: row; align-items: baseline; gap: @{space.sm}dp; line-height: 1.25; }
