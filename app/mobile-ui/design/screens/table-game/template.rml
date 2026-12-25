@@ -1,5 +1,5 @@
 <c-screen id="header" key="header" title="{{title}}" stats="{{ json(stats) }}" back-disabled="{{ locked ? 1 : 0 }}" actions="{{ json(extras.actions) }}">
-<div class="tg-table"><c-game-table opponent="{{table.opponent}}" portrait="{{table.portrait}}" line="{{table.line}}" bank="{{table.bank}}" coins="{{ table.coins }}" bank-x="50%" bank-y="50%">
+<div class="tg-table"><c-game-table opponent="{{table.opponent}}" portrait="{{table.portrait}}" line="{{table.line}}" bank="{{table.bank}}" coins="{{ table.coins }}" bank-x="57%" bank-y="50%">
 <div class="tg-top"><s-pieces id="top" pieces="{{ json(top.pieces) }}" label="{{top.label}}" size="{{ top.size }}" below="{{ opt(top.below) ? 1 : 0 }}"/></div>
 <div class="tg-pack"><s-pieces id="pack" pieces="{{ json(pack) }}" size="{{ kind == 'cards' ? 90 : 80 }}"/></div>
 <div class="tg-bottom"><s-pieces id="bottom" pieces="{{ json(bottom.pieces) }}" label="{{bottom.label}}" size="{{ bottom.size }}" above="1"/></div>

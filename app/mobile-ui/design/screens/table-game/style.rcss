@@ -22,4 +22,8 @@ s-table-game c-game-table > .gt-felt > .gt-chip { max-width: 34%; }
     s-table-game .tg-pack { transform-origin: 0% 100%; transform: scale(0.76); }
     s-table-game .tg-bottom { transform-origin: 50% 100%; transform: scale(0.76); bottom: 12dp; }
     s-table-game .tg-side { bottom: 12dp; gap: 0; }
+    /* between the hands there is one line of room: what is at stake, without the coins */
+    s-table-game c-game-table > .gt-felt > .gt-bank > .gt-coins { display: none; }
+    /* read at the smallest type size once scaled */
+    s-table-game .tp-label { font-size: 17.2dp; }
 }

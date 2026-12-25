@@ -139,6 +139,8 @@
   кнопки, которая ничего не делает, больше нет.
 - Caribbean Legend, предметы: шляпу можно спрятать, не снимая, офицеру — выбрать, за что браться сначала: за клинок или
   мушкет; есть кнопка обмена. На местах видно, чем заряжено оружие.
+- Кости и карты: слова на кнопках помещаются целиком, большая рука карт не заходит под кнопку, а сумма на кону больше не
+  ложится на число очков.
 - Кости в таверне: стакан похож на стакан.
 - В окне нового героя видно, сколько очков осталось.
 - Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
@@ -372,6 +374,8 @@
   a button that does nothing is gone.
 - Caribbean Legend, items: a hat can be hidden without taking it off, an officer told which to take up first, blade or
   musket; the exchange has its button. The slots show what a weapon is loaded with.
+- Dice and cards: the words on the buttons are whole, a large hand of cards no longer runs under the button, and the stake
+  on the table no longer covers the points.
 - Tavern dice: the cup looks like a cup.
 - The window of a new hero shows how many points are left.
 - Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the

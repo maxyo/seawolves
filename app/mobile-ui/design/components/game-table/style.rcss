@@ -15,7 +15,7 @@ c-game-table > .gt-felt > .gt-chip > .gt-who { flex: 0 1 auto; min-width: 0; }
 c-game-table > .gt-felt > .gt-chip > .gt-who > .gt-name { font-size: @{type.body}dp; font-weight: bold; line-height: 20dp; }
 c-game-table > .gt-felt > .gt-chip > .gt-who > .gt-line { margin-top: 4dp; padding: 6dp 10dp; border-radius: 0 8dp 8dp 8dp; background-color: @{color.feltShade/.451};
     font-size: @{type.body}dp; line-height: 1.35; font-style: italic; }
-c-game-table > .gt-felt > .gt-bank { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6dp; }
+c-game-table > .gt-felt > .gt-bank { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: row; align-items: center; gap: 10dp; }
 c-game-table > .gt-felt > .gt-bank > .gt-coins { display: flex; flex-direction: row; align-items: flex-end; gap: 6dp; }
 c-game-table > .gt-felt > .gt-bank > .gt-coins > .gt-stack { position: relative; width: 30dp; }
 c-game-table > .gt-felt > .gt-bank > .gt-coins > .gt-stack > .gt-coin { position: absolute; left: 0; width: 30dp; height: 16dp; box-sizing: border-box; border-radius: 8dp;
