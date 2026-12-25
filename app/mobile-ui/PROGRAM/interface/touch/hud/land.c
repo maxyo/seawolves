@@ -446,6 +446,7 @@ string TouchHudLand_RowIcon(aref item)
 		switch (place)
 		{
 			case "": return "travel";
+			case "usurer": return "money";
 			case "gate": return "door";
 			case "storage": return "capacity";
 			case "company": return "commerce";

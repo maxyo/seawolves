@@ -252,7 +252,7 @@
   "save.autosave": "Autoguardado",
   "save.load_failed": "No se pudo cargar la partida",
   "save.delete_failed": "No se pudo borrar la partida",
-  "save.unreadable": "La partida está dañada: no tiene descripción y el juego no puede cargarla",
+  "save.unreadable": "No se puede abrir la partida: está dañada o es de otra versión del juego",
   "save.save_failed": "No se pudo guardar",
   "save.save_failed_space": "No se pudo guardar: no hay espacio suficiente",
   "save.autosave_failed": "No se pudo hacer el guardado automático",

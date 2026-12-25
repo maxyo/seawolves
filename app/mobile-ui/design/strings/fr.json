@@ -252,7 +252,7 @@
   "save.autosave": "Sauvegarde auto",
   "save.load_failed": "Impossible de charger la sauvegarde",
   "save.delete_failed": "Impossible de supprimer la sauvegarde",
-  "save.unreadable": "La sauvegarde est endommagée : sans description, le jeu ne peut pas la charger",
+  "save.unreadable": "Impossible d'ouvrir cette sauvegarde : elle est endommagée ou vient d'une autre version du jeu",
   "save.save_failed": "Impossible de sauvegarder",
   "save.save_failed_space": "Impossible de sauvegarder : espace de stockage insuffisant",
   "save.autosave_failed": "La sauvegarde automatique n’a pas été écrite",

@@ -131,7 +131,7 @@ void TouchHudSea_Minimap(aref view, aref ship)
 		minimap.readout = false;
 		return;
 	}
-	if (ship.location != "") minimap.place = ship.location;
+	if (ship.location != "") minimap.place = TouchAdpHud_SeaPlace(ship.location);
 	if (CheckAttribute(ship, "readings.speed")) TouchLib_Reading(minimap, "speed", "ship.speed", "knots");
 	if (CheckAttribute(ship, "readings.date")) TouchLib_Reading(minimap, "date", "ship.date", "word");
 }

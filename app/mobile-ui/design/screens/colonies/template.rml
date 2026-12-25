@@ -17,7 +17,7 @@
 <t-if test="page.sub"><div class="co-count">{{page.sub}}</div></t-if>
 <t-if test="page.counter"><div class="co-count">{{page.counter}}</div></t-if>
 <t-for each="page.lists" as="t"><t-if test="t.title"><c-label surface="parchment" text="{{t.title}}"/></t-if><c-table surface="parchment" head="1" interactive="0" fade="0" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}" row-height="40" style="flex: 0 0 auto"/></t-for>
-<t-if test="page.none"><c-empty class="co-none" surface="parchment" icon="{{ page.none == 'ships' ? 'ship' : 'usurer' }}" text="{{ tr('colonies.empty_list') }}"/></t-if>
+<t-if test="page.none"><c-empty class="co-none" surface="parchment" icon="{{ page.none == 'ships' ? 'ship' : 'money' }}" text="{{ tr('colonies.empty_list') }}"/></t-if>
 </t-if></c-colony-sheet></div></t-if>
 </t-if>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

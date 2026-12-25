@@ -32,6 +32,15 @@ string TouchAdpHud_Place(string picture)
 	return "";
 }
 
+// GetCurLocationName ends an island's waters with " - " and the game's word for the sea.
+string TouchAdpHud_SeaPlace(string text)
+{
+	string tail = " - " + XI_ConvertString("Sea");
+	int at = strlen(text) - strlen(tail);
+	if (at > 0 && TouchLib_Cut(text, at, strlen(text)) == tail) return TouchLib_Cut(text, 0, at);
+	return text;
+}
+
 // The dialog files of the kinds of people (PROGRAM/dialogs), the keepers of the places by their place.
 string TouchAdpHud_Role(string dialog)
 {

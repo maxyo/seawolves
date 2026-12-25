@@ -897,7 +897,7 @@ struct SheetRun
                 icons += tile["icon"].get<std::string>() + " ";
             Expect(mount.shown.sheet_props["layout"] == "tiles" && mount.shown.sheet_props["back"] == false &&
                        mount.shown.sheet_props["title"] == "Переход" &&
-                       icons == "store shipyard tavern residence usurer church lantern portoffice prison port " &&
+                       icons == "store shipyard tavern residence money church lantern portoffice prison port " &&
                        tiles[0]["pressed"] == false,
                    "travel: tiles, ✕, place icons by the place's picture, the port last: " + icons);
         }
@@ -913,7 +913,7 @@ struct SheetRun
             std::string icons;
             for (const Json &tile : mount.shown.sheet_props["rows"])
                 icons += tile["icon"].get<std::string>() + " ";
-            ExpectEqual(icons, std::string("store shipyard tavern residence usurer church lantern portoffice prison "),
+            ExpectEqual(icons, std::string("store shipyard tavern residence money church lantern portoffice prison "),
                         "the travel tiles in the same order in every town");
             // the hero stands in the shipyard: the game leaves it out of the list, the sheet shows its tile in its
             // slot, marked
@@ -930,7 +930,7 @@ struct SheetRun
             for (const Json &tile : marked)
                 icons += tile["icon"].get<std::string>() + " ";
             ExpectEqual(icons,
-                        std::string("store shipyard tavern residence usurer church lantern portoffice prison port "),
+                        std::string("store shipyard tavern residence money church lantern portoffice prison port "),
                         "the hero's place keeps its slot");
             Expect(marked[1]["id"] == "here" && marked[1]["title"] == "Верфь" && marked[1]["here"] == true &&
                        marked[1]["disabled"] == true && !marked[1].contains("sub") &&
@@ -1374,7 +1374,7 @@ static void CheckPlaceIcons()
         std::printf("error: %s\n", error.c_str());
     ExpectEqual(
         icons,
-        std::string("store store shipyard tavern residence usurer church lantern portoffice prison fort commerce "
+        std::string("store store shipyard tavern residence money church lantern portoffice prison fort commerce "
                     "capacity leaf skull door port travel travel travel "),
         "the places by their pictures, in the order of their kinds; unknown pictures last, the travel icon");
 }
