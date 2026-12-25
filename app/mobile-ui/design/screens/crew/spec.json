@@ -1,20 +1,17 @@
 {
   "tag": "s-crew",
-  "doc": "Crew hire (interface `hirecrew`), filled by the script interface/touch/screens/crew.c through the shapes of its json props.",
+  "doc": "Crew hire (interface `hirecrew`): the ship's crew beside the tavern's, a man's price, the amount and the deal in the dock. Filled by the script interface/touch/screens/crew.c through the shapes of its json props.",
   "props": {
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "list": {"type": "json", "default": {}, "shape": {"label": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": [{"id": "text", "name": "text", "image": {"kind": "text", "icon": "text"}, "meta": "text", "cells": [{"$either": ["text", {"text": "text", "bold": "bool"}]}], "selected": "bool", "q": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "lessAll": "text", "moreAll": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": ["int"], "disabled": "bool"}}]}},
-    "shipLabel": {"type": "text", "default": ""},
-    "tavernLabel": {"type": "text", "default": ""},
-    "ship": {"type": "json", "default": {"groups": []},
-            "shape": {"groups": [{"label": "text", "value": "int", "word": "text"}], "moraleLabel": "text", "morale": "int", "moraleWord": "text"}},
-    "tavern": {"type": "json", "default": {"groups": []},
-              "shape": {"groups": [{"label": "text", "value": "int", "word": "text"}], "moraleLabel": "text", "morale": "int", "moraleWord": "text"}},
-    "notes": {"type": "text", "default": ""},
-    "primary": {"type": "json", "default": null,
-               "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
+    "heads": {"type": "json", "default": [], "shape": {"$of": "c-compare.heads"}},
+    "rows": {"type": "json", "default": [], "shape": {"$of": "c-compare.rows"}},
+    "price": {"type": "text", "default": ""},
+    "notes": {"type": "json", "default": [], "shape": [{"icon": "text", "text": "text"}]},
+    "q": {"type": "json", "default": {}, "shape": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "lessAll": "text", "moreAll": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}},
+    "primary": {"type": "json", "default": {},
+               "shape": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

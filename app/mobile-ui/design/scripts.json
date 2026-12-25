@@ -91,7 +91,7 @@
       "file": "interface/touch/lineages/legacy/lib.c",
       "requires": [
         "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
-        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1"
+        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1"
       ]
     },
     {
@@ -293,8 +293,9 @@
             ["QTY_CANCEL_BUTTON", "button"], ["QTY_*", "text|button"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], ["STORECAPTION1", "text"], ["LEFTSCROLLBUTTON", "button"],
             ["RIGHTSCROLLBUTTON", "button"], ["OUR_GOLD", "text"], ["CAPACITY", "text"], ["STORE_CAPACITY", "text"],
-            ["FOOD_SHIP", "text"], ["MONEY_SHIP", "text"], ["INFO_SHIP", "text"], ["CREW_MORALE_TEXT", "text"],
-            ["CREW_MORALE_TEXT2", "text"], ["TABLE_CREW", "choice|text"], ["TABLE_CREW2", "choice|text"],
+            ["FOOD_SHIP", "text"], ["MONEY_SHIP", "text"], ["RUM_SHIP", "text"], ["MEDICAMENT_SHIP", "text"],
+            ["INFO_SHIP", "text"], ["CREW_MORALE_TEXT", "text"], ["CREW_MORALE_TEXT2", "text"],
+            ["TABLE_CREW", "choice|text"], ["TABLE_CREW2", "choice|text"],
             ["CREW_PICTURE*", "image"], ["CREW_MORALE_PIC*", "image"], ["MAIN_CHARACTER_PICTURE", "image"],
             ["OTHER_PICTURE", "image"]
           ],

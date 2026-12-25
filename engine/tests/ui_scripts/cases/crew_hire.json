@@ -243,91 +243,152 @@
     ]
    },
    "props": {
-    "list": {
-     "cols": [
-      {
-       "icon": "ship",
-       "label": "<crew.on_ship>"
-      },
-      {
-       "icon": "tavern",
-       "label": "<crew.in_tavern>"
-      },
-      {
-       "icon": "money",
-       "label": "<trade.price>"
-      }
-     ],
-     "label": "",
-     "rows": [
-      {
-       "cells": [
-        "40",
-        "25",
-        {
-         "bold": true,
-         "text": "23"
-        }
-       ],
-       "id": "0",
-       "image": {
-        "icon": "crew",
-        "kind": "icon"
-       },
-       "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
-       "name": "<crew.sailors>",
-       "q": {
-        "disabled": false,
-        "label": "<crew.on_ship>",
-        "lessAll": "<crew.fire_all>",
-        "lessLabel": "<crew.fire>",
-        "max": 65,
-        "min": 0,
-        "moreAll": "<crew.hire_all>",
-        "moreLabel": "<crew.hire>",
-        "origin": 40,
-        "steps": [
-         1,
-         10
-        ],
-        "summary": "-",
-        "value": 40,
-        "zones": true
-       },
-       "selected": true
-      }
-     ]
-    },
-    "notes": "Содержание корабля: 160 песо",
-    "primary": null,
-    "ship": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 71,
-       "word": "опытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 34,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 18,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 62,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "shipLabel": "<crew.on_ship>",
-    "stats": [
+    "heads": [
      {
-      "icon": "crew",
-      "value": "40"
+      "sub": "Аделина",
+      "title": "<crew.on_ship>"
      },
+     {
+      "sub": "",
+      "title": "<crew.in_tavern>"
+     }
+    ],
+    "notes": [
+     {
+      "icon": "money",
+      "text": "Содержание корабля: 160 песо"
+     }
+    ],
+    "price": "23",
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<crew.hire>",
+     "reason": "",
+     "sub": ""
+    },
+    "q": {
+     "all": true,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessAll": "<crew.fire_all>",
+     "lessLabel": "<crew.fire>",
+     "max": 65,
+     "min": 0,
+     "moreAll": "<crew.hire_all>",
+     "moreLabel": "<crew.hire>",
+     "origin": 40,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "value": 40,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "<crew.least> 9 · <crew.most> 75",
+        "text": "40",
+        "tone": ""
+       },
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "",
+        "text": "25",
+        "tone": ""
+       }
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {
+        "bar": 71,
+        "kind": "crew",
+        "sub": "",
+        "text": "опытные",
+        "tone": ""
+       },
+       {
+        "bar": 22,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {
+        "bar": 34,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       },
+       {
+        "bar": 30,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       }
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {
+        "bar": 18,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       },
+       {
+        "bar": 12,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {
+        "bar": 62,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       },
+       {
+        "bar": 55,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       }
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [
      {
       "icon": "money",
       "tone": "gold",
@@ -341,29 +402,6 @@
      "prev": false,
      "sub": "1 <common.of> 2"
     },
-    "tavern": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 22,
-       "word": "неопытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 30,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 12,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 55,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "tavernLabel": "<crew.in_tavern>",
     "title": "Таверна"
    },
    "events": [
@@ -376,11 +414,6 @@
      "header",
      "subject-next",
      ""
-    ],
-    [
-     "crew",
-     "row",
-     "0"
     ],
     [
      "header-back",
@@ -642,92 +675,152 @@
     ]
    },
    "props": {
-    "list": {
-     "cols": [
-      {
-       "icon": "ship",
-       "label": "<crew.on_ship>"
-      },
-      {
-       "icon": "tavern",
-       "label": "<crew.in_tavern>"
-      },
-      {
-       "icon": "money",
-       "label": "<trade.price>"
-      }
-     ],
-     "label": "",
-     "rows": [
-      {
-       "cells": [
-        "50",
-        "15",
-        {
-         "bold": true,
-         "text": "23"
-        }
-       ],
-       "id": "0",
-       "image": {
-        "icon": "crew",
-        "kind": "icon"
-       },
-       "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
-       "name": "<crew.sailors>",
-       "q": {
-        "disabled": false,
-        "label": "<crew.on_ship>",
-        "lessAll": "<crew.fire_all>",
-        "lessLabel": "<crew.fire>",
-        "max": 65,
-        "min": 0,
-        "moreAll": "<crew.hire_all>",
-        "moreLabel": "<crew.hire>",
-        "origin": 40,
-        "steps": [
-         1,
-         10
-        ],
-        "summary": "-",
-        "value": 50,
-        "zones": true
-       },
-       "selected": true
-      }
-     ]
-    },
-    "notes": "Содержание корабля: 160 песо",
-    "primary": null,
-    "ship": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 71,
-       "word": "опытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 34,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 18,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 62,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "shipLabel": "<crew.on_ship>",
-    "stats": [
+    "heads": [
      {
-      "icon": "crew",
-      "preview": "50",
-      "value": "40"
+      "sub": "Аделина",
+      "title": "<crew.on_ship>"
      },
+     {
+      "sub": "",
+      "title": "<crew.in_tavern>"
+     }
+    ],
+    "notes": [
+     {
+      "icon": "money",
+      "text": "Содержание корабля: 160 песо"
+     }
+    ],
+    "price": "23",
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<crew.hire>",
+     "reason": "",
+     "sub": ""
+    },
+    "q": {
+     "all": true,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessAll": "<crew.fire_all>",
+     "lessLabel": "<crew.fire>",
+     "max": 65,
+     "min": 0,
+     "moreAll": "<crew.hire_all>",
+     "moreLabel": "<crew.hire>",
+     "origin": 40,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "value": 50,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "<crew.least> 9 · <crew.most> 75",
+        "text": "40 › 50",
+        "tone": ""
+       },
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "",
+        "text": "25 › 15",
+        "tone": ""
+       }
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {
+        "bar": 71,
+        "kind": "crew",
+        "sub": "",
+        "text": "опытные",
+        "tone": ""
+       },
+       {
+        "bar": 22,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {
+        "bar": 34,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       },
+       {
+        "bar": 30,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       }
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {
+        "bar": 18,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       },
+       {
+        "bar": 12,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {
+        "bar": 62,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       },
+       {
+        "bar": 55,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       }
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [
      {
       "icon": "money",
       "tone": "gold",
@@ -741,29 +834,6 @@
      "prev": false,
      "sub": "1 <common.of> 2"
     },
-    "tavern": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 22,
-       "word": "неопытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 30,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 12,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 55,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "tavernLabel": "<crew.in_tavern>",
     "title": "Таверна"
    },
    "events": [
@@ -1024,92 +1094,152 @@
     ]
    },
    "props": {
-    "list": {
-     "cols": [
-      {
-       "icon": "ship",
-       "label": "<crew.on_ship>"
-      },
-      {
-       "icon": "tavern",
-       "label": "<crew.in_tavern>"
-      },
-      {
-       "icon": "money",
-       "label": "<trade.price>"
-      }
-     ],
-     "label": "",
-     "rows": [
-      {
-       "cells": [
-        "35",
-        "30",
-        {
-         "bold": true,
-         "text": "23"
-        }
-       ],
-       "id": "0",
-       "image": {
-        "icon": "crew",
-        "kind": "icon"
-       },
-       "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
-       "name": "<crew.sailors>",
-       "q": {
-        "disabled": false,
-        "label": "<crew.on_ship>",
-        "lessAll": "<crew.fire_all>",
-        "lessLabel": "<crew.fire>",
-        "max": 65,
-        "min": 0,
-        "moreAll": "<crew.hire_all>",
-        "moreLabel": "<crew.hire>",
-        "origin": 40,
-        "steps": [
-         1,
-         10
-        ],
-        "summary": "-",
-        "value": 35,
-        "zones": true
-       },
-       "selected": true
-      }
-     ]
-    },
-    "notes": "Содержание корабля: 160 песо",
-    "primary": null,
-    "ship": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 71,
-       "word": "опытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 34,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 18,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 62,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "shipLabel": "<crew.on_ship>",
-    "stats": [
+    "heads": [
      {
-      "icon": "crew",
-      "preview": "35",
-      "value": "40"
+      "sub": "Аделина",
+      "title": "<crew.on_ship>"
      },
+     {
+      "sub": "",
+      "title": "<crew.in_tavern>"
+     }
+    ],
+    "notes": [
+     {
+      "icon": "money",
+      "text": "Содержание корабля: 160 песо"
+     }
+    ],
+    "price": "23",
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<crew.hire>",
+     "reason": "",
+     "sub": ""
+    },
+    "q": {
+     "all": true,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessAll": "<crew.fire_all>",
+     "lessLabel": "<crew.fire>",
+     "max": 65,
+     "min": 0,
+     "moreAll": "<crew.hire_all>",
+     "moreLabel": "<crew.hire>",
+     "origin": 40,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "value": 35,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "<crew.least> 9 · <crew.most> 75",
+        "text": "40 › 35",
+        "tone": ""
+       },
+       {
+        "bar": 0,
+        "kind": "",
+        "sub": "",
+        "text": "25 › 30",
+        "tone": ""
+       }
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {
+        "bar": 71,
+        "kind": "crew",
+        "sub": "",
+        "text": "опытные",
+        "tone": ""
+       },
+       {
+        "bar": 22,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {
+        "bar": 34,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       },
+       {
+        "bar": 30,
+        "kind": "crew",
+        "sub": "",
+        "text": "салаги",
+        "tone": ""
+       }
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {
+        "bar": 18,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       },
+       {
+        "bar": 12,
+        "kind": "crew",
+        "sub": "",
+        "text": "неопытные",
+        "tone": ""
+       }
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {
+        "bar": 62,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       },
+       {
+        "bar": 55,
+        "kind": "brass",
+        "sub": "",
+        "text": "Хорошая",
+        "tone": ""
+       }
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [
      {
       "icon": "money",
       "tone": "gold",
@@ -1123,29 +1253,6 @@
      "prev": false,
      "sub": "1 <common.of> 2"
     },
-    "tavern": {
-     "groups": [
-      {
-       "label": "Матросы",
-       "value": 22,
-       "word": "неопытные"
-      },
-      {
-       "label": "Канониры",
-       "value": 30,
-       "word": "салаги"
-      },
-      {
-       "label": "Солдаты",
-       "value": 12,
-       "word": "неопытные"
-      }
-     ],
-     "morale": 55,
-     "moraleLabel": "<ship.morale>",
-     "moraleWord": "Хорошая"
-    },
-    "tavernLabel": "<crew.in_tavern>",
     "title": "Таверна"
    },
    "events": [

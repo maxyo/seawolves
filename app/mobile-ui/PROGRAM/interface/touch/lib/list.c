@@ -471,3 +471,90 @@ void TouchLib_Captains(aref from, aref sheet)
 	makearef(appoint, from.appoint);
 	TouchLib_Button(actions, "sheet-ok", appoint.label, "primary", appoint);
 }
+
+// A deal's button while no amount is set: its word `way` alone, at rest.
+void TouchLib_Rest(aref view, string way)
+{
+	object rest = {label = UiText(way), sub = "", disabled = true, reason = "", busy = false};
+	aref primary;
+	makearef(primary, view.primary);
+	CopyAttributes(primary, &rest);
+}
+
+// The rows of c-compare for two crews {men, after (with the amount set on them), least, most (0 unknown), groups.g<k>.{
+// label, value, word}, morale, moraleWord}: the men with the limits of their ship, red past either as the game paints
+// them, then each quality with its bar.
+void TouchLib_Crews(aref rows, aref ours, aref theirs)
+{
+	aref row = TouchLib_Add(rows, "r");
+	row.icon = "crew";
+	row.k = UiText("crew.title");
+	TouchLib_Men(row, ours);
+	TouchLib_Men(row, theirs);
+	object icons = {Sailors = "sail-full", Cannoners = "cannon", Soldiers = "swords"};
+	int count = TouchLib_Count(ours, "groups");
+	if (TouchLib_Count(theirs, "groups") > count) count = TouchLib_Count(theirs, "groups");
+	for (int k = 0; k < count; k++)
+	{
+		row = TouchLib_Add(rows, "r");
+		TouchLib_Quality(row, ours, k, &icons);
+		TouchLib_Quality(row, theirs, k, &icons);
+	}
+	row = TouchLib_Add(rows, "r");
+	row.icon = "morale";
+	row.k = UiText("ship.morale");
+	TouchLib_Measure(row, ours.moraleWord, ours.morale, "brass");
+	TouchLib_Measure(row, theirs.moraleWord, theirs.morale, "brass");
+}
+
+void TouchLib_Men(aref row, aref crew)
+{
+	int men = sti(crew.men), after = sti(crew.after), least = sti(crew.least), most = sti(crew.most);
+	string text = TouchLib_Thousands(men), limits = "";
+	if (after != men) text += " › " + TouchLib_Thousands(after);
+	if (least > 0) limits = UiFill(UiText("crew.least"), "" + least);
+	if (most > 0)
+	{
+		if (limits != "") limits += " · ";
+		limits += UiFill(UiText("crew.most"), "" + most);
+	}
+	object cell = {text = text, sub = limits, tone = "", kind = "", bar = 0};
+	if (most > 0 && after > most) cell.tone = "danger";
+	if (after < least) cell.tone = "danger";
+	aref cells;
+	makearef(cells, row.cells);
+	aref at = TouchLib_Add(cells, "c");
+	CopyAttributes(at, &cell);
+}
+
+// Group k of a crew's experience; a crew that names it no word (no men) has none.
+void TouchLib_Quality(aref row, aref crew, int k, aref icons)
+{
+	if (k >= TouchLib_Count(crew, "groups"))
+	{
+		TouchLib_Measure(row, "", 0, "crew");
+		return;
+	}
+	aref group = TouchLib_Item(crew, "groups", k);
+	row.k = group.label;
+	row.icon = "exp";
+	string key = group.key;
+	if (key != "") { if (CheckAttribute(icons, key)) row.icon = icons.(key); }
+	TouchLib_Measure(row, group.word, group.value, "crew");
+}
+
+void TouchLib_Measure(aref row, string word, int value, string kind)
+{
+	object cell = {text = word, sub = "", tone = "", kind = kind, bar = value};
+	if (word == "")
+	{
+		cell.text = "—";
+		cell.tone = "dim";
+		cell.kind = "";
+		cell.bar = 0;
+	}
+	aref cells;
+	makearef(cells, row.cells);
+	aref at = TouchLib_Add(cells, "c");
+	CopyAttributes(at, &cell);
+}

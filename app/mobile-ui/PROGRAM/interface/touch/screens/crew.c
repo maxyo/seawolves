@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Crew hire: one row, the ship's crew, whose amount is always open; one slider for both directions (the crew the
-// window started from is its origin, dismissing to its left, hiring to its right) that follows what the game's window
-// makes of each move; under it both crews' experience and morale (pack screen s-crew).
+// Crew hire: the ship's crew and the tavern's side by side, a man's price and the amount in the dock; one slider for
+// both directions (the crew the window started from is its origin, dismissing to its left, hiring to its right) that
+// follows what the game's window makes of each move (pack screen s-crew).
 
 #event_handler("UiBuild", "TouchCrew_Build");
 #event_handler("UiTap", "TouchCrew_Tap");
@@ -28,13 +28,8 @@ void TouchCrew_Build()
 	makearef(ships, game.ships);
 	TouchLib_Stepper(view, ships, TouchCrew_Current(game), true);
 	TouchCrew_Stats(game, view);
-	TouchCrew_List(game, &deal, view);
-	view.shipLabel = UiText("crew.on_ship");
-	view.tavernLabel = UiText("crew.in_tavern");
-	TouchCrew_Quality(game, "ship", view);
-	TouchCrew_Quality(game, "tavern", view);
-	view.notes = game.notes;
-	TouchCrew_Primary(game, &deal, view);
+	TouchCrew_Crews(game, view);
+	TouchCrew_Dock(game, &deal, view);
 	UiOn("header-back", "");
 	UiShow(view);
 }
@@ -60,77 +55,65 @@ int TouchCrew_Current(aref game)
 	return k;
 }
 
-// The crew the window started from with the game's crew now as its preview, and our money.
 void TouchCrew_Stats(aref game, aref view)
 {
+	view.stats = "";
+	if (game.purse == "") return;
 	aref stats;
 	makearef(stats, view.stats);
-	aref men = TouchLib_Stat(stats, "", game.base, "crew");
-	if (sti(game.aboard) != sti(game.base)) men.preview = game.aboard;
-	if (game.purse == "") return;
 	aref purse = TouchLib_Stat(stats, "", game.purse, "money");
 	purse.tone = "gold";
 }
 
-void TouchCrew_List(aref game, aref deal, aref view)
+// Both crews: the men before the amount and, once the game has it, with it.
+void TouchCrew_Crews(aref game, aref view)
 {
-	aref list;
-	makearef(list, view.list);
-	list.label = "";
-	TouchCrew_Column(list, "crew.on_ship", "ship");
-	TouchCrew_Column(list, "crew.in_tavern", "tavern");
-	TouchCrew_Column(list, "trade.price", "money");
-	object row = {id = "0", name = UiText("crew.sailors"), meta = game.info, selected = true};
-	row.image.kind = "icon";
-	row.image.icon = "crew";
-	row.cells.c0 = game.aboard;
-	row.cells.c1 = game.ashore;
-	row.cells.c2.text = game.price;
-	row.cells.c2.bold = true;
+	aref ship = TouchLib_Item(game, "ships", TouchCrew_Current(game));
+	view.heads.h0.title = UiText("crew.on_ship");
+	view.heads.h0.sub = ship.label;
+	view.heads.h1.title = UiText("crew.in_tavern");
+	view.heads.h1.sub = "";
+	aref ours, theirs, rows;
+	makearef(ours, game.ship);
+	ours.men = game.base;
+	ours.after = game.aboard;
+	makearef(theirs, game.tavern);
+	theirs.men = game.baseAshore;
+	theirs.after = game.ashore;
+	theirs.least = 0;
+	theirs.most = 0;
+	makearef(rows, view.rows);
+	TouchLib_Crews(rows, ours, theirs);
+}
+
+// A man's price, what the ship lives on, the amount and «Нанять / Уволить N» with the game's cost of it (at rest
+// while no amount is set).
+void TouchCrew_Dock(aref game, aref deal, aref view)
+{
+	view.price = game.price;
+	aref notes;
+	makearef(notes, view.notes);
+	for (int k = 0; k < TouchLib_Count(game, "notes"); k++)
+	{
+		aref note = TouchLib_Item(game, "notes", k);
+		aref line = TouchLib_Add(notes, "n");
+		line.icon = note.of;
+		line.text = note.text;
+	}
+	if (GetAttributesNum(notes) == 0) view.notes = "";
 	object q = {value = deal.value, min = 0, max = deal.high, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
-	            lessAll = UiText("crew.fire_all"), moreAll = UiText("crew.hire_all"), summary = "-", disabled = !sti(game.edit)};
+	            lessAll = UiText("crew.fire_all"), moreAll = UiText("crew.hire_all"), summary = "-", all = true,
+	            disabled = !sti(game.edit)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	aref at;
-	makearef(at, row.q);
+	makearef(at, view.q);
 	CopyAttributes(at, &q);
-	aref rows;
-	makearef(rows, list.rows);
-	at = TouchLib_Add(rows, "r");
-	CopyAttributes(at, &row);
-	// the row only shows the crew: its amount is always open
-	UiOn("crew", "row");
-}
-
-void TouchCrew_Column(aref list, string label, string icon)
-{
-	aref cols;
-	makearef(cols, list.cols);
-	aref at = TouchLib_Add(cols, "c");
-	at.label = UiText(label);
-	at.icon = icon;
-}
-
-void TouchCrew_Quality(aref game, string side, aref view)
-{
-	TouchLib_Copy(view, side, game, side);
-	aref at;
-	makearef(at, view.(side));
-	at.moraleLabel = UiText("ship.morale");
-	if (!CheckAttribute(at, "groups")) at.groups = "";
-}
-
-// «Нанять / Уволить N» with the game's cost of it.
-void TouchCrew_Primary(aref game, aref deal, aref view)
-{
-	view.primary = "";
-	if (!CheckAttribute(deal, "button")) return;
+	if (!CheckAttribute(deal, "button")) { TouchLib_Rest(view, "crew.hire"); return; }
 	TouchLib_Copy(view, "primary", deal, "button");
-	aref primary;
-	makearef(primary, view.primary);
-	primary.sub = "";
-	if (sti(game.cost) > 0) primary.sub = TouchLib_Thousands(sti(game.cost));
+	view.primary.sub = "";
+	if (sti(game.cost) > 0) view.primary.sub = TouchLib_Thousands(sti(game.cost));
 }
 
 void TouchCrew_Tap()
@@ -143,7 +126,6 @@ void TouchCrew_Tap()
 	if (id == "header-back") { TouchAdpCrew_Leave(ui); return; }
 	if (id == "crew-offer") { TouchAdpCrew_Offer(ui, sti(value)); UiHold(); return; }
 	if (id == "crew-commit") { TouchAdpCrew_Commit(ui, sti(value)); UiHold(); return; }
-	if (id == "crew") return;
 	if (id != "header") UiError("crew: no tap of " + id);
 	TouchAdpCrew_Ship(ui, TouchLib_StepTap(verb, TouchCrew_Current(game), TouchLib_Count(game, "ships"), "the ship"));
 	UiHold();

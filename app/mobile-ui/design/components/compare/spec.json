@@ -1,0 +1,16 @@
+{
+  "tag": "c-compare",
+  "doc": "Two of a kind row by row, ours in the left column of figures, theirs in the right (two ships, two crews): a head with the name of each, then a row for each figure. A cell is a word or a number, with a thin bar under it when `kind` names one, or a second line `sub`.",
+  "props": {
+    "heads": {"type": "json", "default": [], "doc": "[{title, sub}]: ours, theirs", "shape": [{"title": "text", "sub": "text"}]},
+    "rows": {"type": "json", "default": [], "doc": "[{icon, k, cells: [ours, theirs]}]", "shape": [{"icon": "text", "k": "text", "cells": [{"text": "text", "sub": "text", "tone": "text", "kind": "text", "bar": "int"}]}]},
+    "row": {"type": "int", "default": 28, "doc": "the least height of a row; the rows share the height that is left"}
+  },
+  "constants": {
+    "icon": 20,
+    "head": @{size.touch},
+    "bar": 5,
+    "cell": "32%",
+    "narrowBelow": 700
+  }
+}

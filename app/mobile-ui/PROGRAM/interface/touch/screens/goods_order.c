@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The purchase list (pack screen s-goods-order): per good of the list, what the ship carries and the standing order.
-// A tapped row opens its amount; the amount set is the player's draft, which «Сохранить N» gives the game as the
-// good's order and «Отмена» drops: a standing order is a setting, not a transfer.
+// The chosen row's amount stands in the dock; the amount set is the player's draft, which «Сохранить N» gives the game
+// as the good's order and «Отмена» drops: a standing order is a setting, not a transfer.
 
 #event_handler("UiBuild", "TouchGoodsOrder_Build");
 #event_handler("UiTap", "TouchGoodsOrder_Tap");
 
-// The screen's state while its window is open: the good opened (.open, its key, "" none), the draft {key, ship,
+// The screen's state while its window is open: the good chosen (.open, its key), the draft {key, ship,
 // value} and the adapter's state of the last build in .game (the taps act on what that build showed).
 object TouchGoodsOrder;
 object TouchGoodsOrder_View;
@@ -30,6 +30,16 @@ void TouchGoodsOrder_Build()
 	{
 		aref shown = TouchLib_Item(game, "rows", window);
 		TouchGoodsOrder.open = shown.key;
+	}
+	// The first good stands chosen until another is, and after the chosen one is gone from the list.
+	if (TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open) < 0)
+	{
+		TouchGoodsOrder.open = "";
+		if (TouchLib_Count(game, "rows") > 0)
+		{
+			aref first = TouchLib_Item(game, "rows", 0);
+			TouchGoodsOrder.open = first.key;
+		}
 	}
 	aref view;
 	makearef(view, TouchGoodsOrder_View);
@@ -64,13 +74,14 @@ void TouchGoodsOrder_List(aref game, aref view)
 	aref list;
 	makearef(list, view.list);
 	list.label = UiText("goods.good");
+	view.chosen = "";
+	view.deal = "";
+	list.cols.c0.icon = "";
 	list.cols.c0.label = UiText("goods.hold");
-	list.cols.c0.icon = "capacity";
+	list.cols.c1.icon = "";
 	list.cols.c1.label = UiText("goods.order");
-	list.cols.c1.icon = "scroll";
 	aref rows;
 	makearef(rows, list.rows);
-	bool window = sti(game.window) >= 0;
 	for (int k = 0; k < TouchLib_Count(game, "rows"); k++)
 	{
 		aref row = TouchLib_Item(game, "rows", k);
@@ -85,7 +96,7 @@ void TouchGoodsOrder_List(aref game, aref view)
 		at.selected = row.key == TouchGoodsOrder.open;
 		at.disabled = !sti(row.can);
 		at.reason = row.reason;
-		if (sti(at.selected)) TouchGoodsOrder_Quantity(row, amount, window, at);
+		if (sti(at.selected)) TouchGoodsOrder_Chosen(row, amount, sti(game.window) >= 0, view);
 	}
 	if (GetAttributesNum(rows) == 0) list.rows = "";
 	UiOn("goods", "row");
@@ -93,19 +104,30 @@ void TouchGoodsOrder_List(aref game, aref view)
 	UiOn("goods", "commit");
 }
 
-// The open good's amount. The game takes any order its window's field holds (only its arrows stop at a number of
-// their own): the slider spans twice the larger of the order and what the ship carries, at least a thousand.
-void TouchGoodsOrder_Quantity(aref row, int amount, bool window, aref at)
+// The chosen good in the dock with its amount. The game takes any order its window's field holds (only its arrows stop
+// at a number of their own): the slider spans twice the larger of the order and what the ship carries, at least a
+// thousand.
+void TouchGoodsOrder_Chosen(aref row, int amount, bool window, aref view)
 {
+	view.chosen.id = row.key;
+	view.chosen.name = row.name;
+	view.chosen.text = "";
+	view.chosen.described = true;
+	view.chosen.facts = "";
+	view.chosen.sides = "";
+	aref chosen;
+	makearef(chosen, view.chosen);
+	TouchLib_Copy(chosen, "image", row, "image");
+	if (row.hold != "") view.chosen.facts.f0.v = UiText("goods.hold") + " " + TouchLib_Thousands(sti(row.hold));
 	int most = sti(row.order);
 	if (row.hold != "" && sti(row.hold) > most) most = sti(row.hold);
 	int top = (most * 2 + 99) / 100 * 100;
 	if (top < 1000) top = 1000;
-	object quantity = {value = amount, min = 0, max = top, label = UiText("goods.order"), unit = UiText("goods.pieces"),
-	                   summary = "-", all = false, disabled = window || !sti(row.can), reason = row.reason};
-	aref q;
-	makearef(q, at.q);
-	CopyAttributes(q, &quantity);
+	object quantity = {value = amount, min = 0, max = top, label = UiText("goods.order"), summary = "-", all = false,
+	                   disabled = window || !sti(row.can), reason = row.reason};
+	aref deal;
+	makearef(deal, view.deal);
+	CopyAttributes(deal, &quantity);
 }
 
 void TouchGoodsOrder_Contraband(aref game, aref view)
@@ -119,11 +141,11 @@ void TouchGoodsOrder_Contraband(aref game, aref view)
 	UiOn("contraband", "change");
 }
 
-// «Сохранить N» while the open good's draft differs from the game's order, with «Отмена» beside it.
+// «Сохранить N» with «Отмена» beside it while the chosen good's draft differs from the game's order, else at rest.
 void TouchGoodsOrder_Primary(aref game, aref view)
 {
-	view.primary = "";
 	view.actions = "";
+	TouchLib_Rest(view, "goods.save");
 	int k = TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open);
 	if (k < 0 || sti(game.window) >= 0) return;
 	aref row = TouchLib_Item(game, "rows", k);
@@ -172,7 +194,7 @@ void TouchGoodsOrder_Tap()
 	if (id != "goods") UiError("goods order: no tap of " + id);
 	if (verb == "change" || verb == "commit")
 	{
-		if (k < 0) UiError("goods order: an amount set with no good open");
+		if (k < 0) UiError("goods order: an amount set with no good chosen");
 		TouchGoodsOrder.draft.key = TouchGoodsOrder.open;
 		TouchGoodsOrder.draft.ship = game.ship;
 		TouchGoodsOrder.draft.value = UiAmount(value, "the order");
@@ -180,10 +202,9 @@ void TouchGoodsOrder_Tap()
 		return;
 	}
 	// The row by its identity: a row gone since the frame tapped ends the tap.
-	if (TouchLib_Find(game, "rows", "key", value) < 0) return;
+	if (value == TouchGoodsOrder.open || TouchLib_Find(game, "rows", "key", value) < 0) return;
 	DeleteAttribute(&TouchGoodsOrder, "draft");
-	if (value == TouchGoodsOrder.open) TouchGoodsOrder.open = "";
-	else TouchGoodsOrder.open = value;
+	TouchGoodsOrder.open = value;
 	UiRebuild();
 }
 

@@ -1,0 +1,12 @@
+{
+  "tag": "c-dock",
+  "doc": "The right column of a screen's panel beside a list or a table: what is chosen, its amount, the deed at the foot. As wide as c-trade-list's own dock, so that the tabs of one screen keep it in its place; its contents are the children.",
+  "props": {},
+  "constants": {
+    "min": 320,
+    "max": 360,
+    "narrow": 264,
+    "narrowBelow": 700,
+    "shortBelow": 380
+  }
+}

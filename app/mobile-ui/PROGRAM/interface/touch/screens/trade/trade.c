@@ -456,8 +456,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		way = "trade.take";
 		if (money) way = "trade.buy";
 	}
-	object rest = {label = UiText(way), sub = "", disabled = true, reason = "", busy = false};
-	CopyAttributes(primary, &rest);
+	TouchLib_Rest(view, way);
 }
 
 // The deal's money, weight and note as the game writes them.

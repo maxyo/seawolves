@@ -401,15 +401,6 @@ int TouchTransfer_Pending(aref game, bool crew)
 	return now;
 }
 
-// «Взять» or «Отдать» with no amount set yet.
-void TouchTransfer_Rest(aref view, string way)
-{
-	object rest = {label = UiText(way), sub = "", disabled = true, reason = "", busy = false};
-	aref at;
-	makearef(at, view.primary);
-	CopyAttributes(at, &rest);
-}
-
 // The bar: «Взять / Отдать N» of the amount set, else «Забрать весь груз» while the other hold has something, else the
 // button at rest for the way the men or the chosen row can go.
 void TouchTransfer_Primary(aref game, aref view, bool crew)
@@ -430,10 +421,10 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 	}
 	if (crew)
 	{
-		if (sti(game.crew.take)) TouchTransfer_Rest(view, "trade.take");
+		if (sti(game.crew.take)) TouchLib_Rest(view, "trade.take");
 		else
 		{
-			if (sti(game.crew.give)) TouchTransfer_Rest(view, "trade.give");
+			if (sti(game.crew.give)) TouchLib_Rest(view, "trade.give");
 		}
 		return;
 	}
@@ -448,7 +439,7 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 	{
 		bool gives = CheckAttribute(view, "deal.min");
 		if (gives) gives = sti(view.deal.min) < sti(view.deal.origin);
-		if (gives) TouchTransfer_Rest(view, "trade.give");
+		if (gives) TouchLib_Rest(view, "trade.give");
 		return;
 	}
 	object all = {label = UiText("transfer.take_all"), sub = "", disabled = !sti(game.takeAll.can),

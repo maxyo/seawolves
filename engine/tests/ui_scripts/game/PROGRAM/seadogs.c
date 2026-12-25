@@ -613,6 +613,8 @@ void Main()
 	TestColonies();
 	makeref(loadedLocation, TestLocation);
 	loadedLocation.fastreload = "Tortuga";
+	Characters[1].Ship.Type = 1;
+	Characters[2].Ship.Type = 0;
 	TestCrew(&Characters[1], 40, 71, 34, 18, 62);
 	TestCrew(&Characters[2], 12, 50, 50, 50, 50);
 	TestCrew(&Colonies[1], 25, 22, 30, 12, 55);
@@ -1000,10 +1002,18 @@ int GetMinCrewQuantity(ref chr)
 	return sti(RealShips[sti(chr.Ship.Type)].MinCrew);
 }
 
+int GetOptCrewQuantity(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return 0;
+	return sti(RealShips[sti(chr.Ship.Type)].OptCrew);
+}
+
 void TestTransfer()
 {
 	RealShips[0].MinCrew = 21;
+	RealShips[0].OptCrew = 150;
 	RealShips[1].MinCrew = 9;
+	RealShips[1].OptCrew = 75;
 	Characters[3].Ship.Crew.Hire = 8;
 }
 

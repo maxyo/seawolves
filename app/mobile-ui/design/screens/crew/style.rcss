@@ -1,12 +1,19 @@
-/* s-crew: the crew rows with the open quantity on top, as tall as they are (the hire has one to three rows: the
-   open row's controls are always in view), the two crews compared under them (they scroll on a short screen),
-   the deal button fixed. */
+/* s-crew: the two crews row by row, the dock with what a man costs, the amount and the deal. */
 s-crew { display: block; width: 100%; height: 100%; }
-s-crew .sw-main { flex: 1 1 0; min-width: 0; height: 100%; }
-s-crew .sw-list { flex: 0 0 auto; display: flex; flex-direction: column; }
-s-crew .sw-list c-trade-list .tl-wrap, s-crew .sw-list c-trade-list .tl-list { flex: 0 0 auto; overflow-y: visible; }
-s-crew .sw-detail { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 2dp @{space.lg}dp 0 @{space.lg}dp; }
-s-crew .sw-cols { flex: 0 0 auto; display: flex; flex-direction: row; gap: 32dp; }
-s-crew .sw-col { flex: 1 1 0; min-width: 0; }
-s-crew .sw-notes { margin-top: @{space.xs}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: @{type.caption}dp; color: @{color.textMuted}; }
-s-crew .sw-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp 0 @{space.lg}dp; }
+s-crew .sw-main { flex: 1 1 0; min-width: 0; height: 100%; max-height: 420dp; }
+s-crew .sw-cols { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; }
+s-crew .sw-crews { flex: 1 1 0; min-width: 0; height: 100%; }
+/* what the deal is about gives way on a low screen, the amount and the button keep their places */
+s-crew .sw-about { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
+s-crew .sw-price { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 36dp; }
+s-crew .sw-k { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; color: @{color.textSecond}; }
+s-crew .sw-v { flex: 0 0 auto; font-size: 26dp; line-height: 1.2; font-weight: bold; color: @{color.brass}; }
+s-crew .sw-note { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; padding: 0 3dp; font-size: @{type.small}dp; line-height: 1.3; color: @{color.textSecond}; }
+s-crew .sw-note-text { flex: 1 1 0; min-width: 0; }
+s-crew .sw-do { flex: 0 0 auto; }
+/* a low screen (780 dp at the largest interface size): the price whole, the notes under it are scrolled to */
+@media (max-height: 340dp) {
+    s-crew .sw-about { padding-right: 6dp; }
+    s-crew .sw-price { min-height: 24dp; }
+    s-crew .sw-v { font-size: @{type.name}dp; }
+}

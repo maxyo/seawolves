@@ -37,8 +37,9 @@ int TouchLegCrew_Figure(aref model, string nodes)
 	return UiAmount(model.(node).label, node);
 }
 
-// The ship's other lines: its upkeep and its food.
-string TouchLegCrew_Notes[2] = {"MONEY_SHIP", "FOOD_SHIP"};
+// The ship's other lines, by what each is of: its upkeep and how long its supplies last.
+string TouchLegCrew_Notes[4] = {"MONEY_SHIP", "FOOD_SHIP", "RUM_SHIP", "MEDICAMENT_SHIP"};
+string TouchLegCrew_Of[4] = {"money", "food", "rum", "medicine"};
 
 void TouchAdpCrew_State(aref ui, aref out)
 {
@@ -49,7 +50,6 @@ void TouchAdpCrew_State(aref ui, aref out)
 	aref ships;
 	makearef(ships, out.ships);
 	TouchLegLib_Choices(model, "SHIPS_SCROLL", ships);
-	out.info = UiOneLine(TouchLegLib_Label(model, "INFO_SHIP"));
 	out.aboard = TouchLegCrew_Figure(model, ui.data.aboard);
 	out.ashore = TouchLegCrew_Figure(model, ui.data.ashore);
 	// SetBackupQty keeps both crews as they were before the amount set (the window's origin); a crew without a
@@ -74,17 +74,21 @@ void TouchAdpCrew_State(aref ui, aref out)
 	object purse;
 	out.purse = "";
 	if (TouchLegLib_Purse(model, &purse)) out.purse = purse.value;
-	out.notes = "";
+	aref notes;
+	makearef(notes, out.notes);
 	for (int i, string node: TouchLegCrew_Notes)
 	{
 		string note = UiOneLine(TouchLegLib_Label(model, node));
 		if (note == "") continue;
-		if (out.notes != "") out.notes = out.notes + " · ";
-		out.notes = out.notes + note;
+		aref at = TouchLib_Add(notes, "n");
+		at.of = TouchLegCrew_Of[i];
+		at.text = note;
 	}
+	ref captain = TouchLegLib_ScrollCaptain("SHIPS_SCROLL");
 	aref crew;
 	makearef(crew, out.ship);
-	TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", TouchLegLib_ScrollCaptain("SHIPS_SCROLL"), crew);
+	TouchLegLib_CrewLimits(captain, crew);
+	TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", captain, crew);
 	makearef(crew, out.tavern);
 	TouchLegLib_Crew(model, "TABLE_CREW2", "CREW_MORALE_TEXT2", TouchLegCrew_Town(), crew);
 }

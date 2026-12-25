@@ -176,20 +176,46 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "v": "<goods.hold> 400"
+      }
+     ],
+     "id": "Balls",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Balls"
+     },
+     "name": "Ядра",
+     "sides": [],
+     "text": ""
+    },
     "contraband": {
      "disabled": false,
      "label": "Закупать контрабанду",
      "on": false,
      "reason": ""
     },
+    "deal": {
+     "all": false,
+     "disabled": false,
+     "label": "<goods.order>",
+     "max": 1200,
+     "min": 0,
+     "reason": "",
+     "summary": "-",
+     "value": 600
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
+       "icon": "",
        "label": "<goods.hold>"
       },
       {
-       "icon": "scroll",
+       "icon": "",
        "label": "<goods.order>"
       }
      ],
@@ -208,7 +234,7 @@
        },
        "name": "Ядра",
        "reason": "",
-       "selected": false
+       "selected": true
       },
       {
        "cells": [
@@ -287,7 +313,13 @@
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<goods.save>",
+     "reason": "",
+     "sub": ""
+    },
     "subject": {
      "label": "Люггер 'Ласточка'",
      "list": false,
@@ -344,20 +376,46 @@
       "variant": "secondary"
      }
     ],
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "v": "<goods.hold> 300"
+      }
+     ],
+     "id": "Powder",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Powder"
+     },
+     "name": "Порох",
+     "sides": [],
+     "text": ""
+    },
     "contraband": {
      "disabled": false,
      "label": "Закупать контрабанду",
      "on": false,
      "reason": ""
     },
+    "deal": {
+     "all": false,
+     "disabled": false,
+     "label": "<goods.order>",
+     "max": 1000,
+     "min": 0,
+     "reason": "",
+     "summary": "-",
+     "value": 520
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
+       "icon": "",
        "label": "<goods.hold>"
       },
       {
-       "icon": "scroll",
+       "icon": "",
        "label": "<goods.order>"
       }
      ],
@@ -421,18 +479,7 @@
        },
        "name": "Порох",
        "reason": "",
-       "selected": true,
-       "q": {
-        "all": false,
-        "disabled": false,
-        "label": "<goods.order>",
-        "max": 1000,
-        "min": 0,
-        "reason": "",
-        "summary": "-",
-        "unit": "<goods.pieces>",
-        "value": 520
-       }
+       "selected": true
       },
       {
        "cells": [
@@ -710,20 +757,46 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "v": "<goods.hold> 300"
+      }
+     ],
+     "id": "Powder",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Powder"
+     },
+     "name": "Порох",
+     "sides": [],
+     "text": ""
+    },
     "contraband": {
      "disabled": false,
      "label": "Закупать контрабанду",
      "on": false,
      "reason": ""
     },
+    "deal": {
+     "all": false,
+     "disabled": true,
+     "label": "<goods.order>",
+     "max": 1000,
+     "min": 0,
+     "reason": "",
+     "summary": "-",
+     "value": 400
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
+       "icon": "",
        "label": "<goods.hold>"
       },
       {
-       "icon": "scroll",
+       "icon": "",
        "label": "<goods.order>"
       }
      ],
@@ -787,18 +860,7 @@
        },
        "name": "Порох",
        "reason": "",
-       "selected": true,
-       "q": {
-        "all": false,
-        "disabled": true,
-        "label": "<goods.order>",
-        "max": 1000,
-        "min": 0,
-        "reason": "",
-        "summary": "-",
-        "unit": "<goods.pieces>",
-        "value": 400
-       }
+       "selected": true
       },
       {
        "cells": [
@@ -832,7 +894,13 @@
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<goods.save>",
+     "reason": "",
+     "sub": ""
+    },
     "subject": {
      "label": "Люггер 'Ласточка'",
      "list": false,
