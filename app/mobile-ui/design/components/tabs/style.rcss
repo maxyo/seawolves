@@ -27,6 +27,11 @@ c-tabs.look-segment.wrap .tabs-tab { flex: 1 0 auto; padding: 0 10dp; border-bot
 c-tabs.look-segment .tabs-tab.sel { shadow: @{color.brassLit} 0 -3dp 0 0 inset; }
 c-tabs.look-segment .tabs-tab.pressed { background-color: @{color.brassGlow/.34}; }
 
+/* pictured: the icon over its word; the words in the text face, small, so that five stand in a phone's list */
+c-tabs.pictured .tabs-tab { flex-direction: column; justify-content: center; gap: 1dp; }
+c-tabs.pictured .tabs-lt { font-family: "@{font.body}"; font-size: @{type.min}dp; line-height: 1.15; }
+@media (max-width: @{spec.wordsAbove}dp) { c-tabs.pictured .tabs-label { display: none; } }
+
 /* rail: vertical list */
 c-tabs.look-rail { flex-direction: column; gap: 0; border-bottom-width: 0; }
 c-tabs.look-rail.compact { max-width: @{spec.compactWidth}dp; }

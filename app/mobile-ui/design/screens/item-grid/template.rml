@@ -1,5 +1,6 @@
-<t-for each="rows" as="r" key="r.id"><div data-reveal?="{{ r.selected ? r.id : '' }}" class="ig-cell{{ r.selected ? ' sel' : '' }}" data-action="row" data-value="{{r.id}}" data-tip="{{r.label}}">
+<t-for each="rows" as="r" key="r.id"><div data-reveal?="{{ r.selected ? r.id : '' }}" class="ig-cell{{ r.selected ? ' sel' : '' }}{{ opt(r.name) ? ' named' : '' }}" data-action="row" data-value="{{r.id}}" data-tip="{{r.label}}">
 <div class="ig-item"><div class="ig-pic"><ui-game-image texture="{{r.image.texture}}" fit="contain"/></div>
 <t-if test="r.badge"><div class="ig-badge"><c-icon icon="{{r.badge}}" size="14" tone="{{ r.badge == 'check' ? 'green' : 'gold' }}"/></div></t-if>
 <t-if test="r.count"><div class="ig-count">{{r.count}}</div></t-if><div class="ig-rim"></div></div>
+<t-if test="opt(r.name)"><ui-clamp class="ig-name" lines="3" min-size="@{type.min}" text="{{r.name}}"/></t-if>
 </div></t-for>

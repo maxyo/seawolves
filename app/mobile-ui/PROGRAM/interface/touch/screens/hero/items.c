@@ -54,11 +54,32 @@ void TouchItems_Slots(aref game, aref view)
 		at.label = slot.label;
 		at.days = "";
 		if (slot.days != "") at.days = slot.days + " " + UiText("common.days_short");
+		if (slot.charge != "") at.days = slot.charge;
+		at.mark = slot.mark;
+		if (CheckAttribute(slot, "ammo")) TouchLib_Copy(at, "ammo", slot, "ammo");
 		at.icon = slot.icon;
 		at.selected = TouchItems.filter == slot.id;
 		at.takes = false;
 		if (open >= 0) at.takes = TouchItems_Takes(slot, TouchLib_Item(game, "rows", open), open);
 		if (CheckAttribute(slot, "image")) TouchLib_Copy(at, "image", slot, "image");
+	}
+}
+
+// The games draw many things with one picture (letters, keys, notes, logbooks): those of the list that share theirs
+// carry their names.
+void TouchItems_Names(aref rows)
+{
+	object seen;
+	for (int k = 0; k < GetAttributesNum(rows); k++)
+	{
+		aref row = GetAttributeN(rows, k);
+		if (!CheckAttribute(row, "image.image")) continue;
+		string picture = row.image.image;
+		if (CheckAttribute(row, "image.group")) picture = row.image.group + "/" + picture;
+		if (!CheckAttribute(&seen, picture)) { seen.(picture) = k; continue; }
+		aref other = GetAttributeN(rows, sti(seen.(picture)));
+		other.name = other.label;
+		row.name = row.label;
 	}
 }
 
@@ -81,8 +102,10 @@ void TouchItems_Rows(aref game, aref view)
 			else { if (sti(row.quest)) at.badge = "quest"; }
 			at.count = "";
 			if (sti(row.count) > 1) at.count = "×" + row.count;
+			at.name = "";
 		}
 	}
+	TouchItems_Names(rows);
 	view.empty.icon = "chest";
 	view.empty.text = UiText("items.none");
 	if (TouchItems.filter == "") return;
@@ -100,35 +123,76 @@ void TouchItems_Figure(aref figures, string key, string value)
 	at.v = value;
 }
 
-// The figures, each with its difference from the worn one: green where the item is better, red where worse; a figure
-// with no better side keeps its difference plain.
+// value's difference from the worn thing's as out.{t, tone}: green where the item is better, red where worse, plain
+// where the figure has no better side; "" where they are written alike.
+void TouchItems_Change(aref out, float value, float worn, int digits, int better)
+{
+	out.t = "";
+	out.tone = "";
+	float change = value - worn;
+	string shown = TouchItems_Number(abs(change), digits);
+	if (shown == TouchItems_Number(0.0, digits)) return;
+	if (change > 0) out.t = "+" + shown;
+	else out.t = "−" + shown;
+	if (better == 0) return;
+	out.tone = "danger";
+	if ((change > 0) == (better > 0)) out.tone = "ok";
+}
+
+// The figures with their differences from the worn one's; a range has the difference of both its ends.
 void TouchItems_Compared(aref detail, aref figures)
 {
 	for (int n = 0; n < TouchLib_Count(detail, "figures"); n++)
 	{
 		aref figure = TouchLib_Item(detail, "figures", n);
 		int digits = sti(figure.digits);
-		float value = stf(figure.value);
+		int better = sti(figure.better);
 		aref at = TouchLib_Add(figures, "f");
 		at.k = UiText(figure.key);
-		at.v = TouchItems_Number(value, digits);
+		at.v = TouchItems_Number(stf(figure.value), digits);
+		if (CheckAttribute(figure, "to")) at.v = at.v + "–" + TouchItems_Number(stf(figure.to), digits);
+		if (figure.unit != "") at.v = UiFill(UiText(figure.unit), at.v);
+		at.d = "";
+		at.dTone = "";
+		at.e = "";
+		at.eTone = "";
+		object change;
 		if (CheckAttribute(figure, "against"))
 		{
-			float change = value - stf(figure.against);
-			string shown = TouchItems_Number(abs(change), digits);
-			if (shown != TouchItems_Number(0.0, digits))
-			{
-				if (change > 0) at.d = "+" + shown;
-				else at.d = "−" + shown;
-				int better = sti(figure.better);
-				if (better != 0)
-				{
-					at.dTone = "danger";
-					if ((change > 0) == (better > 0)) at.dTone = "ok";
-				}
-			}
+			TouchItems_Change(&change, stf(figure.value), stf(figure.against), digits, better);
+			at.d = change.t;
+			at.dTone = change.tone;
+		}
+		if (CheckAttribute(figure, "againstTo"))
+		{
+			TouchItems_Change(&change, stf(figure.to), stf(figure.againstTo), digits, better);
+			at.e = change.t;
+			at.eTone = change.tone;
 		}
 	}
+}
+
+// The thing's weight, of several all together with how many of what each weighs.
+void TouchItems_Weight(aref detail, aref row, aref at)
+{
+	at.weight = "";
+	if (detail.weight == "") return;
+	string one = TouchItems_Number(stf(detail.weight), 1);
+	at.weight.v = one;
+	at.weight.of = "";
+	at.weight.d = "";
+	at.weight.dTone = "";
+	if (sti(row.count) > 1)
+	{
+		at.weight.v = row.weight;
+		at.weight.of = row.count + " × " + one;
+		return;
+	}
+	if (!CheckAttribute(detail, "weightAgainst")) return;
+	object change;
+	TouchItems_Change(&change, stf(detail.weight), stf(detail.weightAgainst), 1, -1);
+	at.weight.d = change.t;
+	at.weight.dTone = change.tone;
 }
 
 void TouchItems_Detail(aref game, aref view)
@@ -159,12 +223,7 @@ void TouchItems_Detail(aref game, aref view)
 		figure.v = stat.value;
 		TouchLib_Copy(figure, "image", stat, "image");
 	}
-	if (detail.weight != "") TouchItems_Figure(figures, UiText("items.weight"), TouchItems_Number(stf(detail.weight), 1));
-	if (sti(row.count) > 1)
-	{
-		TouchItems_Figure(figures, UiText("items.count"), row.count);
-		TouchItems_Figure(figures, UiText("items.weight_all"), row.weight);
-	}
+	TouchItems_Weight(detail, row, at);
 	if (detail.term != "")
 	{
 		string term = detail.term;
@@ -184,6 +243,9 @@ void TouchItems_Detail(aref game, aref view)
 		extra.disabled = !sti(offered.can);
 		extra.reason = offered.reason;
 		extra.busy = UiPending(extra.id);
+		// The window's only button for the thing is the main one.
+		extra.variant = "secondary";
+		if (detail.action.label == "" && TouchLib_Count(detail, "more") == 1) extra.variant = "primary";
 		UiOn(extra.id, "");
 	}
 	at.discard = "";
@@ -192,8 +254,17 @@ void TouchItems_Detail(aref game, aref view)
 		at.discard.disabled = !sti(detail.discard.can);
 		at.discard.reason = detail.discard.reason;
 	}
-	at.action = ""; // none: the game offers no action for this item
+	at.turn = "";
+	if (CheckAttribute(detail, "turn"))
+	{
+		at.turn.label = UiText(detail.turn.key);
+		at.turn.disabled = !sti(detail.turn.can);
+		at.turn.reason = detail.turn.reason;
+	}
+	// No button where the game has no use for the thing, nor for a worn one it never takes off.
+	at.action = "";
 	if (detail.action.label == "") return;
+	if (!sti(detail.action.can) && (row.group == "" || (sti(detail.worn) && sti(detail.told)))) return;
 	string reason = detail.action.reason;
 	if (reason == "") reason = UiText("items.unavailable");
 	bool warn = sti(detail.action.warn);
@@ -342,8 +413,10 @@ void TouchItems_Show(aref game)
 		aref at = TouchLib_Add(tabs, "t");
 		at.id = tab.id;
 		at.label = tab.label;
+		at.icon = tab.icon;
 		at.selected = tab.selected;
 	}
+	if (CheckAttribute(game, "exchange")) view.exchange = game.exchange.label;
 	TouchItems_Rows(game, view);
 	TouchItems_Detail(game, view);
 	TouchItems_Discard(game, view);
@@ -384,6 +457,8 @@ void TouchItems_Build()
 	UiOn("items", "row");
 	UiOn("item-equip", "");
 	UiOn("item-discard", "");
+	UiOn("item-turn", "");
+	UiOn("items-exchange", "");
 	UiOn("item-slots", "slot");
 	if (TouchItems.filter != "") UiOn("filter-off", "");
 	if (CheckAttribute(game, "discard"))
@@ -515,6 +590,22 @@ void TouchItems_Tap()
 		if (TouchLib_Find(game, "detail.more", "id", button) < 0) return;
 		TouchItems.asked = "";
 		TouchAdpItems_More(ui, button);
+		UiHold();
+		return;
+	}
+	if (id == "item-turn")
+	{
+		if (!CheckAttribute(game, "detail.turn")) return;
+		if (!sti(game.detail.turn.can)) return;
+		TouchAdpItems_Turn(ui, game.detail.turn.node);
+		UiHold();
+		return;
+	}
+	if (id == "items-exchange")
+	{
+		if (!CheckAttribute(game, "exchange")) return;
+		if (!sti(game.exchange.can)) return;
+		TouchAdpItems_Exchange(ui);
 		UiHold();
 		return;
 	}

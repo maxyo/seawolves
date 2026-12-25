@@ -83,6 +83,12 @@ c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
     c-header.untitled > .sections > .section { width: @{spec.subjectArrowNarrow}dp; }
     c-header.untitled > .stat.big { font-size: @{spec.font.stat}dp; }
 }
+/* six sections, a name and a figure: the arrows go, the name opens the list of everybody */
+@media (max-width: @{spec.arrowsAbove}dp) {
+    c-header.untitled > .subject.pair.listed { min-width: 0; }
+    c-header.untitled > .subject.pair.listed > .arrow { display: none; }
+    c-header.untitled > .subject.pair.listed > .who > .who-more { display: block; }
+}
 c-header > .subject > .arrow.off.pressed { background-color: transparent; }
 
 /* stats: at most two, apart enough to read as two */

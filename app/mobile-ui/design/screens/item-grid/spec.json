@@ -1,8 +1,8 @@
 {
   "tag": "s-item-grid",
-  "doc": "Screen part of s-items: the things carried as the game's pictures, as many a row as the width holds, with the count and the worn / quest mark on them; a tap reports `row` with the item's id, a long press names it; the selected one is scrolled into view when the selection changes (reveal).",
+  "doc": "Screen part of s-items: the things carried as the game's pictures, as many a row as the width holds, with the count and the worn / quest mark on them; one with a `name` (its picture is another thing's too) has it beside the picture, three cells wide; a tap reports `row` with the item's id, a long press names it; the selected one is scrolled into view when the selection changes (reveal).",
   "props": {
-    "rows": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "image": "picture", "badge": "text", "count": "text", "selected": "bool"}]}
+    "rows": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "image": "picture", "badge": "text", "name": "text", "count": "text", "selected": "bool"}]}
   },
   "behaviors": ["press", "reveal"],
   "constants": {"pressRoot": false, "tall": 520}

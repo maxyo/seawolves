@@ -1,15 +1,17 @@
 {
   "tag": "c-tabs",
+  "doc": "The tabs of a page or a list. Items with an `icon` (all of them or none) stand as the icon over its small word: many categories in a narrow list; below spec.wordsAbove dp of screen the word goes and the icon is its name on a long press.",
   "props": {
     "look": {"type": "enum", "options": ["bar", "segment", "rail"], "default": "bar"},
     "compact": {"type": "bool", "default": false},
     "stretch": {"type": "bool", "default": false},
     "wrap": {"type": "bool", "default": false},
     "surface": {"type": "enum", "options": ["wood", "parchment"], "default": "wood"},
-    "items": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "selected": "bool", "badge": "text", "disabled": "bool", "reason": "text"}]}
+    "items": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "icon": "text", "selected": "bool", "badge": "text", "disabled": "bool", "reason": "text"}]}
   },
   "classes": {
-    "single": "len(items) < 2"
+    "single": "len(items) < 2",
+    "pictured": "len(items) > 0 && opt(items[0].icon)"
   },
   "behaviors": ["press"],
   "constants": {
@@ -17,6 +19,8 @@
     "height": {"bar": @{size.tabBar}, "segment": @{size.touchMin}, "rail": @{size.touch}},
     "compactWidth": 128,
     "font": {"label": @{type.body}, "count": @{type.caption}},
-    "badge": 18
+    "badge": 18,
+    "icon": 22,
+    "wordsAbove": 720
   }
 }

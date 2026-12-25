@@ -134,6 +134,11 @@
   зелья открытым остаётся оно же, место, куда идёт вещь, подсвечено. Вес сверх предела — красный.
 - Caribbean Legend, предметы: вещь снова можно выбросить; выбор пуль при надетых пистоле и мушкете больше не подменяет
   экран простым списком.
+- Предметы: вещи, которые игра рисует одной картинкой (письма, ключи, записки, судовые журналы), подписаны прямо в
+  списке. Урон — одной строкой «от и до», вес — в заголовке, у стопки — общий и за штуку; карта видна во всё окно, а
+  кнопки, которая ничего не делает, больше нет.
+- Caribbean Legend, предметы: шляпу можно спрятать, не снимая, офицеру — выбрать, за что браться сначала: за клинок или
+  мушкет; есть кнопка обмена. На местах видно, чем заряжено оружие.
 - Кости в таверне: стакан похож на стакан.
 - В окне нового героя видно, сколько очков осталось.
 - Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
@@ -362,6 +367,11 @@
   a potion is drunk it stays open for the next one, and the slot a thing goes to is lit. A load over the limit is red.
 - Caribbean Legend, items: a thing can be thrown away again; choosing bullets with a pistol and a musket worn no
   longer replaces the screen with a plain list.
+- Items: things the game draws with one picture (letters, keys, notes, logbooks) carry their names in the list. Damage is
+  one line, from and to; the weight stands in the head, a pile's whole and apiece; a map is seen in the whole window, and
+  a button that does nothing is gone.
+- Caribbean Legend, items: a hat can be hidden without taking it off, an officer told which to take up first, blade or
+  musket; the exchange has its button. The slots show what a weapon is loaded with.
 - Tavern dice: the cup looks like a cup.
 - The window of a new hero shows how many points are left.
 - Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the

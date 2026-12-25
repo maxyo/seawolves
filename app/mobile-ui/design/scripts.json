@@ -702,18 +702,16 @@
             "figures": {
               "blade": {
                 "f0": {"attr": "Attack", "key": "items.attack", "digits": 1, "better": 1},
-                "f1": {"attr": "Balance", "key": "items.balance", "digits": 1, "better": 0},
-                "f2": {"attr": "Weight", "key": "items.weight", "digits": 1, "better": -1}
+                "f1": {"attr": "Balance", "key": "items.balance", "digits": 1, "better": 0}
               },
               "gun": {
-                "f0": {"attr": "dmg_min", "key": "items.dmg_min", "digits": 0, "better": 1},
-                "f1": {"attr": "dmg_max", "key": "items.dmg_max", "digits": 0, "better": 1},
-                "f2": {"attr": "chargespeed", "key": "items.reload", "digits": 0, "better": -1},
-                "f3": {"attr": "accuracy", "key": "items.accuracy", "digits": 0, "better": 1},
-                "f4": {"attr": "Weight", "key": "items.weight", "digits": 1, "better": -1}
+                "f0": {"attr": "dmg_min", "to": "dmg_max", "key": "items.damage", "digits": 0, "better": 1},
+                "f1": {"attr": "accuracy", "key": "items.accuracy", "unit": "items.percent", "digits": 0, "better": 1},
+                "f2": {"attr": "chargespeed", "key": "items.reload", "unit": "items.seconds", "digits": 0, "better": -1}
               }
             },
             "kinds": {"blade": "FencingType"},
+            "tabs": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "sack", "TABBTN_4": "c-amulet"},
             "quest": {"QUESTITEMS": true, "QUESTITEM": true},
             "describe": {"file": "ItemsDescribe.txt"},
             "load": "Weight_TEXT"
@@ -1139,23 +1137,30 @@
             ["Dublon", "text"], ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"], ["I_*", "button"],
             ["A_*", "image"], ["STR_BUTTONS", "text"], ["RANK", "text"], ["RANK2", "text"], ["RANK_PROGRESS", "text"],
             ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"],
-            ["QTY_*", "text|button|edit|image"], ["V_QTY_EDIT", "image"]
+            ["QTY_*", "text|button|edit|image"], ["V_QTY_EDIT", "image"], ["HAT_CHECKBOX", "check"],
+            ["MUSKET_PRIORITY_CHECKBOX", "image"], ["EXCHANGE_BUTTON", "button"], ["TABLE_OTHER", "choice"]
           ],
           "data": {
             "more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON",
+            "tabs": {
+              "TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "c-amulet", "TABBTN_4": "potion", "TABBTN_5": "sack"
+            },
+            "show": {"node": "HAT_CHECKBOX", "group": "hat", "on": "items.hat_show", "off": "items.hat_hide"},
+            "first": {"node": "MUSKET_PRIORITY_CHECKBOX", "blade": "items.first_blade", "musket": "items.first_musket"},
+            "exchange": "EXCHANGE_BUTTON",
             "discard": {
               "free": "iCharQty", "quest": "bQuestItem", "wornWords": "DropErrore", "questWords": "DropErrorq",
               "ok": "QTY_OK_BUTTON QTY_OK_BUTTON_S", "cancel": "QTY_CANCEL_BUTTON QTY_CANCEL_BUTTON_S"
             },
             "slots": {
               "s0": {"node": "ITEM_1", "group": "blade", "label": "items.slot_blade", "icon": "sabre"},
-              "s1": {"node": "ITEM_2", "group": "gun", "label": "items.slot_gun", "icon": "pistol"},
-              "s2": {"node": "ITEM_5", "group": "musket", "label": "items.slot_musket", "icon": "musket"},
+              "s1": {"node": "ITEM_2", "group": "gun", "label": "items.slot_gun", "icon": "pistol", "ammo": "ITEM_2B"},
+              "s2": {"node": "ITEM_5", "group": "musket", "label": "items.slot_musket", "icon": "musket", "ammo": "ITEM_5B"},
               "s3": {"node": "ITEM_3", "group": "spyglass", "label": "items.slot_spyglass", "icon": "spyglass"},
               "s4": {"node": "ITEM_4", "group": "cirass", "label": "items.slot_cirass", "icon": "shield"},
               "s5": {"node": "ITEM_4L", "group": "lantern", "label": "items.slot_lantern", "icon": "lantern"},
-              "s6": {"node": "ITEM_11", "group": "hat", "label": "items.slot_hat", "icon": "hero"},
-              "s7": {"node": "ITEM_6", "group": "talisman", "label": "items.slot_talisman", "icon": "c-ruby"},
+              "s6": {"node": "ITEM_11", "group": "hat", "label": "items.slot_hat", "icon": "hero", "charge": "SLOT11_TEXT"},
+              "s7": {"node": "ITEM_6", "group": "talisman", "label": "items.slot_talisman", "icon": "c-ruby", "charge": "SLOT6_TEXT"},
               "s8": {"node": "ITEM_7", "group": "tool", "label": "items.slot_tool", "icon": "compass"}
             },
             "artefact": {

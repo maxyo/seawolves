@@ -199,7 +199,7 @@ string GetClampedSaveName(string text, int number)
 }
 
 // What the items adapter calls of the game: Items[] (the rows of the equipment window's list tr1..tr7: a worn blade, a
-// lantern, gems, an amulet), the hero Characters[1] and an officer Characters[2] in the people's list, what the hero
+// lantern, gems, an amulet, a worn hat), the hero Characters[1] and an officer Characters[2] in the people's list, what the hero
 // wears (equip.<group>, equip_item.<slot>).
 object Items[8];
 
@@ -297,7 +297,7 @@ void TestItems()
 	TestItem(4, "gem2", "", "0.1");
 	TestItem(5, "gem3", "", "0.1");
 	TestItem(6, "amulet1", "slot", "0.1");
-	TestItem(7, "gem4", "", "0.1");
+	TestItem(7, "hat1", "hat", "0.1");
 	for (int k = 1; k <= 7; k++)
 	{
 		string tr = "tr" + k;
@@ -307,6 +307,7 @@ void TestItems()
 	Characters[1].name = "Hero";
 	Characters[1].FaceId = "201";
 	Characters[1].equip.blade = "blade1";
+	Characters[1].equip.hat = "hat1";
 	Characters[1].equip_item.slot1 = "";
 	Characters[1].equip_item.slot2 = "";
 	Characters[1].equip_item.slot3 = "";

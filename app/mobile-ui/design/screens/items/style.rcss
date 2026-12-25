@@ -1,5 +1,5 @@
 /* s-items: what is worn, the things carried, the open one on parchment: the sheet's width is a share of the screen, the
-   things take the rest. The map window: the game's picture as large as the height allows, its text beside it. */
+   things take the rest. The map window: the game's picture to pan and zoom (c-map-view), its text beside it. */
 s-items { display: block; width: 100%; height: 100%; }
 s-items .it-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; }
 s-items .it-worn { flex: 0 0 auto; width: auto; height: 100%; }
@@ -7,7 +7,7 @@ s-items .it-worn-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 s-items .it-list { flex: 1 1 0; min-width: 0; height: 100%; }
 s-items .it-tabs { flex: 0 0 auto; border-bottom: 1dp @{color.brassLine/.35}; overflow-x: auto; overflow-y: hidden; }
 /* the game's categories share the list's width, each as wide as its word asks; more than it holds scroll */
-s-items .it-tabs c-tabs.look-segment.stretch .tabs-tab { flex: 1 0 auto; min-width: 48dp; padding: 0 5dp; }
+s-items .it-tabs c-tabs.look-segment.stretch .tabs-tab { flex: 1 0 auto; min-width: 48dp; padding: 0 3dp; }
 s-items .it-filter { flex: 0 0 auto; box-sizing: border-box; height: @{size.touch}dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; padding-left: @{space.md}dp;
     background-color: @{color.woodHead}; border-bottom: 1dp @{color.brassLine/.35}; }
 s-items .it-filter-name { flex: 1 1 0; min-width: 0; font-weight: bold; color: @{color.brass}; }
@@ -15,18 +15,21 @@ s-items .it-things { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 s-items .it-note { flex: 0 0 auto; padding: @{space.sm}dp @{space.md}dp; }
 s-items .it-detail { flex: 0 0 auto; width: 38.4%; max-width: 420dp; height: 100%; }
 s-items .it-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-s-items .it-head { display: flex; flex-direction: row; align-items: center; gap: 14dp; padding: 2dp; }
+s-items .it-head { display: flex; flex-direction: row; align-items: center; gap: 12dp; padding: 2dp; }
 /* the picture is the sheet's first thing: a brass rim, a deep shadow on the paper, light round it */
-s-items .it-pic { position: relative; flex: 0 0 auto; width: 96dp; height: 96dp; shadow: @{color.brassDeep} 0 0 0 1dp, @{color.paperLight/.55} 0 0 16dp 6dp, @{color.black/.6} 0 4dp 9dp 1dp; }
+s-items .it-pic { position: relative; flex: 0 0 auto; width: 84dp; height: 84dp; shadow: @{color.brassDeep} 0 0 0 1dp, @{color.paperLight/.55} 0 0 16dp 6dp, @{color.black/.6} 0 4dp 9dp 1dp; }
 s-items .it-pic.image-missing { background-color: @{color.dangerFill/.4}; }
 s-items .it-names { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3dp; }
 s-items .it-title { font-size: @{type.title}dp; line-height: 1.15; color: @{color.ink}; font-family: "@{font.carved}"; font-weight: normal; }
 s-items .it-sub { font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
-s-items .it-state { display: flex; flex-direction: row; align-items: center; gap: 5dp; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
-s-items .it-state.on { color: @{color.leaf}; font-weight: bold; }
-s-items .it-state > ui-clamp { flex: 1 1 0; min-width: 0; }
-s-items .it-figures { display: flex; flex-direction: row; flex-wrap: wrap; row-gap: 2dp; margin-top: 8dp; padding: 5dp 0; border-top: 1dp @{color.inkRule/.55}; border-bottom: 1dp @{color.inkRule/.55}; }
-s-items .it-fig { display: flex; flex-direction: column; flex: 0 0 auto; min-width: 31%; max-width: 100%; box-sizing: border-box; padding: 0 5dp 0 2dp; }
+s-items .it-state { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12dp; font-size: @{type.small}dp; line-height: 1.3; }
+s-items .it-on { display: flex; flex-direction: row; align-items: center; gap: 4dp; color: @{color.leaf}; font-weight: bold; }
+s-items .it-weight { display: flex; flex-direction: row; align-items: center; gap: 5dp; white-space: nowrap; }
+s-items .it-weight-v { font-weight: bold; color: @{color.ink}; }
+s-items .it-weight-of { color: @{color.inkMuted}; }
+s-items .it-figures { display: flex; flex-direction: row; flex-wrap: wrap; column-gap: 8dp; row-gap: 2dp; margin-top: 8dp; padding: 5dp 0; border-top: 1dp @{color.inkRule/.55}; border-bottom: 1dp @{color.inkRule/.55}; }
+s-items .it-against { flex: 0 0 100%; min-width: 0; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
+s-items .it-fig { display: flex; flex-direction: column; flex: 0 0 auto; max-width: 100%; }
 s-items .it-fig-line { display: flex; flex-direction: row; align-items: baseline; column-gap: 5dp; }
 s-items .it-fig-v { flex: 0 0 auto; font-size: @{type.name}dp; line-height: 1.25; font-weight: bold; color: @{color.ink}; white-space: nowrap; }
 s-items .it-fig-d { flex: 0 0 auto; font-size: @{type.small}dp; line-height: 1.25; font-weight: bold; color: @{color.inkMuted}; white-space: nowrap; }
@@ -38,22 +41,23 @@ s-items .it-text { margin-top: 8dp; font-size: @{type.body}dp; line-height: 1.4;
 s-items .it-actions { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
 s-items .it-actions > c-button { flex: 1 1 0; min-width: 0; }
 s-items .it-bin { flex: 0 0 auto; margin: 0 8dp 0 -8dp; }
-s-items .it-map { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
-s-items .it-map-text { flex: 0 0 auto; width: 32%; min-width: 240dp; max-width: 420dp; height: 100%; }
+s-items .it-map-text { flex: 0 0 auto; width: 40%; max-width: 460dp; height: 100%; }
 s-items .it-map-text .it-text { margin-top: 0; }
 @media (max-width: @{spec.narrowBelow}dp) {
     s-items .it-cols { gap: @{space.sm}dp; }
+    s-items .it-detail { width: 37%; }
     s-items .it-pic { width: 72dp; height: 72dp; }
     s-items .it-head { gap: 10dp; }
-    s-items .it-fig { padding-right: 6dp; }
+    s-items .it-state { column-gap: 8dp; font-size: @{type.caption}dp; }
     s-items .it-fig-v { font-size: @{type.body}dp; }
     s-items .it-actions { gap: 6dp; }
-    s-items .it-actions > c-button { padding: 0 5dp; }
+    s-items .it-actions > c-button { padding: 0 2dp; }
     s-items .it-bin { margin-right: 0; }
 }
 @media (max-height: @{spec.short}dp) {
     s-items .it-pic { width: 56dp; height: 56dp; }
     s-items .it-title { font-size: @{type.body}dp; }
+    s-items .it-sub { display: none; }
     s-items .it-figures { margin-top: 4dp; padding: 3dp 0; }
 }
 @media (min-height: @{spec.tall}dp) {

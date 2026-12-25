@@ -4,15 +4,20 @@
 // tr<n>.index), what each slot holds the game's equipment functions and its pictures ITEM_<n> / SLOT_ITEM_<n>; the
 // button EQUIP_BUTTON is the game's: its caption and whether it may be pressed are the game's answer to the row chosen
 // (SetItemInfo).
-// data: load (the node of the weight carried), slots.s<k>.{node, group, label, icon, place} (the window's pictures of what is worn, in our order; place: of
-// the two of a group the game wears in two places, places.<group>, which one), artefact.{group,
-// label, icon, nodes.<the game's slot>} (the artefact slots: a person has those of chr.equip_item),
-// figures.<group>.f<n>.{attr, key, digits, better} (the attributes of an item of that group set against the worn
-// one), kinds.<group> (the attribute naming its kind), quest.<item type> (the quest items' types), describe.{node |
+// data: load (the node of the weight carried), slots.s<k>.{node, group, label, icon, place, charge, ammo} (the window's
+// pictures of what is worn, in our order; place: of the two of a group the game wears in two places, places.<group>,
+// which one; charge: the node that writes what is left in it; ammo: the node of the picture of what it is loaded with),
+// artefact.{group, label, icon, nodes.<the game's slot>} (the artefact slots: a person has those of chr.equip_item),
+// figures.<group>.f<n>.{attr, to, key, unit, digits, better} (the attributes of an item of that group set against the worn
+// one; to: the attribute that ends the range attr starts), kinds.<group> (the attribute naming its kind), quest.<item type> (the quest items' types), describe.{node |
 // file} (where the item's description is), stats (the node of the window's own table of an item's figures),
 // discard.{free, quest, wornWords, questWords, ok, cancel} (the window's own way to throw an item away, opened by the row's activation: its globals of how
 // many are free and whether a quest needs it, the game's words why not, its confirm and cancel buttons by either of
-// its two windows), type (the node that names the kind of the item described).
+// its two windows), type (the node that names the kind of the item described), tabs.<node> (our icon of a category; one of a modification has its word alone),
+// show.{node, group, on, off} (the window's switch that shows a worn thing of that group on the person or hides it, the
+// string keys of what a tap does), first.{node, <group> = string key} (the picture that is also the button of the weapon
+// the person takes up first: it shows that weapon, one of the groups named), exchange (the node of the button to the
+// exchange).
 
 aref TouchLegItems_Data(aref ui)
 {
@@ -119,6 +124,78 @@ int TouchLegItems_RowOf(aref out, string id)
 	return -1;
 }
 
+// The window's switch that shows a worn thing on the person is there and off.
+bool TouchLegItems_Off(aref model, aref show)
+{
+	if (TouchLib_Count(model, show.node + ".rows") == 0) return false;
+	aref row = TouchLib_Item(model, show.node + ".rows", 0);
+	return row.value != "1";
+}
+
+// The group of the weapon the person takes up first, by the picture its button shows (that of the worn weapon); "" the
+// window has no such button for the person.
+string TouchLegItems_First(aref model, aref data)
+{
+	string node = data.first.node;
+	if (!CheckAttribute(model, node)) return "";
+	aref button, picture;
+	makearef(button, model.(node));
+	string shown = TouchLegItems_PictureName(button);
+	for (int k = 0; k < TouchLib_Count(data, "slots"); k++)
+	{
+		aref slot = TouchLib_Item(data, "slots", k);
+		if (!CheckAttribute(data, "first." + slot.group) || !CheckAttribute(model, slot.node)) continue;
+		makearef(picture, model.(slot.node));
+		if (TouchLegItems_PictureName(picture) == shown) return slot.group;
+	}
+	UiError("items: " + node + " shows no weapon worn: " + shown);
+	return "";
+}
+
+string TouchLegItems_Mark(aref ui, string group)
+{
+	aref model = TouchLegLib_Model(ui);
+	aref data = TouchLegItems_Data(ui);
+	if (CheckAttribute(data, "show"))
+	{
+		aref show;
+		makearef(show, data.show);
+		if (group == show.group && TouchLegItems_Off(model, show)) return "hidden";
+	}
+	if (CheckAttribute(data, "first." + group)) { if (TouchLegItems_First(model, data) == group) return "first"; }
+	return "";
+}
+
+// What the window lets change of a worn thing: the hat shown on the person or hidden, the other of the two weapons
+// taken up first.
+void TouchLegItems_Turn(aref ui, string group, aref detail)
+{
+	aref model = TouchLegLib_Model(ui);
+	aref data = TouchLegItems_Data(ui);
+	if (CheckAttribute(data, "show"))
+	{
+		aref show;
+		makearef(show, data.show);
+		if (group == show.group && TouchLib_Count(model, show.node + ".rows") > 0)
+		{
+			aref row = TouchLib_Item(model, show.node + ".rows", 0);
+			detail.turn.node = show.node;
+			detail.turn.key = show.off;
+			if (TouchLegItems_Off(model, show)) detail.turn.key = show.on;
+			detail.turn.can = CheckAttribute(row, "offers.toggle");
+			detail.turn.reason = row.reason;
+		}
+	}
+	if (!CheckAttribute(data, "first." + group)) return;
+	string first = TouchLegItems_First(model, data);
+	if (first == "" || first == group) return;
+	string node = data.first.node;
+	detail.turn.node = node;
+	detail.turn.key = data.first.(group);
+	detail.turn.can = UiOffers(node, "press");
+	detail.turn.reason = model.(node).reason;
+}
+
 // A slot of the window's: what it holds is the game's equipment of its group (an artefact slot: of that slot), drawn
 // by its picture; a slot two kinds share (the pistol's and the musket's) holds it only where the window draws it.
 void TouchLegItems_Slot(aref ui, aref out, aref slot, string node, string held, string days)
@@ -135,11 +212,21 @@ void TouchLegItems_Slot(aref ui, aref out, aref slot, string node, string held, 
 	if (CheckAttribute(slot, "place")) at.place = slot.place;
 	at.row = -1;
 	at.days = "";
+	at.charge = "";
+	at.mark = "";
 	if (!CheckAttribute(model, node + ".images.i0")) return;
 	at.days = days;
+	if (CheckAttribute(slot, "charge")) at.charge = UiOneLine(TouchLegLib_Label(model, slot.charge));
 	aref picture;
 	makearef(picture, model.(node));
 	TouchLegItems_Picture(picture, at);
+	at.mark = TouchLegItems_Mark(ui, slot.group);
+	if (CheckAttribute(slot, "ammo"))
+	{
+		aref ammo;
+		makearef(ammo, at.ammo);
+		if (!TouchLegLib_NodeImage(model, slot.ammo, ammo)) DeleteAttribute(at, "ammo");
+	}
 	at.row = TouchLegItems_RowOf(out, held);
 	if (sti(at.row) < 0) return;
 	aref row = TouchLib_Item(model, "TABLE_ITEMS.rows", sti(at.row));
@@ -178,12 +265,13 @@ void TouchLegItems_Slots(aref ui, ref chr, aref out)
 	}
 }
 
-// The figures of an item of a group that has them, each set against the worn item of that group.
+// What an item of a group with a slot is set against, the worn item of that group: its weight, and the figures of a
+// group that has them.
 void TouchLegItems_Figures(aref ui, ref chr, int index, aref out, aref detail)
 {
 	aref data = TouchLegItems_Data(ui);
 	string group = TouchLegItems_Group(index);
-	if (group == "" || !CheckAttribute(data, "figures." + group)) return;
+	if (group == "" || detail.slot == "" || group == data.artefact.group) return;
 	int against = -1;
 	string worn = GetCharacterEquipByGroup(chr, group);
 	if (worn != "" && worn != Items[index].id)
@@ -196,7 +284,9 @@ void TouchLegItems_Figures(aref ui, ref chr, int index, aref out, aref detail)
 			aref other = TouchLib_Item(out, "rows", shown);
 			detail.against = other.label;
 		}
+		if (CheckAttribute(&Items[against], "Weight")) detail.weightAgainst = Items[against].Weight;
 	}
+	if (!CheckAttribute(data, "figures." + group)) return;
 	aref figures, list;
 	makearef(figures, data.figures.(group));
 	makearef(list, detail.figures);
@@ -211,8 +301,16 @@ void TouchLegItems_Figures(aref ui, ref chr, int index, aref out, aref detail)
 			at.value = Items[index].(attr);
 			at.digits = figure.digits;
 			at.better = figure.better;
+			at.unit = "";
+			if (CheckAttribute(figure, "unit")) at.unit = figure.unit;
 			if (against >= 0) { if (CheckAttribute(&Items[against], attr)) at.against = Items[against].(attr); }
-			if (attr == "Weight") detail.weight = "";
+			if (CheckAttribute(figure, "to"))
+			{
+				string end = figure.to;
+				if (!CheckAttribute(&Items[index], end)) UiError("items: " + Items[index].id + " has " + attr + " without " + end);
+				at.to = Items[index].(end);
+				if (against >= 0) { if (CheckAttribute(&Items[against], end)) at.againstTo = Items[against].(end); }
+			}
 		}
 	}
 }
@@ -289,6 +387,7 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k, bool described)
 		if (slot.group == group && detail.slot == "") detail.slot = slot.label;
 	}
 	detail.worn = at.worn;
+	detail.told = described;
 	detail.kind = "";
 	if (CheckAttribute(data, "kinds." + group))
 	{
@@ -323,6 +422,7 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k, bool described)
 	// The window's other buttons for the chosen item (data.more: Caribbean Legend's loading of a gun or a musket, its
 	// map opened), as the game shows them.
 	detail.more = "";
+	if (sti(detail.worn)) TouchLegItems_Turn(ui, group, detail);
 	if (!described) return;
 	if (CheckAttribute(data, "discard")) TouchLegItems_Free(data, detail);
 	if (!CheckAttribute(ui, "data.more")) return;
@@ -406,6 +506,12 @@ void TouchAdpItems_State(aref ui, aref out)
 	ref chr = GetCharacter(sti(person.character));
 	object words;
 	TouchLegLib_Tabs(model, &words, out);
+	for (int n = 0; n < TouchLib_Count(out, "tabs"); n++)
+	{
+		aref tab = TouchLib_Item(out, "tabs", n);
+		tab.icon = "";
+		if (CheckAttribute(data, "tabs." + tab.id)) tab.icon = data.tabs.(tab.id);
+	}
 	TouchLegItems_Rows(ui, chr, out);
 	TouchLegItems_Slots(ui, chr, out);
 	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
@@ -414,6 +520,7 @@ void TouchAdpItems_State(aref ui, aref out)
 		if (sti(at.selected)) TouchLegItems_Detail(ui, chr, out, k, true);
 	}
 	if (CheckAttribute(data, "discard")) TouchLegItems_Discard(model, data, out);
+	if (CheckAttribute(data, "exchange")) TouchLegLib_ButtonAs(model, data.exchange, out, "exchange");
 	if (CheckAttribute(model, "MAP_CAPTION") || CheckAttribute(model, "MAP_EXIT_BTN"))
 	{
 		out.map.title = UiOneLine(TouchLegLib_Label(model, "MAP_CAPTION"));
@@ -468,6 +575,25 @@ void TouchAdpItems_Act(aref ui)
 void TouchAdpItems_More(aref ui, string button)
 {
 	UiSend(button, "press", "");
+}
+
+// The hat's switch, or the picture that is the button of the weapon taken up first.
+void TouchAdpItems_Turn(aref ui, string node)
+{
+	aref model = TouchLegLib_Model(ui);
+	if (CheckAttribute(ui, "data.show.node")) { if (node == ui.data.show.node)
+	{
+		aref show;
+		makearef(show, ui.data.show);
+		TouchLegLib_OptionToggle(ui, node, 0, TouchLegItems_Off(model, show));
+		return;
+	} }
+	UiSend(node, "press", "");
+}
+
+void TouchAdpItems_Exchange(aref ui)
+{
+	UiSend(ui.data.exchange, "press", "");
 }
 
 void TouchAdpItems_Tab(aref ui, int tab)

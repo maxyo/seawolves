@@ -8,6 +8,10 @@ s-item-slots .is-slot.empty c-icon { opacity: 0.75; }
 s-item-slots .is-slot.empty.own c-icon { opacity: 0.35; }
 s-item-slots .is-pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; shadow: @{color.black/.55} 0 2dp 4dp 0; }
 s-item-slots .is-pic.image-missing { background-color: @{color.dangerFill/.4}; }
+s-item-slots .is-pic.hidden { opacity: 0.45; }
+s-item-slots .is-mark { position: absolute; left: 1dp; top: 1dp; width: 20dp; height: 20dp; border-radius: 10dp; display: flex; align-items: center; justify-content: center;
+    background-color: @{color.woodHead}; shadow: @{color.brassLine/.8} 0 0 0 1dp; }
+s-item-slots .is-ammo { position: absolute; left: 1dp; bottom: 1dp; width: 20dp; height: 20dp; shadow: @{color.black/.7} 0 0 0 1dp, @{color.black/.6} 0 1dp 3dp 0; }
 s-item-slots .is-rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 s-item-slots .is-slot.takes .is-rim { shadow: @{color.brassLit/.9} 0 0 0 2dp, @{color.brassGlow/.7} 0 0 8dp 2dp; }
 s-item-slots .is-slot.sel .is-rim { background-color: @{color.brassGlow/.2}; shadow: @{color.brassLit} 0 0 0 2dp, @{color.brassLit} 0 -4dp 0 0 inset; }
@@ -16,9 +20,10 @@ s-item-slots .is-days { position: absolute; right: 4dp; bottom: 2dp; font-size: 
 /* twelve slots: six rows in the height of a phone */
 s-item-slots.many { width: 108dp; gap: 0 4dp; padding: 3dp 4dp; }
 s-item-slots.many .is-slot { width: 48dp; height: 48dp; }
-@media (max-height: @{spec.short}dp) {
+/* a low screen: three columns where the width allows, else the slots scroll */
+@media (max-height: @{spec.short}dp) { s-item-slots { width: 108dp; } s-item-slots .is-slot { width: 48dp; height: 48dp; } }
+@media (max-height: @{spec.short}dp) and (min-width: 720dp) {
     s-item-slots, s-item-slots.many { width: 160dp; gap: 4dp; padding: 4dp; }
-    s-item-slots .is-slot { width: 48dp; height: 48dp; }
 }
 @media (min-height: 400dp) and (max-height: @{spec.tall}dp) {
     s-item-slots { width: 136dp; }

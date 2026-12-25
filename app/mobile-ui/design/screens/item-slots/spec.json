@@ -1,8 +1,8 @@
 {
   "tag": "s-item-slots",
-  "doc": "Screen part of s-items: what is worn, a picture a slot in two columns (three on a short screen, smaller with more than ten slots); an empty slot is its faint glyph; `takes` lights the slots the open item goes to; a tap reports `slot` with the slot's id, a long press names it.",
+  "doc": "Screen part of s-items: what is worn, a picture a slot in two columns (three on a low wide screen, smaller with more than ten slots); an empty slot is its faint glyph; `takes` lights the slots the open item goes to; `days` what is left of it, `ammo` what a gun is loaded with, `mark` hidden (worn, not shown on the person: dim, an eye) or first (the weapon taken up first: swords); a tap reports `slot` with the slot's id, a long press names it.",
   "props": {
-    "slots": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "icon": "text", "image": "picture", "days": "text", "selected": "bool", "takes": "bool"}]}
+    "slots": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "icon": "text", "image": "picture", "days": "text", "mark": "text", "ammo": "picture", "selected": "bool", "takes": "bool"}]}
   },
   "classes": {
     "many": "len(slots) > 10"

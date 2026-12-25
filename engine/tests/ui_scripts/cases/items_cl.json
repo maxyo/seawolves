@@ -1249,15 +1249,7 @@
    ],
    "props": {
     "detail": {
-     "action": {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "item-equip",
-      "label": "xxxxx",
-      "reason": "<items.unavailable>",
-      "variant": "primary"
-     },
+     "action": null,
      "against": "",
      "discard": {
       "disabled": true,
@@ -1271,10 +1263,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -1286,6 +1274,13 @@
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "empty": {
@@ -1304,6 +1299,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -1315,6 +1311,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1326,6 +1323,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1337,6 +1335,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1348,6 +1347,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1359,17 +1359,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -1383,6 +1385,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -1391,6 +1394,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1399,6 +1403,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1407,6 +1412,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1415,6 +1421,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1423,6 +1430,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1431,6 +1439,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1439,6 +1448,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1447,6 +1457,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1455,6 +1466,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1463,6 +1475,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1471,6 +1484,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -1516,26 +1530,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -1607,10 +1626,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -1624,19 +1639,28 @@
        "disabled": false,
        "id": "item-more:LOADGUN_BUTTON",
        "label": "xxxxx",
-       "reason": ""
+       "reason": "",
+       "variant": "secondary"
       },
       {
        "busy": false,
        "disabled": true,
        "id": "item-more:LOADMUSKET_BUTTON",
        "label": "xxxxx",
-       "reason": ""
+       "reason": "",
+       "variant": "secondary"
       }
      ],
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "empty": {
@@ -1655,6 +1679,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -1666,6 +1691,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1677,6 +1703,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1688,6 +1715,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1699,6 +1727,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1710,17 +1739,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -1734,6 +1765,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -1742,6 +1774,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1750,6 +1783,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1758,6 +1792,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1766,6 +1801,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1774,6 +1810,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1782,6 +1819,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1790,6 +1828,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1798,6 +1837,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1806,6 +1846,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1814,6 +1855,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -1822,6 +1864,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -1867,26 +1910,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -1914,15 +1962,7 @@
    ],
    "props": {
     "detail": {
-     "action": {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "item-equip",
-      "label": "xxxxx",
-      "reason": "<items.unavailable>",
-      "variant": "primary"
-     },
+     "action": null,
      "against": "",
      "discard": {
       "disabled": false,
@@ -1936,10 +1976,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -1951,6 +1987,13 @@
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "empty": {
@@ -1969,6 +2012,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -1980,6 +2024,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -1991,6 +2036,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2002,6 +2048,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2013,6 +2060,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2024,17 +2072,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -2048,6 +2098,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -2056,6 +2107,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2064,6 +2116,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2072,6 +2125,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2080,6 +2134,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2088,6 +2143,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2096,6 +2152,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2104,6 +2161,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2112,6 +2170,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2120,6 +2179,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2128,6 +2188,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2136,6 +2197,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -2181,26 +2243,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -2229,15 +2296,7 @@
    ],
    "props": {
     "detail": {
-     "action": {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "item-equip",
-      "label": "xxxxx",
-      "reason": "<items.unavailable>",
-      "variant": "primary"
-     },
+     "action": null,
      "against": "",
      "discard": {
       "disabled": true,
@@ -2251,10 +2310,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -2266,6 +2321,13 @@
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "empty": {
@@ -2284,6 +2346,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -2295,6 +2358,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2306,6 +2370,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2317,6 +2382,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2328,6 +2394,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2339,17 +2406,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -2363,6 +2432,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -2371,6 +2441,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2379,6 +2450,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2387,6 +2459,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2395,6 +2468,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2403,6 +2477,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2411,6 +2486,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2419,6 +2495,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2427,6 +2504,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2435,6 +2513,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2443,6 +2522,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2451,6 +2531,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -2496,26 +2577,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -2591,15 +2677,7 @@
    ],
    "props": {
     "detail": {
-     "action": {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "item-equip",
-      "label": "xxxxx",
-      "reason": "<items.unavailable>",
-      "variant": "primary"
-     },
+     "action": null,
      "against": "",
      "discard": {
       "disabled": false,
@@ -2613,10 +2691,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -2628,6 +2702,13 @@
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "discard": {
@@ -2674,6 +2755,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -2685,6 +2767,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2696,6 +2779,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2707,6 +2791,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2718,6 +2803,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -2729,17 +2815,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -2753,6 +2841,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -2761,6 +2850,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2769,6 +2859,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2777,6 +2868,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2785,6 +2877,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2793,6 +2886,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2801,6 +2895,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2809,6 +2904,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2817,6 +2913,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2825,6 +2922,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2833,6 +2931,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -2841,6 +2940,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -2886,26 +2986,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -2972,15 +3077,7 @@
    ],
    "props": {
     "detail": {
-     "action": {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "item-equip",
-      "label": "xxxxx",
-      "reason": "<items.unavailable>",
-      "variant": "primary"
-     },
+     "action": null,
      "against": "",
      "discard": {
       "disabled": false,
@@ -2994,10 +3091,6 @@
        },
        "k": "",
        "v": "16 - 34 xx."
-      },
-      {
-       "k": "<items.weight>",
-       "v": "2.3"
       }
      ],
      "id": "blade1",
@@ -3009,6 +3102,13 @@
      "sub": "xxxxxxxx xxxxxx",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
      "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
      "worn": true
     },
     "discard": {
@@ -3050,6 +3150,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "xxxxxxxxx",
+      "name": "",
       "selected": true
      },
      {
@@ -3061,6 +3162,7 @@
        "texture": "atlas:ITEMS_37/itm8"
       },
       "label": "xxxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -3072,6 +3174,7 @@
        "texture": "atlas:ITEMS_28/itm3"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -3083,6 +3186,7 @@
        "texture": "atlas:ITEMS_28/itm11"
       },
       "label": "xxxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -3094,6 +3198,7 @@
        "texture": "atlas:ITEMS_25/itm3"
       },
       "label": "xxxxxxxxxx xxxx",
+      "name": "",
       "selected": false
      },
      {
@@ -3105,17 +3210,19 @@
        "texture": "atlas:ITEMS_25/itm4"
       },
       "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
       "selected": false
      },
      {
-      "badge": "",
+      "badge": "check",
       "count": "×3",
-      "id": "gem4",
+      "id": "hat1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_25/itm7"
       },
       "label": "xxxxxxx xxxxxxx",
+      "name": "",
       "selected": false
      }
     ],
@@ -3129,6 +3236,7 @@
        "texture": "atlas:ITEMS_15/itm4"
       },
       "label": "<items.slot_blade>",
+      "mark": "",
       "selected": false,
       "takes": true
      },
@@ -3137,6 +3245,7 @@
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3145,6 +3254,7 @@
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3153,6 +3263,7 @@
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3161,6 +3272,7 @@
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3169,6 +3281,7 @@
       "icon": "lantern",
       "id": "ITEM_4L",
       "label": "<items.slot_lantern>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3177,6 +3290,7 @@
       "icon": "hero",
       "id": "ITEM_11",
       "label": "<items.slot_hat>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3185,6 +3299,7 @@
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3193,6 +3308,7 @@
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3201,6 +3317,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3209,6 +3326,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      },
@@ -3217,6 +3335,7 @@
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
+      "mark": "",
       "selected": false,
       "takes": false
      }
@@ -3262,26 +3381,31 @@
     },
     "tabs": [
      {
+      "icon": "chest",
       "id": "TABBTN_1",
       "label": "xxx",
       "selected": true
      },
      {
+      "icon": "swords",
       "id": "TABBTN_2",
       "label": "xxxxxxxxxx",
       "selected": false
      },
      {
+      "icon": "c-amulet",
       "id": "TABBTN_3",
       "label": "xxxxxxxx",
       "selected": false
      },
      {
+      "icon": "potion",
       "id": "TABBTN_4",
       "label": "xxxxxxx",
       "selected": false
      },
      {
+      "icon": "sack",
       "id": "TABBTN_5",
       "label": "xxxxxx",
       "selected": false
@@ -3293,6 +3417,2370 @@
     "send QTY_OK_BUTTON_S press ",
     "hold",
     "send QTY_CANCEL_BUTTON_S press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the worn hat chosen: the window's switch hides it",
+   "like": 0,
+   "with": [
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxx\t\t1\t2.3",
+     "value": "0",
+     "index": 0,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:726:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxx",
+       "images": [
+        {
+         "handle": 48,
+         "imageRevision": 48,
+         "source": {
+          "group": "ITEMS_15",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "",
+       "images": [
+        {
+         "handle": 49,
+         "imageRevision": 49,
+         "source": {
+          "group": "EQUIP_ICONS",
+          "image": "equippedItem",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "2.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxx\t\t1\t0.3",
+     "value": "0",
+     "index": 1,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:426:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxx",
+       "images": [
+        {
+         "handle": 50,
+         "imageRevision": 50,
+         "source": {
+          "group": "ITEMS_37",
+          "image": "itm8",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t20\t2.0",
+     "value": "0",
+     "index": 2,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:509:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 51,
+         "imageRevision": 51,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm3",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "20"
+      },
+      {
+       "text": "2.0"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t1\t0.1",
+     "value": "0",
+     "index": 3,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:510:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 52,
+         "imageRevision": 52,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm11",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxxx xxxx\t\t1\t0.1",
+     "value": "0",
+     "index": 4,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:549:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxxx xxxx",
+       "images": [
+        {
+         "handle": 53,
+         "imageRevision": 53,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm3",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx x xxxxxxxxxxx\t\t2\t0.2",
+     "value": "0",
+     "index": 5,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:550:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx x xxxxxxxxxxx",
+       "images": [
+        {
+         "handle": 54,
+         "imageRevision": 54,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "2"
+      },
+      {
+       "text": "0.2"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxx xxxxxxx\t\t3\t0.3",
+     "value": "1",
+     "index": 6,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:553:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxx xxxxxxx",
+       "images": [
+        {
+         "handle": 55,
+         "imageRevision": 55,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm7",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "3"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "ITEM_11",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_25",
+        "image": "itm7",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "HAT_CHECKBOX",
+     "type": "check",
+     "index": 0,
+     "label": "",
+     "value": "1",
+     "actions": [
+      "toggle"
+     ]
+    }
+   ],
+   "events": [
+    [
+     "item-turn",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": null,
+     "against": "",
+     "discard": {
+      "disabled": false,
+      "reason": ""
+     },
+     "figures": [
+      {
+       "image": {
+        "kind": "item",
+        "texture": "atlas:EQUIP_ICONS/damage"
+       },
+       "k": "",
+       "v": "16 - 34 xx."
+      }
+     ],
+     "id": "hat1",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_15/itm4"
+     },
+     "more": [],
+     "sub": "xxxxxxxx xxxxxx",
+     "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
+     "title": "xxxxxxx xxxxxxx",
+     "turn": {
+      "disabled": false,
+      "label": "<items.hat_hide>",
+      "reason": ""
+     },
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "3 × 0.1",
+      "v": "0.3"
+     },
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "blade1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "xxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "lantern1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_37/itm8"
+      },
+      "label": "xxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×20",
+      "id": "gem1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm3"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm3"
+      },
+      "label": "xxxxxxxxxx xxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×2",
+      "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm4"
+      },
+      "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "check",
+      "count": "×3",
+      "id": "hat1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "xxxxxxx xxxxxxx",
+      "name": "",
+      "selected": true
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "<items.slot_hat>",
+      "mark": "",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5.3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": true
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "calls": [
+    "send HAT_CHECKBOX#0 toggle 0",
+    "hold"
+   ]
+  },
+  {
+   "name": "the worn hat hidden: its slot says so, the switch shows it",
+   "like": 0,
+   "with": [
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxx\t\t1\t2.3",
+     "value": "0",
+     "index": 0,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:726:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxx",
+       "images": [
+        {
+         "handle": 48,
+         "imageRevision": 48,
+         "source": {
+          "group": "ITEMS_15",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "",
+       "images": [
+        {
+         "handle": 49,
+         "imageRevision": 49,
+         "source": {
+          "group": "EQUIP_ICONS",
+          "image": "equippedItem",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "2.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxx\t\t1\t0.3",
+     "value": "0",
+     "index": 1,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:426:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxx",
+       "images": [
+        {
+         "handle": 50,
+         "imageRevision": 50,
+         "source": {
+          "group": "ITEMS_37",
+          "image": "itm8",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t20\t2.0",
+     "value": "0",
+     "index": 2,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:509:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 51,
+         "imageRevision": 51,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm3",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "20"
+      },
+      {
+       "text": "2.0"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t1\t0.1",
+     "value": "0",
+     "index": 3,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:510:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 52,
+         "imageRevision": 52,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm11",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxxx xxxx\t\t1\t0.1",
+     "value": "0",
+     "index": 4,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:549:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxxx xxxx",
+       "images": [
+        {
+         "handle": 53,
+         "imageRevision": 53,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm3",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx x xxxxxxxxxxx\t\t2\t0.2",
+     "value": "0",
+     "index": 5,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:550:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx x xxxxxxxxxxx",
+       "images": [
+        {
+         "handle": 54,
+         "imageRevision": 54,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "2"
+      },
+      {
+       "text": "0.2"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxx xxxxxxx\t\t3\t0.3",
+     "value": "1",
+     "index": 6,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:553:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxx xxxxxxx",
+       "images": [
+        {
+         "handle": 55,
+         "imageRevision": 55,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm7",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "3"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "ITEM_11",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_25",
+        "image": "itm7",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "HAT_CHECKBOX",
+     "type": "check",
+     "index": 0,
+     "label": "",
+     "value": "0",
+     "actions": [
+      "toggle"
+     ]
+    }
+   ],
+   "events": [
+    [
+     "item-turn",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": null,
+     "against": "",
+     "discard": {
+      "disabled": false,
+      "reason": ""
+     },
+     "figures": [
+      {
+       "image": {
+        "kind": "item",
+        "texture": "atlas:EQUIP_ICONS/damage"
+       },
+       "k": "",
+       "v": "16 - 34 xx."
+      }
+     ],
+     "id": "hat1",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_15/itm4"
+     },
+     "more": [],
+     "sub": "xxxxxxxx xxxxxx",
+     "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
+     "title": "xxxxxxx xxxxxxx",
+     "turn": {
+      "disabled": false,
+      "label": "<items.hat_show>",
+      "reason": ""
+     },
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "3 × 0.1",
+      "v": "0.3"
+     },
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "blade1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "xxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "lantern1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_37/itm8"
+      },
+      "label": "xxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×20",
+      "id": "gem1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm3"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm3"
+      },
+      "label": "xxxxxxxxxx xxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×2",
+      "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm4"
+      },
+      "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "check",
+      "count": "×3",
+      "id": "hat1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "xxxxxxx xxxxxxx",
+      "name": "",
+      "selected": true
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "<items.slot_hat>",
+      "mark": "hidden",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5.3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": true
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "calls": [
+    "send HAT_CHECKBOX#0 toggle 1",
+    "hold"
+   ]
+  },
+  {
+   "name": "an officer with a musket: the weapon taken up first, the exchange, what the pistol is loaded with, the charge left in the hat",
+   "like": 0,
+   "with": [
+    {
+     "node": "ITEM_11",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_25",
+        "image": "itm7",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "ITEM_5",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_9",
+        "image": "itm2",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "MUSKET_PRIORITY_CHECKBOX",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_9",
+        "image": "itm2",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": true,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "ITEM_2",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_6",
+        "image": "itm1",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "ITEM_2B",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 300,
+       "imageRevision": 1,
+       "source": {
+        "group": "ITEMS_30",
+        "image": "itm3",
+        "kind": "atlas"
+       }
+      }
+     ],
+     "enabled": false
+    },
+    {
+     "node": "SLOT11_TEXT",
+     "type": "text",
+     "index": 0,
+     "label": "32/45",
+     "value": "1"
+    },
+    {
+     "node": "EXCHANGE_BUTTON",
+     "type": "button",
+     "index": -1,
+     "label": "xxxxx xxxxxxxxxx",
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "events": [
+    [
+     "item-turn",
+     "click",
+     ""
+    ],
+    [
+     "items-exchange",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": null,
+     "against": "",
+     "discard": {
+      "disabled": false,
+      "reason": ""
+     },
+     "figures": [
+      {
+       "image": {
+        "kind": "item",
+        "texture": "atlas:EQUIP_ICONS/damage"
+       },
+       "k": "",
+       "v": "16 - 34 xx."
+      }
+     ],
+     "id": "blade1",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_15/itm4"
+     },
+     "more": [],
+     "sub": "xxxxxxxx xxxxxx",
+     "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
+     "title": "xxxxxxxxx",
+     "turn": {
+      "disabled": false,
+      "label": "<items.first_blade>",
+      "reason": ""
+     },
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2.3"
+     },
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "exchange": "xxxxx xxxxxxxxxx",
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "blade1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "xxxxxxxxx",
+      "name": "",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "lantern1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_37/itm8"
+      },
+      "label": "xxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×20",
+      "id": "gem1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm3"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm3"
+      },
+      "label": "xxxxxxxxxx xxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×2",
+      "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm4"
+      },
+      "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "check",
+      "count": "×3",
+      "id": "hat1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "xxxxxxx xxxxxxx",
+      "name": "",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "ammo": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_30/itm3"
+      },
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_6/itm1"
+      },
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_9/itm2"
+      },
+      "label": "<items.slot_musket>",
+      "mark": "first",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "32/45",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "<items.slot_hat>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5.3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": true
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "calls": [
+    "send MUSKET_PRIORITY_CHECKBOX press ",
+    "hold",
+    "send EXCHANGE_BUTTON press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "two things of one picture carry their names; a map's only button is the main one",
+   "like": 0,
+   "without": [
+    [
+     "EQUIP_BUTTON",
+     ""
+    ]
+   ],
+   "with": [
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxx\t\t1\t2.3",
+     "value": "0",
+     "index": 0,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:726:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxx",
+       "images": [
+        {
+         "handle": 48,
+         "imageRevision": 48,
+         "source": {
+          "group": "ITEMS_15",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "",
+       "images": [
+        {
+         "handle": 49,
+         "imageRevision": 49,
+         "source": {
+          "group": "EQUIP_ICONS",
+          "image": "equippedItem",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "2.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxx\t\t1\t0.3",
+     "value": "0",
+     "index": 1,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:426:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxx",
+       "images": [
+        {
+         "handle": 50,
+         "imageRevision": 50,
+         "source": {
+          "group": "ITEMS_37",
+          "image": "itm8",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t20\t2.0",
+     "value": "0",
+     "index": 2,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:509:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 51,
+         "imageRevision": 51,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm3",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "20"
+      },
+      {
+       "text": "2.0"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx\t\t1\t0.1",
+     "value": "1",
+     "index": 3,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:510:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx",
+       "images": [
+        {
+         "handle": 52,
+         "imageRevision": 52,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm11",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxxxxx xxxx\t\t1\t0.1",
+     "value": "0",
+     "index": 4,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:549:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxxxxx xxxx",
+       "images": [
+        {
+         "handle": 52,
+         "imageRevision": 52,
+         "source": {
+          "group": "ITEMS_28",
+          "image": "itm11",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "1"
+      },
+      {
+       "text": "0.1"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxx x xxxxxxxxxxx\t\t2\t0.2",
+     "value": "0",
+     "index": 5,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:550:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxx x xxxxxxxxxxx",
+       "images": [
+        {
+         "handle": 54,
+         "imageRevision": 54,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm4",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "2"
+      },
+      {
+       "text": "0.2"
+      }
+     ]
+    },
+    {
+     "node": "TABLE_ITEMS",
+     "type": "choice",
+     "label": "xxxxxxx xxxxxxx\t\t3\t0.3",
+     "value": "0",
+     "index": 6,
+     "actions": [
+      "select",
+      "activate"
+     ],
+     "rowId": "inventory:553:character:1:role:0",
+     "cells": [
+      {
+       "text": "xxxxxxx xxxxxxx",
+       "images": [
+        {
+         "handle": 55,
+         "imageRevision": 55,
+         "source": {
+          "group": "ITEMS_25",
+          "image": "itm7",
+          "kind": "atlas"
+         }
+        }
+       ]
+      },
+      {
+       "text": ""
+      },
+      {
+       "text": "3"
+      },
+      {
+       "text": "0.3"
+      }
+     ]
+    },
+    {
+     "node": "OPENMAP_BUTTON",
+     "type": "button",
+     "index": -1,
+     "label": "xxxxxxx xxxxx",
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "events": [
+    [
+     "item-more:OPENMAP_BUTTON",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": null,
+     "against": "",
+     "discard": {
+      "disabled": false,
+      "reason": ""
+     },
+     "figures": [
+      {
+       "image": {
+        "kind": "item",
+        "texture": "atlas:EQUIP_ICONS/damage"
+       },
+       "k": "",
+       "v": "16 - 34 xx."
+      }
+     ],
+     "id": "gem2",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_15/itm4"
+     },
+     "more": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "item-more:OPENMAP_BUTTON",
+       "label": "xxxxxxx xxxxx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "sub": "xxxxxxxx xxxxxx",
+     "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
+     "title": "xxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "0.1"
+     },
+     "worn": false
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "blade1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "xxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "lantern1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_37/itm8"
+      },
+      "label": "xxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×20",
+      "id": "gem1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm3"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxx",
+      "name": "xxxxx",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxxxxxxx xxxx",
+      "name": "xxxxxxxxxx xxxx",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×2",
+      "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm4"
+      },
+      "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "check",
+      "count": "×3",
+      "id": "hat1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "xxxxxxx xxxxxxx",
+      "name": "",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "label": "<items.slot_hat>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5.3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": true
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "calls": [
+    "send OPENMAP_BUTTON press ",
     "hold"
    ]
   }

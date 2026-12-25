@@ -11,10 +11,13 @@ s-item-grid .ig-cell.pressed .ig-rim { background-color: @{color.brassGlow/.4}; 
 s-item-grid .ig-badge { position: absolute; right: -2dp; top: -2dp; width: 20dp; height: 20dp; border-radius: 10dp; display: flex; align-items: center; justify-content: center;
     background-color: @{color.woodHead}; shadow: @{color.brassLine/.8} 0 0 0 1dp, @{color.black/.6} 0 1dp 3dp 1dp; }
 s-item-grid .ig-count { position: absolute; right: 4dp; bottom: 1dp; font-size: @{type.small}dp; line-height: 1.3; font-weight: bold; color: @{color.text}; font-effect: glow(2dp @{color.black/.9}); }
-@media (max-width: 720dp) { s-item-grid .ig-cell { width: 25%; } }
-@media (max-width: 620dp) { s-item-grid .ig-cell { width: 33.3%; } }
-@media (min-width: 880dp) { s-item-grid .ig-cell { width: 16.6%; } }
-@media (min-width: 1000dp) { s-item-grid .ig-cell { width: 14.2%; } }
+/* a thing whose picture is another's too: its name beside it, three cells wide */
+s-item-grid .ig-cell.named { width: 60%; box-sizing: border-box; justify-content: flex-start; gap: 8dp; padding: 0 6dp 0 4dp; }
+s-item-grid .ig-name { flex: 1 1 0; min-width: 0; font-size: @{type.small}dp; line-height: 1.2; color: @{color.text}; }
+s-item-grid .ig-cell.sel .ig-name { color: @{color.textSelected}; }
+@media (max-width: 720dp) { s-item-grid .ig-cell { width: 25%; } s-item-grid .ig-cell.named { width: 75%; } }
+@media (min-width: 880dp) { s-item-grid .ig-cell { width: 16.6%; } s-item-grid .ig-cell.named { width: 49.8%; } }
+@media (min-width: 1000dp) { s-item-grid .ig-cell { width: 14.2%; } s-item-grid .ig-cell.named { width: 42.6%; } }
 @media (min-height: @{spec.tall}dp) {
     s-item-grid { padding: 6dp; }
     s-item-grid .ig-cell { height: 84dp; }
