@@ -17,7 +17,8 @@ namespace storm::ui::hud
 
 void Hud::Set(const HudState &state)
 {
-    States &states = Edit();
+    States &states = states_;
+    moved_.set(state.index());
     std::visit(
         [&](const auto &value) {
             using T = std::decay_t<decltype(value)>;

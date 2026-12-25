@@ -180,6 +180,10 @@ lingers, the geometry the engine is told (the world map's label area), a tapped 
 its command (the request ledger), the land menu's select-then-activate and the wait for the scene change a travel
 place starts, and the revisions and generations every command carries.
 
+A state in which only readings moved is not built again: `Scene::Follow` puts them into the view shown, and the mount
+gets the props that changed (`Mount::PatchHud`). What a script reads of a channel decides (`ScriptState`); `KeepSteady`
+answers it without writing that out, so a field added to a state the scripts read must stay in its copy there.
+
 A new channel for scenes: its struct in `hud_state.h` (and `HudState`), its field in `States`, its fixture reader in
 `states.cpp`, and its writer for scripts (without its readings) in `script_states.cpp`.
 

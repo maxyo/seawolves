@@ -1,5 +1,6 @@
 Partial layout for RmlUi 6.3: a change inside an element marked rmlui-layout-boundary formats only that element
-(at its last width), and the whole document only when its size came out different. Our own until upstream
+(at its last width), and the whole document only when its size came out different. An absolutely positioned one is
+formatted as the whole document formats it, and nothing around it. Our own until upstream
 releases its counterpart, the maintainer's partial_layout_update branch (996e0ed, LayoutNode layout cache):
 that branch forked before 6.3 and predates 6.3's scroll-area rework (#941; one content_overflow_size against
 6.3's visible and scrollable overflow sizes through ContainerBox and every formatting context), so it does not
@@ -16,7 +17,7 @@ index e0e9572..8998628 100644
 +	/// The nearest element from this one up to the document that is a layout boundary: one with the attribute
 +	/// 'rmlui-layout-boundary', whose width (and position) the layout around it decides and whose contents stay inside
 +	/// it. A change of layout inside it formats only it, and the whole document only when its size came out different
-+	/// (ElementDocument::UpdateLayout). Returns null when there is none.
++	/// (ElementDocument::UpdateLayout); an absolutely positioned one may have any size. Returns null when there is none.
 +	Element* GetLayoutBoundary();
  	/// Returns true if the element has been marked as needing a re-layout.
  	virtual bool IsLayoutDirty();
@@ -194,7 +195,7 @@ index ebed838..ba67c2b 100644
  #include "../../../Include/RmlUi/Core/Log.h"
  #include "../../../Include/RmlUi/Core/Profiling.h"
  #include "ContainerBox.h"
-@@ -30,4 +33,32 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
+@@ -30,4 +33,49 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
  	}
  }
  
@@ -203,6 +204,23 @@ index ebed838..ba67c2b 100644
 +	RMLUI_ASSERT(element);
 +	Box box = element->GetBox();
 +	const Vector2f before = box.GetSize(BoxArea::Border);
++	// Nothing around an absolutely positioned element depends on its box: it is built anew, and moves by its margins and
++	// the insets it is held at.
++	const Style::Position position = element->GetComputedValues().position();
++	if (position == Style::Position::Absolute || position == Style::Position::Fixed)
++	{
++		if (!element->offset_parent)
++			return false;
++		RootBox root(element->offset_parent->GetBox().GetSize(BoxArea::Padding));
++		if (!FormattingContext::FormatIndependent(&root, element, nullptr, FormattingContextType::Block))
++			Log::Message(Log::LT_ERROR, "Error while formatting layout boundary: %s", element->GetAddress().c_str());
++		const Box& built = element->GetBox();
++		const Vector2f margin(built.GetEdge(BoxArea::Margin, BoxEdge::Left) - box.GetEdge(BoxArea::Margin, BoxEdge::Left),
++			built.GetEdge(BoxArea::Margin, BoxEdge::Top) - box.GetEdge(BoxArea::Margin, BoxEdge::Top));
++		element->SetOffset(element->relative_offset_base + margin, element->offset_parent, element->offset_fixed);
++		element->ClampScrollOffsetRecursive();
++		return true;
++	}
 +	Element* parent = element->GetParentNode();
 +	// An automatic height in normal flow comes from the contents: formatted again from them, and compared. A flex
 +	// item's or a set height is the one it has.
@@ -236,8 +254,8 @@ index 60853df..47f80aa 100644
  	/// @param[in] containing_block The size of the containing block.
  	static void FormatElement(Element* element, Vector2f containing_block);
 +	/// Formats a layout boundary (Element::GetLayoutBoundary) again at its width and position from the last layout, its
-+	/// height too unless that is automatic in normal flow. Returns false when its size came out different: the layout
-+	/// around it must be made again.
++	/// height too unless that is automatic in normal flow; an absolutely positioned one entirely. Returns false when its
++	/// size came out different and the layout around it must be made again.
 +	static bool FormatBoundary(Element* element);
  };
  

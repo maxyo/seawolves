@@ -198,6 +198,39 @@ class ScriptScene final : public Scene, private ScriptCall
         Compose(states, view, input);
     }
 
+    bool Follow(const States &states, const Channels &moved, View &view, Patches &patches) override
+    {
+        states_ = &states;
+        if (first_ || rebuild_ || overlay_)
+            return false;
+        for (size_t channel = 0; channel < moved.size(); ++channel)
+        {
+            if (!moved[channel])
+                continue;
+            const auto read = read_.find(kHudChannels[channel]);
+            const std::optional<bool> steady = KeepSteady(channel, states, steady_);
+            if (!steady || read == read_.end())
+                return false;
+            if (!*steady && ScriptState(read->first, states, hud_) != read->second)
+                return false;
+        }
+        for (const Slot &slot : slots_)
+        {
+            const auto element = view.elements.find(slot.element);
+            if (element == view.elements.end())
+                continue; // not shown now (a folded picker's slot, a closed wheel)
+            if (lingers_.contains(slot.element))
+                return false; // what it showed last is kept with it
+            Json value = screens::ReadingAs(slot.reading.Resolve(states, hud_), slot.type, slot.path);
+            Json &shown = (*element)[slot.at];
+            if (shown == value)
+                continue;
+            shown = std::move(value);
+            patches.emplace(slot.element, slot.prop);
+        }
+        return true;
+    }
+
     double Tick(const States &states, double now) override
     {
         double next = kIdle;
@@ -229,14 +262,19 @@ class ScriptScene final : public Scene, private ScriptCall
         return next;
     }
 
-    void Drawn(const States &states) override
+    void Drawn(const States &states, bool placed) override
     {
         redrawn_.clear();
+        if (placed)
+            boxes_.clear();
         Cover(&states);
         CoverNavigator(states, hud_.Interactive());
         CoverOrders(states, hud_.Interactive() && hud_.Shown().modal);
-        FollowBand();
-        Yield(states);
+        if (placed)
+        {
+            FollowBand();
+            Yield(states);
+        }
         // A tapped row goes on once the sheet showing the menu's new revision is on the screen (select, then activate
         // against the revision that reports the selection).
         const Menu &menu = MenuOf(choice_menu_);
@@ -308,7 +346,7 @@ class ScriptScene final : public Scene, private ScriptCall
     {
         std::string element;
         Json::json_pointer at;
-        std::string path, type;
+        std::string prop, path, type; // prop: the element's prop `at` lies in
         ReadingRef reading;
     };
     struct Control
@@ -343,6 +381,7 @@ class ScriptScene final : public Scene, private ScriptCall
     void Run()
     {
         read_.clear();
+        steady_ = {};
         bound_.clear();
         back_.clear();
         shown_ = false;
@@ -476,12 +515,14 @@ class ScriptScene final : public Scene, private ScriptCall
         return screens::ScriptProps(
             element, *spec, [&](const ViewNode &node, const std::string &at, const std::string &type) {
                 const std::optional<ViewNode> fill = node.Field("fill");
-                ReadingRef reading{Value(node, "reading"), Value(node, "as"), fill ? std::string(fill->Value()) : ""};
+                ReadingRef reading(Value(node, "reading"), Value(node, "as"),
+                                   fill ? std::string(fill->Value()) : std::string());
                 if (!reading.Known(*states_, hud_))
-                    throw std::runtime_error("the reading " + reading.readings +
+                    throw std::runtime_error("the reading " + Value(node, "reading") +
                                              " is placed while the engine gives none");
                 Json value = reading.Resolve(*states_, hud_);
-                slots_.push_back({name, Json::json_pointer("/" + at), name + "/" + at, type, std::move(reading)});
+                slots_.push_back({name, Json::json_pointer("/" + at), at.substr(0, at.find('/')), name + "/" + at, type,
+                                  std::move(reading)});
                 return std::optional<Json>(std::move(value));
             });
     }
@@ -899,6 +940,18 @@ class ScriptScene final : public Scene, private ScriptCall
         hud_.Rebuild();
     }
 
+    // Hud::Measure once per placement: what is told to the engine is asked after every state.
+    bool Box(const std::string &id, const char *selector, Placement &out)
+    {
+        const auto [at, first] = boxes_.try_emplace({id, selector});
+        if (first)
+            if (Placement box; hud_.Measure(id, selector, box))
+                at->second = box;
+        if (at->second)
+            out = *at->second;
+        return at->second.has_value();
+    }
+
     // What the world map is told of the compass's box on the screen, so that it draws no label under it.
     void Cover(const States *states)
     {
@@ -910,8 +963,8 @@ class ScriptScene final : public Scene, private ScriptCall
             id = element;
         Placement box;
         MapLabelArea area{map ? map->revision : label_revision_, std::nullopt};
-        if (map && !id.empty() && hud_.Shown().elements.contains(id) && hud_.Measure(id, "", box) &&
-            box.screen_width > 0 && box.screen_height > 0 && box.width > 0 && box.height > 0)
+        if (map && !id.empty() && hud_.Shown().elements.contains(id) && Box(id, "", box) && box.screen_width > 0 &&
+            box.screen_height > 0 && box.width > 0 && box.height > 0)
         {
             const auto px = [](float value) { return static_cast<uint32_t>(std::lround(value)); };
             area.area = std::array<uint32_t, 6>{px(box.screen_width), px(box.screen_height), px(box.x), px(box.y),
@@ -969,7 +1022,7 @@ class ScriptScene final : public Scene, private ScriptCall
         const Ship *ship = drawn ? CurrentShip(states) : nullptr;
         Placement disc;
         if (!ship || !ship->navigator || id.empty() || !hud_.Shown().elements.contains(id) ||
-            !hud_.Measure(id, ".mm-disc", disc))
+            !Box(id, ".mm-disc", disc))
         {
             navigator_prepared_ = false;
             const Ship *known = CurrentShip(states);
@@ -1461,6 +1514,7 @@ class ScriptScene final : public Scene, private ScriptCall
     const Event *tapped_ = nullptr; // the tap the script runs for
     bool shown_ = false;            // the running build showed its view
     mutable std::map<std::string, Json> read_; // the states the last build read: the structure it shows
+    Steady steady_;                            // of those: as last found to give the script the same
     // The last build's view: the layout scene, its elements' props, where readings go, the controls and covers.
     std::string layout_;
     // dp between the event lines and what they keep clear of (a row of buttons, a top status)
@@ -1492,6 +1546,7 @@ class ScriptScene final : public Scene, private ScriptCall
     uint64_t navigator_layout_ = 0, navigator_visible_ = 0;
     uint64_t orders_covered_ = 0; // the sea orders' revision the sheet was said to cover, 0 = none
     uint64_t quick_tapped_ = 0;
+    std::map<std::pair<std::string, std::string>, std::optional<Placement>> boxes_; // Box: by id and selector
     std::map<std::string, Placement> yielding_; // the labels that yield, where each was last drawn
     struct BandView
     {

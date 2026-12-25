@@ -579,9 +579,28 @@ bool Hud::InTransition(double now)
     return false;
 }
 
+bool Hud::Follow()
+{
+    // Every channel that decides whether the scene is shown at all is one no scene follows.
+    const Channels moved = std::exchange(moved_, {});
+    if (!visible_ || menu_only_ || !scene_)
+        return false;
+    bool followed = false;
+    Patches patches;
+    Guarded(SceneName(), "Follow", [&] { followed = scene_->Follow(states_, moved, view_, patches); });
+    if (!followed)
+        return false;
+    shown_due_ = true;
+    if (!patches.empty())
+        mount_.PatchHud(view_, patches);
+    return true;
+}
+
 void Hud::Refresh()
 {
     changed_ = false;
+    moved_.reset();
+    shown_due_ = true;
     failing_ = false;
     const SceneEntry *entry = nullptr;
     for (const SceneEntry &candidate : scenes_)
@@ -778,7 +797,7 @@ double Hud::Tick()
     double next = kIdle;
     for (int pass = 0; pass < 4; ++pass)
     {
-        if (changed_)
+        if (changed_ || (moved_.any() && !Follow()))
             Refresh();
         next = kIdle;
         if (scene_)
@@ -855,10 +874,15 @@ double Hud::WatchDialogue(double now)
     return kIdle;
 }
 
-void Hud::Drawn()
+void Hud::Drawn(bool placed)
 {
-    if (visible_ && !menu_only_ && scene_ && !changed_)
-        Guarded(SceneName(), "Drawn", [&] { scene_->Drawn(states_); });
+    placed_due_ = placed_due_ || placed;
+    if (!placed_due_ && !shown_due_)
+        return;
+    if (!visible_ || menu_only_ || !scene_ || changed_ || moved_.any())
+        return; // told once what waits is in the view
+    shown_due_ = false;
+    Guarded(SceneName(), "Drawn", [&] { scene_->Drawn(states_, std::exchange(placed_due_, false)); });
 }
 
 void Hud::Released()

@@ -1,0 +1,293 @@
+Context::Update visits only the elements something changed in or below (Element::RequestUpdate), instead of every
+element of every document in every frame. An OnUpdate that depends on more than the element's attributes, classes and
+properties asks for its next call itself.
+
+diff --git a/Include/RmlUi/Core/Element.h b/Include/RmlUi/Core/Element.h
+index 6d3bd8d..7769832 100644
+--- a/Include/RmlUi/Core/Element.h
++++ b/Include/RmlUi/Core/Element.h
+@@ -571,6 +571,10 @@ public:
+ 	ElementBackgroundBorder* GetElementBackgroundBorder() const;
+ 	/// Returns the element's scrollbar functionality.
+ 	ElementScroll* GetElementScroll() const;
++	/// The next update of the context visits this element: one that nothing changed in or below is passed over with
++	/// everything in it. Changes of attributes, classes, properties and the hierarchy ask for it themselves; what
++	/// OnUpdate reads besides those must.
++	void RequestUpdate();
+ 	/// What the layout engine keeps of this element between layouts.
+ 	LayoutCache* GetLayoutCache() const;
+ 	/// What is known of the layout of this element, and of every element around it, no longer holds: the next layout that comes to them formats them
+@@ -606,7 +610,7 @@ protected:
+ 	/// Forces the element to generate a local stacking context, regardless of the value of its z-index property.
+ 	void ForceLocalStackingContext();
+ 
+-	/// Called during the update loop after children are updated.
++	/// Called during the update loop before children are updated, in every update that visits this element (RequestUpdate).
+ 	virtual void OnUpdate();
+ 	/// Called during render after backgrounds, borders, decorators, but before children, are rendered.
+ 	virtual void OnRender();
+@@ -728,6 +732,7 @@ private:
+ 	bool absolute_offset_dirty;
+ 	bool rounded_main_padding_size_dirty : 1;
+ 
++	bool update_requested : 1; // Here or in a descendant: every ancestor has it too, but for the ones being updated.
+ 	bool dirty_definition : 1; // Implies dirty child definitions as well.
+ 	bool dirty_child_definitions : 1;
+ 
+diff --git a/Source/Core/Element.cpp b/Source/Core/Element.cpp
+index fdacbe1..7e53e27 100644
+--- a/Source/Core/Element.cpp
++++ b/Source/Core/Element.cpp
+@@ -71,7 +71,7 @@ RMLUI_RTTI_Define(Element)
+ 
+ Element::Element(const String& tag) :
+ 	local_stacking_context(false), local_stacking_context_forced(false), stacking_context_dirty(false), computed_values_are_default_initialized(true),
+-	visible(true), offset_fixed(false), absolute_offset_dirty(true), rounded_main_padding_size_dirty(true), dirty_definition(false),
++	visible(true), offset_fixed(false), absolute_offset_dirty(true), rounded_main_padding_size_dirty(true), update_requested(true), dirty_definition(false),
+ 	dirty_child_definitions(false), dirty_animation(false), dirty_transition(false), dirty_transform(false), dirty_perspective(false), tag(tag),
+ 	relative_offset_base(0, 0), relative_offset_position(0, 0), absolute_offset(0, 0), scroll_offset(0, 0)
+ {
+@@ -125,6 +125,8 @@ void Element::Update(float dp_ratio, Vector2f vp_dimensions)
+ 	RMLUI_ZoneText(name.c_str(), name.size());
+ #endif
+ 
++	update_requested = false;
++
+ 	OnUpdate();
+ 
+ 	HandleTransitionProperty();
+@@ -146,7 +148,15 @@ void Element::Update(float dp_ratio, Vector2f vp_dimensions)
+ 	meta->effects.InstanceEffects();
+ 
+ 	for (size_t i = 0; i < children.size(); i++)
+-		children[i]->Update(dp_ratio, vp_dimensions);
++	{
++		if (children[i]->update_requested)
++			children[i]->Update(dp_ratio, vp_dimensions);
++	}
++
++	// A child can ask again while its siblings are updated, or be passed over when they move in the list.
++	if (!animations.empty() ||
++		std::any_of(children.begin(), children.end(), [](const ElementPtr& child) { return child->update_requested; }))
++		RequestUpdate();
+ 
+ 	if (!animations.empty() && IsVisible(true))
+ 	{
+@@ -155,6 +165,12 @@ void Element::Update(float dp_ratio, Vector2f vp_dimensions)
+ 	}
+ }
+ 
++void Element::RequestUpdate()
++{
++	for (Element* element = this; element && !element->update_requested; element = element->parent)
++		element->update_requested = true;
++}
++
+ void Element::UpdateProperties(const float dp_ratio, const Vector2f vp_dimensions)
+ {
+ 	UpdateDefinition();
+@@ -1983,11 +1999,13 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
+ 	if (changed_properties.Contains(PropertyId::Animation))
+ 	{
+ 		dirty_animation = true;
++		RequestUpdate();
+ 	}
+ 	// Check for `transition' changes
+ 	if (changed_properties.Contains(PropertyId::Transition))
+ 	{
+ 		dirty_transition = true;
++		RequestUpdate();
+ 	}
+ }
+ 
+@@ -2222,6 +2240,9 @@ void Element::SetParent(Element* _parent)
+ 
+ 	if (parent)
+ 	{
++		// Also when this element was asked for before it had the parent.
++		parent->RequestUpdate();
++
+ 		// We need to update our definition and make sure we inherit the properties of our new parent.
+ 		DirtyDefinition(DirtyNodes::Self);
+ 		meta->style.DirtyInheritedProperties();
+@@ -2546,6 +2567,7 @@ Element* Element::ClosestStackingContextContainer()
+ 
+ void Element::DirtyDefinition(DirtyNodes dirty_nodes)
+ {
++	RequestUpdate();
+ 	switch (dirty_nodes)
+ 	{
+ 	case DirtyNodes::Self: dirty_definition = true; break;
+@@ -2575,7 +2597,10 @@ void Element::UpdateDefinition()
+ 	{
+ 		dirty_child_definitions = false;
+ 		for (const ElementPtr& child : children)
++		{
+ 			child->dirty_definition = true;
++			child->RequestUpdate();
++		}
+ 	}
+ }
+ 
+@@ -2649,6 +2674,7 @@ ElementAnimationList::iterator Element::StartAnimation(PropertyId property_id, c
+ 		animations.emplace_back();
+ 		it = animations.end() - 1;
+ 	}
++	RequestUpdate();
+ 
+ 	Property value;
+ 
+@@ -2720,6 +2746,7 @@ bool Element::StartTransition(const Transition& transition, const Property& star
+ 		// Add transition as new animation
+ 		animations.push_back(ElementAnimation{transition.id, ElementAnimationOrigin::Transition, start_value, *this, start_time, 0.0f, 1, false});
+ 		it = (animations.end() - 1);
++		RequestUpdate();
+ 	}
+ 	else
+ 	{
+diff --git a/Source/Core/ElementEffects.cpp b/Source/Core/ElementEffects.cpp
+index bac382b..42f7d12 100644
+--- a/Source/Core/ElementEffects.cpp
++++ b/Source/Core/ElementEffects.cpp
+@@ -318,6 +318,7 @@ void ElementEffects::RenderEffects(RenderStage render_stage)
+ void ElementEffects::DirtyEffects()
+ {
+ 	effects_dirty = true;
++	element->RequestUpdate();
+ }
+ 
+ void ElementEffects::DirtyEffectsData()
+diff --git a/Source/Core/ElementStyle.cpp b/Source/Core/ElementStyle.cpp
+index 412f9ba..f249630 100644
+--- a/Source/Core/ElementStyle.cpp
++++ b/Source/Core/ElementStyle.cpp
+@@ -621,12 +621,14 @@ void ElementStyle::SetCustomProperty(const String& name, const Property& propert
+ {
+ 	inline_properties.SetCustomProperty(name, property);
+ 	dirty_variables.insert(name);
++	element->RequestUpdate();
+ }
+ 
+ void ElementStyle::SetVarShorthand(ShorthandId id, const Property& property)
+ {
+ 	inline_properties.SetVarShorthand(id, property);
+ 	dirty_var_shorthands.insert(id);
++	element->RequestUpdate();
+ }
+ 
+ void ElementStyle::RemoveProperty(PropertyId id)
+@@ -641,13 +643,19 @@ void ElementStyle::RemoveProperty(PropertyId id)
+ void ElementStyle::RemoveCustomProperty(const String& name)
+ {
+ 	if (inline_properties.RemoveCustomProperty(name))
++	{
+ 		dirty_variables.insert(name);
++		element->RequestUpdate();
++	}
+ }
+ 
+ void ElementStyle::RemoveVarShorthand(ShorthandId id)
+ {
+ 	if (inline_properties.RemoveVarShorthand(id))
++	{
+ 		dirty_var_shorthands.insert(id);
++		element->RequestUpdate();
++	}
+ }
+ 
+ const Property* ElementStyle::GetProperty(PropertyId id) const
+@@ -803,6 +811,7 @@ float ElementStyle::ResolveRelativeLength(NumericValue value, RelativeTarget rel
+ 
+ void ElementStyle::DirtyInheritedProperties()
+ {
++	element->RequestUpdate();
+ 	dirty_properties |= StyleSheetSpecification::GetRegisteredInheritedProperties();
+ }
+ 
+@@ -867,6 +876,7 @@ void ElementStyle::Shutdown()
+ 
+ void ElementStyle::DirtyProperty(PropertyId id)
+ {
++	element->RequestUpdate();
+ 	dirty_properties.Insert(id);
+ }
+ 
+@@ -1016,6 +1026,7 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
+ 			auto child = element->GetChild(i);
+ 			child->GetStyle()->dirty_properties |= dirty_inherited_properties;
+ 			child->GetStyle()->dirty_variables.insert(dirty_variables.begin(), dirty_variables.end());
++			child->RequestUpdate();
+ 		}
+ 	}
+ 
+@@ -1038,6 +1049,7 @@ ElementStyle::DirtyPropertiesRef ElementStyle::GetDirtyPropertiesRef()
+ 
+ void ElementStyle::DirtyProperties(const PropertyIdSet& properties)
+ {
++	element->RequestUpdate();
+ 	dirty_properties |= properties;
+ }
+ 
+diff --git a/Source/Core/Elements/ElementFormControlInput.cpp b/Source/Core/Elements/ElementFormControlInput.cpp
+index 3550269..d56c8ec 100644
+--- a/Source/Core/Elements/ElementFormControlInput.cpp
++++ b/Source/Core/Elements/ElementFormControlInput.cpp
+@@ -63,6 +63,7 @@ void ElementFormControlInput::SetCompositionRange(int range_start, int range_end
+ 
+ void ElementFormControlInput::OnUpdate()
+ {
++	RequestUpdate(); // a widget is looked at in every update (the caret, a held arrow, a dirty layout)
+ 	RMLUI_ASSERT(type);
+ 	type->OnUpdate();
+ }
+diff --git a/Source/Core/Elements/ElementFormControlSelect.cpp b/Source/Core/Elements/ElementFormControlSelect.cpp
+index c26abe4..34774c6 100644
+--- a/Source/Core/Elements/ElementFormControlSelect.cpp
++++ b/Source/Core/Elements/ElementFormControlSelect.cpp
+@@ -105,6 +105,7 @@ bool ElementFormControlSelect::IsSelectBoxVisible()
+ 
+ void ElementFormControlSelect::OnUpdate()
+ {
++	RequestUpdate(); // a widget is looked at in every update (the caret, a held arrow, a dirty layout)
+ 	ElementFormControl::OnUpdate();
+ 
+ 	MoveChildren();
+diff --git a/Source/Core/Elements/ElementFormControlTextArea.cpp b/Source/Core/Elements/ElementFormControlTextArea.cpp
+index ac169df..b2f63c3 100644
+--- a/Source/Core/Elements/ElementFormControlTextArea.cpp
++++ b/Source/Core/Elements/ElementFormControlTextArea.cpp
+@@ -104,6 +104,7 @@ bool ElementFormControlTextArea::GetIntrinsicDimensions(Vector2f& dimensions, fl
+ 
+ void ElementFormControlTextArea::OnUpdate()
+ {
++	RequestUpdate(); // a widget is looked at in every update (the caret, a held arrow, a dirty layout)
+ 	widget->OnUpdate();
+ }
+ 
+diff --git a/Source/Core/WidgetScroll.cpp b/Source/Core/WidgetScroll.cpp
+index 0227ce2..8a3e841 100644
+--- a/Source/Core/WidgetScroll.cpp
++++ b/Source/Core/WidgetScroll.cpp
+@@ -138,6 +138,7 @@ void WidgetScroll::Update()
+ 					ScrollLineDown();
+ 			}
+ 
++			parent->RequestUpdate();
+ 			if (Context* ctx = parent->GetContext())
+ 				ctx->RequestNextUpdate(arrow_timers[i]);
+ 		}
+@@ -402,12 +403,14 @@ void WidgetScroll::ProcessEvent(Event& event)
+ 		if (event.GetTargetElement() == arrows[0])
+ 		{
+ 			arrow_timers[0] = DEFAULT_REPEAT_DELAY;
++			parent->RequestUpdate();
+ 			last_update_time = Clock::GetElapsedTime();
+ 			ScrollLineUp();
+ 		}
+ 		else if (event.GetTargetElement() == arrows[1])
+ 		{
+ 			arrow_timers[1] = DEFAULT_REPEAT_DELAY;
++			parent->RequestUpdate();
+ 			last_update_time = Clock::GetElapsedTime();
+ 			ScrollLineDown();
+ 		}

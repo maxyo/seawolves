@@ -2580,6 +2580,9 @@ struct SubjectMount final : storm::ui::hud::Mount
     {
         return true;
     }
+    void PatchHud(const storm::ui::hud::View &, const storm::ui::hud::Patches &) override
+    {
+    }
     void HideHud() override
     {
     }

@@ -135,7 +135,9 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void MoveTo(Capture &capture, int pointer, Rml::Vector2f at, double time, bool sampled);
     bool Prepare(double &delay) override;
     void UpdateContext();
+    void VerifyLayout();
     double Frame() override;
+    void Draw() override;
     FrameStats LastFrameStats() const override;
     void Toast(const std::string &text, const std::string &tone) override;
     void Alert(const std::string &text) override;
@@ -179,6 +181,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     // --- hud::Mount ---------------------------------------------------------------
 
     bool ShowHud(const hud::View &view) override;
+    void PatchHud(const hud::View &view, const hud::Patches &patches) override;
     Rml::Element *HudLayer();
     bool MountHudElements(Rml::Element *layer, const hud::View &view);
     bool ShowHudOverlay(Rml::Element *layer, const hud::View &view);

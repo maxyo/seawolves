@@ -382,13 +382,13 @@ struct GameNotes
 
 namespace storm::ui
 {
-// The channel's name in the fixture format, by the index of the state's type.
+// The channels' names in the fixture format, by the index of the state's type.
+inline constexpr const char *kHudChannels[] = {"gameplay",    "combat",       "vitals",   "worldInfo", "contextAction",
+                                               "reloadPlace", "landCommands", "ship",     "seaOrders", "seaQuickAction",
+                                               "worldMap",    "presentation", "spyglass", "gameNotes"};
+static_assert(std::size(kHudChannels) == std::variant_size_v<HudState>);
 inline const char *HudChannel(const HudState &state)
 {
-    static constexpr const char *kNames[] = {"gameplay",    "combat",       "vitals",   "worldInfo", "contextAction",
-                                             "reloadPlace", "landCommands", "ship",     "seaOrders", "seaQuickAction",
-                                             "worldMap",    "presentation", "spyglass", "gameNotes"};
-    static_assert(std::size(kNames) == std::variant_size_v<HudState>);
-    return kNames[state.index()];
+    return kHudChannels[state.index()];
 }
 } // namespace storm::ui
