@@ -19,6 +19,10 @@
 namespace storm::ui
 {
 
+// A walk stick's "x,y" (±100, y growing downwards) is pushed ahead above this: the engine's own dead zone of a stick's
+// direction (location/src/locomotion.hpp kStickDeadZone), so what the ring shows is what the hero does.
+constexpr double kStickAhead = 20.0;
+
 class ComponentElement;
 struct BoundTemplate; // components.cpp: the compiled template's live elements
 // Empty when `value` is acceptable for the prop, else what is wrong (enum value not listed).

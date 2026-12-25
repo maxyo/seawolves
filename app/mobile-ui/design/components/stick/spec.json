@@ -5,6 +5,7 @@
     "size": {"type": "int"},
     "active": {"type": "bool", "default": false},
     "running": {"type": "bool", "default": false},
+    "outer": {"type": "enum", "options": ["none", "ahead", "any"], "default": "none", "class": false},
     "value": {"type": "number", "default": 0},
     "valueY": {"type": "number", "default": 0},
     "floating": {"type": "bool", "default": false},
@@ -24,6 +25,8 @@
     "helmHeight": 64,
     "helmKnob": @{size.stickKnob},
     "helmInset": 8,
-    "moveKnobShare": 0.32
+    "moveKnobShare": 0.32,
+    "outerShare": 0.65,
+    "innerShare": 0.55
   }
 }

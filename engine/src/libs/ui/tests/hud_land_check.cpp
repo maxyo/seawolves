@@ -547,6 +547,61 @@ static void CheckMovement()
         Expect(presses(from) == 2 && releases(from) == 2, "… and its lift too");
     }
 
+    // the sprint is the stick past its ring, in a game whose land controls have one
+    {
+        const auto said = [&mount](size_t from, const std::string &text) {
+            return std::count_if(mount.commands.begin() + static_cast<std::ptrdiff_t>(from), mount.commands.end(),
+                                 [&text](const std::string &command) {
+                                     return command.find("ChrSprint") != std::string::npos &&
+                                            command.find(text) != std::string::npos;
+                                 });
+        };
+        const std::string down = "ChrSprint\t1", up = "ChrSprint\t0";
+        size_t from = mount.commands.size();
+        bench.Press("move", "change", "0,-100,1");
+        bench.Press("move", "change", "0,0");
+        Expect(said(from, "ChrSprint") == 0 && !mount.shown.elements["move"].contains("outer"),
+               "a game without a sprint: a far push is a run");
+        Json newer = State("gameplay-explore");
+        newer["movementGeneration"] = 5;
+        newer["capabilities"].push_back("ChrSprint");
+        bench.Set("gameplay", newer);
+        bench.Frame();
+        Expect(mount.shown.elements["move"]["outer"] == "ahead" && !mount.Has("sprint"),
+               "the sprint is the stick's: no button");
+        from = mount.commands.size();
+        bench.Press("move", "change", "0,-100");
+        Expect(said(from, "ChrSprint") == 0, "at the ring's edge he runs");
+        bench.Press("move", "change", "0,-100,1");
+        bench.Press("move", "change", "30,-95,1");
+        Expect(said(from, down) == 1 && said(from, up) == 0, "past the ring the sprint is held, said once");
+        bench.Press("move", "change", "100,0,1");
+        Expect(said(from, down) == 1 && said(from, up) == 1, "turned aside: the sprint is let go");
+        bench.Press("move", "change", "0,-100,1");
+        bench.Press("move", "change", "0,0");
+        Expect(said(from, down) == 2 && said(from, up) == 2, "ahead again, then lifted: each hold is let go");
+        // in a fight a push aside or back is one dodge, however long the thumb stays out
+        newer["mode"] = "melee";
+        bench.Set("gameplay", newer);
+        bench.Feed("combat", "combat-melee");
+        bench.Frame();
+        Expect(mount.shown.elements["move"]["outer"] == "any", "a fight: any side of the ring");
+        from = mount.commands.size();
+        bench.Press("move", "change", "0,100,1");
+        Expect(said(from, down) == 1 && said(from, up) == 1, "a thumb that stays still past the ring dodges once");
+        bench.Press("move", "change", "5,99,1");
+        Expect(said(from, down) == 1 && said(from, up) == 1, "pushed back past the ring: one dodge");
+        bench.Press("move", "change", "5,99");
+        bench.Press("move", "change", "100,0,1");
+        bench.Press("move", "change", "0,0");
+        Expect(said(from, down) == 2 && said(from, up) == 2, "back in the ring and out again: the next dodge");
+        Json back = State("gameplay-explore");
+        back["movementGeneration"] = 5;
+        bench.Set("gameplay", back);
+        bench.Feed("combat", "combat-explore");
+        bench.Frame();
+    }
+
     // in the background nothing moves
     bench.Feed("presentation", "presentation-background");
     const size_t quiet = mount.commands.size();
@@ -1116,11 +1171,46 @@ struct LandTouches
                "a box that only shows does not shield the zone: " + run.Last());
         host.Touch(TouchPhase::Up, 1, 200, 275);
         run.Frame();
+        Sprinting();
         const size_t moves = run.commands.size();
         host.Touch(TouchPhase::Down, 1, 642, 374); // the travel button
         host.Touch(TouchPhase::Up, 1, 642, 374);
         Expect(run.commands.size() == moves + 1 && run.Last() == "landcommands:10\topen\tBI_FastReload",
                "the travel button opens the transitions: " + run.Last());
+    }
+
+    // The ring is 112 dp: past 73 dp from where the thumb landed he sprints, until it is back within 62 dp.
+    void Sprinting()
+    {
+        Json gameplay = State("gameplay-explore");
+        gameplay["capabilities"].push_back("ChrSprint");
+        Expect(host.SetState("gameplay", gameplay.dump()), "the game has a sprint");
+        run.Frame();
+        const auto holds = [this] {
+            std::string said;
+            for (const std::string &command : run.commands)
+                if (const size_t at = command.find("ChrSprint\t"); at != std::string::npos)
+                    said += command[at + 10];
+            return said;
+        };
+        host.Touch(TouchPhase::Down, 1, 200, 380);
+        host.Touch(TouchPhase::Move, 1, 200, 310);
+        run.Frame();
+        ExpectEqual(holds(), "", "70 dp up: the ring's edge still runs");
+        host.Touch(TouchPhase::Move, 1, 200, 305);
+        run.Frame();
+        ExpectEqual(holds(), "1", "75 dp up: the sprint");
+        host.Touch(TouchPhase::Move, 1, 200, 314);
+        run.Frame();
+        ExpectEqual(holds(), "1", "66 dp: a thumb on the border does not flicker");
+        host.Touch(TouchPhase::Move, 1, 200, 320);
+        run.Frame();
+        ExpectEqual(holds(), "10", "60 dp: back to a run");
+        host.Touch(TouchPhase::Move, 1, 200, 300);
+        host.Touch(TouchPhase::Up, 1, 200, 300);
+        ExpectEqual(holds(), "1010", "lifted: the sprint ends with the finger");
+        run.Feed("gameplay", "gameplay-explore");
+        run.Frame();
     }
 
     void Transitions()

@@ -754,6 +754,8 @@ void ZoneTouches(ComponentElement &self, const char *attribute)
 // stick floats on, the finger's landing point is the middle it is pushed from; along an axis it
 // does not float on (x with floatAxis "y", both on a stick that does not float or is `fixed`),
 // the middle is the travel area's own, so a finger that lands right of it turns right at once.
+// With the prop `outer` a thumb pushed past the ring is told apart from one at its edge: "x,y,1" (its bounds are
+// `data-outer` and `data-inner`, dp from the middle: it comes back in nearer than it went out).
 class StickBehavior final : public Behavior
 {
   public:
@@ -774,6 +776,9 @@ class StickBehavior final : public Behavior
         const float knob = area->GetAttribute<float>("data-knob-size", 52.0f) * self.Host().Density();
         centre_ = box.Center();
         reach_ = {std::max(1.0f, (box.Width() - knob) * 0.5f), std::max(1.0f, (box.Height() - knob) * 0.5f)};
+        outer_ = area->GetAttribute<float>("data-outer", 0.0f) * self.Host().Density();
+        inner_ = area->GetAttribute<float>("data-inner", 0.0f) * self.Host().Density();
+        out_ = false;
         if (Floats(self))
         {
             // The base comes to the finger and stays there for this gesture; the template places it
@@ -803,7 +808,8 @@ class StickBehavior final : public Behavior
         if (!active_ || pointer.id != pointer_)
             return;
         active_ = false;
-        self.SetProps(Json{{"value", 0}, {"valueY", 0}, {"active", false}});
+        out_ = false;
+        self.SetProps(Json{{"value", 0}, {"valueY", 0}, {"active", false}, {"running", false}});
         self.Emit("change", both_ ? "0,0" : "0");
     }
 
@@ -824,6 +830,7 @@ class StickBehavior final : public Behavior
     void Apply(ComponentElement &self, Rml::Vector2f at)
     {
         Rml::Vector2f offset = {(at.x - centre_.x) / reach_.x, both_ ? (at.y - centre_.y) / reach_.y : 0.0f};
+        const bool out = both_ && outer_ > 0.0f && (at - centre_).Magnitude() >= (out_ ? inner_ : outer_);
         if (both_)
         {
             const float length = offset.Magnitude();
@@ -833,10 +840,12 @@ class StickBehavior final : public Behavior
         else
             offset.x = std::clamp(offset.x, -1.0f, 1.0f);
         const double x = std::round(offset.x * 100.0f), y = std::round(offset.y * 100.0f);
-        if (Number(self.Prop("value")) == x && Number(self.Prop("valueY")) == y && self.Flag("active"))
+        if (Number(self.Prop("value")) == x && Number(self.Prop("valueY")) == y && self.Flag("active") && out == out_)
             return;
-        self.SetProps(Json{{"value", x}, {"valueY", y}, {"active", true}});
-        self.Emit("change", both_ ? ToText(Json(x)) + "," + ToText(Json(y)) : ToText(Json(x)));
+        out_ = out;
+        const bool lit = out && (y < -kStickAhead || ToText(self.Prop("outer")) == "any");
+        self.SetProps(Json{{"value", x}, {"valueY", y}, {"active", true}, {"running", lit}});
+        self.Emit("change", (both_ ? ToText(Json(x)) + "," + ToText(Json(y)) : ToText(Json(x))) + (out ? ",1" : ""));
     }
 
     bool active_ = false;
@@ -844,6 +853,8 @@ class StickBehavior final : public Behavior
     int pointer_ = -1;
     Rml::Vector2f centre_;
     Rml::Vector2f reach_ = {1.0f, 1.0f};
+    float outer_ = 0.0f, inner_ = 0.0f; // where the thumb goes out past the ring and where it is back, pixels
+    bool out_ = false;
 };
 
 // Sail lever. steps: the knob snaps to one of the positions under the finger.

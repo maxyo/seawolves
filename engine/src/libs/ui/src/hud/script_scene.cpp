@@ -5,7 +5,8 @@
 //
 // The script's view: {layout, log (1: the event lines), holds (1: the scene keeps the HUD through a blocked game),
 // elements.<id>.<props> (by the element's pack component; a prop may be a reading {reading, as, fill}),
-// controls.<id>.{kind: hold {control} | helm {left, right} | lever {up, down} | stick | deck | wheel {moves, dims,
+// controls.<id>.{kind: hold {control} | helm {left, right} | lever {up, down} |
+// stick {beyond: the control a push past the ring ahead holds, flick (1: aside or back it is a tap)} | deck | wheel {moves, dims,
 // captions.<move>} | fan}, covers.<id> = "map-labels" | "navigator", band.{after, row, under}, lingers.<id> = 1,
 // sheet = "<part>" with its props}.
 #include "hud.h"
@@ -14,6 +15,7 @@
 #include "../numbers.h"
 #include "../format.h"
 #include "../screens/script_props.h"
+#include "../components.h"
 
 #include <algorithm>
 #include <cmath>
@@ -351,7 +353,8 @@ class ScriptScene final : public Scene, private ScriptCall
     };
     struct Control
     {
-        std::string kind, a, b; // hold {control}, helm {left, right}, lever {up, down}, wheel {moves, dims}
+        // hold {control}, helm {left, right}, lever {up, down}, wheel {moves, dims}, stick {beyond, flick}
+        std::string kind, a, b;
         std::map<std::string, std::string> captions; // wheel: each move's name
     };
     struct Overlay
@@ -481,7 +484,13 @@ class ScriptScene final : public Scene, private ScriptCall
             fights_ = true;
         }
         else if (kind == "stick")
+        {
             fights_ = true; // the land's: cancelled input also cancels the combat holds
+            if (control.Field("beyond"))
+                parsed.a = Value(control, "beyond");
+            if (Flag(control, "flick"))
+                parsed.b = "1";
+        }
         else if (kind == "deck")
             deck_ = name;
         else if (kind == "fan")
@@ -669,7 +678,10 @@ class ScriptScene final : public Scene, private ScriptCall
     {
         if (control.kind == "stick")
             // Bound whether or not the view shows the stick: a finger on it when a sheet opened lifts later.
-            input.On(id, "change", [this](const Event &event) { stick_.Set(event.value); });
+            input.On(id, "change", [this, control](const Event &event) {
+                stick_.Set(event.value);
+                Beyond(control, event.value);
+            });
         else if (control.kind == "wheel")
             Wheel(id, control, view, input);
         else if (control.kind == "deck")
@@ -697,13 +709,34 @@ class ScriptScene final : public Scene, private ScriptCall
             });
     }
 
+    // The thumb past the stick's ring ("x,y,1"): ahead it holds the control until it is back in, lifts or turns away.
+    // Aside or back it is one tap as the thumb goes out, where the game answers that (a dodge in a fight): held, it
+    // would dodge again and again under a thumb that only drifted.
+    void Beyond(const Control &control, const std::string &value)
+    {
+        if (control.a.empty())
+            return;
+        const bool out = value.ends_with(",1");
+        const size_t comma = value.find(',');
+        const bool ahead =
+            comma != std::string::npos && std::strtod(value.c_str() + comma + 1, nullptr) < -kStickAhead;
+        const bool flicked = out && !beyond_ && !ahead && !control.b.empty();
+        beyond_ = out;
+        holds_.Hold(control.a, (out && ahead) || flicked);
+        if (flicked)
+            holds_.Hold(control.a, false);
+    }
+
     // A control the script no longer declares (the fight ended, a sheet opened) while a finger holds it: that finger
     // lifts later. Its release still ends what it held in the game (the stick's walk, a held control); the wheel only
     // closes, since nothing reaches the game before its commit and a commit of a control gone acts on nothing.
     void BindGone(const std::string &id, const Control &control, Input &input)
     {
         if (control.kind == "stick")
-            input.On(id, "change", [this](const Event &) { stick_.Release(hud_.Current().gameplay); });
+            input.On(id, "change", [this, control](const Event &) {
+                stick_.Release(hud_.Current().gameplay);
+                Beyond(control, "0,0");
+            });
         else if (control.kind == "wheel")
             for (const char *verb : {"open", "preview", "cancel", "commit", "click"})
                 input.On(id, verb, [this](const Event &) { Turn(false, {}); });
@@ -1495,6 +1528,7 @@ class ScriptScene final : public Scene, private ScriptCall
     const ScriptScreen screen_;
     ScriptPort &port_;
     HoldSet holds_{hud_};
+    bool beyond_ = false; // the thumb is past the stick's ring
     WalkStick stick_{hud_};
     std::map<std::string, Fan> fans_;
     std::map<std::string, Linger> lingers_;
