@@ -1,14 +1,17 @@
 #include "sea_patterns.hpp"
 
+#include "parallel_for.hpp"
 #include "storm_glm.h"
 
 #include <glm/gtc/noise.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace storm::sea
 {
@@ -113,17 +116,15 @@ float Value(SeaPattern kind, glm::vec2 uv)
     }
     throw std::invalid_argument("sea: no such pattern");
 }
-} // namespace
 
-std::vector<std::vector<uint8_t>> MakeSeaPattern(SeaPattern kind, int size)
+std::vector<std::vector<uint8_t>> Draw(SeaPattern kind, int size)
 {
-    if (size < 8 || (size & (size - 1)) != 0)
-        throw std::invalid_argument("sea: no pattern of " + std::to_string(size) + " texels");
     std::vector<float> level(static_cast<size_t>(size) * size);
-    for (int y = 0; y < size; y++)
+    ParallelFor().run(static_cast<size_t>(size), [&](size_t y) {
         for (int x = 0; x < size; x++)
-            level[static_cast<size_t>(y) * size + x] =
+            level[y * size + x] =
                 std::clamp(Value(kind, (glm::vec2(x, y) + 0.5f) / static_cast<float>(size)), 0.0f, 1.0f);
+    });
     std::vector<std::vector<uint8_t>> levels;
     for (int side = size;; side /= 2)
     {
@@ -142,5 +143,17 @@ std::vector<std::vector<uint8_t>> MakeSeaPattern(SeaPattern kind, int size)
             }
         level = std::move(next);
     }
+}
+} // namespace
+
+const std::vector<std::vector<uint8_t>> &MakeSeaPattern(SeaPattern kind, int size)
+{
+    if (size < 8 || (size & (size - 1)) != 0)
+        throw std::invalid_argument("sea: no pattern of " + std::to_string(size) + " texels");
+    static std::map<std::pair<SeaPattern, int>, std::vector<std::vector<uint8_t>>> made;
+    std::vector<std::vector<uint8_t>> &levels = made[{kind, size}];
+    if (levels.empty())
+        levels = Draw(kind, size);
+    return levels;
 }
 } // namespace storm::sea
