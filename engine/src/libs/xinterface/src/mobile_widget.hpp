@@ -100,3 +100,12 @@ inline std::string MobileNumber(float value)
     std::snprintf(text, sizeof text, "%.6g", value);
     return text;
 }
+// Where the game draws a picture, in the interface's own units: what lies on another picture (a map's points on the
+// sheet under it) finds its place there, and a picture stored squeezed its true shape.
+template <typename Rect> void MobilePlace(MobileWidget &widget, const Rect &rect)
+{
+    widget.context["left"] = std::to_string(rect.left);
+    widget.context["top"] = std::to_string(rect.top);
+    widget.context["right"] = std::to_string(rect.right);
+    widget.context["bottom"] = std::to_string(rect.bottom);
+}

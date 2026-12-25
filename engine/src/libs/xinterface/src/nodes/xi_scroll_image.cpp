@@ -1549,10 +1549,11 @@ bool CXI_SCROLLIMAGE::MobileOwnerRows(storm::mobile::OfficerListIdentity &state,
 {
     if (!m_nodeName || !m_bUse) return false;
     auto *attrs = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
+    const char *empty = pStringService->GetString(pStringService->GetStringNum("NoneBoat"));
     if (storm::mobile::OwnerRows(storm::android::mobileScreen, m_nodeName, false, attrs, m_Image.size(),
         storm::android::mobileScreenRevision, storm::mobile::OwnerProfile(),
         m_bClickable && !m_bLockedNode && !m_bLockStatus && !m_bDoMove,
-        m_rect.top * 8192 + m_rect.left, storm::mobile::OwnerLabel, "", state, rows))
+        m_rect.top * 8192 + m_rect.left, storm::mobile::OwnerLabel, empty ? empty : "", state, rows))
         return true;
     storm::mobile::SayOwnerCurrentDefect(m_nodeName, false, attrs, m_Image.size());
     return false;

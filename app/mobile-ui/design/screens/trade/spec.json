@@ -5,6 +5,7 @@
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
+    "next": {"type": "json", "default": null, "doc": "the way to the neighbouring window (the yard and its cannons), an icon in the header", "shape": {"$null": {"id": "text", "icon": "text", "label": "text"}}},
     "list": {"type": "json", "default": {}, "shape": {"quick": "text", "empty": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}, "filters": {"$of": "c-trade-list.filters"}, "whole": {"$of": "c-trade-list.whole"}}},
     "chosen": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.chosen"}},
     "deal": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.deal"}},

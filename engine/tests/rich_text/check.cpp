@@ -164,6 +164,16 @@ TEST_CASE("rich_text.plain")
     CHECK(RichPlainText(Parse("")).empty());
 }
 
+TEST_CASE("rich_text.heads")
+{
+    // a head is a line of larger words alone; larger than the node's own scale, whatever that is
+    const auto text = Parse("a\n\n[font=B][scale=1.2]Head[/scale][/font] \nb [scale=1.2]c[/scale]\n[scale=0.9]d[/scale]"
+                            "\n[scale=1.2]Last[/scale]");
+    CHECK(RichHeadLines(text, 1.0f) == "2,5");
+    CHECK(RichHeadLines(text, 1.2f).empty());
+    CHECK(RichHeadLines(Parse(""), 1.0f).empty());
+}
+
 TEST_CASE("rich_text.lines")
 {
     std::string text;

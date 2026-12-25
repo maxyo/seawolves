@@ -186,6 +186,25 @@ void TouchShip_Papers(aref game, aref view)
 		paper = TouchShip_Paper(papers, "", supply.name, supply.value, "");
 		TouchLib_Copy(paper, "image", supply, "image");
 	}
+	// What the game marks of the ship: where she lies, what is wrong with her and what to do.
+	aref alerts;
+	makearef(alerts, view.alerts);
+	for (k = 0; k < TouchLib_Count(game, "alerts"); k++)
+	{
+		aref alert = TouchLib_Item(game, "alerts", k);
+		aref mark = TouchLib_Add(alerts, "a");
+		mark.title = alert.title;
+		mark.text = alert.text;
+		mark.wrong = !sti(alert.place);
+		if (sti(alert.place))
+		{
+			mark.title = alert.text;
+			mark.text = alert.title;
+		}
+		mark.image = "";
+		TouchLib_Copy(mark, "image", alert, "image");
+		if (CheckAttribute(alert, "image")) mark.image.kind = "plain"; // the game's sign, not a thing in a slot
+	}
 	// The ship's traits: a row each, its description read on a tap.
 	aref traits;
 	makearef(traits, view.traits);

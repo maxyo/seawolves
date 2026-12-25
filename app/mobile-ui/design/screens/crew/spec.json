@@ -10,7 +10,7 @@
     "effects": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "items": [{"label": "text", "up": "bool", "level": "int"}]}}},
     "price": {"type": "text", "default": ""},
     "notes": {"type": "json", "default": [], "shape": {"$of": "c-notes.items"}},
-    "q": {"type": "json", "default": {}, "shape": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "lessAll": "text", "moreAll": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}},
+    "q": {"type": "json", "default": {}, "shape": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}},
     "primary": {"type": "json", "default": {},
                "shape": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}

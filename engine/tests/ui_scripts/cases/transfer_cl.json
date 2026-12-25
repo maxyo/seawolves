@@ -192,7 +192,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -270,7 +270,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -546,7 +546,7 @@
       "index": 0,
       "rowId": "tr1",
       "value": "0",
-      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "label": "100\t2\tЯдра\t340\t7",
       "actions": [
        "select",
        "activate"
@@ -571,10 +571,6 @@
        {
         "column": 4,
         "text": "7"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -582,8 +578,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -592,7 +587,7 @@
       "index": 1,
       "rowId": "tr2",
       "value": "0",
-      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "label": "80\t2\tКниппели\t0\t0",
       "actions": [
        "select",
        "activate"
@@ -617,10 +612,6 @@
        {
         "column": 4,
         "text": "0"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -628,8 +619,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -638,7 +628,7 @@
       "index": 2,
       "rowId": "tr3",
       "value": "0",
-      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "label": "210\t21\tПровиант\t520\t52",
       "actions": [
        "select",
        "activate"
@@ -663,10 +653,6 @@
        {
         "column": 4,
         "text": "52"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -674,8 +660,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      }
     ]
@@ -988,7 +973,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -1342,7 +1327,7 @@
       "index": 0,
       "rowId": "tr1",
       "value": "0",
-      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "label": "100\t2\tЯдра\t340\t7",
       "actions": [
        "select",
        "activate"
@@ -1367,10 +1352,6 @@
        {
         "column": 4,
         "text": "7"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -1378,8 +1359,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -1388,7 +1368,7 @@
       "index": 1,
       "rowId": "tr2",
       "value": "0",
-      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "label": "80\t2\tКниппели\t0\t0",
       "actions": [
        "select",
        "activate"
@@ -1413,10 +1393,6 @@
        {
         "column": 4,
         "text": "0"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -1424,8 +1400,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -1434,7 +1409,7 @@
       "index": 2,
       "rowId": "tr3",
       "value": "0",
-      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "label": "210\t21\tПровиант\t520\t52",
       "actions": [
        "select",
        "activate"
@@ -1459,10 +1434,6 @@
        {
         "column": 4,
         "text": "52"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -1470,8 +1441,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      }
     ]
@@ -1740,7 +1710,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -1818,7 +1788,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -2207,11 +2177,9 @@
     "deal": {
      "disabled": false,
      "label": "Удача",
-     "lessAll": "<trade.give_all>",
      "lessLabel": "<trade.give>",
      "max": 8,
      "min": 0,
-     "moreAll": "<trade.take_all>",
      "moreLabel": "<trade.take>",
      "origin": 2,
      "steps": [1, 10, 100],
@@ -2506,7 +2474,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -2584,7 +2552,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -2935,11 +2903,9 @@
       "all": true,
       "disabled": false,
       "label": "Удача",
-      "lessAll": "<transfer.give_men>",
       "lessLabel": "<trade.give>",
       "max": 78,
       "min": 0,
-      "moreAll": "<transfer.take_men>",
       "moreLabel": "<trade.take>",
       "origin": 41,
       "steps": [1, 10],
@@ -3234,7 +3200,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -3312,7 +3278,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -3576,7 +3542,7 @@
       "index": 0,
       "rowId": "tr1",
       "value": "0",
-      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "label": "100\t2\tЯдра\t340\t7",
       "actions": [
        "select",
        "activate"
@@ -3601,10 +3567,6 @@
        {
         "column": 4,
         "text": "7"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -3612,8 +3574,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -3622,7 +3583,7 @@
       "index": 1,
       "rowId": "tr2",
       "value": "0",
-      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "label": "80\t2\tКниппели\t0\t0",
       "actions": [
        "select",
        "activate"
@@ -3647,10 +3608,6 @@
        {
         "column": 4,
         "text": "0"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -3658,8 +3615,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -3668,7 +3624,7 @@
       "index": 2,
       "rowId": "tr3",
       "value": "0",
-      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "label": "210\t21\tПровиант\t520\t52",
       "actions": [
        "select",
        "activate"
@@ -3693,10 +3649,6 @@
        {
         "column": 4,
         "text": "52"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -3704,8 +3656,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -4051,7 +4002,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -4129,7 +4080,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -4393,7 +4344,7 @@
       "index": 0,
       "rowId": "tr1",
       "value": "0",
-      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "label": "100\t2\tЯдра\t340\t7",
       "actions": [
        "select",
        "activate"
@@ -4418,10 +4369,6 @@
        {
         "column": 4,
         "text": "7"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -4429,8 +4376,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -4439,7 +4385,7 @@
       "index": 1,
       "rowId": "tr2",
       "value": "0",
-      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "label": "80\t2\tКниппели\t0\t0",
       "actions": [
        "select",
        "activate"
@@ -4464,10 +4410,6 @@
        {
         "column": 4,
         "text": "0"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -4475,8 +4417,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -4485,7 +4426,7 @@
       "index": 2,
       "rowId": "tr3",
       "value": "0",
-      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "label": "210\t21\tПровиант\t520\t52",
       "actions": [
        "select",
        "activate"
@@ -4510,10 +4451,6 @@
        {
         "column": 4,
         "text": "52"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -4521,8 +4458,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -5047,7 +4983,7 @@
       "index": 0,
       "rowId": "Hull",
       "value": "0",
-      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "label": "Корпус\t540 / 900",
       "actions": [
        "select",
        "activate"
@@ -5125,7 +5061,7 @@
       "index": 3,
       "rowId": "Capacity",
       "value": "0",
-      "label": "Трюм\t31 / 52\t74 / 130",
+      "label": "Трюм\t31 / 52",
       "actions": [
        "select",
        "activate"
@@ -5389,7 +5325,7 @@
       "index": 0,
       "rowId": "tr1",
       "value": "0",
-      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "label": "100\t2\tЯдра\t340\t7",
       "actions": [
        "select",
        "activate"
@@ -5414,10 +5350,6 @@
        {
         "column": 4,
         "text": "7"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -5425,8 +5357,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -5435,7 +5366,7 @@
       "index": 1,
       "rowId": "tr2",
       "value": "0",
-      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "label": "80\t2\tКниппели\t0\t0",
       "actions": [
        "select",
        "activate"
@@ -5460,10 +5391,6 @@
        {
         "column": 4,
         "text": "0"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -5471,8 +5398,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {
@@ -5481,7 +5407,7 @@
       "index": 2,
       "rowId": "tr3",
       "value": "0",
-      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "label": "210\t21\tПровиант\t520\t52",
       "actions": [
        "select",
        "activate"
@@ -5506,10 +5432,6 @@
        {
         "column": 4,
         "text": "52"
-       },
-       {
-        "column": 5,
-        "text": "1 / 0.1"
        }
       ],
       "columnHeaders": [
@@ -5517,8 +5439,7 @@
        "Вес",
        "",
        "Кол-во",
-       "Вес",
-       "Пачка / Вес"
+       "Вес"
       ]
      },
      {

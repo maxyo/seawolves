@@ -56,7 +56,7 @@ c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; wi
 c-quantity .all.less { margin-left: 8dp; }
 c-quantity.stack .all.less { margin-left: 0; }
 c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; pointer-events: none; }
-/* a deal's ends are words, each saying what it does («Продать всё», «Купить всё») in the colour of its way,
+/* a deal's ends are words, each saying its deal and under it how much of it there is («Продать», 40), in the colour of its way,
    on the outer edges of the plate over them */
 c-quantity.zoned.ends-less .all { width: @{spec.allWay}dp; }
 c-quantity .way { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; line-height: 15dp; font-size: @{type.caption}dp; white-space: normal; pointer-events: none; }

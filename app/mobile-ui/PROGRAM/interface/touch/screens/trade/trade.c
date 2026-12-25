@@ -53,6 +53,7 @@ void TouchTrade_Build()
 	TouchTrade_Stats(game, look, view);
 	TouchTrade_Primary(game, &deal, view);
 	UiOn("header-back", "");
+	TouchLib_Next(view, game);
 	UiShow(view);
 }
 
@@ -139,8 +140,7 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 {
 	bool open = CheckAttribute(deal, "value");
 	object quantity = {value = row.own, min = 0, max = sti(row.own) + sti(row.other), zones = true, origin = row.own,
-	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), lessAll = UiText("trade.give_all"),
-	                   moreAll = UiText("trade.take_all"), label = label,
+	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
 	                   summary = "-", moreReason = "", reason = row.reason,
 	                   disabled = !sti(row.can), all = true, surface = "wood"};
 	if (!open)
@@ -160,8 +160,6 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 	{
 		quantity.lessLabel = UiText("trade.sell");
 		quantity.moreLabel = UiText("trade.buy");
-		quantity.lessAll = UiText("trade.sell_all");
-		quantity.moreAll = UiText("trade.buy_all");
 	}
 	CopyAttributes(out, &quantity);
 	if (!sti(look.small)) return;
@@ -272,6 +270,16 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (sti(row.pack) > 1 && (row.weight != "" || sti(game.money)))
 		TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
 	if (weight == "" && about != "") TouchLib_Fact(facts, "", about, "");
+	if (!sti(at.described))
+	{
+		// what the open window says of an item: its figures under the game's pictures, then what kind of thing it is
+		for (int n = 0; n < TouchLib_Count(game, "deal.stats"); n++)
+		{
+			aref stat = TouchLib_Item(game, "deal.stats", n);
+			TouchLib_Copy(TouchLib_Fact(facts, "", stat.value, ""), "image", stat, "image");
+		}
+		if (game.deal.kind != "") TouchLib_Fact(facts, "", game.deal.kind, "");
+	}
 	if (GetAttributesNum(facts) == 0) at.facts = "";
 	int change = 0;
 	if (CheckAttribute(deal, "change")) change = sti(deal.change);
@@ -492,6 +500,7 @@ void TouchTrade_Tap()
 	aref game;
 	makearef(game, TouchTrade.game);
 	if (id == "header-back") { TouchAdpTrade_Leave(ui); return; }
+	if (id == "next") { TouchAdpTrade_Next(ui); return; }
 	if (id == "deal-offer") { TouchAdpTrade_Offer(ui, sti(value)); UiHold(); return; }
 	if (id == "deal-commit") { TouchAdpTrade_Commit(ui, sti(value)); UiHold(); return; }
 	if (id == "header")

@@ -341,7 +341,8 @@
       "value": ""
      }
     ],
-    "title": "Алхимия"
+    "title": "Алхимия",
+    "tools": null
    },
    "modals": [],
    "events": [
@@ -714,7 +715,8 @@
       "value": ""
      }
     ],
-    "title": "Алхимия"
+    "title": "Алхимия",
+    "tools": null
    },
    "modals": [],
    "events": [
@@ -1074,7 +1076,8 @@
       "value": ""
      }
     ],
-    "title": "Алхимия"
+    "title": "Алхимия",
+    "tools": null
    },
    "modals": [],
    "events": [],
@@ -1195,7 +1198,8 @@
       "value": ""
      }
     ],
-    "title": "Алхимия"
+    "title": "Алхимия",
+    "tools": null
    },
    "modals": [],
    "events": [

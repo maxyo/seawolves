@@ -7,6 +7,7 @@ s-alchemy .al-right { flex: 1 1 0; }
 s-alchemy .al-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 s-alchemy .al-sec { flex: 0 0 auto; box-sizing: border-box; width: 100%; padding: 0 @{space.lg}dp; background-color: @{color.black/.22}; border-bottom: 1dp @{color.brassLine/.25}; }
 s-alchemy .al-list c-list-row { flex: 0 0 auto; min-height: @{size.touch}dp; padding-top: 3dp; padding-bottom: 3dp; }
+s-alchemy .al-tools { flex: 0 0 auto; min-height: @{size.touch}dp; border-top: 1dp @{color.brassLine/.35}; }
 s-alchemy .al-card { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp; padding: 4dp @{space.lg}dp; }
 s-alchemy .al-head { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; padding: 0 @{space.lg}dp; background-color: @{color.black/.22}; border-bottom: 1dp @{color.brassLine/.25}; font-size: @{type.caption}dp; color: @{color.textSecond}; }
 s-alchemy .al-word { flex: 1 1 0; min-width: 0; }

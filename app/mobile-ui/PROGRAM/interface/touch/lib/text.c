@@ -23,6 +23,20 @@ string TouchLib_Cut(string text, int from, int to)
 	return strcut(text, from, to - 1);
 }
 
+// The parts of `text` between its commas ("0,0,2048,2048"): out.n0, n1, ...
+void TouchLib_Numbers(string text, aref out)
+{
+	int from = 0;
+	for (int k = 0; from <= strlen(text); k++)
+	{
+		int comma = findSubStr(text, ",", from);
+		if (comma < 0) comma = strlen(text);
+		string at = "n" + k;
+		out.(at) = TouchLib_Cut(text, from, comma);
+		from = comma + 1;
+	}
+}
+
 bool TouchLib_StartsWith(string text, string start)
 {
 	int size = strlen(start);

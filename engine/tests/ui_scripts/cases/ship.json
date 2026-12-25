@@ -997,7 +997,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [],
    "calls": [
@@ -1981,7 +1982,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [],
    "calls": [
@@ -3010,7 +3012,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [
     "dialog dialog-close"
@@ -4036,7 +4039,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [
     "dialog dialog-close"
@@ -5216,7 +5220,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [
     "dialog dialog-close"
@@ -6558,7 +6563,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [
     "sheet sheet-close"
@@ -7538,7 +7544,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [],
    "calls": []
@@ -8496,7 +8503,8 @@
      }
     ],
     "title": "Ship",
-    "traits": []
+    "traits": [],
+    "alerts": []
    },
    "modals": [],
    "calls": [],

@@ -6,6 +6,7 @@
     "ready": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "value": "text", "selected": "bool", "disabled": "bool"}]},
     "short": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "value": "text", "selected": "bool", "disabled": "bool"}]},
     "recipe": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "info": "bool"}}},
+    "tools": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "value": "text"}}},
     "parts": {"type": "json", "default": [], "shape": [{"name": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "need": "text", "have": "text", "short": "bool"}]},
     "q": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "min": "int", "max": "int", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}}},
     "primary": {"type": "json", "default": null,

@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[26];
+object Interfaces[30];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -40,6 +40,10 @@ void Main()
 	Interfaces[23].IniFile = "RESOURCE\INI\INTERFACES\contraband.ini";
 	Interfaces[24].IniFile = "RESOURCE\INI\INTERFACES\ColonyCapture.ini";
 	Interfaces[25].IniFile = "RESOURCE\INI\INTERFACES\NationRelation.ini";
+	Interfaces[26].IniFile = "RESOURCE\INI\INTERFACES\MapBest.ini";
+	Interfaces[27].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";
+	Interfaces[28].IniFile = "RESOURCE\INI\INTERFACES\alchemy.ini";
+	Interfaces[29].IniFile = "RESOURCE\INI\INTERFACES\encyclopedia.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -49,11 +53,13 @@ void Main()
 	TestTransfer();
 	TestCrewHire();
 	TestNationsWindow();
+	TestAlchemyWindow();
 }
 
 // The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
 void TestShipyard()
 {
+	GameInterface.TABLE_MAPS.tr1.index = 323; // the atlas's list
 	GameInterface.SHIPS_SCROLL.pic1.character = 1;
 	GameInterface.SHIPS_SCROLL.pic1.str1 = "# 5";
 	for (int n = 2; n <= 5; n++)
@@ -132,6 +138,11 @@ void SetShipPerksTooltip(ref chr, string node, ref header, ref text, ref more, r
 {
 	header = "Trait heading " + node;
 	text = "Trait name\nWhat the trait does";
+	// (the ship of type 1 is the yard's offer)
+	if (CheckAttribute(chr, "Ship.Type"))
+	{
+		if (sti(chr.Ship.Type) == 1) text = "The offer's trait\nWhat the trait does";
+	}
 	last = "More of it";
 }
 
@@ -214,7 +225,7 @@ string GetClampedSaveName(string text, int number)
 // What the items adapter calls of the game: Items[] (the rows of the equipment window's list tr1..tr7: a worn blade, a
 // lantern, gems, an amulet, a worn hat), the hero Characters[1] and an officer Characters[2] in the people's list, what the hero
 // wears (equip.<group>, equip_item.<slot>).
-object Items[8];
+object Items[13];
 
 // Of the chosen item (inventory.c): how many may be thrown away, whether a quest needs it.
 int iCharQty;
@@ -222,7 +233,7 @@ int bQuestItem;
 
 int GetItemIndex(string id)
 {
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < 13; i++)
 	{
 		if (CheckAttribute(&Items[i], "id"))
 		{
@@ -340,6 +351,11 @@ void TestItems()
 	}
 }
 
+// The yard's window (shipyard.c): whose ship its card shows, the captain of ours or the yard's keeper with the offer.
+ref refCharacter;
+ref refNPCShipyard;
+object TestKeeper;
+
 // What the ship adapter calls of the game: ship.c's xi_refCharacter (the hero, whose ship the window shows), the
 // figures the window writes for its crew table and its gauges (GameInterface.TABLE_CREW.userdata, StatusLine), the
 // hero's ship's ports.
@@ -379,6 +395,7 @@ void TestShip()
 	for (int g = 0; g < 5; g++)
 	{
 		Goods[g].name = supplyIds[g];
+		Goods[g].Units = 1;
 		string cell = "tr" + (g / 3 + 1);
 		string column = "td" + (g % 3 + 1);
 		GameInterface.TABLE_SUPPLIES.(cell).(column).userdata.goodIdx = g;
@@ -387,7 +404,13 @@ void TestShip()
 	Characters[1].ship.type = 0;
 	Characters[2].id = "Officer";
 	makeref(xi_refCharacter, Characters[1]);
+	makeref(refCharacter, Characters[1]);
+	TestKeeper.Ship.Type = 1;
+	makeref(refNPCShipyard, TestKeeper);
 	GameInterface.TABLE_CREW.userdata.exp = 70;
+	GameInterface.SHIP_ALERT_PICTURE_BG.userdata.alertType = "where_is_my_ship";
+	GameInterface.SHIP_ALERT_PICTURE_BG.userdata.value = "Harbour";
+	GameInterface.SHIP_ALERT_PICTURE_BG2.userdata.alertType = "low_food";
 	GameInterface.TABLE_CREW.userdata.morale = 90;
 	// The window's gauges of the hull, the crew and the sails.
 	GameInterface.StatusLine.BAR_HP.Max = 4000;
@@ -460,6 +483,7 @@ ref GetColonyByIndex(int colony)
 void TestCrewHire()
 {
 	Colonies[0].id = "Harbour";
+	Colonies[1].id = "sanjuan";
 	TestLocation.fastreload = "Harbour";
 	makeref(loadedLocation, TestLocation);
 	GameInterface.SHIPS_SCROLL.current = 0;
@@ -545,4 +569,80 @@ void TestNationsWindow()
 	TestNationsGauge("BAR_THREAT", 35);
 	TestNationsGauge("BAR_IND", 40);
 	TestNationsGauge("BAR_SMG", 70);
+}
+
+// The rest window's hours (TavernWait.c).
+int iHourWait = 12;
+
+// The craft's window: what it makes of the hero's things (alchemy.c, items/alchemy_utilite.c).
+ref currentItem;
+int maxQtyToCraft = 0;
+bool IsShipSafeReachable = true;
+bool xiOperationBusy = false;
+object TestTools;
+
+aref ALCH_GetTools()
+{
+	aref tools;
+	makearef(tools, TestTools.tools);
+	return tools;
+}
+
+bool ALCH_HasTool(string id)
+{
+	return sti(TestTools.tools.(id).foundedAt) > 0;
+}
+
+int PCharItemsTotal(string id)
+{
+	if (CheckAttribute(&TestTools, "stock." + id)) return sti(TestTools.stock.(id));
+	return 0;
+}
+
+int GetCharacterFreeItem(ref chr, string id)
+{
+	return 0;
+}
+
+void TestCraft(int index, string id, string first, int qty, string tool, string left)
+{
+	TestItem(index, id, "", "1.0");
+	Items[index].index = index;
+	Items[index].name = "itmname_" + id;
+	Items[index].describe = "itmdescr_" + id;
+	Items[index].picTexture = "ITEMS_1";
+	Items[index].picIndex = index;
+	if (first == "") return;
+	Items[index].component.id1.id = first;
+	Items[index].component.id1.use = "Component";
+	Items[index].component.id1.qty = qty;
+	Items[index].component.id2.id = tool;
+	Items[index].component.id2.use = "AlchemyTool";
+	Items[index].component.id2.qty = 1;
+	if (left == "") return;
+	Items[index].component.id3.id = left;
+	Items[index].component.id3.use = "Additional";
+	Items[index].component.id3.qty = 1;
+}
+
+void TestAlchemyWindow()
+{
+	TestCraft(8, "chronometer", "spring", 1, "tool_smith", "");
+	TestCraft(9, "cartridge", "powder", 3, "mortar", "spring");
+	Items[9].multiobject.qty = 5;
+	TestCraft(10, "spring", "", 0, "", "");
+	TestCraft(11, "powder", "", 0, "", "");
+	TestCraft(12, "mortar", "", 0, "", "");
+	TestItem(0, "tool_smith", "", "1.0");
+	Items[0].name = "itmname_tool_smith";
+	Items[0].picTexture = "ITEMS_1";
+	Items[0].picIndex = 0;
+	TestTools.tools.mortar.foundedAt = 5;
+	TestTools.tools.tool_smith.foundedAt = -1;
+	TestTools.stock.spring = 2;
+	TestTools.stock.powder = 7;
+	GameInterface.TABLE_RECIPES.tr1.td1.itemIndex = 8;
+	GameInterface.TABLE_RECIPES.tr1.td2.itemIndex = 9;
+	GameInterface.qty_edit.str = 0;
+	makeref(currentItem, Items[9]);
 }

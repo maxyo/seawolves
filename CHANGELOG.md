@@ -157,6 +157,17 @@
 - Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
   над кнопкой «Изучить».
 - Разговоры: если вариантов ответа больше, чем видно, у нижнего края листа есть стрелка.
+- На суше герой и трое офицеров стоят в одном ряду, свиток задания — под портретом героя, а не посреди экрана.
+- Caribbean Legend: сообщения игры («Получен предмет…») больше не ложатся на название места: оно уступает им и
+  возвращается.
+- Caribbean Legend: в лавке, на складе и в других окнах торговли снова можно выбрать другой корабль эскадры.
+- Caribbean Legend: в новой сборке у окон верфи, отдыха, алхимии, карт, энциклопедии, перегрузки и осмотра захваченного
+  корабля есть сенсорные экраны; между разделами героя можно переходить из любого из них.
+- Caribbean Legend: в энциклопедии разделы слева, поиск по статьям, статья на пергаменте с картинкой; на экране корабля
+  видны предупреждения игры о его состоянии.
+- Карты: отметки и флаги стоят на своих городах.
+- Торговля, команда и перегрузка: на концах ползунка написано, что и сколько будет: «Продать 40», «Купить 900».
+- Caribbean Legend: в костях и картах счёт побед и итог игры стоят над кнопками.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
   пассажира открывает его умения.
 - Разговор — страница старой книги над сценой: лист ровно такой высоты, сколько занимают слова, и не шире удобной
@@ -420,6 +431,18 @@
 - Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the
   experience to the next one stand above "Learn".
 - Conversations: when there are more replies than fit, an arrow at the sheet's lower edge says so.
+- On land the hero and three officers stand in one row, and the quest scroll is under the hero's portrait instead of
+  standing alone in the scene.
+- Caribbean Legend: the game's own notes ("Item received…") no longer lie over the place's name: it gives way to them
+  and comes back.
+- Caribbean Legend: the store, the storage and the other trade windows let you choose another ship of the squadron again.
+- Caribbean Legend: in the new build the shipyard, rest, alchemy, map, encyclopedia, cargo transfer and captured ship
+  windows have touch screens, and every section of the hero is one tap away from the others.
+- Caribbean Legend: the encyclopedia has its sections on the left, a search over the articles and the article on
+  parchment with its picture; the ship's screen shows the game's warnings about her state.
+- Maps: marks and flags stand on their own towns.
+- Trade, crew and cargo transfer: each end of the slider says what it does and how much: "Sell 40", "Buy 900".
+- Caribbean Legend: dice and cards show the rounds won and lost and the money won over the buttons.
 - Officers: all nine posts in one grid, each officer with the skill the post is for; a tap on a passenger opens their
   skills.
 - A conversation is a page of an old book over the scene: the sheet is just as tall as its words and no wider than a

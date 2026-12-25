@@ -665,10 +665,29 @@
      },
      {
       "node": "TABLE_ITEM_STATS",
-      "type": "table",
+      "type": "choice",
       "value": "0",
-      "index": -1,
-      "enabled": false
+      "index": 0,
+      "cells": [
+       {
+        "text": "12 - 30",
+        "images": [
+         {
+          "handle": 901,
+          "imageRevision": 901,
+          "source": {
+           "group": "ITEM_STATS",
+           "image": "damage",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       }
+      ],
+      "label": "12 - 30\t"
      },
      {
       "node": "QTY_INFO_SHIP_PRICE",
@@ -727,6 +746,20 @@
       "type": "text",
       "label": "xxxxxxxxxxxxx",
       "index": 1
+     },
+     {
+      "node": "DESCRIPTOR_1_VALUE",
+      "type": "text",
+      "label": "xxxxxxxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "DESCRIPTOR_2_VALUE",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxxx",
+      "value": "1",
+      "index": 0
      }
     ]
    },
@@ -748,6 +781,16 @@
       {
        "icon": "weight",
        "v": "0,3"
+      },
+      {
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEM_STATS/damage"
+       },
+       "v": "12 - 30"
+      },
+      {
+       "v": "xxxxxxxxxxxxx · xxxxxxx xxxxxxxx"
       }
      ],
      "id": "commerce:itemstrade:item:2:owner:1:role:0",
@@ -780,11 +823,9 @@
      "all": true,
      "disabled": false,
      "label": "<trade.yours>",
-     "lessAll": "<trade.sell_all>",
      "lessLabel": "<trade.sell>",
      "max": 3,
      "min": 0,
-     "moreAll": "<trade.buy_all>",
      "moreLabel": "<trade.buy>",
      "moreReason": "",
      "origin": 1,

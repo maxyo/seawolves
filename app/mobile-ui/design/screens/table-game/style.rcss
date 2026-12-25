@@ -6,6 +6,8 @@ s-table-game .tg-top { position: absolute; left: 36%; right: 20dp; top: 16dp; di
 s-table-game .tg-pack { position: absolute; left: 24dp; bottom: 20dp; }
 s-table-game .tg-bottom { position: absolute; left: 120dp; right: 212dp; bottom: 18dp; display: flex; justify-content: center; }
 s-table-game .tg-side { position: absolute; right: 18dp; bottom: 18dp; width: 184dp; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+/* the score of the evening, over the moves */
+s-table-game .tg-record { display: block; margin: 0 -8dp; white-space: nowrap; text-align: center; font-size: @{type.min}dp; line-height: 16dp; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black/.8}); }
 /* his words keep to their side of the felt */
 s-table-game c-game-table > .gt-felt > .gt-chip { max-width: 34%; }
 /* a narrow screen: the cup gives its room to the dice, the button throws them too */

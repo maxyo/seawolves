@@ -1,0 +1,749 @@
+{
+ "$comment": "The craft of a game whose window shows its recipes four to a row and makes them in a work of some seconds (a recorded model, its texts placeholders).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the known recipes, what can be made first; the shown one takes powder and a tool found and leaves a spring; another chosen by its cell; two made",
+   "capability": "alchemy",
+   "game": {
+    "maxQtyToCraft": 2,
+    "GameInterface.qty_edit.str": 2
+   },
+   "props": {
+    "parts": [
+     {
+      "have": "7",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm11"
+      },
+      "meta": "",
+      "name": "itmname_powder (ItemsDescribe.txt)",
+      "need": "3",
+      "short": false
+     },
+     {
+      "have": "1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm12"
+      },
+      "meta": "<alchemy.catalyst>",
+      "name": "itmname_mortar (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     },
+     {
+      "have": "+1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm10"
+      },
+      "meta": "<alchemy.returns>",
+      "name": "itmname_spring (ItemsDescribe.txt)",
+      "need": "",
+      "short": false
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<alchemy.craft>",
+     "reason": "",
+     "sub": ""
+    },
+    "q": {
+     "all": false,
+     "disabled": false,
+     "label": "<alchemy.batches>",
+     "max": 2,
+     "min": 0,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "",
+     "value": 1
+    },
+    "ready": [
+     {
+      "disabled": false,
+      "id": "recipe-cartridge",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm9"
+      },
+      "meta": "",
+      "selected": true,
+      "title": "itmname_cartridge (ItemsDescribe.txt)",
+      "value": "2"
+     }
+    ],
+    "recipe": {
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm9"
+     },
+     "info": true,
+     "sub": "× 5 <alchemy.yield>",
+     "title": "itmname_cartridge (ItemsDescribe.txt)"
+    },
+    "short": [
+     {
+      "disabled": false,
+      "id": "recipe-chronometer",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm8"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "itmname_chronometer (ItemsDescribe.txt)",
+      "value": ""
+     }
+    ],
+    "title": "xxxxxxx",
+    "tools": {
+     "title": "xxxxxxxxxxx",
+     "value": "1 / 2"
+    }
+   },
+   "modals": [],
+   "events": [
+    [
+     "recipe-chronometer",
+     "click",
+     ""
+    ],
+    [
+     "tools",
+     "click",
+     ""
+    ],
+    [
+     "batches",
+     "commit",
+     "2"
+    ],
+    [
+     "build"
+    ],
+    [
+     "primary",
+     "",
+     ""
+    ],
+    [
+     "answer",
+     "applied"
+    ]
+   ],
+   "calls": [
+    "send TABLE_RECIPES#0 cell 1",
+    "hold",
+    "read xxxxxxxxxxx: <alchemy.tools_found> itmname_mortar (ItemsDescribe.txt)\n\n<alchemy.tools_missing> itmname_tool_smith (ItemsDescribe.txt)",
+    "rebuild",
+    "send QTY_EDIT edit 1",
+    "send QTY_REMOVE_BUTTON press ",
+    "rebuild",
+    "send CREATE_BUTTON press ",
+    "await"
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 196,
+    "schemaVersion": 2,
+    "screen": "alchemy",
+    "screenRevision": 46,
+    "widgets": [
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 529,
+        "height": 0,
+        "imageRevision": 529,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        },
+        "tintArgb": 2155905152,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "FADER",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "  xxxxxxx  ",
+      "node": "TITLE",
+      "rowId": "",
+      "type": "heading",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxxx",
+      "node": "EXIT_BTN",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 530,
+        "height": 0,
+        "imageRevision": 530,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpLight",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "HELP",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [
+       "select",
+       "activate",
+       "cell"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [
+         {
+          "handle": 531,
+          "height": 128,
+          "imageRevision": 531,
+          "source": {
+           "group": "ITEMS_23",
+           "image": "itm6",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": "xxxxxxxxxx xxxxxxxxx"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 1,
+        "images": [
+         {
+          "handle": 532,
+          "height": 128,
+          "imageRevision": 532,
+          "source": {
+           "group": "ITEMS_18",
+           "image": "itm8",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": "xxxxxxxx xxxxxx"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 2,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 3,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      },
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxxxx xxxxxxxxx\txxxxxxxx xxxxxx\t\t",
+      "node": "TABLE_RECIPES",
+      "rowId": "",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [
+       "select",
+       "activate",
+       "cell"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 1,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 2,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 3,
+        "images": [
+         {
+          "handle": 533,
+          "height": 128,
+          "imageRevision": 533,
+          "source": {
+           "group": "ITEMS_EMPTY",
+           "image": "empty",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": ""
+       }
+      ],
+      "enabled": true,
+      "images": [],
+      "index": 1,
+      "label": "\t\t\t",
+      "node": "TABLE_RECIPES",
+      "rowId": "",
+      "type": "choice",
+      "value": "0"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxxxx xxxxxxxxx",
+      "node": "ITEM_NAME",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxxxxxx",
+      "node": "TITLE_TOOLS",
+      "rowId": "",
+      "type": "text",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 550,
+        "height": 0,
+        "imageRevision": 550,
+        "source": {
+         "group": "ITEMS_23",
+         "image": "itm6",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "ITEM_PICTURE",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxx",
+      "node": "DESCRIPTOR_1_VALUE",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxx",
+      "node": "DESCRIPTOR_2_VALUE",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxx",
+      "node": "DESCRIPTOR_3_VALUE",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "x.x",
+      "node": "ITEM_WEIGHT_VALUE",
+      "rowId": "",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [
+         {
+          "handle": 551,
+          "height": 64,
+          "imageRevision": 551,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "mainEffect",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 64
+         }
+        ],
+        "text": "xxxxxxxx"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 1,
+        "images": [
+         {
+          "handle": 552,
+          "height": 64,
+          "imageRevision": 552,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "time",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 64
+         }
+        ],
+        "text": "xx  xxxx"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 2,
+        "images": [],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 3,
+        "images": [],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 4,
+        "images": [],
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      },
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxx\txx  xxxx\t\t\t",
+      "node": "TABLE_ITEM_STATS",
+      "rowId": "",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [
+         {
+          "handle": 553,
+          "height": 128,
+          "imageRevision": 553,
+          "source": {
+           "group": "ITEMS_23",
+           "image": "itm9",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": "x / x"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 1,
+        "images": [
+         {
+          "handle": 554,
+          "height": 128,
+          "imageRevision": 554,
+          "source": {
+           "group": "ITEMS_23",
+           "image": "itm13",
+           "kind": "atlas"
+          },
+          "tintArgb": 4294967295,
+          "width": 128
+         }
+        ],
+        "text": "x / x"
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 2,
+        "images": [],
+        "text": ""
+       },
+       {
+        "colorArgb": 4294967295,
+        "column": 3,
+        "images": [],
+        "text": ""
+       }
+      ],
+      "enabled": true,
+      "images": [],
+      "index": 0,
+      "label": "x / x\tx / x\t\t",
+      "node": "TABLE_INGREDIENTS",
+      "rowId": "",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "‹",
+      "node": "QTY_ADD_BUTTON",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "›",
+      "node": "QTY_REMOVE_BUTTON",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 555,
+        "height": 0,
+        "imageRevision": 555,
+        "source": {
+         "group": "le_icons",
+         "image": "editbox",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "QTY_EDIT_BOX",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "",
+      "node": "QTY_EDIT",
+      "rowId": "",
+      "type": "edit",
+      "value": "0"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxx",
+      "node": "CREATE_BUTTON",
+      "rowId": "",
+      "type": "button",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "exclusive": false,
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxx xxxxxxxxx",
+      "node": "CHECKBOX_SORT",
+      "rowId": "",
+      "type": "check",
+      "value": "1"
+     }
+    ]
+   }
+  }
+ ]
+}

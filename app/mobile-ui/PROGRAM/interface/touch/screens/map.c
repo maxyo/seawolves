@@ -230,10 +230,9 @@ void TouchMap_Tap()
 	{
 		int place = TouchLib_Find(&game, "markers", "id", value);
 		if (place < 0) return; // the game took the marker off its map
-		aref marker = TouchLib_Item(&game, "markers", place);
 		TouchMap_Sheet.place = value;
 		UiRebuild();
-		TouchAdpMap_Point(ui, marker.x + "," + marker.y);
+		TouchAdpMap_Pick(ui, value);
 		return;
 	}
 	int map = TouchLib_Find(&game, "maps", "key", value);

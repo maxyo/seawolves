@@ -106,6 +106,10 @@ int32_t RichTextWidth(const std::vector<RichItem> &items,
 // are not carried yet (the pack has no game pictures inside a text).
 std::string RichPlainText(const std::vector<RichItem> &items);
 
+// The lines of that plain text which are heads, by number from 0 between commas: all their words larger than the
+// node's (`scale`, its font scale). "" without any.
+std::string RichHeadLines(const std::vector<RichItem> &items, float scale);
+
 // A laid out line of a formatted text added to the model's text: a line the game ends with a line break keeps it
 // ('\n'), the lines of a paragraph join with a space, a line of only '~' is the game's paragraph mark (an empty line);
 // `broken` carries whether the text so far ended a line (a text ending in a mark ends in a line break).

@@ -65,6 +65,7 @@ void TouchShipyard_Build()
 	if (!answered && CheckAttribute(game, "window")) TouchShipyard_Sheet(game, view);
 	else DeleteAttribute(&TouchShipyard, "floor");
 	UiOn("header-back", "");
+	TouchLib_Next(view, game);
 	UiShow(view);
 }
 
@@ -157,7 +158,9 @@ void TouchShipyard_Fleet(aref game, aref view)
 		string id = "fleet-" + ship.key;
 		object row = {id = id, title = ship.label, meta = ship.meta, metaTone = "", value = TouchShipyard_Price(ship.value),
 		              image = "", icon = "ship", selected = sti(ship.selected) && !onOffer,
-		              disabled = !sti(ship.can) || CheckAttribute(game, "window")};
+		              disabled = CheckAttribute(game, "window")};
+		// (a ship already looked at needs no choosing: she is not dimmed for it)
+		if (!sti(ship.can) && !sti(ship.selected)) row.disabled = true;
 		if (free)
 		{
 			row.title = UiText("yard.empty_slot");
@@ -244,6 +247,20 @@ void TouchShipyard_Detail(aref game, aref view)
 	}
 	detail.image = "";
 	TouchLib_Copy(detail, "image", card, "image");
+	// her own traits, a name each, the game's words read on a tap
+	aref traits;
+	makearef(traits, detail.traits);
+	for (int n = 0; n < TouchLib_Count(card, "traits"); n++)
+	{
+		aref trait = TouchLib_Item(card, "traits", n);
+		aref shown = TouchLib_Add(traits, "t");
+		shown.id = "trait-" + n;
+		shown.label = trait.name;
+		TouchLib_Copy(shown, "image", trait, "image");
+		UiOn(shown.id, "");
+		UiOn("read-" + shown.id, "");
+	}
+	if (GetAttributesNum(traits) == 0) detail.traits = "";
 	int chosen = TouchShipyard_Chosen(game);
 	bool offer = sti(card.offer);
 	detail.compared = "";
@@ -532,6 +549,14 @@ void TouchShipyard_Tap()
 	aref game;
 	makearef(game, TouchShipyard.game);
 	if (id == "ship-about" || id == "ship-read") { UiRead(game.card.type, game.card.text); return; }
+	if (TouchLib_StartsWith(id, "read-")) id = TouchLib_Cut(id, 5, strlen(id)); // the same over the figures
+	if (TouchLib_StartsWith(id, "trait-"))
+	{
+		aref read = TouchLib_Item(game, "card.traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
+		UiRead(read.title, read.text);
+		return;
+	}
+	if (id == "next") { TouchAdpShipyard_Next(ui); return; }
 	bool open = CheckAttribute(game, "window");
 	if (id == "header-back")
 	{

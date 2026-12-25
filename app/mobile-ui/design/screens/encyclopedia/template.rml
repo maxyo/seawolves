@@ -1,0 +1,17 @@
+<c-screen id="header" key="header" title="{{title}}" actions="{{ json(extras.actions) }}">
+<div class="en-cols">
+<c-panel class="en-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="{{s.id}}" dense="1" image="{{ json(opt(s.image)) }}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"/></t-for></c-panel>
+<c-panel class="en-list" tone="inset" pad="0" gap="0">
+<div class="en-search"><c-field id="search" value="{{query}}" placeholder="{{hint}}"><t-if test="query"><c-icon-button id="search-clear" icon="close" look="bare"/></t-if></c-field></div>
+<t-if test="found && len(articles) > 0"><div class="en-found">{{found}}</div></t-if>
+<t-if test="len(articles) > 0"><c-table id="articles" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(articles) }}" row-height="48"/><t-else/><c-empty icon="search" text=""/></t-if>
+</c-panel>
+<c-panel class="en-article" tone="parchment" pad="0" gap="0"><t-if test="article"><t-for each="[article]" as="a" key="a.title + a.more"><div class="en-page">
+<div class="en-head"><div class="en-names"><div class="en-title">{{a.title}}</div><t-if test="a.tags"><div class="en-tags">{{a.tags}}</div></t-if></div><t-if test="opt(a.image)"><c-row-image image="{{ json(opt(a.image)) }}" size="{{spec.picture}}"/></t-if></div>
+<t-for each="a.parts" as="p"><div class="{{ p.head ? 'en-subhead' : 'en-text' }}">{{p.text}}</div></t-for>
+<t-if test="a.more"><div class="en-more"><c-button id="more" size="sm" variant="secondary" surface="parchment" label="{{a.more}}"/></div></t-if>
+</div></t-for></t-if></c-panel>
+</div>
+<t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
+<s-extras id="extras" extras="{{ json(extras) }}"/>
+</c-screen>

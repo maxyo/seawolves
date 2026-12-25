@@ -1,5 +1,5 @@
 {
- "$comment": "The atlas of a game that hides its map when the hero carries none and says so in its own caption (a recorded model, every text a placeholder): the screen shows the game's words, not the map.",
+ "$comment": "The maps of a game that hides its atlas's map when the hero carries none and says so in its own caption, draws the charts of the atlas in a node of their own and the sheet of the best map wider than its points (recorded models, every text a placeholder).",
  "fixture": "game-cl",
  "cases": [
   {
@@ -70,6 +70,536 @@
    "calls": [
     "back "
    ]
+  },
+  {
+   "name": "an atlas that keeps its charts in a node of their own: the chart, as wide as the game draws it",
+   "capability": "map_atlas",
+   "props": {
+    "map": {
+     "base": [
+      2048,
+      1355
+     ],
+     "view": [
+      0,
+      0,
+      2048,
+      1355
+     ],
+     "focus": "",
+     "home": "",
+     "markers": [],
+     "texture": "interfaces/maps/russian/map_1",
+     "uv": "0,0,1,1"
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [
+     {
+      "cells": [
+       {
+        "icon": "map",
+        "text": "xxxxxxxxx"
+       }
+      ],
+      "disabled": false,
+      "id": "323",
+      "selected": true
+     }
+    ],
+    "mapsTitle": "",
+    "title": "xxxxxxxxxxxxxxxx xxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "back "
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 197,
+    "schemaVersion": 2,
+    "screen": "mapview",
+    "screenRevision": 48,
+    "widgets": [
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 557,
+        "height": 0,
+        "imageRevision": 557,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        },
+        "tintArgb": 2155905152,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "FADER",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxxxxxxxxxxx xxxxx",
+      "node": "TITLE",
+      "rowId": "",
+      "type": "heading",
+      "value": ""
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [],
+        "text": "xxxxxxxxx"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxx xxxxx"
+      ],
+      "enabled": true,
+      "headerCells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [],
+        "text": "xxxxx xxxxx"
+       }
+      ],
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxxx",
+      "node": "TABLE_MAPS",
+      "rowId": "mapview:item:323",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048",
+       "left": "500",
+       "top": "130",
+       "right": "1770",
+       "bottom": "970"
+      },
+      "enabled": true,
+      "images": [
+       {
+        "handle": 558,
+        "height": 0,
+        "imageRevision": 558,
+        "source": {
+         "image": "interfaces/maps/russian/map_1",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "MAPS",
+      "rowId": "",
+      "type": "map",
+      "value": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "a map whose sheet stands out round the points: the sheet under them, not the desk behind; a point goes back in the game's units",
+   "capability": "map_best",
+   "props": {
+    "map": {
+     "base": [
+      2138,
+      1525
+     ],
+     "view": [
+      0,
+      0,
+      2138,
+      1525
+     ],
+     "focus": "",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 24.0,
+       "w": 24.0,
+       "id": "bridgetown",
+       "x": 1963,
+       "y": 1125,
+       "texture": "atlas:NATIONS_SMALL/England",
+       "uv": "",
+       "target": false
+      },
+      {
+       "h": 24.0,
+       "w": 24.0,
+       "id": "sanjuan",
+       "x": 1588,
+       "y": 416,
+       "texture": "atlas:NATIONS_SMALL/Spain",
+       "uv": "",
+       "target": true
+      },
+      {
+       "h": 24.0,
+       "w": 24.0,
+       "id": "PShip",
+       "x": 1593,
+       "y": 774,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "target": false
+      }
+     ],
+     "texture": "interfaces/maps/russian/map_good",
+     "uv": "0,0,1,1"
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "title": "<map.title>",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "Colonysanjuan"
+       }
+      ],
+      "id": "sanjuan",
+      "selected": false
+     }
+    ],
+    "placesOpen": false
+   },
+   "modals": [],
+   "events": [
+    [
+     "map",
+     "point",
+     "1024,700"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "rebuild",
+    "send MAP point 964,920",
+    "back "
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 202,
+    "schemaVersion": 2,
+    "screen": "mapbest",
+    "screenRevision": 54,
+    "widgets": [
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 605,
+        "height": 0,
+        "imageRevision": 605,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "16x9_BACKGROUND",
+      "rowId": "",
+      "type": "image",
+      "value": "",
+      "context": {
+       "left": "0",
+       "top": "0",
+       "right": "1920",
+       "bottom": "1080"
+      }
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "cells": [],
+      "enabled": true,
+      "images": [
+       {
+        "handle": 606,
+        "height": 0,
+        "imageRevision": 606,
+        "source": {
+         "image": "interfaces/le/card_desk",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "MAIN_BACK",
+      "rowId": "",
+      "type": "image",
+      "value": "",
+      "context": {
+       "left": "0",
+       "top": "0",
+       "right": "1920",
+       "bottom": "1080"
+      }
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 614,
+        "height": 0,
+        "imageRevision": 614,
+        "source": {
+         "group": "le_icons",
+         "image": "eyes",
+         "kind": "atlas"
+        },
+        "tintArgb": 428641420,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "EXIT_BTNE",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 607,
+        "height": 0,
+        "imageRevision": 607,
+        "source": {
+         "image": "interfaces/maps/russian/map_good",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "MAIN_MAP",
+      "rowId": "",
+      "type": "image",
+      "value": "",
+      "context": {
+       "left": "240",
+       "top": "60",
+       "right": "1670",
+       "bottom": "1080"
+      }
+     },
+     {
+      "actions": [
+       "point",
+       "release"
+      ],
+      "cells": [],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048",
+       "left": "280",
+       "top": "95",
+       "right": "1650",
+       "bottom": "1060"
+      },
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "",
+      "node": "MAP",
+      "rowId": "",
+      "type": "map",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "context": {
+       "height": "24",
+       "width": "24",
+       "x": "1903.62",
+       "y": "1522.28"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 608,
+        "height": 32,
+        "imageRevision": 608,
+        "source": {
+         "group": "NATIONS_SMALL",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4294967295,
+        "width": 32
+       }
+      ],
+      "index": 0,
+      "label": "",
+      "node": "MAP",
+      "rowId": "bridgetown",
+      "type": "map_marker",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "context": {
+       "height": "24",
+       "width": "24",
+       "x": "1528.65",
+       "y": "515.82"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 609,
+        "height": 32,
+        "imageRevision": 609,
+        "source": {
+         "group": "NATIONS_SMALL",
+         "image": "Spain",
+         "kind": "atlas"
+        },
+        "tintArgb": 4294967295,
+        "width": 32
+       }
+      ],
+      "index": 1,
+      "label": "",
+      "node": "MAP",
+      "rowId": "sanjuan",
+      "type": "map_marker",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "context": {
+       "height": "24",
+       "width": "24",
+       "x": "1532.76",
+       "y": "1025.01"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 613,
+        "height": 32,
+        "imageRevision": 613,
+        "source": {
+         "group": "ICONS",
+         "image": "ship class icon",
+         "kind": "atlas"
+        },
+        "tintArgb": 4294967295,
+        "width": 32
+       }
+      ],
+      "index": 28,
+      "label": "",
+      "node": "MAP",
+      "rowId": "PShip",
+      "type": "map_marker",
+      "value": ""
+     }
+    ]
+   }
   }
  ]
 }

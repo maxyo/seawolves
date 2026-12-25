@@ -574,7 +574,7 @@ struct LayoutElement
     // A top status the toasts must not cover (pack "toastClear": its bottom below the safe top, dp);
     // 0 = none. While it is shown the host's toast stack starts below it.
     float toast_clear = 0.0f;
-    bool yields = false; // a label not drawn under what the game draws itself (GameNotes)
+    bool yields = false;               // a label not drawn under what the game draws itself (GameNotes)
     std::vector<std::string> replaces; // the elements an open picker's slot takes the place of
     std::vector<LayoutElement> children;
 };

@@ -65,6 +65,8 @@ void MobilePictureCollect(const Picture &p, std::string_view screen, std::vector
     widget.enabled = p.m_bSelected && p.m_bClickable && !p.m_bLockStatus;
     if (widget.enabled && (p.CheckCommandUsed(ACTION_MOUSECLICK) || p.CheckCommandUsed(ACTION_ACTIVATE)))
         widget.actions.push_back("press");
+    if (ref.source.kind == "texture")
+        MobilePlace(widget, p.m_rect);
     widget.images.push_back(ref);
     widgets.push_back(std::move(widget));
 }

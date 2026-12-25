@@ -5,7 +5,7 @@
    "calls": [
     "send TABLE_MAPS#3 select mapview:item:62",
     "rebuild",
-    "send MAP point 1024.0,900.5",
+    "send MAP point 1024,901",
     "back EXIT_BTN"
    ],
    "capability": "map_atlas",
@@ -18,7 +18,7 @@
     [
      "map",
      "point",
-     "1024.0,900.5"
+     "1024,807"
     ],
     [
      "header-back",
@@ -57,7 +57,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "6",
+       "top": "44",
+       "right": "611",
+       "bottom": "586"
       },
       "images": [
        {
@@ -173,8 +177,8 @@
    "props": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2048,
+      1835
      ],
      "focus": "",
      "home": "",
@@ -182,10 +186,10 @@
      "texture": "interfaces/maps/martinica",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2048,
+      1835
      ]
     },
     "mapColumns": [
@@ -265,7 +269,7 @@
     [
      "map",
      "point",
-     "1530,1548"
+     "1581,1119"
     ],
     [
      "header-back",
@@ -304,7 +308,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -313,7 +323,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "index": -1,
       "node": "MAP",
@@ -534,8 +548,8 @@
    "props": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -547,8 +561,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -557,8 +571,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -567,8 +581,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -577,8 +591,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -587,8 +601,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -597,8 +611,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -607,8 +621,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -617,17 +631,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -795,7 +809,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -804,7 +824,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "index": -1,
       "node": "MAP",
@@ -1025,8 +1049,8 @@
    "props": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -1038,8 +1062,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -1048,8 +1072,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -1058,8 +1082,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -1068,8 +1092,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -1078,8 +1102,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -1088,8 +1112,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -1098,8 +1122,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -1108,17 +1132,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -1235,8 +1259,8 @@
    "after": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "BasTer",
      "home": "PShip",
@@ -1248,8 +1272,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -1258,8 +1282,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -1268,8 +1292,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -1278,8 +1302,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -1288,8 +1312,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -1298,8 +1322,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -1308,8 +1332,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -1318,17 +1342,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -1496,7 +1520,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -1505,7 +1535,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "index": -1,
       "node": "MAP",
@@ -1726,8 +1760,8 @@
    "props": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -1739,8 +1773,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -1749,8 +1783,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -1759,8 +1793,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -1769,8 +1803,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -1779,8 +1813,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -1789,8 +1823,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -1799,8 +1833,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -1809,17 +1843,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -1936,8 +1970,8 @@
    "after": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "SanJuan",
      "home": "PShip",
@@ -1949,8 +1983,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -1959,8 +1993,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -1969,8 +2003,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -1979,8 +2013,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -1989,8 +2023,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -1999,8 +2033,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -2009,8 +2043,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -2019,17 +2053,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -2195,7 +2229,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -2204,7 +2244,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "enabled": false,
       "index": -1,
@@ -2718,8 +2762,8 @@
     },
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -2731,8 +2775,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -2741,8 +2785,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -2751,8 +2795,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -2761,8 +2805,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -2771,8 +2815,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -2781,8 +2825,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -2791,8 +2835,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -2801,17 +2845,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -2963,7 +3007,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -2972,7 +3022,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "enabled": false,
       "index": -1,
@@ -3497,8 +3551,8 @@
     },
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -3510,8 +3564,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -3520,8 +3574,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -3530,8 +3584,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -3540,8 +3594,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -3550,8 +3604,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -3560,8 +3614,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -3570,8 +3624,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -3580,17 +3634,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [
@@ -3738,7 +3792,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -3747,7 +3807,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "enabled": false,
       "index": -1,
@@ -4222,7 +4286,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,1024,1024"
+       "view": "0,0,1024,1024",
+       "left": "6",
+       "top": "50",
+       "right": "630",
+       "bottom": "594"
       },
       "images": [
        {
@@ -4404,8 +4472,8 @@
    "props": {
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2048,
+      1785
      ],
      "focus": "",
      "home": "PShip",
@@ -4417,8 +4485,8 @@
        "texture": "atlas:MAIN_ICONS/France",
        "uv": "",
        "w": 12.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1530,
+       "y": 1350
       },
       {
        "h": 12.0,
@@ -4427,8 +4495,8 @@
        "texture": "atlas:MAIN_ICONS/Pirate",
        "uv": "",
        "w": 12.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1600,
+       "y": 1315
       },
       {
        "h": 12.0,
@@ -4437,8 +4505,8 @@
        "texture": "atlas:MAIN_ICONS/England",
        "uv": "",
        "w": 12.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1700,
+       "y": 1445
       },
       {
        "h": 12.0,
@@ -4447,8 +4515,8 @@
        "texture": "atlas:MAIN_ICONS/Spain",
        "uv": "",
        "w": 12.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1140,
+       "y": 792
       },
       {
        "h": 12.0,
@@ -4457,8 +4525,8 @@
        "texture": "atlas:MAIN_ICONS/Holland",
        "uv": "",
        "w": 12.0,
-       "x": 1220.0,
-       "y": 1690.0
+       "x": 1220,
+       "y": 1473
       },
       {
        "h": 32.0,
@@ -4467,17 +4535,17 @@
        "texture": "atlas:FRENDLY/frendly",
        "uv": "",
        "w": 32.0,
-       "x": 1400.0,
-       "y": 1450.0
+       "x": 1400,
+       "y": 1264
       }
      ],
      "texture": "interfaces/map",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      1024.0,
-      1024.0
+      0,
+      0,
+      1024,
+      893
      ]
     },
     "mapColumns": [
@@ -4611,7 +4679,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,1024,1024"
+       "view": "0,0,1024,1024",
+       "left": "6",
+       "top": "50",
+       "right": "630",
+       "bottom": "594"
       },
       "enabled": false,
       "images": [
@@ -5282,8 +5354,8 @@
     },
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2048,
+      1785
      ],
      "focus": "",
      "home": "PShip",
@@ -5295,8 +5367,8 @@
        "texture": "atlas:MAIN_ICONS/France",
        "uv": "",
        "w": 12.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1530,
+       "y": 1350
       },
       {
        "h": 12.0,
@@ -5305,8 +5377,8 @@
        "texture": "atlas:MAIN_ICONS/Pirate",
        "uv": "",
        "w": 12.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1600,
+       "y": 1315
       },
       {
        "h": 12.0,
@@ -5315,8 +5387,8 @@
        "texture": "atlas:MAIN_ICONS/England",
        "uv": "",
        "w": 12.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1700,
+       "y": 1445
       },
       {
        "h": 12.0,
@@ -5325,8 +5397,8 @@
        "texture": "atlas:MAIN_ICONS/Spain",
        "uv": "",
        "w": 12.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1140,
+       "y": 792
       },
       {
        "h": 12.0,
@@ -5335,8 +5407,8 @@
        "texture": "atlas:MAIN_ICONS/Holland",
        "uv": "",
        "w": 12.0,
-       "x": 1220.0,
-       "y": 1690.0
+       "x": 1220,
+       "y": 1473
       },
       {
        "h": 32.0,
@@ -5345,17 +5417,17 @@
        "texture": "atlas:FRENDLY/frendly",
        "uv": "",
        "w": 32.0,
-       "x": 1400.0,
-       "y": 1450.0
+       "x": 1400,
+       "y": 1264
       }
      ],
      "texture": "interfaces/map",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      1024.0,
-      1024.0
+      0,
+      0,
+      1024,
+      893
      ]
     },
     "mapColumns": [
@@ -5448,7 +5520,7 @@
     [
      "map",
      "point",
-     "1600,1508"
+     "1651,1091"
     ],
     [
      "answer",
@@ -5488,7 +5560,13 @@
       "index": -1,
       "node": "MAIN_BACK",
       "order": 2,
-      "type": "image"
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
      },
      {
       "actions": [
@@ -5497,7 +5575,11 @@
       ],
       "context": {
        "base": "2048,2048",
-       "view": "0,0,2048,2048"
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
       },
       "enabled": false,
       "index": -1,
@@ -6011,8 +6093,8 @@
     },
     "map": {
      "base": [
-      2048.0,
-      2048.0
+      2128,
+      1489
      ],
      "focus": "",
      "home": "PShip",
@@ -6024,8 +6106,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1530.0,
-       "y": 1548.0
+       "x": 1581,
+       "y": 1119
       },
       {
        "h": 16.0,
@@ -6034,8 +6116,8 @@
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
-       "x": 1600.0,
-       "y": 1508.0
+       "x": 1651,
+       "y": 1091
       },
       {
        "h": 16.0,
@@ -6044,8 +6126,8 @@
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
-       "x": 1520.0,
-       "y": 1308.0
+       "x": 1571,
+       "y": 954
       },
       {
        "h": 16.0,
@@ -6054,8 +6136,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1570.0,
-       "y": 1188.0
+       "x": 1621,
+       "y": 871
       },
       {
        "h": 16.0,
@@ -6064,8 +6146,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1700.0,
-       "y": 1658.0
+       "x": 1751,
+       "y": 1194
       },
       {
        "h": 16.0,
@@ -6074,8 +6156,8 @@
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
-       "x": 1140.0,
-       "y": 908.0
+       "x": 1191,
+       "y": 678
       },
       {
        "h": 16.0,
@@ -6084,8 +6166,8 @@
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
-       "x": 1470.0,
-       "y": 1158.0
+       "x": 1521,
+       "y": 850
       },
       {
        "h": 20.0,
@@ -6094,17 +6176,17 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
-       "x": 1380.0,
-       "y": 1450.0
+       "x": 1431,
+       "y": 1051
       }
      ],
      "texture": "interfaces/maps/map_good",
      "uv": "0,0,1,1",
      "view": [
-      0.0,
-      0.0,
-      2048.0,
-      2048.0
+      0,
+      0,
+      2128,
+      1489
      ]
     },
     "mapColumns": [

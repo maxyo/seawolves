@@ -165,14 +165,10 @@ TEST_CASE("mobile_owners")
         REQUIRE(collect(screen, "CHARACTERS_SCROLL"));
         REQUIRE(rows[0].label == "person:7");
     }
-    for (const char *screen : {"ship", "shipyard"})
-        REQUIRE(collect(screen, "SHIPS_SCROLL", true));
     for (const char *screen : {"ship", "shipyard", "character", "lscchar_all", "transfer_main"})
         REQUIRE(collect(screen, "PASSENGERSLIST"));
-    REQUIRE(!collect("save_load", "SHIPS_SCROLL"));
-    REQUIRE(!collect("items", "CHARACTERS_SCROLL"));
-    REQUIRE(!collect("store", "CHARACTERS_SCROLL"));
-    REQUIRE(!collect("store", "SHIPS_SCROLL", true));
+    REQUIRE(!collect("store", "OTHER_SCROLL"));
+    REQUIRE(!collect("items", "CHARACTERS_SCROLL", true)); // a vertical list of people has labels of its own
     REQUIRE(!collect("store", "SHIPS_SCROLL", false, 0));
     REQUIRE(!collect("store", "SHIPS_SCROLL", false, 17, ""));
     for (const char *bad : {"-1", "+1", "7x", "4294967296", ""})
@@ -180,13 +176,26 @@ TEST_CASE("mobile_owners")
         one->SetAttribute("companionIndex", bad);
         REQUIRE(!collect("store", "SHIPS_SCROLL"));
     }
-    one->SetAttribute("companionIndex", "7");
+    // a list that names its owners by their characters, whichever window shows it and whichever way it runs
+    for (auto *entry : {one, two})
+        entry->DeleteAttributeClassX(entry->GetAttributeClass("companionIndex"));
+    for (const char *screen : {"ship", "shipyard", "a window of a later game"})
+        for (const bool vertical : {true, false})
+        {
+            REQUIRE(collect(screen, "SHIPS_SCROLL", vertical));
+            REQUIRE((rows.size() == 2 && rows[1].label == "vessel:8"));
+        }
+    REQUIRE(collect("items_exchange", "CHARACTERS_SCROLL"));
     one->SetAttribute("character", "-1");
-    REQUIRE(collect("shipyard", "SHIPS_SCROLL", true));
+    REQUIRE(collect("shipyard", "SHIPS_SCROLL"));
     REQUIRE(rows[0].label == "Empty ship slot");
-    REQUIRE(!collect("ship", "SHIPS_SCROLL", true));
     REQUIRE(!collect("itemstrade", "CHARACTERS_SCROLL"));
-    one->SetAttribute("character", "7");
+    one->DeleteAttributeClassX(one->GetAttributeClass("character"));
+    two->DeleteAttributeClassX(two->GetAttributeClass("character"));
+    REQUIRE(!collect("store", "SHIPS_SCROLL")); // entries that name nobody
+    for (auto [entry, owner] : {std::pair{one, "7"}, std::pair{two, "8"}})
+        for (const char *field : {"companionIndex", "character"})
+            entry->SetAttribute(field, owner);
     attrs.SetAttribute("ListSize", "4");
     REQUIRE(!collect("store", "SHIPS_SCROLL"));
     attrs.SetAttribute("ListSize", "3");
@@ -258,10 +267,10 @@ TEST_CASE("an owner list whose current is no row is told, not left without rows"
     list.SetAttribute("ListSize", "2");
     list.CreateAttribute("pic1", nullptr)->SetAttribute("companionIndex", "7");
     list.CreateAttribute("pic2", nullptr)->SetAttribute("companionIndex", "8");
-    CHECK(OwnerCurrentDefect("store", "SHIPS_SCROLL", false, &list, 5) == "its current is '', not a row");
+    CHECK(OwnerCurrentDefect("SHIPS_SCROLL", false, &list, 5) == "its current is '', not a row");
     list.SetAttribute("current", "2");
-    CHECK(OwnerCurrentDefect("store", "SHIPS_SCROLL", false, &list, 5) == "its current 2 is past its 2 rows");
+    CHECK(OwnerCurrentDefect("SHIPS_SCROLL", false, &list, 5) == "its current 2 is past its 2 rows");
     list.SetAttribute("current", "1");
-    CHECK(OwnerCurrentDefect("store", "SHIPS_SCROLL", false, &list, 5).empty());
-    CHECK(OwnerCurrentDefect("store", "OTHER_SCROLL", false, &list, 5).empty()); // not an owner list
+    CHECK(OwnerCurrentDefect("SHIPS_SCROLL", false, &list, 5).empty());
+    CHECK(OwnerCurrentDefect("OTHER_SCROLL", false, &list, 5).empty()); // not an owner list
 }

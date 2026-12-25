@@ -125,7 +125,7 @@ void TouchCrew_Dock(aref game, aref deal, aref view)
 	TouchLib_Notes(game, view);
 	object q = {value = deal.value, min = 0, max = deal.high, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
-	            lessAll = UiText("crew.fire_all"), moreAll = UiText("crew.hire_all"), summary = "-", all = true,
+	            summary = "-", all = true,
 	            disabled = !sti(game.edit)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;

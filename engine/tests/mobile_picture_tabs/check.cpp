@@ -32,7 +32,7 @@ struct Picture
     } m_v[4];
     struct
     {
-        int left = 0, top = 0;
+        int left = 0, top = 0, right = 0, bottom = 0;
     } m_rect;
     bool m_bSelected = true, m_bClickable = true, m_bLockStatus = false, m_bMakeBlind = false;
     bool commands = true;
@@ -103,6 +103,11 @@ int main()
     w = read();
     assert(w.images.front().source.kind == "texture" && w.images.front().source.image == "interfaces/tabs" &&
            w.images.front().source.uv[2] == .5f && w.images.front().source.uv[3] == .5f);
+    // Its place on the screen, which another node's points are measured from.
+    picture.m_rect = {240, 60, 1670, 1080};
+    w = read();
+    assert(w.context["left"] == "240" && w.context["top"] == "60" && w.context["right"] == "1670" &&
+           w.context["bottom"] == "1080");
     // A video or no texture: nothing to show.
     picture.m_pTex = &picture;
     std::vector<MobileWidget> hidden;

@@ -597,6 +597,60 @@
       "label": "Купить",
       "enabled": false,
       "actions": []
+     },
+     {
+      "node": "SHIP_PERK1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 900,
+        "imageRevision": 900,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "special1",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 900,
+        "imageRevision": 900,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "trait12",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "BUY_CANNONS",
+      "type": "button",
+      "label": "Орудия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "STORE_CAPACITY",
+      "type": "text",
+      "label": "Верфь",
+      "value": "1",
+      "index": 0
      }
     ]
    },
@@ -713,7 +767,25 @@
      ],
      "image": null,
      "sub": "Шхуна · <yard.class> 5",
-     "title": "Удача"
+     "title": "Удача",
+     "traits": [
+      {
+       "id": "trait-0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_SHIPS/special1"
+       },
+       "label": "Trait name"
+      },
+      {
+       "id": "trait-1",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_SHIPS/trait12"
+       },
+       "label": "Trait name"
+      }
+     ]
     },
     "empty": "",
     "fleet": [
@@ -792,10 +864,30 @@
      }
     ],
     "subject": null,
-    "title": "Верфь"
+    "title": "Верфь",
+    "next": {
+     "icon": "cannon",
+     "id": "next",
+     "label": "Орудия"
+    }
    },
    "modals": [],
    "events": [
+    [
+     "trait-1",
+     "click",
+     ""
+    ],
+    [
+     "read-trait-0",
+     "click",
+     ""
+    ],
+    [
+     "next",
+     "click",
+     ""
+    ],
     [
      "repair",
      "click",
@@ -813,6 +905,9 @@
     ]
    ],
    "calls": [
+    "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it",
+    "read Trait heading SHIP_PERK1: Trait name\nWhat the trait does\nMore of it",
+    "send BUY_CANNONS press ",
     "send BUTTON_REPAIR press ",
     "hold",
     "send BUTTON_SELL press ",
@@ -1413,6 +1508,60 @@
       "actions": [
        "press"
       ]
+     },
+     {
+      "node": "SHIP_PERK1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 900,
+        "imageRevision": 900,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "special1",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 900,
+        "imageRevision": 900,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "trait12",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "BUY_CANNONS",
+      "type": "button",
+      "label": "Орудия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "STORE_CAPACITY",
+      "type": "text",
+      "label": "Верфь",
+      "value": "1",
+      "index": 0
      }
     ]
    },
@@ -1504,7 +1653,25 @@
      ],
      "image": null,
      "sub": "Корвет · <yard.class> 3",
-     "title": "Сен-Жак"
+     "title": "Сен-Жак",
+     "traits": [
+      {
+       "id": "trait-0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_SHIPS/special1"
+       },
+       "label": "The offer's trait"
+      },
+      {
+       "id": "trait-1",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_SHIPS/trait12"
+       },
+       "label": "The offer's trait"
+      }
+     ]
     },
     "empty": "",
     "fleet": [
@@ -1583,7 +1750,12 @@
      }
     ],
     "subject": null,
-    "title": "Верфь"
+    "title": "Верфь",
+    "next": {
+     "icon": "cannon",
+     "id": "next",
+     "label": "Орудия"
+    }
    },
    "modals": [],
    "events": [
@@ -2282,7 +2454,8 @@
      ],
      "image": null,
      "sub": "Военная тартана · <yard.class> 6",
-     "title": "Сирена"
+     "title": "Сирена",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -3088,7 +3261,8 @@
      ],
      "image": null,
      "sub": "Шхуна · <yard.class> 5",
-     "title": "Удача"
+     "title": "Удача",
+     "traits": []
     },
     "empty": "",
     "fleet": [
@@ -3951,7 +4125,8 @@
      ],
      "image": null,
      "sub": "Шхуна · <yard.class> 5",
-     "title": "Удача"
+     "title": "Удача",
+     "traits": []
     },
     "empty": "",
     "fleet": [

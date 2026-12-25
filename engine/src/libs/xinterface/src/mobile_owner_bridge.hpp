@@ -43,7 +43,7 @@ inline void SayOwnerCurrentDefect(std::string_view node, bool vertical, ATTRIBUT
 {
     static std::set<std::string> said;
     const std::string screen = storm::android::mobileScreen;
-    const std::string defect = OwnerCurrentDefect(screen, node, vertical, attrs, capacity);
+    const std::string defect = OwnerCurrentDefect(node, vertical, attrs, capacity);
     if (defect.empty() || !said.insert(screen + "\n" + std::string(node)).second)
         return;
     core.Trace("ERROR interface %s: the owner list %s exports no rows, %s: the screen shows no selector",

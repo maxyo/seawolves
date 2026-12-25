@@ -42,6 +42,12 @@ s-ship .sh-papers { flex: 1.12 1 0; min-width: 0; }
 s-ship .sh-lines { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: @{space.xs}dp 0; }
 s-ship .sh-paper { flex: 1 0 auto; max-height: 48dp; min-height: 38dp; margin: 0 @{space.lg}dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; border-bottom: 1dp @{color.inkMuted/.22}; font-size: @{type.body}dp; line-height: 1.15; }
 s-ship .sh-paper:last-child { border-bottom-width: 0; }
+/* what the game marks of the ship, over her lines */
+s-ship .sh-alert { flex: 0 0 auto; margin: 0 @{space.lg}dp; padding: 6dp 0; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; border-bottom: 1dp @{color.inkMuted/.22}; }
+s-ship .sh-alert-main { flex: 1 1 0; min-width: 0; line-height: 1.25; }
+s-ship .sh-alert-title { font-size: @{type.body}dp; font-weight: bold; }
+s-ship .sh-alert-text { font-size: @{type.small}dp; color: @{color.inkMuted}; }
+s-ship .sh-alert.wrong .sh-alert-title { color: @{color.wax}; }
 s-ship .sh-paper-label { flex: 1 1 0; min-width: 0; }
 s-ship .sh-paper-num { flex: 0 0 auto; text-align: right; white-space: nowrap; }
 s-ship .sh-paper-num .sh-rest { font-size: @{type.caption}dp; color: @{color.inkMuted}; }
@@ -101,7 +107,7 @@ s-ship .sh-gunside c-button { flex: 0 0 auto; }
     s-ship .sh-state { flex-grow: 1.17; }
     s-ship .sh-papers { flex-grow: 1.2; }
     s-ship .sh-paper c-row-image { display: none; }
-    s-ship .sh-paper { margin: 0 8dp; gap: 4dp; }
+    s-ship .sh-paper, s-ship .sh-alert { margin: 0 8dp; gap: 4dp; }
     s-ship .sh-side { width: 228dp; }
     s-ship .sh-gunside-name { width: 72dp; }
 }

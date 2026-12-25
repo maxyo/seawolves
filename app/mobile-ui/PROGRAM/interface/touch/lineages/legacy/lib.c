@@ -47,6 +47,15 @@ void TouchLegLib_ButtonAs(aref model, string node, aref out, string key)
 	at.label = TouchLib_Trim(at.label);
 }
 
+// The way from this window to its neighbour in the same house (the yard and its cannons), where the binding names the
+// game's button data.next.{node, icon (ours)}: out.next.{label, can, reason, icon}; nothing without the node.
+void TouchLegLib_Next(aref ui, aref model, aref out)
+{
+	if (!CheckAttribute(ui, "data.next") || !CheckAttribute(model, ui.data.next.node)) return;
+	TouchLegLib_ButtonAs(model, ui.data.next.node, out, "next");
+	out.next.icon = ui.data.next.icon;
+}
+
 // The game's open question of a menu window, as its nodes {yes, no, text, names (its "no" has the answer's caption)}:
 // CONFIRM_WINDOW_MB_YES/NO with CONFIRM_WINDOW_STRINGS, CONFIRM_EXIT_YES/NO with CONFIRM_EXIT_TEXT (whose "no"
 // caption is not the answer's), CONFIRM_YES/NO with CONFIRM_TEXT, a notice CONFIRM_YES1 with CONFIRM_TEXT (one answer,
@@ -208,6 +217,65 @@ bool TouchLegLib_Image(aref at, aref out)
 	makearef(image, at.images.i0);
 	CopyAttributes(out, image);
 	return true;
+}
+
+// An item's figures as the window's own table `node` writes them, each under the game's picture of its kind: out.stats
+// {value, image}.
+void TouchLegLib_Figures(aref model, string node, aref out)
+{
+	aref stats;
+	makearef(stats, out.stats);
+	for (int k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
+	{
+		aref row = TouchLib_Item(model, node + ".rows", k);
+		aref cells;
+		makearef(cells, row.cells);
+		for (int n = 0; n < GetAttributesNum(cells); n++)
+		{
+			aref cell = GetAttributeN(cells, n);
+			string value = TouchLib_Trim(UiOneLine(cell.text));
+			if (value != "")
+			{
+				aref at = TouchLib_Add(stats, "s");
+				at.value = value;
+				aref image;
+				makearef(image, at.image);
+				if (!TouchLegLib_Image(cell, image)) UiError("a figure of " + node + " without its picture: " + value);
+			}
+		}
+	}
+}
+
+// A ship's own traits (SHIP_PERK1, SHIP_PERK2), described by the window's tooltip function `describe` for the captain
+// `chr` of the ship shown: out.traits.t<k>.{image, title, name, text}.
+void TouchLegLib_Traits(aref model, string describe, ref chr, aref out)
+{
+	aref traits;
+	makearef(traits, out.traits);
+	for (int n = 1; n <= 2; n++)
+	{
+		string node = "SHIP_PERK" + n;
+		object image;
+		if (!TouchLegLib_NodeImage(model, node, &image)) continue;
+		string header = "";
+		string text = "";
+		string more = "";
+		string last = "";
+		string picture = "";
+		string group = "";
+		string groupPicture = "";
+		call (describe)(chr, node, &header, &text, &more, &last, &picture, &group, &groupPicture);
+		aref at = TouchLib_Add(traits, "t");
+		aref shown;
+		makearef(shown, at.image);
+		CopyAttributes(shown, &image);
+		at.title = TouchLib_Trim(UiPlainText(header));
+		string plain = TouchLib_Trim(UiPlainText(text));
+		int line = findSubStr(plain, TouchLib_Newline(), 0);
+		at.name = plain;
+		if (line > 0) at.name = TouchLib_Cut(plain, 0, line);
+		at.text = TouchLegLib_StockText(UiPlainText(text + TouchLib_Newline() + last));
+	}
 }
 
 // The rows of a choice node (ships, characters) as {key, label, selected, can}, "" without the node.
