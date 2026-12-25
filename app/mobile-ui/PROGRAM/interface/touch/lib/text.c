@@ -120,8 +120,7 @@ string TouchLib_Trim(string text)
 	return TouchLib_Cut(text, begin, end);
 }
 
-// `text` without the runs of `mark` that start and end its lines: a game's padding of its paragraphs and buttons (Caribbean
-// Legend's "~~~~"), which its own font draws as nothing.
+// `text` without the runs of `mark` that start and end its lines (the dots a game ends a heading with).
 string TouchLib_Unpad(string text, string mark)
 {
 	string newline = TouchLib_Newline();

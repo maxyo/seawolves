@@ -1533,7 +1533,7 @@
             ["KEY_STRS", "text"], ["KEY_BTNS", "image"]
           ],
           "data": {
-            "title": "STORY_TITLE", "amount": "", "picture": "", "lines": "STORY_LOGS", "pad": "~",
+            "title": "STORY_TITLE", "amount": "", "picture": "", "lines": "STORY_LOGS",
             "answers": "BUTTON1 BUTTON2 BUTTON3 BUTTON4 BUTTON5 BUTTON6"
           }
         },

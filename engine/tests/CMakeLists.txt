@@ -117,6 +117,9 @@ storm_host_check(android_gameplay.snapshot SOURCES snapshot.cpp ${core_fake_sour
     OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(android_held_controls INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
 storm_host_check(android_hud_channels INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
+storm_host_check(game_text_pads INCLUDES ${util_include} ${fmt_headers} DEFINES STORM_TOUCH_UI SPDLOG_HEADER_ONLY FMT_HEADER_ONLY
+    OPTIONS ${asan} LIBS nlohmann_json::nlohmann_json
+    CATCH2)
 storm_host_check(android_hud_invalidate INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
 storm_host_check(android_hud_layers INCLUDES ${util_include} OPTIONS ${warnings} ${asan_strict})
 storm_host_check(android_interact SOURCES check.cpp ${core_fake_sources}
@@ -507,7 +510,7 @@ storm_host_check(thermal_api.sensor SOURCES poll.cpp ${src}/libs/renderer_bgfx/s
         ${render_log_source}
     INCLUDES ${src}/libs/renderer_bgfx/src ${render_log_headers} DEFINES ${render_log_defines}
     OPTIONS ${warnings} ${asan_strict} CATCH2)
-storm_host_check(ui_host_dialogue INCLUDES ${src}/libs/ui_host/src ${src}/libs/ui/include OPTIONS ${warnings} ${asan} CATCH2)
+storm_host_check(ui_host_dialogue INCLUDES ${src}/libs/ui_host/src ${util_include} OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(text_templates SOURCES check.cpp ${src}/libs/xinterface/src/string_service/text_templates.cpp
     INCLUDES ${util_include} ${src}/libs/core/include ${src}/libs/xinterface/src/string_service ${fmt_headers}
     DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan} CATCH2)

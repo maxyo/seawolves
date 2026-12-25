@@ -493,6 +493,7 @@ void TouchLegLib_Section(aref model, string section)
 string TouchLegLib_StockText(string text)
 {
 	string newline = TouchLib_Newline();
+	text = UiUnpad(text);
 	string out = "";
 	string held = "";
 	string line;

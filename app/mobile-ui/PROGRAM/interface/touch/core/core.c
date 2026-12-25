@@ -63,6 +63,9 @@ native string UiDecimal(string text);
 native string UiOneLine(string text);
 // The game's rich text ([color], [font], [icon] tags) as plain text: a description a game function returns.
 native string UiPlainText(string text);
+// The text without the characters the game's font draws as nothing (Caribbean Legend's "~"), which hold room in it: a
+// text a game function returns. A model's texts, UiOneLine and UiPlainText are without them already.
+native string UiUnpad(string text);
 native string UiFill(string text, string argument);
 
 // The open deal of a quantity control, the amount the game answers until the player presses its button: spec {key,

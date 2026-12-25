@@ -15,6 +15,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "../game_text_pads.hpp"
 #include "../istring.hpp"
 #include "android_hud_channel.hpp"
 #include "android_ship_telemetry.hpp"
@@ -258,7 +259,7 @@ inline void publishGameMessage(const std::string &text, const std::string &targe
 {
     if (gameMessagesMuted > 0 || text.empty())
         return;
-    ui::toast(text, target);
+    ui::toast(game_text::Unpadded(text), target);
 }
 // Set from the activity's mailbox (its graphics reload, sent by the platform host after
 // the settings screen stored new renderer preferences); the renderer re-applies the graphics

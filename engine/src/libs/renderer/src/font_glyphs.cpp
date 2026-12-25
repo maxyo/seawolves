@@ -2,6 +2,7 @@
 
 #include "utf8.h"
 
+#include <algorithm>
 #include <charconv>
 #include <stdexcept>
 #include <string>
@@ -59,5 +60,43 @@ GlyphEntry ParseGlyphEntry(std::string_view value, bool kerning)
     if (glyph.width <= 0 || glyph.height <= 0)
         throw std::invalid_argument("the glyph's size is not positive");
     return glyph;
+}
+
+namespace
+{
+uint32_t Texel(float at, uint32_t size)
+{
+    return static_cast<uint32_t>(std::clamp(at * static_cast<float>(size), 0.0f, static_cast<float>(size - 1)));
+}
+} // namespace
+
+Rows GlyphRows(std::span<const GlyphBox> glyphs, uint32_t height)
+{
+    Rows rows{height, 0};
+    for (const GlyphBox &glyph : glyphs)
+    {
+        rows.first = std::min(rows.first, Texel(glyph.top, height) / 4 * 4);
+        rows.last = std::max(rows.last, std::min(height, (Texel(glyph.bottom, height) / 4 + 1) * 4));
+    }
+    return rows;
+}
+
+std::string BlankGlyphs(std::span<const GlyphBox> glyphs, std::span<const uint8_t> alpha, Rows rows, uint32_t width,
+                        uint32_t height)
+{
+    std::string blank;
+    for (const GlyphBox &glyph : glyphs)
+    {
+        const uint32_t left = Texel(glyph.left, width), right = Texel(glyph.right, width);
+        bool seen = false;
+        for (uint32_t y = Texel(glyph.top, height); !seen && y <= Texel(glyph.bottom, height); ++y)
+        {
+            const auto row = alpha.subspan(size_t(y - rows.first) * width, width);
+            seen = std::ranges::any_of(row.subspan(left, right - left + 1), [](uint8_t a) { return a != 0; });
+        }
+        if (!seen)
+            blank += glyph.character;
+    }
+    return blank;
 }
 } // namespace storm::font
