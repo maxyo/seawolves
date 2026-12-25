@@ -1916,6 +1916,7 @@ static void Alchemy(const std::string &models)
 static void Shipyard(const std::string &models)
 {
     FakeSurface surface;
+    surface.texts["yard.gives_back"] = "<back {1}>";
     Router router(surface);
     Scripted(router);
     const std::string prefix = "widget:shipyard\t";
@@ -1932,8 +1933,9 @@ static void Shipyard(const std::string &models)
     const Json &detail = surface.props["detail"];
     Expect(detail["facts"][0]["v"] == "151" && detail["facts"][0]["d"] == "−459" &&
                detail["facts"][0]["dTone"] == "danger" && !detail["compared"].get<std::string>().empty() &&
-               detail["deal"]["v"] == "11 575" && detail["actions"][0]["sub"] == "2 170",
-           "the offer's figures with how far they are from our ketch's; what the yard pays for her, the price on the "
+               detail["deal"]["v"] == "11 575" && detail["actions"][0]["sub"] == "<back 9 405>",
+           "the offer's figures with how far they are from our ketch's; what the yard pays for her, what is given back "
+           "on the "
            "button: " +
                detail.dump().substr(0, 400));
     router.OnEvent({"primary", "click", ""});
