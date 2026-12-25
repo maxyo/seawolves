@@ -95,7 +95,11 @@ float WaterHeight(const glm::mat4 &world, SEA_BASE &sea, float x, float z, float
     for (int step = 0; step < 3; ++step)
     {
         const glm::vec3 p = storm::math::transformPoint(world, glm::vec3(x, y, z));
-        y -= (p.y - sea.WaveXZ(p.x, p.z)) / up;
+        const float miss = (p.y - sea.WaveXZ(p.x, p.z)) / up;
+        y -= miss;
+        // The next step's miss is this one times the sea's slope and the hull's heel: a fraction of a millimetre.
+        if (std::fabs(miss) < 1e-3f)
+            break;
     }
     return y;
 }
