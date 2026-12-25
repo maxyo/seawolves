@@ -460,10 +460,11 @@ void LampShadows::free_slot(Slot &slot)
     free_faces(slot.triangles);
     for (auto &cut : slot.cut)
         free_faces(cut.second);
+    if (slot.lamp >= 0) // the grid holds neither the free slots nor the moving lights
+        grid_dirty_ = true;
     const bool moving = slot.moving;
     slot = Slot{};
     slot.moving = moving;
-    grid_dirty_ = true;
 }
 
 void LampShadows::choose_slots()
