@@ -923,15 +923,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -1907,15 +1907,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -2936,15 +2936,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -3962,15 +3962,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -5142,15 +5142,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -6355,15 +6355,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -7464,15 +7464,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],
@@ -8429,15 +8429,15 @@
      {
       "icon": "food",
       "image": null,
-      "label": "Food aboard for 12 days",
+      "label": "<ship.food>",
       "rest": "",
-      "value": ""
+      "value": "12 days"
      },
      {
       "icon": "money",
       "image": null,
-      "label": "<ship.upkeep> <hero.per_month>",
-      "rest": "",
+      "label": "<ship.upkeep>",
+      "rest": " <hero.per_month>",
       "value": "1 240 pesos"
      }
     ],

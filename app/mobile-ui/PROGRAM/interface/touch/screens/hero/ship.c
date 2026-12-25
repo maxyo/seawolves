@@ -168,8 +168,16 @@ void TouchShip_Papers(aref game, aref view)
 	for (k = 0; k < TouchLib_Count(game, "facts"); k++)
 	{
 		aref fact = TouchLib_Item(game, "facts", k);
-		if (fact.icon == "money") TouchShip_Paper(papers, "money", UiText("ship.upkeep") + " " + UiText("hero.per_month"), fact.title, "");
-		else TouchShip_Paper(papers, fact.icon, fact.title, "", "");
+		if (fact.icon == "money")
+		{
+			TouchShip_Paper(papers, "money", UiText("ship.upkeep"), fact.title, " " + UiText("hero.per_month"));
+			continue;
+		}
+		// The game's sentence ends with how long the food lasts: the figure to the end of it is what is read.
+		string food = fact.title;
+		int from = TouchLib_FindDigit(food, 0, true);
+		if (from < 0) TouchShip_Paper(papers, fact.icon, food, "", "");
+		else TouchShip_Paper(papers, fact.icon, UiText("ship.food"), TouchLib_Cut(food, from, strlen(food)), "");
 	}
 	// The supplies as the window writes them, a picture, the good's name and its stock each.
 	for (k = 0; k < TouchLib_Count(game, "supplies"); k++)

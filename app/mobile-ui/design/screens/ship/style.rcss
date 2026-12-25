@@ -100,6 +100,7 @@ s-ship .sh-gunside c-button { flex: 0 0 auto; }
     s-ship .sh-nameline { margin-right: -@{space.md}dp; }
     s-ship .sh-state { flex-grow: 1.2; }
     s-ship .sh-paper c-row-image { display: none; }
+    s-ship .sh-paper { margin: 0 10dp; gap: 6dp; }
     s-ship .sh-side { width: 228dp; }
     s-ship .sh-gunside-name { width: 72dp; }
 }
