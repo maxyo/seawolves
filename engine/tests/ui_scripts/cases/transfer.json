@@ -1748,9 +1748,8 @@
        "disabled": true,
        "hold": false,
        "id": "answer-1",
-       "label": "<transfer.take> 0",
+       "label": "<transfer.take>",
        "reason": "",
-       "sub": "<transfer.crew> 40 › 40",
        "variant": "primary"
       }
      ],
@@ -2875,8 +2874,8 @@
     "rows": [
      {
       "cells": [
-       {"bar": 0, "kind": "", "sub": "<crew.least> 9 · <crew.most> 260", "text": "96", "tone": ""},
-       {"bar": 0, "kind": "", "sub": "<crew.least> 21 · <crew.most> 150", "text": "58", "tone": ""}
+       {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "96", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "<crew.least> 21, <crew.most> 150", "text": "58", "tone": ""}
       ],
       "icon": "crew",
       "k": "<crew.title>"
@@ -3512,8 +3511,8 @@
    "rows": [
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "<crew.least> 9 · <crew.most> 260", "text": "96", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "<crew.least> 21 · <crew.most> 150", "text": "58", "tone": ""}
+      {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "96", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "<crew.least> 21, <crew.most> 150", "text": "58", "tone": ""}
      ],
      "icon": "crew",
      "k": "<crew.title>"
@@ -4116,8 +4115,8 @@
    "rows": [
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "<crew.least> 9 · <crew.most> 260", "text": "96", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "<crew.least> 21 · <crew.most> 150", "text": "58", "tone": ""}
+      {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "96", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "<crew.least> 21, <crew.most> 150", "text": "58", "tone": ""}
      ],
      "icon": "crew",
      "k": "<crew.title>"
@@ -4330,8 +4329,8 @@
    "rows": [
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "<crew.least> 9 · <crew.most> 260", "text": "96 › 1", "tone": "danger"},
-      {"bar": 0, "kind": "", "sub": "<crew.least> 21 · <crew.most> 150", "text": "58 › 153", "tone": "danger"}
+      {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "96 › 1", "tone": "danger"},
+      {"bar": 0, "kind": "", "sub": "<crew.least> 21, <crew.most> 150", "text": "58 › 153", "tone": "danger"}
      ],
      "icon": "crew",
      "k": "<crew.title>"

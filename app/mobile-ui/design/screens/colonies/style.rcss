@@ -3,6 +3,8 @@
 s-colonies { display: block; width: 100%; height: 100%; }
 s-colonies .co-list { flex: 0 0 36%; max-width: 380dp; height: 100%; }
 s-colonies .co-sheet { flex: 1 1 0; min-width: 0; height: 100%; }
+/* what the hero has there: whole, on a second line where the list is narrow */
+s-colonies .co-list .tb-sub { white-space: normal; }
 s-colonies .co-counter { flex: 0 0 auto; padding: 8dp @{space.lg}dp; font-size: @{type.caption}dp; color: @{color.textSecond}; }
 @media (max-width: 700dp) { s-colonies .co-list { flex-basis: 31%; } s-colonies c-tabs.cs-tabs.look-segment.wrap .tabs-tab { padding: 0 6dp; } }
 s-colonies .co-facts { padding: 6dp 0 8dp 0; }

@@ -537,8 +537,12 @@ void TouchTransfer_Hire(aref question, aref modal)
 		aref action = TouchLib_Item(modal, "actions", k);
 		aref answer = TouchLib_Item(question, "answers", k);
 		if (answer.key != "ok") continue;
-		action.label = UiText("transfer.take") + " " + men;
-		action.sub = UiText("transfer.crew") + " " + (crew - men) + " › " + crew;
+		action.label = UiText("transfer.take");
+		if (men > 0)
+		{
+			action.label = action.label + " " + men;
+			action.sub = UiText("transfer.crew") + " " + (crew - men) + " › " + crew;
+		}
 		action.disabled = !sti(answer.can) || men == 0;
 	}
 	object q = {value = men, min = 0, max = most, unit = UiText("transfer.men"), all = true,

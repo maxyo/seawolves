@@ -35,16 +35,16 @@ aref TouchColonies_Tab(aref items, int k, string label, bool selected, bool can)
 string TouchColonies_Has(aref colony)
 {
 	string has = "";
-	if (sti(colony.business)) has = UiText("colonies.business");
-	if (sti(colony.bank)) has = TouchColonies_Join(has, UiText("colonies.bank"));
-	if (sti(colony.ships)) has = TouchColonies_Join(has, UiText("colonies.ships"));
+	if (sti(colony.business)) has = UiText("colonies.has.business");
+	if (sti(colony.bank)) has = TouchColonies_Join(has, UiText("colonies.has.bank"));
+	if (sti(colony.ships)) has = TouchColonies_Join(has, UiText("colonies.has.ships"));
 	return has;
 }
 
 string TouchColonies_Join(string words, string more)
 {
 	if (words == "") return more;
-	return words + " · " + more;
+	return words + ", " + more;
 }
 
 void TouchColonies_List(aref game, aref view)

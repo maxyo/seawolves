@@ -422,7 +422,7 @@
     "rows": [
      {
       "cells": [
-       {"bar": 0, "kind": "", "sub": "<crew.least> 18 · <crew.most> 90", "text": "41", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "<crew.least> 18, <crew.most> 90", "text": "41", "tone": ""},
        {"bar": 0, "kind": "", "sub": "", "text": "37", "tone": ""}
       ],
       "icon": "crew",
@@ -906,7 +906,7 @@
     "rows": [
      {
       "cells": [
-       {"bar": 0, "kind": "", "sub": "<crew.least> 18 · <crew.most> 90", "text": "41 › 46", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "<crew.least> 18, <crew.most> 90", "text": "41 › 46", "tone": ""},
        {"bar": 0, "kind": "", "sub": "", "text": "37 › 32", "tone": ""}
       ],
       "icon": "crew",
@@ -1379,7 +1379,7 @@
     "rows": [
      {
       "cells": [
-       {"bar": 0, "kind": "", "sub": "<crew.least> 18 · <crew.most> 90", "text": "41 › 36", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "<crew.least> 18, <crew.most> 90", "text": "41 › 36", "tone": ""},
        {"bar": 0, "kind": "", "sub": "", "text": "37 › 42", "tone": ""}
       ],
       "icon": "crew",

@@ -1545,7 +1545,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "sub": "<colonies.has.business>, <colonies.has.bank>, <colonies.has.ships>",
         "text": "xxx-xxxx"
        }
       ],
@@ -1573,7 +1573,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.ships>",
+        "sub": "<colonies.has.ships>",
         "text": "xxxxx-xxxxxxx"
        }
       ],
@@ -2403,7 +2403,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "sub": "<colonies.has.business>, <colonies.has.bank>, <colonies.has.ships>",
         "text": "xxx-xxxx"
        }
       ],
@@ -2431,7 +2431,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.ships>",
+        "sub": "<colonies.has.ships>",
         "text": "xxxxx-xxxxxxx"
        }
       ],
@@ -3242,7 +3242,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "sub": "<colonies.has.business>, <colonies.has.bank>, <colonies.has.ships>",
         "text": "xxx-xxxx"
        }
       ],
@@ -3270,7 +3270,7 @@
         "iconSize": 30,
         "iconTone": "color",
         "lines": 1,
-        "sub": "<colonies.ships>",
+        "sub": "<colonies.has.ships>",
         "text": "xxxxx-xxxxxxx"
        }
       ],

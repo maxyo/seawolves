@@ -26,3 +26,8 @@ s-new-game .ng-grid { display: flex; flex-direction: row; flex-wrap: wrap; colum
 s-new-game .ng-cell { flex: 1 1 260dp; min-width: 0; }
 s-new-game .ng-starts { flex: 0 0 auto; display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: @{space.lg}dp; }
 s-new-game .ng-starts c-button { flex: 0 1 auto; }
+/* the game's words for its ways to begin take two lines rather than be cut */
+s-new-game .ng-starts c-button .label { white-space: normal; text-align: center; line-height: 1.1; }
+@media (max-width: 700dp) { s-new-game .ng-hero { flex-basis: 224dp; } s-new-game .ng-starts { gap: @{space.sm}dp; }
+    /* a page's name of one long word stands whole in its third of the row */
+    s-new-game .ng-main .set-cell { padding: 0 1dp; } }

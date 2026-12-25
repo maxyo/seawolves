@@ -530,7 +530,7 @@ void TouchLib_Men(aref row, aref crew)
 	if (least > 0) limits = UiFill(UiText("crew.least"), "" + least);
 	if (most > 0)
 	{
-		if (limits != "") limits += " · ";
+		if (limits != "") limits += ", ";
 		limits += UiFill(UiText("crew.most"), "" + most);
 	}
 	object cell = {text = text, sub = limits, tone = "", kind = "", bar = 0};
