@@ -20,6 +20,8 @@ i, em { font-style: italic; }
 /* the bottom bar of a screen's panel (deadweight, toggles, buttons): as tall as what it holds, no reserved
    height; a screen draws it only when something is in it */
 .screen-bar { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; padding: @{space.sm}dp @{space.lg}dp; border-top: 1dp @{color.brassLine/.22}; }
+/* on paper the rule above the answers is ink */
+.tone-parchment .screen-bar { border-top-color: @{color.inkMuted/.3}; }
 /* its buttons keep their label whole; the bar's flexible part (a gauge, a toggle, the grow) gives way */
 .screen-bar c-button { flex-shrink: 0; }
 /* The three hands of the interface. The body face: whatever is read, and every figure. Carved small capitals: what the

@@ -10,7 +10,8 @@ s-front .fr-rare { flex: 0 1 auto; display: flex; flex-direction: row; flex-wrap
 s-front .fr-play { flex: 0 0 auto; width: 304dp; margin-left: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-front.wide .fr-play { width: 424dp; }
 s-front .fr-pairs { display: flex; flex-direction: row; flex-wrap: wrap; gap: @{space.sm}dp; }
-s-front .fr-cell { flex: 1 0 40%; }
+/* a word wider than its half takes a line of its own */
+s-front .fr-cell { flex: 1 0 auto; min-width: 40%; }
 /* a long name of a hero and a place ends in an ellipsis instead of leaving the plate */
 s-front .fr-main > c-button > .text { align-items: stretch; text-align: center; }
 s-front .fr-main > c-button > .text > .sub { overflow: hidden; text-overflow: ellipsis; }
