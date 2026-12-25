@@ -264,6 +264,8 @@
 - Caribbean Legend: растительность островов открывается из настроек одним касанием, а если игра спрашивает перед
   сохранением настроек, вы видите её вопрос и отвечаете сами.
 - Окно настроек мода занимает весь экран, его ползунки и поля больше не обрезаны.
+- Обмен и сундуки: «Взять все вещи» не предлагается, когда у другой стороны ничего нет; под вопросом о записи её кнопки
+  остаются на месте.
 
 **English**
 
@@ -540,6 +542,8 @@
 - Caribbean Legend: the islands' vegetation opens from the settings with one tap, and when the game asks before it keeps
   the settings, you see its question and answer it yourself.
 - A mod's settings window fills the screen; its sliders and fields are no longer cut.
+- Exchange and chests: «Take all» is not offered when the other side has nothing; under the question about a save its
+  buttons stay where they were.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

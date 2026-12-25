@@ -944,8 +944,8 @@
     },
     "primary": {
      "busy": false,
-     "disabled": false,
-     "label": "<trade.take_items>",
+     "disabled": true,
+     "label": "<trade.give>",
      "reason": "",
      "sub": ""
     },

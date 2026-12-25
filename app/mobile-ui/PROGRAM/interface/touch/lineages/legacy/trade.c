@@ -548,6 +548,24 @@ int TouchLegTrade_Room(aref model)
 	return room;
 }
 
+// The game's take-all stays pressable when the other side has nothing. Known in the tabs that list all of that side
+// (the binding's `theirs`): in the others the rows are only a part of it.
+bool TouchLegTrade_Bare(aref data, aref out)
+{
+	for (int t = 0; t < TouchLib_Count(out, "tabs"); t++)
+	{
+		aref tab = TouchLib_Item(out, "tabs", t);
+		if (sti(tab.selected) && !CheckAttribute(data, "theirs." + tab.id)) return false;
+	}
+	if (!CheckAttribute(data, "theirs")) return false;
+	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
+	{
+		aref row = TouchLib_Item(out, "rows", k);
+		if (sti(row.other) > 0) return false;
+	}
+	return true;
+}
+
 void TouchAdpTrade_State(aref ui, aref out)
 {
 	aref data;
@@ -578,6 +596,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
+	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	out.waits = TouchLegTrade_Follow(ui, out);
