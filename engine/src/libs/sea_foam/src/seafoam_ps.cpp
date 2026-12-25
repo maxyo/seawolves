@@ -1,4 +1,5 @@
 #include "seafoam_ps.h"
+#include "foam_square.hpp"
 
 #include "core.h"
 
@@ -245,110 +246,13 @@ bool SEAFOAM_PS::Init(INIFILE *ini, const char *psname)
 
 void SEAFOAM_PS::UpdateVertexBuffer()
 {
-    glm::vec3 ipos[4];
-    glm::vec3 rpos[4];
-    glm::vec3 pos;
-    glm::vec3 local_pos;
-    PARTICLE_VERTEX *pVertex;
-    int32_t n, i;
-    int32_t index;
-    float halfsize;
-    glm::mat4 RMatrix;
-
-    Camera_EmitterPosA.x = Camera_EmitterPosA.y = Camera_EmitterPosA.z = 0;
-
-    pVertex = static_cast<PARTICLE_VERTEX *>(RenderService->LockVertexBuffer(VBuffer));
-    if (!pVertex)
+    auto *squares = static_cast<PARTICLE_VERTEX(*)[VERTEXS_ON_PARTICLE]>(RenderService->LockVertexBuffer(VBuffer));
+    if (!squares)
         return;
-    for (n = 0; n < ParticlesNum; n++)
-    {
-        index = n * VERTEXS_ON_PARTICLE;
-
-        // RenderService->GetTransform(D3DTS_VIEW,Matrix); set for lock particles in screen zero axis
-        local_pos = storm::math::transformPoint(Matrix, Particle[n].pos);
-
-        Camera_EmitterPosA += local_pos;
-
-        halfsize = Particle[n].size / 2.0f;
-
-        ipos[0].x = -halfsize;
-        ipos[0].y = halfsize;
-        ipos[0].z = 0;
-
-        ipos[1].x = -halfsize;
-        ipos[1].y = -halfsize;
-        ipos[1].z = 0;
-
-        ipos[2].x = halfsize;
-        ipos[2].y = -halfsize;
-        ipos[2].z = 0;
-
-        ipos[3].x = halfsize;
-        ipos[3].y = halfsize;
-        ipos[3].z = 0;
-
-        RMatrix = storm::math::rotationZ(Particle[n].angle);
-
-        rpos[0] = storm::math::transformPoint(RMatrix, ipos[0]);
-        rpos[1] = storm::math::transformPoint(RMatrix, ipos[1]);
-        rpos[2] = storm::math::transformPoint(RMatrix, ipos[2]);
-        rpos[3] = storm::math::transformPoint(RMatrix, ipos[3]);
-
-
-        // first & second left up
-        pos.x = local_pos.x + rpos[0].x; // - halfsize;
-        pos.y = local_pos.y + rpos[0].y; // halfsize;
-        pos.z = local_pos.z;
-        pVertex[index].pos = pos;
-        pVertex[index + 3].pos = pos;
-
-        pVertex[index].tu = 0.0f;
-        pVertex[index].tv = 0.0f;
-        pVertex[index + 3].tu = 0.0f;
-        pVertex[index + 3].tv = 0.0f;
-
-        // first left down
-        pos.x = local_pos.x + rpos[1].x; // -halfsize;
-        pos.y = local_pos.y + rpos[1].y; // -halfsize;
-        pos.z = local_pos.z;
-        pVertex[index + 1].pos = pos;
-
-        pVertex[index + 1].tu = 0.0f;
-        pVertex[index + 1].tv = 1.0f;
-
-        // first & second right down
-        pos.x = local_pos.x + rpos[2].x; // halfsize;
-        pos.y = local_pos.y + rpos[2].y; //-halfsize;
-        pos.z = local_pos.z;
-        pVertex[index + 2].pos = pos;
-        pVertex[index + 4].pos = pos;
-
-        pVertex[index + 2].tu = 1.0f;
-        pVertex[index + 2].tv = 1.0f;
-        pVertex[index + 4].tu = 1.0f;
-        pVertex[index + 4].tv = 1.0f;
-
-        // second right up
-        pos.x = local_pos.x + rpos[3].x; // halfsize;
-        pos.y = local_pos.y + rpos[3].y; // halfsize;
-        pos.z = local_pos.z;
-        pVertex[index + 5].pos = pos;
-
-        pVertex[index + 5].tu = 1.0f;
-        pVertex[index + 5].tv = 0.0f;
-
-        for (i = index; i < (index + VERTEXS_ON_PARTICLE); i++)
-        {
-            pVertex[i].color = Particle[n].color;
-        }
-    }
+    for (int32_t n = 0; n < ParticlesNum; n++)
+        storm::sea_foam::SetFoamSquare(squares[n], storm::math::transformPoint(Matrix, Particle[n].pos), Particle[n].size,
+                                       Particle[n].angle, Particle[n].color);
     RenderService->UnLockVertexBuffer(VBuffer);
-    if (ParticlesNum)
-    {
-        Camera_EmitterPosA.x = Camera_EmitterPosA.x / ParticlesNum;
-        Camera_EmitterPosA.y = Camera_EmitterPosA.y / ParticlesNum;
-        Camera_EmitterPosA.z = Camera_EmitterPosA.z / ParticlesNum;
-    }
 }
 
 void SEAFOAM_PS::LayOnSurface(uint32_t index)

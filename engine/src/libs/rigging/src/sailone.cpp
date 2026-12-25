@@ -225,12 +225,10 @@ void SAILONE::FillIndex(uint16_t *pt)
     int idx, iy, ix, jx, jy, cix, ciy, dix;
     int holeI;
     int holeStart, noholeStart;
-    uint64_t rtm;
     bool ishole;
     int xIdx[5], yIdx[5];
     int tmpx, tmpy;
 
-    RDTSC_B(rtm);
     switch (m_dwCol)
     {
     case 13:
@@ -491,10 +489,13 @@ void SAILONE::FillIndex(uint16_t *pt)
         ss.nholeIndx = (ss.sIndx + ss.nIndx - holeStart) / 3;
         ss.nnormIndx = (noholeStart - ss.sIndx) / 3;
     }
+    filledIndices_ = IndexShapeNow();
+}
 
-    //_asm rdtsc    _asm sub eax,rtm    _asm mov rtm,eax
-    RDTSC_E(rtm);
-    tm.idx = rtm;
+// The triangles depend on nothing else (FillIndex).
+SAILONE::IndexShape SAILONE::IndexShapeNow()
+{
+    return {m_dwRow, m_dwCol, GetHoleDword(), bRolling};
 }
 
 // fill the vertices for the sail
@@ -674,7 +675,6 @@ bool SAILONE::SetSail()
         if (ss.hole[i])
             ss.holeCount++;
     }
-    CalculateMirrorSailIndex();
 
     // Setting wind parameters
     WindUp = (rand() & 1) == 1;
@@ -746,15 +746,14 @@ void SAILONE::GoTWave(SAILVERTEX *pv)
             // Writing coordinates to the vertex buffer
             pv[idx].pos = pcur;
 
-            // storing the current point in the sail coordinate array
-            if (ix == 0 || ix == 4 || ix == 8 || ix == 12 || ix == 16)
-                if (iy == 0 || iy == 4 || iy == 8 || iy == 12 || iy == 16)
-                    SailPnt[svNum++] = pcur;
-
             // Calculation of the next
             dV += ddV;
             pcur += dV;
         }
+        // storing every fourth point of every fourth line in the sail coordinate array
+        if (ix % 4 == 0)
+            for (iy = 0; iy <= ix; iy += 4)
+                SailPnt[svNum++] = pv[(ix * (ix + 1)) / 2 + iy].pos;
 
         if ((VertIdx += wind_incr) >= pp->WINDVECTOR_QUANTITY)
             VertIdx -= pp->WINDVECTOR_QUANTITY;
@@ -891,17 +890,14 @@ void SAILONE::GoVWave(SAILVERTEX *pv)
             // Writing coordinates to the vertex buffer
             pv[idx].pos = pcur;
 
-            // Writing the current point to an array of sail points
-            if (ix == 0 || ix == 4 || ix == 8 || ix == 12)
-                if (iy == 0 || iy == 4 || iy == 8 || iy == 12 || iy == 16)
-                {
-                    SailPnt[svNum++] = pcur;
-                }
-
             // Calculation of the next
             dV += ddV;
             pcur += dV;
         }
+        // Writing every fourth point of every fourth line to an array of sail points
+        if (ix % 4 == 0)
+            for (iy = 0; iy < SAIL_ROW_MAX; iy += 4)
+                SailPnt[svNum++] = pv[ix * SAIL_ROW_MAX + iy].pos;
         // Set the anchor point of the rope
         if (ix == 0 && sailtrope.pnttie[2])
             *sailtrope.pPos[2] = pcur - dV;
@@ -1195,138 +1191,6 @@ void SAILONE::TurnSail(float fTurnStep)
     }
 }
 
-void SAILONE::CalculateMirrorSailIndex()
-{
-    auto num = 0;
-
-    if (ss.eSailType == SAIL_TREANGLE)
-    {
-        if (ss.hole[1] || ss.hole[2])
-            num |= 1;
-        if (ss.hole[3] || ss.hole[7])
-            num |= 2;
-        if (ss.hole[4])
-            num |= 4;
-        if (ss.hole[9])
-            num |= 8;
-    }
-    else
-    {
-        if (ss.hole[0] || ss.hole[4])
-            num |= 1;
-        if (ss.hole[5] || ss.hole[9])
-            num |= 2;
-        if (ss.hole[2] || ss.hole[6])
-            num |= 4;
-        if (ss.hole[7] || ss.hole[11])
-            num |= 8;
-    }
-
-    switch (num)
-    {
-    case 0:
-        ss.sni = 0;
-        ss.Nn = 4;
-        ss.Nh = 0;
-        break;
-    case 1:
-        ss.sni = 0;
-        ss.Nn = 3;
-        ss.shi = 9;
-        ss.Nh = 1;
-        break;
-    case 2:
-        ss.sni = 9;
-        ss.Nn = 3;
-        ss.shi = 6;
-        ss.Nh = 1;
-        break;
-    case 3:
-        ss.sni = 0;
-        ss.Nn = 2;
-        ss.shi = 6;
-        ss.Nh = 2;
-        break;
-    case 4:
-        ss.sni = 15;
-        ss.Nn = 3;
-        ss.shi = 3;
-        ss.Nh = 1;
-        break;
-    case 5:
-        ss.sni = 21;
-        ss.Nn = 2;
-        ss.shi = 9;
-        ss.Nh = 2;
-        break;
-    case 6:
-        ss.sni = 15;
-        ss.Nn = 2;
-        ss.shi = 3;
-        ss.Nh = 2;
-        break;
-    case 7:
-        ss.sni = 0;
-        ss.Nn = 1;
-        ss.shi = 3;
-        ss.Nh = 3;
-        break;
-    case 8:
-        ss.sni = 3;
-        ss.Nn = 3;
-        ss.shi = 0;
-        ss.Nh = 1;
-        break;
-    case 9:
-        ss.sni = 3;
-        ss.Nn = 2;
-        ss.shi = 15;
-        ss.Nh = 2;
-        break;
-    case 10:
-        ss.sni = 9;
-        ss.Nn = 2;
-        ss.shi = 21;
-        ss.Nh = 2;
-        break;
-    case 11:
-        ss.sni = 3;
-        ss.Nn = 1;
-        ss.shi = 15;
-        ss.Nh = 3;
-        break;
-    case 12:
-        ss.sni = 6;
-        ss.Nn = 2;
-        ss.shi = 0;
-        ss.Nh = 2;
-        break;
-    case 13:
-        ss.sni = 6;
-        ss.Nn = 1;
-        ss.shi = 9;
-        ss.Nh = 3;
-        break;
-    case 14:
-        ss.sni = 9;
-        ss.Nn = 1;
-        ss.shi = 0;
-        ss.Nh = 3;
-        break;
-    case 15:
-        ss.Nn = 0;
-        ss.shi = 0;
-        ss.Nh = 4;
-        break;
-    }
-
-    if (ss.eSailType != SAIL_TREANGLE)
-    {
-        ss.shi += 27;
-        ss.sni += 27;
-    }
-}
-
 bool SAILONE::GetGrid(glm::vec3 &cam, float perspect)
 {
     glm::vec3 pos;
@@ -1578,7 +1442,6 @@ float SAILONE::SSailTrace(glm::vec3 &src, glm::vec3 &dst, bool bCannonTrace)
 
     if (DoHole)
     {
-        CalculateMirrorSailIndex(); // new triangulation for sail reflection
         SetGeometry();
         if (pp->gdata[HostNum].bDeleted != true && pp->gdata[HostNum].bYesShip)
         {
@@ -1636,7 +1499,6 @@ float SAILONE::TSailTrace(glm::vec3 &src, glm::vec3 &dst, bool bCannonTrace)
 
     if (DoHole)
     {
-        CalculateMirrorSailIndex(); // new triangulation for sail reflection
         if (pp->gdata[HostNum].bDeleted != true && pp->gdata[HostNum].bYesShip)
         {
             auto *pVai = static_cast<VAI_OBJBASE *>(core.GetEntityPointer(pp->gdata[HostNum].shipEI));

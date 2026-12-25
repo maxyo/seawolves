@@ -3,9 +3,13 @@
 #include "core.h"
 #include "bone.h"
 
+#include <utility>
 #include <catch2/catch.hpp>
 
+#include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <vector>
 
 TestCore core;
 
@@ -84,4 +88,38 @@ TEST_CASE("the root's position holds at the last frame, without a read past the 
     bone.SetNumFrames(1, start, true);
     bone.SetPositions(positions, 1);
     CHECK(bone.BlendPosition(0, 0.5f) == positions[0]);
+}
+
+TEST_CASE("every packed angle decodes to its sine, within one step of a float")
+{
+    // Unit quaternions (cos a, sin a, 0, 0): the packed angle of each component runs over the whole range.
+    constexpr int32_t kKeys = 20001;
+    std::vector<glm::quat> keys(kKeys);
+    for (int32_t i = 0; i < kKeys; ++i)
+    {
+        const float a = 6.2831853f * static_cast<float>(i) / static_cast<float>(kKeys - 1);
+        keys[i] = glm::quat(std::cos(a), std::sin(a), 0.0f, 0.0f);
+    }
+    Bone bone;
+    glm::vec3 start(0.0f);
+    bone.SetNumFrames(kKeys, start);
+    bone.SetAngles(keys.data(), kKeys);
+    int32_t wrong = 0;
+    for (int32_t i = 0; i + 1 < kKeys; ++i)
+    {
+        const glm::quat q = Blend(bone, i, 0.0f);
+        for (const auto [key, got] : {std::pair{keys[i].x, q.x}, std::pair{keys[i].w, q.w}})
+        {
+            // the packing's own rounding: to the nearest or the lower of the two packed angles around the key's
+            const auto packed = static_cast<int32_t>(std::asin(glm::clamp(key, -1.0f, 1.0f)) / 1.57079633f * 32767.0f);
+            bool found = false;
+            for (int32_t p = packed - 1; p <= packed + 1; ++p)
+            {
+                const float sine = sinf((static_cast<short>(p) * (1.0f / 32767.0f)) * PI * 0.5f);
+                found |= got == sine || got == std::nextafter(sine, 2.0f) || got == std::nextafter(sine, -2.0f);
+            }
+            wrong += !found;
+        }
+    }
+    CHECK(wrong == 0);
 }

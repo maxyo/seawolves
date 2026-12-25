@@ -105,6 +105,32 @@ template <class Plane, class Vec> bool TrackBoxOutside(const Plane *planes, int 
     return false;
 }
 
+// Sets `shown` of the strips of a trail that take part in something the view can hold: a trail is drawn as the
+// surfaces between neighbouring strips, so a strip is out only when the surfaces on both its sides are. `box(strip, lo,
+// hi)` gives a strip's bounds. Returns whether any is shown.
+template <class Vec, class Plane, class Strips, class Box>
+bool MarkTrackStrips(const Plane *planes, int count, Strips &strips, const Box &box)
+{
+    bool any = false;
+    Vec last_lo{}, last_hi{};
+    for (std::size_t i = 0; i < strips.size(); ++i)
+    {
+        Vec lo, hi;
+        box(strips[i], lo, hi);
+        strips[i].shown = false;
+        if (i > 0)
+        {
+            const Vec both_lo{std::min(lo.x, last_lo.x), std::min(lo.y, last_lo.y), std::min(lo.z, last_lo.z)};
+            const Vec both_hi{std::max(hi.x, last_hi.x), std::max(hi.y, last_hi.y), std::max(hi.z, last_hi.z)};
+            if (!TrackBoxOutside(planes, count, both_lo, both_hi))
+                strips[i - 1].shown = strips[i].shown = any = true;
+        }
+        last_lo = lo;
+        last_hi = hi;
+    }
+    return any;
+}
+
 inline float TrackWidth(float initial, float spread_speed, float age, float lifetime)
 {
     if (!(lifetime > 0))

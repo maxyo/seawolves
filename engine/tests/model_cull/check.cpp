@@ -57,3 +57,17 @@ TEST_CASE("model_cull")
         CHECK(MeshDistance(local, glm::vec3(0.0f)) > meshRadius); // 1.5 m past with a 1 m radius: culled, as before
     }
 }
+
+TEST_CASE("a trace skips a sphere clear of the segment, not one the segment enters")
+{
+    using storm::model::SphereOffSegment;
+    const glm::vec3 src(1.0f, 2.0f, 3.0f), dir(0.0f, 0.0f, 10.0f);
+    const auto off = [&](const glm::vec3 &offset) { return SphereOffSegment(src + offset, 1.0f, src, dir); };
+    CHECK_FALSE(off({0.9f, 0.0f, 5.0f}));
+    CHECK(off({1.1f, 0.0f, 5.0f}));
+    CHECK_FALSE(off({0.0f, 0.0f, -0.9f})); // holds the start
+    CHECK(off({0.0f, 0.0f, -1.1f}));       // on the line, behind the start
+    CHECK_FALSE(off({0.0f, 0.0f, 10.9f})); // holds the end
+    CHECK(off({0.0f, 0.0f, 11.1f}));       // on the line, beyond the end
+    CHECK(off({0.8f, 0.0f, 10.8f}));
+}

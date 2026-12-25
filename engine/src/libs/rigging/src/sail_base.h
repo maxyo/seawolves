@@ -7,7 +7,6 @@ class SAILONE_BASE
 {
   public:
     virtual void SetAllHole(uint32_t holeData) = 0;
-    virtual void CalculateMirrorSailIndex() = 0;
 };
 
 class SAIL_BASE : public CANNON_TRACE_BASE

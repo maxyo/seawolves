@@ -15,7 +15,6 @@
 #include <filesystem>
 #include <thread>
 
-uint32_t GraphRead = 0;
 
 ParticleManager::ParticleManager(ParticleService *service) : IParticleManager(service)
 {
@@ -24,7 +23,6 @@ ParticleManager::ParticleManager(ParticleService *service) : IParticleManager(se
     MDL_Processor = new ModelProcessor(this);
     BB_Processor = new BillBoardProcessor;
     GlobalDelete = false;
-    TimeFromLastStatUpdate = 100.0f;
     pRS = static_cast<VRenderer *>(core.GetService("renderer"));
     Assert(pRS != NULL);
 
@@ -198,16 +196,10 @@ void ParticleManager::DrawCurrent()
 
 void ParticleManager::Execute(float DeltaTime)
 {
-    GraphRead = 0;
     ActiveSystems = 0;
     ActiveEmitters = 0;
     ActiveBillboardParticles = 0;
     ActiveModelParticles = 0;
-
-
-    uint64_t TicksTime, ProcessTime;
-    RDTSC_B(TicksTime);
-    ProcessTime = TicksTime;
 
     ActiveSystems = Systems.size();
     for (uint32_t n = 0; n < Systems.size(); n++)
@@ -216,7 +208,6 @@ void ParticleManager::Execute(float DeltaTime)
     }
     BB_Processor->Process(DeltaTime);
     MDL_Processor->Process(DeltaTime);
-    RDTSC_E(ProcessTime);
 
     ActiveBillboardParticles = BB_Processor->GetCount();
     ActiveModelParticles = MDL_Processor->GetCount();
@@ -225,16 +216,6 @@ void ParticleManager::Execute(float DeltaTime)
     pRS->TextureSet(3, pProjectTextureNormalMap);
     BB_Processor->Draw();
     MDL_Processor->Draw();
-
-    RDTSC_E(TicksTime);
-
-    TimeFromLastStatUpdate += DeltaTime;
-    if (TimeFromLastStatUpdate > 1.0f)
-    {
-        TimeFromLastStatUpdate = 0.0f;
-        nowTickTime = TicksTime;
-        nowUpdateTime = ProcessTime;
-    }
 
     if (ShowStat)
     {
@@ -251,12 +232,6 @@ void ParticleManager::Execute(float DeltaTime)
         spr[2].vPos = glm::vec3(x2, y2, 0.2f);
         spr[3].vPos = glm::vec3(x1, y2, 0.2f);
         pRS->DrawSprites(spr, 1, "dbgInfoSprite");
-
-
-        if (GraphRead != 0)
-        {
-            float AverageReadTime = static_cast<float>(nowUpdateTime) / static_cast<float>(GraphRead);
-        }
     }
 
     if (core.Controls->GetDebugAsyncKeyState(VK_F3) < 0 && core.Controls->GetDebugAsyncKeyState(VK_CONTROL) < 0)

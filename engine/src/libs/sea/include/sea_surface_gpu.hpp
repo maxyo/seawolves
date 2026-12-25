@@ -5,18 +5,19 @@
 // moves each point by the wave field's displacement, the sum over the cascades of the bilinear sample of each, and
 // takes the displaced surface's normal from the same samples' derivatives. The field is one 2D RGBA16F texture read
 // with texelFetch at the vertex texture unit of the skinned draws' bone palettes: the cascades stacked, cascade c in
-// rows c * size .. (c + 1) * size - 1, a texel the sample's (dx, h, dz, 0) as Field::SampleHalves holds it.
+// rows c * size .. (c + 1) * size - 1, a texel the sample's (dx, h, dz, foam) as Field::SampleHalves holds it.
 #pragma once
 
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <optional>
 
 namespace sea_gpu
 {
 inline constexpr int32_t kMaxCascades = 3;
-// The pixel stages of the cascades' mean slopes (one 2D RG16F texture each, mipmapped: ocean_field.hpp
-// PackSlopeMoments).
+// The pixel stages of the cascades' mean slopes (one 2D RG16F texture each, mipmapped: ocean_synthesis.hpp
+// CascadeSurface).
 inline constexpr uint32_t kSlopeStage = 4;
 
 // Vertex constant registers of the surface (c4..c10: free in every sea vertex port).
@@ -105,27 +106,49 @@ inline void warp_hash(int64_t cellX, int64_t cellZ, double out[2])
     }
 }
 
-// The push of the world point (x, z) in metres and its derivatives: `along_x` the push's change per metre along x,
-// `along_z` along z (quintic blend of the four cells' values).
-inline void main_warp(double x, double z, double strength, double cell, double push[2], double along_x[2],
-                      double along_z[2])
+// A cell of the warp's noise and its corners' values: (x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1).
+struct WarpCell
 {
-    const double nx = x / cell, nz = z / cell;
-    const double cx = std::floor(nx), cz = std::floor(nz);
-    const double lx = nx - cx, lz = nz - cz;
+    int64_t x = 0, z = 0;
+    double corners[4][2];
+};
+
+inline WarpCell warp_cell(int64_t x, int64_t z)
+{
+    WarpCell cell{x, z, {}};
+    for (int i = 0; i < 4; i++)
+        warp_hash(x + (i & 1), z + (i >> 1), cell.corners[i]);
+    return cell;
+}
+
+inline int64_t whole(double v)
+{
+    const auto i = static_cast<int64_t>(v);
+    return i - (v < static_cast<double>(i));
+}
+
+// The push of the world point (x, z) in metres and its derivatives: `along_x` the push's change per metre along x,
+// `along_z` along z (quintic blend of the four cells' values). `held` is the cell of the point read before, if any:
+// points read one after another mostly share it.
+inline void main_warp(double x, double z, double strength, double per_cell, std::optional<WarpCell> &held,
+                      double push[2], double along_x[2], double along_z[2])
+{
+    const double nx = x * per_cell, nz = z * per_cell;
+    const int64_t cx = whole(nx), cz = whole(nz);
+    if (!held || held->x != cx || held->z != cz)
+        held = warp_cell(cx, cz);
+    const double lx = nx - static_cast<double>(cx), lz = nz - static_cast<double>(cz);
     const auto blend = [](double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); };
     const auto slope = [](double t) { return 30.0 * t * t * (t - 1.0) * (t - 1.0); };
-    const double bx = blend(lx), bz = blend(lz), sx = slope(lx) * strength / cell, sz = slope(lz) * strength / cell;
-    double n00[2], n10[2], n01[2], n11[2];
-    warp_hash(static_cast<int64_t>(cx), static_cast<int64_t>(cz), n00);
-    warp_hash(static_cast<int64_t>(cx) + 1, static_cast<int64_t>(cz), n10);
-    warp_hash(static_cast<int64_t>(cx), static_cast<int64_t>(cz) + 1, n01);
-    warp_hash(static_cast<int64_t>(cx) + 1, static_cast<int64_t>(cz) + 1, n11);
+    const double bx = blend(lx), bz = blend(lz), sx = slope(lx) * strength * per_cell,
+                 sz = slope(lz) * strength * per_cell;
+    const auto &n = held->corners;
     for (int i = 0; i < 2; i++)
     {
-        const double low = n00[i] + (n10[i] - n00[i]) * bx, high = n01[i] + (n11[i] - n01[i]) * bx;
+        const double near = n[1][i] - n[0][i], far = n[3][i] - n[2][i];
+        const double low = n[0][i] + near * bx, high = n[2][i] + far * bx;
         push[i] = (low + (high - low) * bz) * strength;
-        along_x[i] = ((n10[i] - n00[i]) + ((n11[i] - n01[i]) - (n10[i] - n00[i])) * bz) * sx;
+        along_x[i] = (near + (far - near) * bz) * sx;
         along_z[i] = (high - low) * sz;
     }
 }

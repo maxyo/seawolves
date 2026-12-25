@@ -59,7 +59,8 @@ class ShipTracks : public Entity
         void Reset();
 
         void Execute(float fDeltaTime);
-        // False when no part of the trail can reach the view of `planes` (the four side planes of the frame's view).
+        // Marks the strips that can reach the view of `planes` (the four side planes of the frame's view); false when
+        // none can.
         bool InView(const PLANE *planes);
         void PrepareVertices();
         void Realize(float fDeltaTime);
@@ -74,6 +75,7 @@ class ShipTracks : public Entity
             float fAlpha, fInitialAlpha;
             float fWidth, fInitialWidth;
             float fSpeed;
+            bool shown; // InView
         };
 
         struct TrackVertex
@@ -103,6 +105,7 @@ class ShipTracks : public Entity
         float fUP1, fUP2;
 
         float fTrackDistance;
+        float fLowestSea = 0.0f; // InView: what the strips out of the view take for the sea's height
         bool bNoHeightFieldLogged = false;
 
         bool Reserve1(uint32_t dwSize);

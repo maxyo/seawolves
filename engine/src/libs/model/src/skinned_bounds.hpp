@@ -68,20 +68,23 @@ class BoneBoxes
         {
             if (!(lo_[bone].x <= hi_[bone].x))
                 continue; // the bone moves no vertex
+            // The least and the greatest coordinates of the box's eight corners: each axis adds the least and the
+            // greatest of its two sides.
             const glm::mat4 &m = matrices[bone];
-            for (int corner = 0; corner < 8; ++corner)
+            glm::vec3 least[3], greatest[3];
+            for (int axis = 0; axis < 3; ++axis)
             {
-                const glm::vec3 p(corner & 1 ? hi_[bone].x : lo_[bone].x, corner & 2 ? hi_[bone].y : lo_[bone].y,
-                                  corner & 4 ? hi_[bone].z : lo_[bone].z);
-                glm::vec3 c(m * glm::vec4(p, 1.0f));
-                c.x = -c.x;
-                lo = glm::min(lo, c);
-                hi = glm::max(hi, c);
+                const glm::vec3 a = glm::vec3(m[axis]) * lo_[bone][axis], b = glm::vec3(m[axis]) * hi_[bone][axis];
+                least[axis] = glm::min(a, b);
+                greatest[axis] = glm::max(a, b);
             }
+            lo = glm::min(lo, (least[0] + least[1]) + (least[2] + glm::vec3(m[3])));
+            hi = glm::max(hi, (greatest[0] + greatest[1]) + (greatest[2] + glm::vec3(m[3])));
         }
         if (!(lo.x <= hi.x))
             return {};
-        return {0.5f * (lo + hi), 0.5f * glm::length(hi - lo)};
+        const glm::vec3 center = 0.5f * (lo + hi);
+        return {{-center.x, center.y, center.z}, 0.5f * glm::length(hi - lo)}; // the skinning kernel turns x
     }
 
   private:

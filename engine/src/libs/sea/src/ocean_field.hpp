@@ -1,12 +1,12 @@
 // The sea's wave field: the spectrum's cascades transformed to heights and horizontal displacements. README.md.
 #pragma once
 
-#include "ocean_fft.hpp"
 #include "ocean_spectrum.hpp"
+#include "ocean_synthesis.hpp"
+#include "ocean_waves.hpp"
+#include "sea_surface_gpu.hpp"
 #include "storm_glm.h"
 
-#include <array>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -14,27 +14,6 @@
 namespace storm::sea::ocean
 {
 class Shore;
-
-// One sample of a cascade: the height (y) and horizontal displacement (x, z) in metres of the grid point
-// (x, y) * patch / size of the still water, and the whitecaps' foam there (0..1; SetFoam).
-struct Displacement
-{
-    float dx = 0.0f, h = 0.0f, dz = 0.0f, foam = 0.0f;
-};
-
-// A cascade's slopes at a sample, per metre, by central differences of its displacement: the height's along x and z
-// and the horizontal displacement's own (its Jacobian's diagonal less one). What the pixel stage shades with.
-struct Slope
-{
-    float hx = 0.0f, hz = 0.0f, dxx = 0.0f, dzz = 0.0f;
-};
-
-// The pixel stage's slope texture of a cascade: per texel the displaced surface's slopes along x and z, as two half
-// floats (RG16F), followed by every level of 2 x 2 averages down to one texel. A level so holds the mean slope of the
-// samples it covers, which the shading takes for the normal.
-int SlopeLevels(int size);
-size_t SlopeLevelOffset(int size, int level); // in texels, into PackSlopeMoments' output
-void PackSlopeMoments(const std::vector<Slope> &slopes, int size, std::vector<uint32_t> &out);
 
 // The surface at a point of the still water: its displacement and that displacement's derivatives per metre along
 // x and z, of the bilinear interpolation between samples (what the vertex shader computes from the same samples).
@@ -57,48 +36,47 @@ class Field
         return layout_;
     }
 
-    // The spectra (BuildSea on the layout) and the still water's level.
-    void SetSpectra(std::vector<CascadeSpectrum> spectra, float mean_level);
-    // A weather change: from the spectra in use towards `target`, `Ease(weight)` between them (0 the old, 1 the new;
+    // The waves (FoldSea on the layout: BuildSea's spectra) and the still water's level.
+    void SetWaves(std::shared_ptr<const SeaWaves> waves);
+    // A weather change: from the waves in use towards `target`, `Ease(weight)` between them (0 the old, 1 the new;
     // the draws are the same, only the spectrum's square root changes, so no wave jumps). At 1 the target stays.
-    void EaseTo(std::vector<CascadeSpectrum> target, float mean_level);
+    void EaseTo(std::shared_ptr<const SeaWaves> target);
     void Ease(float weight);
     bool Easing() const
     {
         return target_ != nullptr;
     }
-    // Takes `other`'s spectra, change and weight (the same layout): the spectra are shared, not copied.
-    void ShareSpectra(const Field &other);
+    // Takes `other`'s waves, change and weight (the same layout): the waves are shared, not copied.
+    void ShareWaves(const Field &other);
 
-    // Cascade `cascade` at `time` seconds of the sea's clock. Cascades are independent: one thread each, with its
-    // own transform of the cascade's size.
-    void UpdateCascade(size_t cascade, double time, InverseFft2d &transform);
+    // Cascade `cascade` at `time` seconds of the sea's clock, with the thread's transform of the cascade's size.
+    void UpdateCascade(size_t cascade, double time, Synthesis &transform);
     void Update(double time);
 
     const std::vector<Displacement> &Samples(size_t cascade) const
     {
-        return samples_[cascade];
+        return surfaces_[cascade].samples;
     }
-    // The samples as the vertex shader's texture holds them: four half floats a sample (dx, h, dz, foam), exactly the
-    // values Samples() holds (UpdateCascade and SetFoam round them so).
-    const std::vector<uint64_t> &SampleHalves(size_t cascade) const
+    // The samples as the vertex shader's texture holds them, exactly the values Samples() holds, and the foam.
+    const std::vector<Texel> &SampleHalves(size_t cascade) const
     {
-        return sample_halves_[cascade];
+        return surfaces_[cascade].texels;
     }
-    const std::vector<Slope> &Slopes(size_t cascade) const
+    // The cascade's slope texture with all its levels (SlopeLevelOffset).
+    const std::vector<uint32_t> &SlopeMoments(size_t cascade) const
     {
-        return slopes_[cascade];
+        return surfaces_[cascade].slopes;
     }
     float MeanLevel() const
     {
-        return Mixed(mean_level_, target_mean_level_);
+        return target_ ? waves_->mean_level + (target_->mean_level - waves_->mean_level) * weight_ : waves_->mean_level;
     }
     // Bounds of the surface's height (metres, the still level included) after the last update: the sums of each
     // cascade's lowest and highest sample.
     float Lowest() const;
     float Highest() const;
 
-    // A cascade's foam per sample (ocean_foam.hpp), into its samples and their half floats' fourth channel.
+    // A cascade's foam per sample (ocean_foam.hpp), into the fourth channel of its samples' half floats.
     void SetFoam(size_t cascade, const std::vector<float> &foam);
 
     // Cascade `cascade` sampled as a game's FFT settings' main cascade (sea_surface_gpu.hpp main_warp and the second
@@ -118,42 +96,39 @@ class Field
 
     // The first `cascades` cascades' displacement of the still water's point (x, z), bilinear between samples.
     glm::vec3 Offset(float x, float z, size_t cascades) const;
-    // One cascade's displacement of that point.
-    glm::vec3 CascadeOffset(size_t cascade, float x, float z) const;
     SurfacePoint Point(float x, float z, size_t cascades) const;
     // The height of the surface over (x, z) and its unit normal: the displaced point that lands there.
     float Height(float x, float z, size_t cascades, glm::vec3 *normal = nullptr) const;
 
   private:
-    void Sample(size_t cascade, float x, float z, SurfacePoint &sum) const;
-    // The bilinear sample of a cascade at sample coordinates (u, v): its displacement and the change per sample.
-    void Bilinear(size_t cascade, double u, double v, glm::vec3 &value, glm::vec3 &along_u, glm::vec3 &along_v) const;
-    void SampleMain(float x, float z, SurfacePoint &sum) const;
-    glm::vec2 StillPoint(float x, float z, size_t cascades) const;
-    float Mixed(float from, float to) const
+    // The sums over the cascades while they are read: vectors of four, as a sample is (the fourth is nothing).
+    struct Sum
     {
-        return target_ ? from + (to - from) * weight_ : from;
-    }
+        glm::vec4 offset{0.0f};
+        glm::vec4 along_x{0.0f}, along_z{0.0f};
+    };
+    // The cell of the main cascade's warp the points before lay in.
+    using Warp = std::optional<sea_gpu::WarpCell>;
+
+    SurfacePoint Point(float x, float z, size_t cascades, Warp &warp) const;
+    void Sample(size_t cascade, float x, float z, Warp &warp, Sum &sum) const;
+    void SampleMain(float x, float z, Warp &warp, Sum &sum) const;
+    // The bilinear sample of a cascade at sample coordinates (u, v): its displacement and the change per sample.
+    Sum Bilinear(size_t cascade, double u, double v) const;
 
     std::vector<Cascade> layout_;
     struct MainSampling
     {
         size_t cascade = 0;
-        double strength = 0.0, cell = 0.0;
+        double strength = 0.0, per_cell = 0.0; // metres, cells per metre
     };
     std::optional<MainSampling> main_sampling_;
     std::shared_ptr<const Shore> shore_;
     double time_ = 0.0; // of the last UpdateCascade: the shore's breaking waves run on it
     // Never changed once made: fields made from them on other threads share them.
-    std::shared_ptr<const std::vector<CascadeSpectrum>> spectra_, target_;
-    float mean_level_ = 0.0f;
-    float target_mean_level_ = 0.0f, weight_ = 0.0f;
-    std::vector<float> cascade_low_, cascade_high_; // per cascade, of the last update
-    std::vector<std::vector<Displacement>> samples_;
-    std::vector<std::vector<uint64_t>> sample_halves_;
-    std::vector<std::vector<Slope>> slopes_;
-    // Per cascade: h + i dx and dz in frequency, transformed in place.
-    std::vector<std::array<FftBuffer, 2>> work_;
-    std::vector<std::unique_ptr<InverseFft2d>> transforms_; // Update's, one per size
+    std::shared_ptr<const SeaWaves> waves_, target_;
+    float weight_ = 0.0f;
+    std::vector<CascadeSurface> surfaces_;
+    std::vector<std::unique_ptr<Synthesis>> transforms_; // Update's, one per size
 };
 } // namespace storm::sea::ocean

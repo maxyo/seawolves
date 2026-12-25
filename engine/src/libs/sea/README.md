@@ -23,8 +23,16 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
   its 30 m patch no longer repeats visibly. The CPU (`WaveXZ`, the ships), the vertex shader, the pixel shader's
   slopes and the whitecaps read it the same way; the self-check covers it.
 - `ocean_field` moves every wave by deep-water dispersion (w = sqrt(g k)) to the sea's clock and transforms each
-  cascade to heights and horizontal (choppy) displacements (`ocean_fft`: libavutil's `av_tx`). The field depends
-  only on the weather's numbers and the clock. Cascades are independent, one thread each.
+  cascade to heights and horizontal (choppy) displacements. The field depends only on the weather's numbers and the
+  clock.
+- `ocean_waves` folds a spectrum once, when it is built: the field is real and |k| the same at (+-kx, +-ky), so one
+  turn (cos w t, sin w t) moves four waves, and waves whose amplitudes add up to less than a float's rounding are left
+  out with their columns (the largest cascade of a wind's sea holds a few of its shortest side's). `ocean_synthesis`
+  moves and transforms them, rounds the samples to half floats and makes the slopes; dx rides as the imaginary part of
+  h's transform, and two columns of dz share one. `ocean_fft` transforms 16 columns at once, each row of them a vector
+  of numbers: plain loops of a fixed length, which every compiler turns into vector code on every platform (libavutil's
+  transform is vector code on arm64 only, as FFmpeg is built here, and wants the data transposed twice more).
+  `sea_ocean_field` holds all of it against the plain sums in double.
 - The surface over a point is that of the displaced water landing there: `Field::Height` finds it by Newton steps
   on p + D(p) = x, the same samples and bilinear interpolation the renderer displaces the mesh with
   (`Field::Point`: the displacement and its derivatives, from which the normal).
@@ -138,15 +146,17 @@ wherever it is not black and dims the floor seen through the edge.
 `SEA::Realize` hands the driver the frame's time step, the weather's keys and the layout the graphics preset asks
 (`storm::render::CurrentEffectsSea`: Низкая 2 cascades of 64², Средняя 3 of 64², Высокая 3 of 128², the option
 `fx_sea_cascade_size` 256 on desktops). Three fields take turns: the one drawn and read by `WaveXZ`, and two the
-worker thread makes meanwhile, one after the other (one helper per cascade). The next frame's field is chosen after
-a frame's draw (`SEA::AdvanceField`), before the next frame's ships and cameras run, so everything afloat reads the
+worker thread makes meanwhile, one after the other. The next frame's field is chosen after a frame's draw
+(`SEA::AdvanceField`), before the next frame's ships and cameras run, so everything afloat reads the
 field the screen shows. The worker makes each field at the sea clock of the frame that starts it, and it is read two
 frames later (`Driver::kLatency`): the worker has two frames of game work and draw to finish it, and the game thread
 waits only when it falls that far behind. So the height read at a frame (ships, boats, floating objects, the camera)
 is the field at the sea clock of two frames before, whatever the threads' timing: two runs with the same frame times
 read the same heights. A weather change builds the new spectrum on the worker and eases into it over seconds, from
 the frame that reads the field it was built with: the draws are the same, only each wave's amplitude moves from the
-old spectrum's to the new one's; the fields share the spectra. A new layout, and any change while a scene loads, is made at once. The wind: the waves travel downwind; the game's wind angle a blows towards
+old spectrum's to the new one's; the fields share the spectra. While the clock stands (a pause, a
+loading) the field made last is read on, and nothing is made or uploaded. A new layout, and any change while a scene
+loads, is made at once. The wind: the waves travel downwind; the game's wind angle a blows towards
 (sin a, cos a) (its flags and rain), which is the field's direction pi/2 - a.
 
 The frame-work line of the renderer's log carries the worker's milliseconds and the bytes uploaded per new field
@@ -201,7 +211,7 @@ across the cube's texels rather than in steps of them.
   crests). RGBA16F is sampled by any shader stage in OpenGL ES 3.0 and Vulkan; a device where the vertex stage
   cannot fails the self-check below and the CPU displaces the sea.
 - The slopes for shading: per cascade one RG16F texture of the displaced surface's mean slopes along x and z, with
-  every level of 2 x 2 averages made by the worker (`PackSlopeMoments`), sampled with trilinear filtering (RG16F is
+  every level of 2 x 2 averages made by the worker (`Synthesis::Slopes`), sampled with trilinear filtering (RG16F is
   filterable in OpenGL ES 3.0 and Vulkan). A
   pixel shader (`fs_port_sea2.sc`) adds the cascades' means for the normal, so detail finer than a pixel averages
   out instead of flickering.

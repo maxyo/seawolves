@@ -15,7 +15,7 @@ class VDATA;
 
 struct SAILGROUP
 {
-    uint32_t nVert, nIndx;
+    uint32_t nVert;
     int32_t vertBuf, indxBuf;
 };
 
@@ -147,7 +147,8 @@ class SAIL : public SAIL_BASE
     SAILGROUP sg;
 
   private:
-    SAILTIME tm;
+    void MakeIndexBuffer();
+    void FillChangedIndices();
     // list of all sails
     int sailQuantity;
     SAILONE **slist;
