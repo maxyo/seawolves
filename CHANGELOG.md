@@ -58,6 +58,7 @@
   сцены, свечение и лучи солнца, а кнопка «Дополнительно» открывает второй набор: цвет, резкость, мокрые поверхности,
   следы кораблей, источники света, отражения и другое. Изменение видно сразу; «Применить», «Отмена» и «По умолчанию»
   работают и для этих строк. То, что в этом движке ни на что не влияет, показано серым с объяснением.
+  Подписи — на всех двенадцати языках игры.
 - Гамма, яркость и контраст из настроек игры («Каждому своё», Caribbean Legend) действуют всегда: и в окне, и на полном
   экране, и на Android. Они меняют саму картинку, а меню и надписи остаются прежними. По умолчанию картинка та же.
 - ПК, «Каждому своё»: частоту пиратов на карте мира можно выбрать, как на Android; по умолчанию она такая, как в игре.
@@ -179,6 +180,7 @@
   resolution, glow and sun shafts, and its button "More" opens a second set: colour, sharpening, wet surfaces, ships'
   wakes, light sources, reflections and more. A change is seen at once; "Apply", "Cancel" and "Default" cover these rows
   too. What has no effect in this engine is grey and says so.
+  The words are in all the game's twelve languages.
 - Gamma, brightness and contrast in the games' options (To Each His Own, Caribbean Legend) always work: in a window, on
   the full screen and on Android. They change the picture itself; menus and text stay as they are. The default picture
   is the same.

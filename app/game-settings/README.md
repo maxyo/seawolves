@@ -30,6 +30,12 @@ The screens and scripts find a text by its string name: `settings.<setting>`, th
 `.unavailable`, `.v<value>`; `settings.heading.<heading>` and `settings.word.<word>`. The games' bitmap fonts have no «», — and ×: the packager writes
 what stands for them there.
 
+## languages/<name>.json
+
+The same texts, by their string names, in a language that only some games have; the name is the game's own for it. Every
+text is there but those that are alike in all the languages of `settings.json`. In a language with no file the screens
+of ours are in English, and the log says so.
+
 ## screens/<name>.json
 
 One layout of one game's screen. The engine uses it only when that screen's ini has every line named here, each exactly

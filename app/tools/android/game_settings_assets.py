@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[2] / 'game-settings'
 LINE = 200  # an ini line of node names: the engine reads a value into 255 bytes
 # What the games' bitmap fonts have no letter for, and so leave out of a text, and what stands for it there.
 GAME_LETTERS = str.maketrans({'—': '-', '×': 'x', '«': '"', '»': '"', '“': '"', '„': '"'})
+# The Japanese fonts have the narrow forms of these alone.
+JAPANESE_LETTERS = str.maketrans('、。「」（）：', '､｡｢｣():')
 
 
 class SettingsError(ValueError):
@@ -77,6 +79,23 @@ def texts(listed):
         for value, text in entry.get('values', {}).items():
             ids[f'settings.{name}.v{value}'] = text
     return {language: {key: value[n] for key, value in ids.items()} for n, language in enumerate(listed['languages'])}
+
+
+def more_languages(root: Path, listed):
+    """languages/<name>.json, of the languages only some games have: language -> {string id: text}, as `texts` has it. A
+    file has every text but those that are the same in all the list's languages (MSAA 4x)."""
+    known, more = texts(listed), {}
+    same = {key: text for key, text in known['english'].items() if len({words[key] for words in known.values()}) == 1}
+    wanted = set(known['english']) - set(same)
+    for path in sorted((root / 'languages').glob('*.json')):
+        words = json.loads(path.read_text(encoding='utf-8'))
+        if path.stem in known or set(words) != wanted:
+            raise SettingsError(f'languages/{path.name}: missing {sorted(wanted - set(words))}, '
+                                f'unknown {sorted(set(words) - wanted)}, or a language of settings.json')
+        if empty := [key for key, text in words.items() if not isinstance(text, str) or not text.strip()]:
+            raise SettingsError(f'languages/{path.name}: no text in {empty}')
+        more[path.stem] = same | words
+    return more
 
 
 def _fill(line, names):
@@ -267,7 +286,7 @@ def collect(root: Path):
     listed, files = load(root), {}
     for path in sorted(root.rglob('*')):
         name = path.relative_to(root).as_posix()
-        if not path.is_file() or name in ('README.md', 'settings.json') or name.startswith('screens/'):
+        if not path.is_file() or name in ('README.md', 'settings.json') or name.startswith(('screens/', 'languages/')):
             continue
         if path.is_symlink() or not (name == 'scripts.json' or re.fullmatch(r'PROGRAM/interface/settings/\w+\.[ch]', name)):
             raise SettingsError('Ineligible file of the settings layer: ' + name)
@@ -276,8 +295,9 @@ def collect(root: Path):
         screen = _Screen(listed, path.stem, json.loads(path.read_text(encoding='utf-8')))
         files[f'screens/{path.name}'] = screen.write()
         files[f'PROGRAM/{screen.source["script"]}'] = screen.rows()
-    words = {language: {key: text.translate(GAME_LETTERS) for key, text in entries.items()}
-             for language, entries in texts(listed).items()}
+    words = {language: {key: text.translate(GAME_LETTERS | (JAPANESE_LETTERS if language == 'japanese' else {}))
+                        for key, text in entries.items()}
+             for language, entries in (texts(listed) | more_languages(root, listed)).items()}
     files['words.json'] = json.dumps(words, ensure_ascii=False, indent=1).encode() + b'\n'
     # The scripts and the descriptions are GPL-3.0-only: the layer carries the text.
     files['LICENSE'] = (root.resolve().parents[1] / 'LICENSES/GPL-3.0-only.txt').read_bytes()
