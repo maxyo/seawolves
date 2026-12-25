@@ -204,10 +204,7 @@ uint32_t _RandomHole2Sail(VS_STACK *pS)
     }
 
     if (pSail != nullptr && holeMask != _holeData)
-    {
         pSail->SetAllHole(holeMask);
-        pSail->CalculateMirrorSailIndex();
-    }
 
     pVR->Set(static_cast<int32_t>(holeMask));
 
@@ -266,10 +263,7 @@ uint32_t _DeleteOneSailHole(VS_STACK *pS)
     }
 
     if (pSail != nullptr && holeMask != _holeData)
-    {
         pSail->SetAllHole(holeMask);
-        pSail->CalculateMirrorSailIndex();
-    }
 
     pVR->Set(static_cast<int32_t>(holeMask));
 

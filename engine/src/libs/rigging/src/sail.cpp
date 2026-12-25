@@ -47,7 +47,7 @@ float GetSailSpeed(int holeQ, int holeMax, float maxSpeed, float fSailHoleDepend
 }
 
 SAIL::SAIL()
-    : LastTraceGroup(0), tm()
+    : LastTraceGroup(0)
 {
     // setting all general data to initial values
     // then rewritten from INI file
@@ -360,8 +360,6 @@ void SAIL::Execute(uint32_t Delta_Time)
 
         glm::vec3 pos, ang;
         float perspect;
-        uint64_t rtime;
-        RDTSC_B(rtime);
         RenderService->GetCamera(pos, ang, perspect);
         glm::mat4 tmpMtx;
         tmpMtx = storm::math::eulerMatrix(ang);
@@ -487,8 +485,6 @@ void SAIL::Execute(uint32_t Delta_Time)
         }
         // initializing ray tracing parameters
         LastTraceGroup = 0;
-        RDTSC_E(rtime);
-        tm.idx = rtime;
     }
 }
 
@@ -501,6 +497,7 @@ void SAIL::Realize(uint32_t Delta_Time)
         bool bDraw = RenderService->TechniqueExecuteStart("ShipSail");
         if (!bDraw)
             return;
+        FillChangedIndices();
         RenderService->SetMaterial(mat);
         RenderService->TextureSet(2, texl);
         if (canvasRelief_ >= 0)
@@ -518,7 +515,7 @@ void SAIL::Realize(uint32_t Delta_Time)
             for (idx = 0; idx < gdata[j].sailQuantity; idx++)
             {
                 i = gdata[j].sailIdx[idx];
-                if (!Shown(*slist[i]))
+                if (i >= wFirstIndx || !Shown(*slist[i])) // a sail of a new ship has no place in the buffers yet
                     continue;
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*slist[i]->pMatWorld));
                 const storm::render::PreviousWorld moved(slist[i]->motion.Track(*slist[i]->pMatWorld));
@@ -529,10 +526,6 @@ void SAIL::Realize(uint32_t Delta_Time)
                 }
                 else
                     RenderService->TextureSet(1, m_nEmptyGerbTex);
-                auto *pt = static_cast<uint16_t *>(RenderService->LockIndexBuffer(sg.indxBuf, D3DLOCK_DISCARD));
-                if (pt)
-                    slist[i]->FillIndex(pt);
-                RenderService->UnLockIndexBuffer(sg.indxBuf);
                 if (gdata[j].bYesShip)
                 {
                     static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[j].shipEI))
@@ -1294,19 +1287,16 @@ void SAIL::SetAllSails(int groupNum)
 void SAIL::SetAllSails()
 {
     sg.nVert = 0;
-    sg.nIndx = 54;
 
     for (int i = 0; i < sailQuantity; i++)
     {
         // form the parameters of the vertex and index buffers
         slist[i]->SetTurnLimits();
         slist[i]->ss.sVert = sg.nVert;
-        slist[i]->ss.sIndx = sg.nIndx;
         sg.nVert += slist[i]->ss.nVert;
     }
     if (sg.nVert == 0)
         return;
-    sg.nIndx += 1152;
 
     if (texl == -1)
         texl = RenderService->TextureCreate("ships\\parus_hole.tga");
@@ -1315,7 +1305,7 @@ void SAIL::SetAllSails()
 
     sg.vertBuf = RenderService->CreateVertexBuffer(SAILVERTEX_FORMAT, sg.nVert * sizeof(SAILVERTEX),
                                                    D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY);
-    sg.indxBuf = RenderService->CreateIndexBuffer(sg.nIndx * 2, D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY);
+    MakeIndexBuffer();
 
     SAILVERTEX *pv;
     pv = static_cast<SAILVERTEX *>(RenderService->LockVertexBuffer(sg.vertBuf));
@@ -1327,36 +1317,6 @@ void SAIL::SetAllSails()
             slist[i]->SetTexGrid(&pv[slist[i]->ss.sVert]);
         }
         RenderService->UnLockVertexBuffer(sg.vertBuf);
-    }
-
-    // Set triangle buffer for sea mirror
-    uint16_t *pt;
-    pt = static_cast<uint16_t *>(RenderService->LockIndexBuffer(sg.indxBuf));
-    if (pt)
-    {
-        for (int i = 0; i < sailQuantity; i++)
-        {
-            slist[i]->FillIndex(pt);
-        }
-
-        // for triangle sail
-        pt[0] = pt[15] = pt[24] = 0;                                                                               // 0
-        pt[1] = pt[3] = pt[6] = pt[12] = pt[16] = pt[21] = pt[25] = SAIL_ROW_MAX / 2 * (SAIL_ROW_MAX / 2 + 1) / 2; // 1
-        pt[2] = pt[8] = pt[9] = pt[17] = pt[18] = pt[23] = pt[26] = SAIL_ROW_MAX / 2 * (SAIL_ROW_MAX / 2 + 3) / 2; // 2
-        pt[4] = pt[13] = (SAIL_ROW_MAX - 1) * SAIL_ROW_MAX / 2;                                                    // 3
-        pt[5] = pt[7] = pt[10] = pt[14] = pt[19] = pt[22] =
-            (SAIL_ROW_MAX - 1) * SAIL_ROW_MAX / 2 + SAIL_ROW_MAX / 2;  // 4
-        pt[11] = pt[20] = (SAIL_ROW_MAX - 1) * (SAIL_ROW_MAX + 2) / 2; // 5
-
-        // for square sail
-        pt[27] = pt[42] = pt[51] = 0;                                                                             // 0
-        pt[28] = pt[31] = pt[40] = pt[43] = pt[52] = SAIL_ROW_MAX * SAIL_COL_MAX - SAIL_ROW_MAX;                  // 3
-        pt[29] = pt[30] = pt[33] = pt[39] = pt[44] = pt[48] = pt[53] = SAIL_ROW_MAX / 2;                          // 1
-        pt[32] = pt[34] = pt[37] = pt[41] = pt[46] = pt[49] = SAIL_ROW_MAX * SAIL_COL_MAX - SAIL_ROW_MAX / 2 - 1; // 4
-        pt[35] = pt[36] = pt[45] = pt[50] = SAIL_ROW_MAX - 1;                                                     // 2
-        pt[38] = pt[47] = SAIL_ROW_MAX * SAIL_COL_MAX - 1;                                                        // 5
-
-        RenderService->UnLockIndexBuffer(sg.indxBuf);
     }
 }
 
@@ -1917,7 +1877,6 @@ void SAIL::DeleteSailGroup()
         for (sn = 0; sn < gdata[gn].sailQuantity; sn++)
         {
             slist[gdata[gn].sailIdx[sn]]->ss.sVert = vIndx;
-            slist[gdata[gn].sailIdx[sn]]->ss.sIndx = 54;
             vIndx += slist[gdata[gn].sailIdx[sn]]->ss.nVert;
         }
     }
@@ -1943,6 +1902,7 @@ void SAIL::DeleteSailGroup()
             RenderService->UnLockVertexBuffer(sg.vertBuf);
         }
     }
+    MakeIndexBuffer();
 
     bDeleteState = false;
     wFirstIndx = sailQuantity;
@@ -1956,7 +1916,6 @@ void SAIL::SetAddSails(int firstSail)
         // form the parameters of the vertex and index buffers
         slist[i]->SetTurnLimits();
         slist[i]->ss.sVert = sg.nVert;
-        slist[i]->ss.sIndx = 54;
         sg.nVert += slist[i]->ss.nVert;
     }
 
@@ -1980,6 +1939,7 @@ void SAIL::SetAddSails(int firstSail)
     }
     else
         throw std::runtime_error("Vertex buffer error");
+    MakeIndexBuffer();
 }
 
 void SAIL::DoNoRopeSailToNewHost(entid_t newModel, entid_t newHost, entid_t oldHost)
@@ -2183,6 +2143,36 @@ SAILONE_BASE *SAIL::FindSailForCharacter(int chrIdx, const char *nodeName, int g
     return nullptr;
 }
 
+// The index buffer of the sails as they are listed now: each sail's triangles in its own part.
+void SAIL::MakeIndexBuffer()
+{
+    LostRender();
+    uint32_t indices = 0;
+    for (int i = 0; i < sailQuantity; i++)
+    {
+        slist[i]->ss.sIndx = indices;
+        slist[i]->ForgetIndices();
+        indices += slist[i]->ss.nIndx;
+    }
+    if (indices > 0)
+        sg.indxBuf = RenderService->CreateIndexBuffer(indices * sizeof(uint16_t), D3DUSAGE_DYNAMIC);
+}
+
+void SAIL::FillChangedIndices()
+{
+    uint16_t *indices = nullptr;
+    for (int i = 0; i < wFirstIndx; i++)
+    {
+        if (slist[i]->IndicesFilled())
+            continue;
+        if (!indices && !(indices = static_cast<uint16_t *>(RenderService->LockIndexBuffer(sg.indxBuf))))
+            return;
+        slist[i]->FillIndex(indices);
+    }
+    if (indices)
+        RenderService->UnLockIndexBuffer(sg.indxBuf);
+}
+
 void SAIL::LostRender()
 {
     if (sg.indxBuf != -1)
@@ -2194,36 +2184,7 @@ void SAIL::RestoreRender()
 {
     if (sg.nVert == 0)
         return;
-    sg.indxBuf = RenderService->CreateIndexBuffer(sg.nIndx * 2, D3DUSAGE_DYNAMIC);
-
-    // Set triangle buffer for sea mirror
-    auto *pt = static_cast<uint16_t *>(RenderService->LockIndexBuffer(sg.indxBuf));
-    if (pt)
-    {
-        for (int i = 0; i < sailQuantity; i++)
-        {
-            slist[i]->FillIndex(pt);
-        }
-
-        // for triangle sail
-        pt[0] = pt[15] = pt[24] = 0;                                                                               // 0
-        pt[1] = pt[3] = pt[6] = pt[12] = pt[16] = pt[21] = pt[25] = SAIL_ROW_MAX / 2 * (SAIL_ROW_MAX / 2 + 1) / 2; // 1
-        pt[2] = pt[8] = pt[9] = pt[17] = pt[18] = pt[23] = pt[26] = SAIL_ROW_MAX / 2 * (SAIL_ROW_MAX / 2 + 3) / 2; // 2
-        pt[4] = pt[13] = (SAIL_ROW_MAX - 1) * SAIL_ROW_MAX / 2;                                                    // 3
-        pt[5] = pt[7] = pt[10] = pt[14] = pt[19] = pt[22] =
-            (SAIL_ROW_MAX - 1) * SAIL_ROW_MAX / 2 + SAIL_ROW_MAX / 2;  // 4
-        pt[11] = pt[20] = (SAIL_ROW_MAX - 1) * (SAIL_ROW_MAX + 2) / 2; // 5
-
-        // for square sail
-        pt[27] = pt[42] = pt[51] = 0;                                                                             // 0
-        pt[28] = pt[31] = pt[40] = pt[43] = pt[52] = SAIL_ROW_MAX * SAIL_COL_MAX - SAIL_ROW_MAX;                  // 3
-        pt[29] = pt[30] = pt[33] = pt[39] = pt[44] = pt[48] = pt[53] = SAIL_ROW_MAX / 2;                          // 1
-        pt[32] = pt[34] = pt[37] = pt[41] = pt[46] = pt[49] = SAIL_ROW_MAX * SAIL_COL_MAX - SAIL_ROW_MAX / 2 - 1; // 4
-        pt[35] = pt[36] = pt[45] = pt[50] = SAIL_ROW_MAX - 1;                                                     // 2
-        pt[38] = pt[47] = SAIL_ROW_MAX * SAIL_COL_MAX - 1;                                                        // 5
-
-        RenderService->UnLockIndexBuffer(sg.indxBuf);
-    }
+    MakeIndexBuffer();
 }
 
 int SAIL::GetSailStateForCharacter(int chrIdx) const
@@ -2361,7 +2322,6 @@ void SAIL::DoRandomsSailsDmg(int chrIdx, int gn, float fDmg)
         {
             slist[sn]->ss.holeCount = nNewHoleCount;
             slist[sn]->ss.hole[holeIdx] = true;
-            slist[sn]->CalculateMirrorSailIndex();
         }
         else
             fDoDmg = -fDoDmg;
