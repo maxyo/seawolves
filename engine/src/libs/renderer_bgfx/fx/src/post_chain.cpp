@@ -121,16 +121,17 @@ void PostChain::Shutdown()
     Destroy(shafts_.fb);
     Destroy(shaft_columns_.fb);
     Destroy(shaft_share_.fb);
+    Destroy(glows_.fb);
     Destroy(black_);
     Destroy(lut_);
     Destroy(u_dither_);
     Destroy(u_wobble_);
     for (bgfx::UniformHandle *uniform :
-         {&s_scene_,       &s_bloom_,        &s_lut_,       &u_bloom_,       &u_shafts_,
-          &u_tone_,        &u_lut_,          &u_smaa_,      &s_smaa_edges_,  &s_smaa_area_,
-          &s_smaa_search_, &s_smaa_weights_, &u_fsr_,       &u_fsr_out_,     &s_scene_depth_,
-          &s_shafts_,      &u_shaft_light_,  &u_shaft_up_,  &u_shaft_view_,  &u_shaft_blur_,
-          &u_shaft_depth_, &u_shaft_color_,  &s_shaft_sky_, &u_shaft_share_, &s_shaft_share_})
+         {&s_scene_,       &s_bloom_,      &s_lut_,         &u_bloom_,       &u_shafts_,      &u_tone_,
+          &u_lut_,         &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,   &s_smaa_search_, &s_smaa_weights_,
+          &u_fsr_,         &u_fsr_out_,    &s_scene_depth_, &s_shafts_,      &u_shaft_light_, &u_shaft_up_,
+          &u_shaft_view_,  &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_, &s_shaft_sky_,   &u_shaft_share_,
+          &s_shaft_share_, &s_glows_,      &u_glow_})
         Destroy(*uniform);
     pending_slice_ = -1;
 }
@@ -157,6 +158,8 @@ void PostChain::EnsureUniforms()
         u_fsr_ = bgfx::createUniform("u_fxFsr", bgfx::UniformType::Vec4, 4);
         u_fsr_out_ = bgfx::createUniform("u_fxFsrOut", bgfx::UniformType::Vec4);
         s_scene_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
+        s_glows_ = bgfx::createUniform("s_fxGlowTex", bgfx::UniformType::Sampler);
+        u_glow_ = bgfx::createUniform("u_fxGlow", bgfx::UniformType::Vec4);
         s_shafts_ = bgfx::createUniform("s_fxShaftTex", bgfx::UniformType::Sampler);
         s_shaft_sky_ = bgfx::createUniform("s_fxShaftSky", bgfx::UniformType::Sampler);
         u_shaft_light_ = bgfx::createUniform("u_fxShaftLight", bgfx::UniformType::Vec4);
@@ -288,7 +291,7 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     for (Target &target : bloom_)
         release(target);
     for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_sky_,
-                           &shaft_mask_, &shafts_, &shaft_world_, &shaft_columns_, &shaft_share_})
+                           &shaft_mask_, &shafts_, &shaft_world_, &shaft_columns_, &shaft_share_, &glows_})
         release(*target);
     return released;
 }
@@ -391,6 +394,7 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
     if (settings.sun_shafts && frame.shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
         render::Log().warn("fx: the sun shafts need the scene's depth, which this frame's scene target cannot "
                            "give (multisampled without a depth resolve): none drawn");
+    glows_drawn_ = settings.lamp_halos && frame.halos && !frame.glows.empty() && SubmitGlows(frame, view);
     const int levels = settings.bloom ? SubmitBloom(settings, frame, view) : 0;
 
     // The composite (bloom, tone curve, grade), then SMAA and FSR. Different sizes: the scene is the internal picture
@@ -537,7 +541,18 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
         bgfx::setUniform(u_shaft_color_, color);
         bgfx::setTexture(3, s_shafts_, shafts_drawn_ ? bgfx::getTexture(shafts_.fb) : black_, kClampLinear);
     }
+    const float glow[4] = {glows_drawn_ ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f};
+    bgfx::setUniform(u_glow_, glow);
+    bgfx::setTexture(4, s_glows_, glows_drawn_ ? bgfx::getTexture(glows_.fb) : black_, kClampLinear);
     SubmitScreenTriangle(view++, composite, kWriteColor, composite_is_final && frame.flip_v);
+}
+
+// The lamps' glows (Frame::glows) into glows_. False when none is seen: glows_ then keeps an earlier frame's.
+bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
+{
+    EnsureTarget(glows_, frame.scene_width / 2, frame.scene_height / 2, LightFormat());
+    SetupView(view, "fx lamp glows", glows_.fb, glows_.width, glows_.height, true);
+    return frame.halos->Draw(view++, glows_.height, frame.glows);
 }
 
 // The sun shafts (Frame::shafts) into shafts_: their source on the sky, then smeared towards the light. False when

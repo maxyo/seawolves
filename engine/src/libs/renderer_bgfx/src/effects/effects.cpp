@@ -755,6 +755,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
     }
     else if (settings_.scene_grading)
         frame.scene_grade = fx::SceneGrade(sky_state(), env_.overcast, weather ? 0.0f : 1.0f);
+    lighting_.give_halos(frame);
     frame.scene_cut = scene_cut_pending_;
     scene_cut_pending_ = false;
     frame.temporal = temporal_.upscale_input(targets.temporal_depth, targets.projection);

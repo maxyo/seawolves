@@ -3009,6 +3009,10 @@ void CheckHaloShape()
         CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
     }
     CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{{}, 0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+    // Far off, narrower than a texel of its target, a glow is drawn wider and as much fainter: the same light.
+    const HaloShape far = HaloAtLeast(point, 0.5f);
+    CHECK(Near(far.core_rate, 2.0f, 1e-5f) && Near(far.core / far.core_rate, point.core / point.core_rate, 1e-5f));
+    CHECK(Near(far.wide_rate, point.wide_rate, 1e-6f) && Near(far.wide, point.wide, 1e-6f));
     // A candelabrum's three candles, each near its neighbour, glow as one, in their middle; two ends of a stand apart.
     const std::array<glm::vec3, 3> candles{{{0.0f, 0.4f, 0.0f}, {0.2f, 0.4f, 0.0f}, {-0.2f, 0.4f, 0.0f}}};
     const std::vector<glm::vec3> one = HaloPoints(candles, 0.25f), apart = HaloPoints(candles, 0.1f);

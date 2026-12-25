@@ -666,8 +666,7 @@ void Device::scene_complete()
     host.temporal().scene_complete(*this); // the camera's motion vectors, from the scene's depth
     scene_done = true;
     process_scene();
-    if (rt == back_color)
-        host.lighting().draw_halos(*this);
+    host.lighting().forget_halos();
 }
 
 // The post chain over the finished scene, or the scene as it is where there is none.

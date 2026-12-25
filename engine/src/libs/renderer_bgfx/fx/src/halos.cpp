@@ -44,6 +44,8 @@ constexpr uint32_t kAnswerFrames = 3;
 constexpr uint32_t kSilentFrames = 60;
 // The question's quad is never smaller than this share of the picture's half height, so that it covers a pixel.
 constexpr float kLeastQuad = 0.004f;
+// A lobe narrower than this many texels of its target would flicker as it moves between them: it is drawn as wide.
+constexpr float kLeastDeviation = 0.7f;
 } // namespace
 
 Halos::~Halos()
@@ -120,21 +122,24 @@ bool Halos::Quad(const Halo &halo, float half, float z, float extent)
     return true;
 }
 
-void Halos::Glow(bgfx::ViewId view, const Halo &halo, float shown, uint64_t depth_test)
+bool Halos::Glow(bgfx::ViewId view, uint16_t height, const Halo &halo, float shown)
 {
-    const float reach = HaloReach(halo.shape);
+    const float w = halo.centre[2] * halo.projection[11] + halo.projection[15];
+    const HaloShape shape =
+        HaloAtLeast(halo.shape, kLeastDeviation * 2.0f * std::fabs(w / halo.projection[5]) / height);
+    const float reach = HaloReach(shape);
     // A glow round the eye is left out.
     if (halo.centre[2] - reach < kNear || !Quad(halo, reach, halo.centre[2], 1.0f))
-        return;
+        return false;
     const float light[4] = {halo.color[0] * shown, halo.color[1] * shown, halo.color[2] * shown, 0.0f};
-    const float lobes[4] = {halo.shape.core, halo.shape.core_rate * reach * reach, halo.shape.wide,
-                            halo.shape.wide_rate * reach * reach};
+    const float lobes[4] = {shape.core, shape.core_rate * reach * reach, shape.wide, shape.wide_rate * reach * reach};
     bgfx::setUniform(u_halo_, light);
     bgfx::setUniform(u_halo_shape_, lobes);
-    // A screen, not a sum: what is there gives way as it nears white, so a warm glow over a lit wall stays warm.
-    bgfx::setState(BGFX_STATE_WRITE_RGB | depth_test | BGFX_STATE_PT_TRISTRIP |
+    // A screen, as the composite lays them over the picture: two glows come to what one after the other would.
+    bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_PT_TRISTRIP |
                    BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
     bgfx::submit(view, program_);
+    return true;
 }
 
 void Halos::Ask(bgfx::ViewId view, std::span<const Halo> halos)
@@ -177,10 +182,10 @@ void Halos::Ask(bgfx::ViewId view, std::span<const Halo> halos)
     });
 }
 
-void Halos::Draw(bgfx::ViewId view, std::span<const Halo> halos)
+bool Halos::Draw(bgfx::ViewId view, uint16_t height, std::span<const Halo> halos)
 {
     if (!bgfx::isValid(program_))
-        return;
+        return false;
     const auto now = std::chrono::steady_clock::now();
     const float step = std::min(std::chrono::duration<float>(now - drawn_).count() / kFadeSeconds, 1.0f);
     drawn_ = now;
@@ -198,22 +203,18 @@ void Halos::Draw(bgfx::ViewId view, std::span<const Halo> halos)
         if (lamp.asked > 0)
             ++lamp.asked;
     }
+    bool drawn = false;
     for (const Halo &halo : halos)
     {
-        if (const Lamp *lamp = Find(halo); lamp && (lamp->known || lamp->asked < kSilentFrames))
-        {
-            if (lamp->shown > 0.0f)
-                Glow(view, halo, lamp->shown, 0);
-            continue;
-        }
-        // Without an answer the scene before the lamp's point hides the glow pixel by pixel.
-        if (render::Once(unanswered_logged_))
-            render::Log().warn(
-                "fx: halos: no occlusion query's answer for a lamp ({} have a query): its glow ends where a wall "
-                "beside it comes nearer than the lamp",
-                lamps_.size());
-        Glow(view, halo, 1.0f, BGFX_STATE_DEPTH_TEST_LEQUAL);
+        const Lamp *lamp = Find(halo);
+        if ((!lamp || (!lamp->known && lamp->asked >= kSilentFrames)) && render::Once(unanswered_logged_))
+            render::Log().error("fx: halos: no occlusion query's answer for a lamp ({} have a query): its glow is not "
+                                "drawn, for it would show through walls",
+                                lamps_.size());
+        if (lamp && lamp->shown > 0.0f)
+            drawn |= Glow(view, height, halo, lamp->shown);
     }
+    return drawn;
 }
 
 void Halos::Shutdown()

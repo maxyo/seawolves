@@ -30,6 +30,8 @@
 - Caribbean Legend: сияние стоит у самого пламени факела и у стекла фонаря, а не у середины их ручки или столба, у
   фонарей с несколькими лампами — у каждой, у подсвечников — у свечей; оно круглое, плавно сходит на нет и больше не
   обрывается прямой линией у соседней стены.
+- Caribbean Legend: сияние свечей и факелов — их собственного тёплого цвета, а не красное; слабое сияние настенных
+  свечей и очагов снова видно.
 - Caribbean Legend: на «Низкой» графике комнаты больше не выбелены: солнце не светит сквозь стены, а яркость комнаты —
   та, что задала игра.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
@@ -150,6 +152,8 @@
 - Caribbean Legend: the glow stands at a torch's flame and a lantern's glass, not at the middle of the stick or the
   post, a post of several lanterns has one at each and a candlestick at its candles; it is round, fades out softly and
   no longer ends in a straight line at the wall beside it.
+- Caribbean Legend: the glow of candles and torches has their own warm colour instead of red; the faint glow of wall
+  candles and hearths is seen again.
 - Caribbean Legend: on Low graphics rooms are no longer bleached: the sun does not shine through the walls, and a room is
   as bright as the game sets it.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays

@@ -25,6 +25,12 @@ vec3 fxSrgbDecode(vec3 c)
     return mix(high, c * (1.0 / 12.92), step(c, vec3_splat(0.04045)));
 }
 
+vec3 fxSrgbEncode(vec3 c)
+{
+    vec3 high = 1.055 * pow(max(c, vec3_splat(1e-6)), vec3_splat(1.0 / 2.4)) - 0.055;
+    return mix(high, c * 12.92, step(c, vec3_splat(0.0031308)));
+}
+
 float fxLuma(vec3 c)
 {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));

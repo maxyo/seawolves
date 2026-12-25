@@ -853,10 +853,14 @@ void Lighting::ask_halos(shim::Device &device)
     halos_.Ask(frame_halos_.empty() ? bgfx::ViewId(0) : device.effects_view(false), frame_halos_);
 }
 
-void Lighting::draw_halos(shim::Device &device)
+void Lighting::give_halos(fx::PostChain::Frame &frame)
 {
-    if (!frame_halos_.empty())
-        halos_.Draw(device.effects_view(false), frame_halos_);
+    frame.halos = &halos_;
+    frame.glows = frame_halos_;
+}
+
+void Lighting::forget_halos()
+{
     frame_halos_.clear();
 }
 

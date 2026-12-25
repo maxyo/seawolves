@@ -221,6 +221,16 @@ bgfx::TextureFormat::Enum SmaaEdgeFormat()
                                                                                   : bgfx::TextureFormat::RGBA8;
 }
 
+bgfx::TextureFormat::Enum LightFormat()
+{
+    static bool reported = false;
+    if (Format(bgfx::TextureFormat::RG11B10F, BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER))
+        return bgfx::TextureFormat::RG11B10F;
+    if (render::Once(reported))
+        render::Log().warn("fx: the device renders into no RG11B10F target: lamp glows in 8 bits, faint ones in steps");
+    return bgfx::TextureFormat::RGBA8;
+}
+
 void SetupView(bgfx::ViewId view, const char *name, bgfx::FrameBufferHandle target, uint16_t width, uint16_t height,
                bool clear)
 {

@@ -113,6 +113,13 @@ float HaloReach(const HaloShape &shape)
     return 3.5f * std::sqrt(0.5f / shape.wide_rate); // deviations: that lobe is 1/457 of its middle
 }
 
+HaloShape HaloAtLeast(const HaloShape &shape, float deviation)
+{
+    const float rate = 0.5f / (deviation * deviation);
+    const float core = std::min(1.0f, rate / shape.core_rate), wide = std::min(1.0f, rate / shape.wide_rate);
+    return {shape.core * core, shape.core_rate * core, shape.wide * wide, shape.wide_rate * wide};
+}
+
 HaloShape MakeHaloShape(float size, const std::optional<HaloEmitter> &emitter)
 {
     const float s2 = size * size;

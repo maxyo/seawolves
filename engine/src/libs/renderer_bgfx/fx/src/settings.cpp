@@ -189,7 +189,8 @@ bool Settings::PostIsIdentity() const
 {
     const bool graded = (grade != GradePreset::Original && grade_strength > 0.0f) || grade_temperature != 0.0f ||
                         grade_saturation != 1.0f;
-    return !tonemap && !graded && !bloom && !smaa && !sun_shafts && !dither && !lens_flare && !scene_grading;
+    return !tonemap && !graded && !bloom && !smaa && !sun_shafts && !dither && !lens_flare && !scene_grading &&
+           !lamp_halos;
 }
 
 BackgroundProducts BackgroundProductsFor(const Settings &s)
@@ -296,7 +297,8 @@ struct Rule
 constexpr Rule kRules[] = {
     {[](const Settings &s, const Support &c) { return !c.lut_3d && (!s.PostIsIdentity() || s.render_height); },
      [](Settings &s) {
-         s.tonemap = s.bloom = s.sun_shafts = s.scene_grading = s.dither = s.lens_flare = s.smaa = s.sharpen = false;
+         s.tonemap = s.bloom = s.sun_shafts = s.scene_grading = s.dither = s.lens_flare = s.lamp_halos = s.smaa =
+             s.sharpen = false;
          s.grade = GradePreset::Original;
          s.render_height = 0;
      },

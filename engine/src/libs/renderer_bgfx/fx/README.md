@@ -352,15 +352,24 @@ colour, distance it is seen to, offset from the object's centre) get the soft co
   texels. Its brightness follows the emission's of the hour. The object's own scale scales its glow.
 
 A glow is a colour of the picture as it is shown, not light of the scene: the frame's glows are collected while it
-draws and laid over it after the post chain, without the exposure and the tone curve, as a screen: a glow over a lit
-wall keeps its hue where a sum would reach white. Each falls to nothing at its reach
-(`HaloReach`), inside its quad, and is drawn whole, without the depth test: a flat quad at a lamp on a wall runs into
-the wall beside it, and the depth test would cut it there along a straight line. Whether the lamp is seen is asked for
-the whole of it (`Halos::Ask`): an occlusion query of a small quad right before the lamp's body over the finished
-scene's depth, answered some frames later; the glow follows the answer over an eighth of a second. A frame asks for 32
-lamps, in turn when there are more. On a backend that does not answer, the depth test hides the glow pixel by pixel,
-and the log says so once. The game's lens flares (`flare_*`) are not drawn, and its dimming of a point's glow over the
-lamp's own body is not done. On «Средняя» and «Высокая» (`fx_lamp_halos`).
+draws and laid over it by the post chain's composite, after the exposure, the camera and the tone curve, as that game
+lays them: as a screen (what a glow over a lit wall adds shrinks as the wall nears white, so it keeps its hue) **in
+linear light**, before the picture is encoded for the display. The space matters as much as the numbers: a candle's
+0.12 of red is a warm 0.38 on the display; added to the encoded picture it would be a third of that, and a mixed
+colour would lose its green and blue and turn red. The picture is encoded by the grading table, so the glows are drawn
+into a target of their own first (half the scene's size, `PostChain::SubmitGlows`; screens among themselves, which
+comes to the same as one after another over the picture), and the composite takes the table's result back to light for
+the pixels that have a glow. A frame without glows costs nothing. A lobe narrower than 0.7 texels of that target is
+drawn as wide with its light kept (`HaloAtLeast`), or a far lamp would flicker as it moves between texels.
+
+Each glow falls to nothing at its reach (`HaloReach`), inside its quad, and is drawn whole, without the depth test: a
+flat quad at a lamp on a wall runs into the wall beside it, and the depth test would cut it there along a straight
+line. Whether the lamp is seen is asked for the whole of it (`Halos::Ask`): an occlusion query of a small quad right
+before the lamp's body over the finished scene's depth, answered some frames later; the glow follows the answer over an
+eighth of a second. A frame asks for 32 lamps, in turn when there are more. On a backend that does not answer, the glow
+is not drawn, and the log says so once. The game's lens flares (`flare_*`) are not drawn, and its dimming of a point's
+glow over the lamp's own body is not done. On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post chain and its
+grading table.
 
 ### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 

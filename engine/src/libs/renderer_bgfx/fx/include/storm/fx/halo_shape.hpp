@@ -48,5 +48,7 @@ struct HaloShape
 HaloShape MakeHaloShape(float size, const std::optional<HaloEmitter> &emitter);
 // How far a glow is drawn: its wide lobe, faded out over the last part of the way, is nothing there.
 float HaloReach(const HaloShape &shape);
+// The shape with each of its lobes at least `deviation` wide, giving the same light.
+HaloShape HaloAtLeast(const HaloShape &shape, float deviation);
 
 } // namespace storm::fx

@@ -1,5 +1,6 @@
-// The glows of a frame's lamps (Caribbean Legend's "fonar" corona, render::EffectsHalo): camera-facing quads added to
-// the finished picture, each whole in the share its lamp is seen. Design: fx/README.md, "Lamp halos".
+// The glows of a frame's lamps (Caribbean Legend's "fonar" corona, render::EffectsHalo): camera-facing quads into a
+// target of their own that the post chain's composite lays over the finished picture, each whole in the share its lamp
+// is seen. Design: fx/README.md, "Lamp halos".
 #pragma once
 
 #include "storm/fx/halo_shape.hpp"
@@ -21,7 +22,7 @@ struct Halo
     std::array<float, 3> centre; // view space, D3D's: +z ahead
     float body;                  // the lamp's own half size, which does not hide it
     HaloShape shape;
-    std::array<float, 3> color;       // of the picture as it is shown, 0..1
+    std::array<float, 3> color;       // linear light of the picture as it is shown, 1: its white
     std::array<float, 16> projection; // the backend's, row vectors
 };
 
@@ -32,9 +33,10 @@ class Halos
     // Loads the program within the frame's budget of program links; true once loaded.
     bool Prepare(int &budget);
     // Once a frame, both with its glows: Ask into `view` over the scene's depth when the world is complete, Draw into
-    // `view` over the picture the post chain made of it (its depth is used where the backend cannot answer Ask).
+    // `view`, a cleared target of `height` texels that takes the light of the glows over each other
+    // (false: none is seen, nothing drawn).
     void Ask(bgfx::ViewId view, std::span<const Halo> halos);
-    void Draw(bgfx::ViewId view, std::span<const Halo> halos);
+    bool Draw(bgfx::ViewId view, uint16_t height, std::span<const Halo> halos);
     void Shutdown();
 
   private:
@@ -50,7 +52,7 @@ class Halos
     };
     Lamp *Find(const Halo &halo);
     bool Quad(const Halo &halo, float half, float z, float extent);
-    void Glow(bgfx::ViewId view, const Halo &halo, float shown, uint64_t depth_test);
+    bool Glow(bgfx::ViewId view, uint16_t height, const Halo &halo, float shown);
 
     bgfx::ProgramHandle program_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_halo_ = BGFX_INVALID_HANDLE;

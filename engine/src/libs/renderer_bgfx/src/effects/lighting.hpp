@@ -17,6 +17,7 @@
 #include "effects/town_light.hpp"
 #include "effects/ff_programs.hpp"
 #include "storm/fx/halos.hpp"
+#include "storm/fx/post_chain.hpp"
 #include "storm/fx/lighting.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/sky_model.hpp"
@@ -332,10 +333,12 @@ class Lighting
     // The glows of lights (render::DrawEffectsHalos), world space, seen by the device's camera, join the frame's when
     // it draws into the game picture.
     void add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos);
-    // The end of the scene (Device::scene_complete): which of the frame's lamps are seen, over the scene's depth; then
-    // the glows, over the picture the post chain made (they are colours of the shown picture, not light of the scene).
+    // The end of the scene (Device::scene_complete): which of the frame's lamps are seen, over the scene's depth; the
+    // glows for the post chain's composite (they are light of the shown picture, not of the scene); the frame's are
+    // done.
     void ask_halos(shim::Device &device);
-    void draw_halos(shim::Device &device);
+    void give_halos(fx::PostChain::Frame &frame);
+    void forget_halos();
     // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow
     // of such a type is not drawn.
     void set_unlit_groups(std::span<const std::string> groups)

@@ -189,11 +189,11 @@ class Harness
         return pixels;
     }
 
-    // The glows of `halos` alone on black, from 5 m over (camera.x, camera.z) looking down on 6 x 6 m of the ground,
-    // the device's world relative to the camera (Renderer::SetCamera). With `wall`, a black plate 1 m over the ground
-    // from that x to the picture's right side.
+    // The glows of `halos` alone on `ground` (black), from 5 m over (camera.x, camera.z) looking down on 6 x 6 m of the
+    // ground, the device's world relative to the camera (Renderer::SetCamera). With `wall`, a black plate 1 m over the
+    // ground from that x to the picture's right side.
     std::vector<uint8_t> render_glows(const glm::vec3 &camera, std::span<const render::EffectsHalo> halos,
-                                      std::optional<float> wall = std::nullopt)
+                                      std::optional<float> wall = std::nullopt, D3DCOLOR ground = 0xFF000000u)
     {
         check(d_.BeginScene(), "BeginScene");
         check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000, 1.0f, 0), "Clear");
@@ -215,17 +215,17 @@ class Harness
         d_.SetTransform(D3DTS_VIEW, &view);
         d_.SetTransform(D3DTS_PROJECTION, &projection);
         d_.SetRenderState(D3DRS_LIGHTING, FALSE);
-        const auto plate = [&](float left, float y) {
+        const auto plate = [&](float left, float y, D3DCOLOR colour) {
             const auto corner = [&](float x, float z) {
-                return Vertex{{x, y - camera.y, z}, {0.0f, 1.0f, 0.0f}, 0xFF000000u, {0.0f, 0.0f}};
+                return Vertex{{x, y - camera.y, z}, {0.0f, 1.0f, 0.0f}, colour, {0.0f, 0.0f}};
             };
             const Vertex quad[6] = {corner(left, -9.0f), corner(9.0f, -9.0f), corner(9.0f, 9.0f),
                                     corner(left, -9.0f), corner(9.0f, 9.0f),  corner(left, 9.0f)};
-            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(Vertex)), "draw a black plate");
+            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(Vertex)), "draw a plate");
         };
-        plate(-9.0f, -1.0f);
+        plate(-9.0f, -1.0f, ground);
         if (wall)
-            plate(*wall - camera.x, 1.0f);
+            plate(*wall - camera.x, 1.0f, 0xFF000000u);
         render::DrawEffectsHalos(halos);
         render::EffectsSceneComplete();
         check(d_.EndScene(), "EndScene");
@@ -793,13 +793,14 @@ int main()
             // A light's glow, the camera 47 m from the world's origin: the glow is over its light, 1 m from the
             // camera in x and z (a third of the half picture each way), not where the light would be seen from the
             // origin (there it is out of the picture).
-            render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_lamp_halos", 1}});
+            render::ConfigureEffects(
+                2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_lamp_halos", 1}, {"fx_dither", 0}});
             const glm::vec3 camera{40.0f, 5.0f, -25.0f};
             // Bright, so that the least light at its edge would show.
             const render::EffectsHalo glow{.points = {{41.0f, 0.0f, -26.0f}},
                                            .size = 0.4f,
                                            .body = 0.04f,
-                                           .color = {40.0f, 40.0f, 40.0f},
+                                           .color = {2.0f, 2.0f, 2.0f},
                                            .max_distance = 30.0f,
                                            .group = {}};
             // The picture of the glow once it follows the wall: its lamp's visibility is known some frames later.
@@ -838,14 +839,53 @@ int main()
 
             // A wall beside the lamp and nearer than it does not cut the glow; one before the lamp takes it all.
             const std::vector<uint8_t> beside = settled(41.3f, 60), hidden = settled(40.0f, 60);
-            size_t lit = 0;
-            for (size_t i = 1; i < hidden.size(); i += 4)
-                lit += hidden[i] > 0;
+            const auto lit = [](const std::vector<uint8_t> &picture) {
+                size_t count = 0;
+                for (size_t i = 1; i < picture.size(); i += 4)
+                    count += picture[i] > 0;
+                return count;
+            };
             std::snprintf(detail, sizeof(detail),
-                          "%zu pixels differ with a wall beside the lamp; %zu lit with one before it",
-                          differing(alone, beside), lit);
-            expect(weight > 0.0 && differing(alone, beside) == 0 && lit == 0,
+                          "%zu pixels differ with a wall beside the lamp; %zu lit with none, %zu with it, %zu with one "
+                          "before the lamp",
+                          differing(alone, beside), lit(alone), lit(beside), lit(hidden));
+            expect(weight > 0.0 && differing(alone, beside) == 0 && lit(hidden) == 0,
                    "a glow is whole while its lamp is seen and gone when the lamp is hidden", detail);
+
+            // A candle's glow over the dark and over a lit wall is what a screen in the shown picture's linear light
+            // gives: its numbers are light, not the display's (there it is a faint red spot instead of a warm one).
+            render::EffectsHalo candle = glow;
+            candle.color = {0.12f, 0.12f * 0.293f, 0.0f};
+            for (const D3DCOLOR ground : {0xFF000000u, 0xFF909090u})
+            {
+                std::vector<uint8_t> bare, lit_by;
+                for (int frame = 0; frame < 60; ++frame)
+                {
+                    render::SetSceneEnvironment(weather);
+                    bare = harness.render_glows(camera, {}, std::nullopt, ground);
+                }
+                for (int frame = 0; frame < 60; ++frame)
+                {
+                    render::SetSceneEnvironment(weather);
+                    lit_by = harness.render_glows(camera, std::span(&candle, 1), std::nullopt, ground);
+                    SDL_Delay(5);
+                }
+                const size_t middle = (64u * kSize + 64u) * 4;
+                int off = 0, shown[3], expected[3];
+                for (int c = 0; c < 3; ++c)
+                {
+                    const float v = bare[middle + 2 - c] / 255.0f, g = 1.16f * candle.color[c];
+                    const float below = v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f);
+                    const float sum = below + g - below * g;
+                    shown[c] = lit_by[middle + 2 - c];
+                    expected[c] = static_cast<int>(std::lround(
+                        255.0f * (sum <= 0.0031308f ? 12.92f * sum : 1.055f * std::pow(sum, 1.0f / 2.4f) - 0.055f)));
+                    off = std::max(off, std::abs(shown[c] - expected[c]));
+                }
+                std::snprintf(detail, sizeof(detail), "over %d: %d %d %d, expected %d %d %d", bare[middle + 1],
+                              shown[0], shown[1], shown[2], expected[0], expected[1], expected[2]);
+                expect(off <= 5, "a glow's numbers are linear light of the shown picture", detail);
+            }
 
             // Three warm glows over each other: red nears the picture's white and does not reach it, green stays behind
             // it (added, both are white there).

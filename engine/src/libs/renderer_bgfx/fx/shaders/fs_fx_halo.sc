@@ -1,6 +1,7 @@
 $input v_misc
 // A lamp's soft corona: two Gaussians (fx::HaloShape), a core x e^(-y r^2) and a wide lobe z e^(-w r^2) of u_haloShape,
-// r in shares of its reach, where it has faded to nothing. u_halo.rgb: its colour, added to the picture as it is shown.
+// r in shares of its reach, where it has faded to nothing. u_halo.rgb: its colour, linear light of the shown picture
+// (fs_fx_composite.sc lays it over that).
 #include "fx_common.sh"
 
 uniform vec4 u_halo;
