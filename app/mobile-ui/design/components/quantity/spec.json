@@ -46,6 +46,7 @@
     "all": 56,
     "allWay": 74,
     "allWayNarrow": 64,
+    "allWayAlone": 104,
     "knob": 20,
     "knobActive": 24,
     "railInset": 12,

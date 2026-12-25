@@ -54,8 +54,10 @@ c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp;
 /* a mark near an end of the scale: its label runs inwards, off the keys */
 c-quantity .mark-label.first { left: -1dp; text-align: left; }
 c-quantity .mark-label.end { left: -79dp; text-align: right; }
+/* a deal with one way only has the room for its words on one line, on any screen */
+c-quantity.zoned.ends:not(.ends-less) .all { width: @{spec.allWayAlone}dp; }
 /* the rail of a narrow screen has no room for two labels: the notches stay */
-@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } c-quantity.zoned .all { width: @{spec.allWayNarrow}dp; } }
+@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } c-quantity.zoned.ends-less .all { width: @{spec.allWayNarrow}dp; } }
 
 /* the ends of the slider are words, a finger's target of its whole height */
 c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; font-family: "@{font.carved}"; font-weight: normal; color: @{color.brass}; }
@@ -64,7 +66,7 @@ c-quantity.stack .all.less { margin-left: 0; }
 c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; pointer-events: none; }
 /* a deal's ends are words, each saying what it does («Продать всё», «Купить всё») in the colour of its way,
    on the outer edges of the plate over them */
-c-quantity.zoned .all { width: @{spec.allWay}dp; }
+c-quantity.zoned.ends-less .all { width: @{spec.allWay}dp; }
 c-quantity .way { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; line-height: 15dp; font-size: @{type.caption}dp; white-space: normal; pointer-events: none; }
 c-quantity .way > ui-clamp { display: block; width: 100%; }
 c-quantity .all.less .way { text-align: left; color: @{color.danger}; }
