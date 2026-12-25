@@ -663,11 +663,6 @@ class Executor
     {
         budget_ = views;
     }
-    // Takes over the filter decisions of a run over the same commands.
-    void TakeDecisions(const Executor &other)
-    {
-        unfiltered_ = other.unfiltered_;
-    }
 
   private:
     void Run(const Command &command, bool degraded);
@@ -1587,24 +1582,17 @@ void BgfxBackendImpl::EndFrame()
 
 void BgfxBackendImpl::Submit(const Commands &main)
 {
-    Executor counter(*this);
-    counter.SetBudget(view_count_);
-    counter.Main(main, clear_, false);
-    bool degraded = false;
-    int main_views = counter.Views();
-    if (main_views > view_count_)
+    Executor plan(*this);
+    plan.SetBudget(view_count_);
+    plan.Main(main, clear_, false);
+    const bool degraded = plan.Views() > view_count_;
+    if (degraded)
     {
-        degraded = true;
-        Executor fallback(*this);
-        fallback.Main(main, clear_, true);
-        main_views = fallback.Views();
+        plan = Executor(*this);
+        plan.Main(main, clear_, true);
         Skipped(Skip::EffectsDropped);
     }
-
-    Executor planner(*this);
-    planner.TakeDecisions(counter);
-    planner.Main(main, clear_, degraded);
-    Executor live(*this, planner, first_view_);
+    Executor live(*this, plan, first_view_);
     live.Main(main, clear_, degraded);
     kept_bounds_ = live.Drawn();
 }
