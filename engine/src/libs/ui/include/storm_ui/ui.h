@@ -224,6 +224,8 @@ class Host
     // Updates and draws one frame over a transparent background (Prepare included). Returns
     // the time in seconds until another frame is needed: 0 while something animates.
     virtual double Frame() = 0;
+    // Draws what the Prepare just before settled, with nothing told to the host in between: Frame without its Prepare.
+    virtual void Draw() = 0;
     // What the last Frame did (see FrameStats).
     virtual FrameStats LastFrameStats() const = 0;
     // Makes ahead what the first opening of a screen would make (src/prewarm.h): the font face handles of the pack's

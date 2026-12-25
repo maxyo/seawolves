@@ -837,7 +837,14 @@ void HostImpl::UpdateContext()
 double HostImpl::Frame()
 {
     double delay = 0.0;
-    const bool predicted = Prepare(delay);
+    Prepare(delay);
+    Draw();
+    return delay;
+}
+
+void HostImpl::Draw()
+{
+    const bool unchanged = !changed_ && drawn_;
     const auto updated = std::chrono::steady_clock::now();
     renderer_->BeginFrame();
     backend_->BeginFrame(true);
@@ -845,7 +852,7 @@ double HostImpl::Frame()
     backend_->EndFrame();
     renderer_->EndFrame();
     counters_.render_ms += Milliseconds(updated, std::chrono::steady_clock::now());
-    counters_.mispredicted = !predicted && config_.verify_unchanged && renderer_->FrameHash() != shown_hash_;
+    counters_.mispredicted = config_.verify_unchanged && unchanged && renderer_->FrameHash() != shown_hash_;
     if (counters_.mispredicted)
         Error("UI frame predicted unchanged drew something else: a change that does not ask for a frame; " +
               renderer_->Difference());
@@ -867,7 +874,6 @@ double HostImpl::Frame()
         regions_moved_ = true; // boxes moved, or elements came, went or changed their classes
     PublishTouchMap(true);
     ReleaseHeld();
-    return delay;
 }
 
 FrameStats HostImpl::LastFrameStats() const

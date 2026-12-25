@@ -895,12 +895,10 @@ class BgfxBackendImpl final : public BgfxBackend, public Rml::RenderInterface
         // one left (kept_): no RmlUi update or render, nothing cleared or drawn into the layer.
         double delay = 0.0;
         if (host_->Prepare(delay) || !kept_)
-            next_frame_delay_ = host_->Frame();
+            host_->Draw();
         else
-        {
             SubmitKept();
-            next_frame_delay_ = delay;
-        }
+        next_frame_delay_ = delay;
         ++frame_;
         ReleaseIdleTargets(kIdleTargetFrames, "idle");
     }

@@ -136,6 +136,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     bool Prepare(double &delay) override;
     void UpdateContext();
     double Frame() override;
+    void Draw() override;
     FrameStats LastFrameStats() const override;
     void Toast(const std::string &text, const std::string &tone) override;
     void Alert(const std::string &text) override;
