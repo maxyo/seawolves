@@ -240,12 +240,18 @@ bool alpha_opaque(uint32_t d3d, const uint8_t *data, uint32_t width, uint32_t he
         }
         return true;
     }
+    // Encoders write one alpha half for most opaque blocks: a repeat of the last one passed is opaque too.
+    uint64_t passed = 0;
     for (size_t b = 0; b < blocks; ++b)
     {
         const uint8_t *src = data + b * 16;
-        if (format.format == bimg::TextureFormat::BC2 ? (read32(src) & read32(src + 4)) != 0xffffffffu
-                                                      : !bc3_opaque(src))
+        uint64_t alpha;
+        memcpy(&alpha, src, sizeof(alpha));
+        if (alpha == passed && b != 0)
+            continue;
+        if (format.format == bimg::TextureFormat::BC2 ? alpha != ~uint64_t(0) : !bc3_opaque(src))
             return false;
+        passed = alpha;
     }
     return true;
 }
