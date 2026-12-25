@@ -135,6 +135,47 @@ void component_shadows(shim::Device &device)
     lamps.shutdown();
 }
 
+// The lamp grid follows the lamps it holds: a still place keeps the one it has, a lamp that comes or goes makes a new
+// one, a light that moves (which the grid does not hold) none.
+void grid_builds(shim::Device &device)
+{
+    effects::LampShadows lamps;
+    effects::Casters casters;
+    effects::ShadowCasters volumes;
+    fx::Settings settings;
+    settings.lamp_shadows = 2;
+    settings.lamp_moving = 1;
+    lamps.configure(settings, fx::LampDepth::D24);
+    const std::array<glm::vec3, 4> floor{{{-2, 0, -2}, {2, 0, -2}, {2, 0, 2}, {-2, 0, 2}}};
+    const std::array<uint32_t, 6> indices{{0, 1, 2, 0, 2, 3}};
+    render::EffectsLocationGeometry geometry;
+    geometry.positions = floor;
+    geometry.indices = indices;
+    lamps.set_geometry(geometry);
+    const auto frames = [&](int count, bool lantern) {
+        const uint32_t before = lamps.grid_builds();
+        for (int i = 0; i < count; ++i)
+        {
+            if (lantern)
+                lamps.set_moving({fx::Lamp{{0.1f * static_cast<float>(i), 1, 0}}});
+            lamps.prepare(device, fx::LampView{.eye = {0.0f, 3.0f, 2.0f}}, casters, volumes);
+            lamps.end_frame();
+            volumes.end_frame();
+        }
+        return lamps.grid_builds() - before;
+    };
+    lamps.set_lamps({fx::Lamp{{0, 3, 0}}}, std::vector<render::EffectsLampFlame>{{{0, 3, 0}, 0}});
+    expect(frames(1, false) == 1, "the first frame of a place builds the lamp grid");
+    expect(frames(8, false) == 0, "a still place keeps its lamp grid");
+    expect(frames(8, true) + frames(8, false) == 0, "a carried lantern that comes, moves and goes keeps the lamp grid");
+    lamps.set_lamps({fx::Lamp{{0, 3, 0}}, fx::Lamp{{1.5f, 3, 0}}},
+                    std::vector<render::EffectsLampFlame>{{{0, 3, 0}, 0}, {{1.5f, 3, 0}, 1}});
+    expect(frames(4, false) == 1, "another lamp builds the lamp grid again");
+    lamps.set_lamps({fx::Lamp{{0, 3, 0}}}, std::vector<render::EffectsLampFlame>{{{0, 3, 0}, 0}});
+    expect(frames(4, false) == 1, "a lamp that is gone leaves the lamp grid");
+    lamps.shutdown();
+}
+
 // A preset switch lands at the Present, after the frame's draws prepared the shadows under the old settings: the
 // shadows of the new settings are pending until the next frame, not failed (a failure holds a load's reveal).
 void switch_after_prepare(shim::Device &device)
@@ -190,6 +231,7 @@ int main()
     auto *device = new shim::Device(nullptr, params);
     aggregate_transport(*device);
     component_shadows(*device);
+    grid_builds(*device);
     switch_after_prepare(*device);
     {
         effects::LampShadows lamps;

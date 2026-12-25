@@ -457,21 +457,25 @@ void LampShadows::destroy_targets()
 
 void LampShadows::free_slot(Slot &slot)
 {
+    // Only a lamp the grid holds leaves it (upload_grid): not a free slot, a moving light or a lamp never drawn.
+    grid_dirty_ |= slot.lamp >= 0 && slot.ready;
     free_faces(slot.triangles);
     for (auto &cut : slot.cut)
         free_faces(cut.second);
     const bool moving = slot.moving;
     slot = Slot{};
     slot.moving = moving;
-    grid_dirty_ = true;
 }
 
 void LampShadows::choose_slots()
 {
     const int slots = static_slots();
     if (layout_dirty_)
+    {
+        grid_dirty_ = true; // it covers the geometry's box
         for (Slot &slot : slot_)
             free_slot(slot);
+    }
     // A lamp keeps its slot until another weighs kLampTakeOver times more (fx::ChooseLamps). A lamp whose light shows
     // nowhere (fx::LampReach 0: under Settings::lamp_reach_light even at its flame) scores 0 and takes no slot: its
     // faces' volume would have no bound (ShadowVolume: sphere radius 0 = everything) and light nothing.
@@ -817,6 +821,7 @@ void LampShadows::ship_slot_triangles(Slot &slot, ShipGeometry &geometry)
 void LampShadows::upload_grid()
 {
     grid_dirty_ = false;
+    ++grid_builds_;
     // Grid number = u_fxLamps slot + 1: the shadow slots, then the plain ones from kMaxShadowLamps.
     std::vector<fx::Lamp> lit(fx::kMaxLampSlots);
     std::vector<float> reach(fx::kMaxLampSlots, 0.0f);
