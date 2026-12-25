@@ -500,16 +500,10 @@
   },
   {
    "calls": [
-    "send B_OK press ",
     "send B_OK press "
    ],
    "capability": "news_colony",
    "events": [
-    [
-     "ok",
-     "click",
-     ""
-    ],
     [
      "card-close",
      "click",
@@ -564,16 +558,7 @@
    },
    "name": "colony news under one flag",
    "props": {
-    "actions": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "ok",
-      "label": "Ok",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
+    "actions": [],
     "flags": [
      {
       "icon": "nation-spain"

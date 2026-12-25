@@ -104,3 +104,5 @@ body.gallery { background-color: @{color.canvas}; overflow: auto; }
 .scroll-below > .scroll-fade { display: block; }
 c-table .scroll-fade, c-trade-list .tl-main .scroll-fade, c-panel.tone-inset .scroll-fade { decorator: linear-gradient(@{color.woodInset/0}, @{color.woodInset}); }
 .surface-parchment .scroll-fade, .tone-parchment .scroll-fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom}); }
+/* an aged sheet is painted, no one colour is its own: what lies below is under a soft shade, inside the torn edge */
+.tone-parchment.aged .scroll-fade { left: 8dp; right: 8dp; decorator: linear-gradient(@{color.paperEdge/0}, @{color.paperEdge/.3}); }

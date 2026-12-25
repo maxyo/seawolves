@@ -36,6 +36,8 @@ c-dialog > .outer > .box > .step > .dot { flex: 0 0 auto; box-sizing: border-box
 c-dialog > .outer > .box > .step > .dot.on { border-width: 0; background-color: @{color.brass}; }
 c-dialog > .outer > .box > .step > .step-text { margin-left: 4dp; }
 c-dialog > .outer > .box > .head { display: flex; flex-direction: row; align-items: center; gap: 12dp; }
+/* the cross stands in the corner: its glyph as far from the edges as the title is */
+c-dialog > .outer > .box > .head > c-icon-button { margin: -10dp -14dp -10dp 0; }
 c-dialog > .outer > .box > .head > .titles { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 c-dialog > .outer > .box > .head > .titles > .title { font-size: @{spec.font.title}dp; line-height: 1.3; font-family: "@{font.carved}"; font-weight: normal; }
 c-dialog > .outer > .box > .head > .titles > .subtitle { font-size: @{spec.font.small}dp; color: @{color.textMuted}; }

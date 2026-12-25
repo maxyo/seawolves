@@ -304,8 +304,8 @@ static void Notices(const std::string &models)
     Expect(surface.props["title"] == "<reading.colony_news>" && surface.props["flags"].size() == 1 &&
                surface.props["flags"][0]["icon"] == "nation-spain",
            "colony news: our title and the besieger's flag");
-    Expect(surface.props["actions"].size() == 1 && surface.props["actions"][0]["label"] == "Ok", "the game's OK stays");
-    for (const char *id : {"ok", "card-close", "card"})
+    Expect(surface.props["actions"].empty(), "news of a colony has no button beside its cross");
+    for (const char *id : {"card-close", "card"})
     {
         router.OnEvent({id, std::string(id) == "card" ? "dismiss" : "click", ""});
         ExpectEqual(surface.Last(), "widget:colonyinfo\tB_OK\t-1\tpress", std::string(id) + " closes the news with OK");

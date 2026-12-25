@@ -122,16 +122,7 @@ void TouchReading_Notice(aref ui, aref game)
 		at = TouchLib_Add(flags, "f");
 		at.icon = flag.icon;
 	}
-	aref actions;
-	makearef(actions, TouchReading.actions);
-	// A notice under two flags is a short news line: its cross is enough.
-	if (GetAttributesNum(flags) < 2)
-	{
-		aref accept;
-		makearef(accept, game.accept);
-		TouchReading_Button(actions, accept, "ok", "secondary", "", "");
-	}
-	UiOn("ok", "");
+	// A notice asks nothing: its cross, or a tap beside it, is the game's one answer.
 	UiOn("card-close", "");
 	UiModal("card", "ok");
 }

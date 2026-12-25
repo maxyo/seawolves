@@ -192,6 +192,9 @@
 - Торговая книга говорит словами магазина: «Продать» — сколько заплатят вам, «Купить» — сколько заплатите вы; выгодная
   цена выделена, под товаром написано, экспорт это или импорт и за сколько штук цена. Названия больше не обрезаются.
 - Корабль: запас провианта и содержание — словом и числом в одну строку.
+- Вести и события закрываются одним крестиком, картинки событий висят на тёмной стене вместо чёрных полей,
+  а крестик всех окон стоит в самом углу.
+- «Загрузки»: полоса хода идёт под названием во всю строку и видна и на паузе, кнопки стоят ровными столбцами.
 - Верфь сразу открыта на вашем корабле: картина корабля, имя, тип и класс, рядом — его показатели. У корабля на продажу у
   каждого показателя видно, насколько он лучше или хуже вашего, а над кнопкой «Купить» — что вы отдаёте в обмен и во
   сколько это оценили. В списке у каждого корабля своя картинка, число орудий, класс и цена.
@@ -405,6 +408,10 @@
 - The trade book speaks the shop's words: "Sell" is what you are paid, "Buy" what you pay; the price that pays is marked,
   and under a good stand its kind here and how many pieces the price is for. Names are no longer cut.
 - Ship: the food aboard and the upkeep are a word and a figure on one line.
+- News and events close with the one cross, the pictures of events hang on a dark wall instead of black margins, and
+  the cross of every window stands right in its corner.
+- Downloads: the progress runs under the name across the row and is seen in a pause too, the buttons stand in even
+  columns.
 - The shipyard opens on your own ship: her picture, name, type and class, with her figures beside them. For a ship on sale
   every figure shows how much better or worse it is than yours, and above "Buy" stands what you give in exchange and what
   it is valued at. Each ship in the list has her own picture, her guns, class and price.
