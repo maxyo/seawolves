@@ -805,14 +805,15 @@ class ClampElement final : public ShadowedElement, public FitsText
     // size (and no more than its container). Sized by its own content it would ask for the
     // width of what it shows, so once stepped down or cut it never got its room back.
     // natural="2" or more: the least width at which the text takes no more lines than that, as the basis of an item
-    // its row may grow or shrink.
+    // its row may grow or shrink. The width asked for holds every word whole: a word is broken at its hyphen only where
+    // that width is not given ("Кол-во" over a column of numbers is no two-line caption).
     void Natural(const std::string &text, int lines)
     {
         const int base = static_cast<int>(std::lround(base_));
         float width = base > 0 ? std::ceil(Width(text, base)) + 1.0f : 0.0f;
         if (base > 0 && lines > 1)
         {
-            const std::vector<Token> words = Words(text);
+            const std::vector<Token> words = Words(text, false);
             float low = width / static_cast<float>(lines + 1); // too narrow, or it fits there too
             while (width - low > 2.0f)
             {
@@ -875,7 +876,8 @@ class ClampElement final : public ShadowedElement, public FitsText
         return static_cast<float>(fonts->GetStringWidth(face, text, shaping));
     }
 
-    static std::vector<Token> Words(const std::string &text)
+    // The words of a text, `hyphens`: in the parts they may be broken into.
+    static std::vector<Token> Words(const std::string &text, bool hyphens = true)
     {
         std::vector<Token> words;
         for (size_t at = 0; at <= text.size();)
@@ -883,7 +885,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             const size_t end = std::min(text.find(' ', at), text.size());
             for (size_t part = at; part < end;)
             {
-                const size_t hyphen = text.find('-', part + 1);
+                const size_t hyphen = hyphens ? text.find('-', part + 1) : std::string::npos;
                 const size_t stop = hyphen != std::string::npos && hyphen + 1 < end ? hyphen + 1 : end;
                 words.push_back({text.substr(part, stop - part), part > at});
                 part = stop;

@@ -146,6 +146,8 @@ int Filter(void *, SDL_Event *event)
             return 1;
         if (event->type == SDL_KEYDOWN && !event->key.repeat)
         {
+            // The game polls the held keys past this filter: without this, one press went back twice.
+            storm::platform::keyboardTaken = true;
             // Where the phone's Back goes (GameActivity.onBackPressed): a modal or screen of the touch interface, the
             // open game interface's own back, else in gameplay the game's main menu.
             if (ui.WantsBack())

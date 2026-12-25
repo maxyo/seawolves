@@ -59,6 +59,16 @@ int TouchLib_FindDigit(string text, int from, bool digit)
 	return -1;
 }
 
+// The figure in a text, "1 240 pesos" -> "1 240": from its first digit to its last; the whole text without one.
+string TouchLib_FigureOf(string text)
+{
+	int from = TouchLib_FindDigit(text, 0, true);
+	if (from < 0) return text;
+	int to = strlen(text);
+	while (!TouchLib_Digit(text, to - 1)) to--;
+	return TouchLib_Cut(text, from, to);
+}
+
 // 1500 -> "1 500".
 string TouchLib_Thousands(int value)
 {
