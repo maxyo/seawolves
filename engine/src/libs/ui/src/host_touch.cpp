@@ -309,8 +309,6 @@ void HostImpl::PublishTouchMap(bool laid_out)
     // a document or an interface screen (also one the game opened whose model is still to
     // come), a modal HUD sheet, or nothing the player can use (Between)
     map.everywhere = !video_ && (document_ != nullptr || modal || opening_ != Opening::None || between_);
-    if (!laid_out)
-        regions_moved_ = true; // a host call: the next frame lays out what it changed
     if (hud && !map.everywhere && hud_document_)
     {
         if (!regions_current_ || (laid_out && regions_moved_))
