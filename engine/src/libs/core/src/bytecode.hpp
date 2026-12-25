@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 struct FuncInfo;
@@ -37,7 +38,7 @@ enum DecodedOnly : uint8_t
     kMovePop,        // MOVE; STACK_POP_VOID
     kReturnValue,    // STACK_POP EX; FUNCTION_RETURN
     kCheckAttribute, // STACK_PUSH x (or kPushReference: SETREF in operand2); STACK_PUSH "name"; CALL_FUNCTION of
-                     // the built-in CheckAttribute, a name and not a path; value2: its place in `names`
+                     // the built-in CheckAttribute, a path of names; value2: the first one's place in `names`
     kDecodedEnd
 };
 static_assert(kDecodedEnd <= 256);
@@ -67,6 +68,15 @@ inline uint8_t ComparisonOf(const Instruction &compare)
     return (&compare + 1)->operand;
 }
 
+// A name the function looks up as text, one of a path's. Its code is found, and registered, by its first lookup (the
+// order of the registrations is part of the saves).
+struct Name
+{
+    std::string_view text; // in the segment's bytecode
+    uint32_t code;
+    bool last; // of its path
+};
+
 struct DecodedFunction
 {
     struct Local
@@ -75,11 +85,9 @@ struct DecodedFunction
         uint32_t elements;
         bool sized; // an array sized at run time, or of one element
     };
-    std::vector<Instruction> code; // ends with an instruction that does not go on to the next one
-    std::vector<Local> locals;     // the variables after the arguments
-    // The codes of the names the function looks up as texts: each found, and registered, by its first lookup (their
-    // order is part of the saves). They stay as long as the segment does (COMPILER::Release drops both).
-    mutable std::vector<uint32_t> names;
+    std::vector<Instruction> code;   // ends with an instruction that does not go on to the next one
+    std::vector<Local> locals;       // the variables after the arguments
+    mutable std::vector<Name> names; // their codes stay as long as the segment does (COMPILER::Release drops both)
 };
 
 // The function at `offset` of a segment's bytecode. `variables`: how many globals are declared; `check_attribute`: the

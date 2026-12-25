@@ -176,9 +176,9 @@ class Decoder
         return std::move(code_);
     }
 
-    [[nodiscard]] uint32_t Names() const
+    [[nodiscard]] std::vector<Name> Names()
     {
-        return names_;
+        return std::move(names_);
     }
 
   private:
@@ -209,6 +209,24 @@ class Decoder
         }
         code_ = std::move(code);
         starts_ = std::move(starts);
+    }
+
+    // Names with dots between them, none empty.
+    static bool IsPath(std::string_view text)
+    {
+        return !text.empty() && text.front() != '.' && text.back() != '.' && text.find("..") == text.npos;
+    }
+
+    uint32_t AddPath(std::string_view text)
+    {
+        const auto first = static_cast<uint32_t>(names_.size());
+        for (size_t dot = text.find('.'); dot != text.npos; dot = text.find('.'))
+        {
+            names_.push_back({text.substr(0, dot), STRING_CODEC::kInvalidCode, false});
+            text.remove_prefix(dot + 1);
+        }
+        names_.push_back({text, STRING_CODEC::kInvalidCode, true});
+        return first;
     }
 
     // Joins the last instruction to those before it, `row` of them at most (itself included); how many are gone.
@@ -257,15 +275,14 @@ class Decoder
         case CALL_FUNCTION: {
             const Instruction *const name = before(1);
             if (last.value != check_attribute_ || last.value2 != 2 || !is(1, STACK_PUSH) || name->operand != STRING ||
-                name->value == 0 || std::memchr(name->text, '.', name->value) ||
-                std::strlen(name->text) != name->value ||
+                std::strlen(name->text) != name->value || !IsPath({name->text, name->value}) ||
                 !((pushes(2) && IsVariable(before(2)->operand)) || is(2, kPushReference)))
                 return 0;
             Instruction made = *name;
             made.operand = before(2)->operand;
             made.value = before(2)->value;
             made.operand2 = is(2, kPushReference) ? SETREF : STACK_PUSH;
-            made.value2 = names_++;
+            made.value2 = AddPath({name->text, name->value});
             return make(2, kCheckAttribute, made);
         }
         case POP_EXPRESULT: // as STACK_POP EX
@@ -549,7 +566,7 @@ class Decoder
     const size_t locals_;
     const size_t variables_;
     const uint32_t check_attribute_;
-    uint32_t names_ = 0;
+    std::vector<Name> names_;
     std::vector<Instruction> code_;
     std::vector<uint32_t> starts_; // of the instructions in the bytecode
 };
@@ -561,7 +578,7 @@ std::unique_ptr<DecodedFunction> Decode(const std::vector<char> &segment, uint32
     auto decoded = std::make_unique<DecodedFunction>();
     Decoder decoder(segment, offset, function, variables, check_attribute);
     decoded->code = decoder.Run();
-    decoded->names.assign(decoder.Names(), STRING_CODEC::kInvalidCode);
+    decoded->names = decoder.Names();
     for (size_t n = function.arguments; n < function.local_vars.size(); n++)
     {
         const LocalVarInfo &local = function.local_vars[n];

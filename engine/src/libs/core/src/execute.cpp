@@ -1273,12 +1273,18 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                      ? at.operand2 == SETREF || object != variable
                      : object->Data_type == VAR_AREFERENCE && !object->AReferenceDangling()))
             {
-                uint32_t &name_code = decoded->names[at.value2];
-                if (name_code == STRING_CODEC::kInvalidCode)
-                    name_code = SCodec.Convert(at.text); // registered here, as the call would
                 if (object == variable && at.operand2 != SETREF)
                     place->LeaveAReference(*object);
-                const bool found = object->AttributesClass->GetAttributeClassByCode(name_code) != nullptr;
+                const ATTRIBUTES *attribute = object->AttributesClass;
+                for (storm::script::Name *name = &decoded->names[at.value2];; ++name)
+                {
+                    if (name->code == STRING_CODEC::kInvalidCode)
+                        name->code = SCodec.Convert(name->text); // registered here, as the call would
+                    attribute = attribute->GetAttributeClassByCode(name->code);
+                    if (attribute == nullptr || name->last)
+                        break;
+                }
+                const bool found = attribute != nullptr;
 #ifdef STORM_VM_VERIFY
                 storm::vm_verify::Count(storm::vm_verify::Check::JoinedLookup);
                 if (found != (object->AttributesClass->FindAClass(object->AttributesClass, at.text) != nullptr))
