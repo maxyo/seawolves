@@ -71,6 +71,7 @@ STATE_STEPS = {
     'save': ['loaded_menu_main', 'load', 'loaded_save_boot'],
 }
 SWEEP_VARIABLE = re.compile(r'^ss[A-Z]')  # tools/scene_sweep/scene_sweep.c counts its own frames and time
+RANDOM_VALUE = re.compile(r'\.portrait_id$')  # NewShipPortraitId: from the system's random source in every run
 
 
 def run_sweep(command, log, environment=None):
@@ -150,7 +151,9 @@ def compare_states():
             a, b = state_diff.parse(reference[step]), state_diff.parse(candidate[step])
             for state in (a, b):
                 state['values'] = {
-                    key: value for key, value in state['values'].items() if not SWEEP_VARIABLE.match(key)
+                    key: value
+                    for key, value in state['values'].items()
+                    if not SWEEP_VARIABLE.match(key) and not RANDOM_VALUE.search(key)
                 }
             lines = state_diff.differences(a, b, 30)
             if lines:
@@ -158,7 +161,7 @@ def compare_states():
                     f'{session} {step}: the states differ (reference / engine):\n    ' + '\n    '.join(lines)
                 )
             else:
-                print(f'{session} {step}: equal but for the sweep\'s own counters, {size} bytes')
+                print(f'{session} {step}: equal but for the sweep\'s own counters and random ids, {size} bytes')
                 compared += 1
     print(f'{compared} states equal')
     for problem in problems:

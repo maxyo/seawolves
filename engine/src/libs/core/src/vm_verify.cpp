@@ -1,6 +1,7 @@
 #ifdef STORM_VM_VERIFY
 #include "vm_verify.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdarg>
 #include <cstdio>
@@ -46,6 +47,9 @@ void Mismatch(const char *format, ...) noexcept
 
 void Report() noexcept
 {
+    // An engine that ran no script has checked nothing: one asked for its folders (--folders) prints only those.
+    if (std::ranges::all_of(counts, [](uint64_t count) { return count == 0; }))
+        return;
     std::string line = "vm verify: no mismatch; checks:";
     for (size_t n = 0; n < counts.size(); n++)
         line += std::string(" ") + kNames[n] + "=" + std::to_string(counts[n]);

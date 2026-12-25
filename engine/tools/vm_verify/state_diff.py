@@ -12,22 +12,25 @@ import struct
 import sys
 
 # S_TOKEN_TYPE values of the variable types, as every save stores them (src/libs/core/src/token.h).
-INTEGER, FLOAT, STRING, OBJECT, REFERENCE, AREFERENCE, PTR = 6, 7, 8, 9, 10, 11, 12
+INTEGER, FLOAT, STRING, OBJECT, REFERENCE, AREFERENCE, PTR, FREF = 6, 7, 8, 9, 10, 11, 12, 138
 
 
-# A state of the wide number model begins with this mark and a format word; its ints and floats are 8 bytes
+# A state of the wide number model begins with this mark and a format word; its ints and floats are 8 bytes. From format
+# 3 on its attributes may hold a value and the attribute references and the events follow the variables
 # (src/libs/core/src/save_state.hpp).
-WIDE_MARK, WIDE_FORMAT = b'\xff\xff\xff\xff\xff', 1
+WIDE_MARK, WIDE_FORMATS, HOLDING_FORMAT = b'\xff\xff\xff\xff\xff', (1, 3), 3
+NONE = 0xFFFFFFFF
 
 
 class Reader:
     def __init__(self, data):
         self.data, self.at = data, 0
-        self.integer, self.real = '<i', '<f'
+        self.integer, self.real, self.format = '<i', '<f', 0
         if data.startswith(WIDE_MARK):
             self.at = len(WIDE_MARK)
-            if struct.unpack('<I', self.take(4))[0] != WIDE_FORMAT:
-                raise ValueError('unknown format word')
+            self.format = self.number('<I')
+            if self.format not in WIDE_FORMATS:
+                raise ValueError(f'unknown format word {self.format}')
             self.integer, self.real = '<q', '<d'
 
     def take(self, size):
@@ -37,11 +40,14 @@ class Reader:
         self.at += size
         return chunk
 
+    def number(self, layout):
+        return struct.unpack(layout, self.take(struct.calcsize(layout)))[0]
+
     def vdword(self):
         first = self.take(1)[0]
         if first < 0xFE:
             return first
-        return struct.unpack('<H', self.take(2))[0] if first == 0xFE else struct.unpack('<I', self.take(4))[0]
+        return self.number('<H' if first == 0xFE else '<I')
 
     def string(self):
         size = self.vdword()
@@ -51,8 +57,10 @@ class Reader:
 def attributes(reader, codec, path, out):
     count = reader.vdword()
     code = reader.vdword()
-    value = reader.string()
-    out[path] = value
+    if reader.format == HOLDING_FORMAT and reader.vdword():
+        value(reader, reader.number('<I'), codec, path, out)
+    else:
+        out[path] = reader.string()
     seen = {}
     for _ in range(count):
         mark = reader.at
@@ -81,12 +89,47 @@ def value(reader, kind, codec, path, out):
         attributes(reader, codec, path + ':', out)
     elif kind == REFERENCE:
         target = reader.vdword()
-        out[path] = 'ref none' if target == 0xFFFFFFFF else f'ref {target}[{reader.vdword()}]'
+        out[path] = 'ref none' if target == NONE else f'ref {target}[{reader.vdword()}]'
     elif kind == AREFERENCE:
         target = reader.vdword()
-        out[path] = 'aref none' if target == 0xFFFFFFFF else f'aref {target}[{reader.vdword()}].{reader.string()}'
+        out[path] = 'aref none' if target == NONE else f'aref {target}[{reader.vdword()}].{reader.string()}'
+    elif kind == FREF:
+        out[path] = f'fref {reader.string()}'
     else:
         raise ValueError(f'{path}: unknown type {kind} at byte {reader.at}')
+
+
+def attribute_references(reader, codec, out):
+    for number in range(reader.vdword()):
+        path = f'attribute reference {number}'
+        out[path] = f'{reader.vdword()}[{reader.vdword()}].{reader.string()}'
+        value(reader, reader.number('<I'), codec, path + ' ->', out)
+
+
+def place(reader):
+    return f'{reader.string()}[{reader.number("<I")}]'
+
+
+def events(reader, codec, out):
+    for number in range(reader.vdword()):
+        out[f'event handler {number}'] = f'{reader.string()} -> {reader.string()}'
+    for number in range(reader.vdword()):
+        path = f'posted event {number}'
+        out[path] = reader.string(), reader.number('<I'), reader.number('<B')
+        for index, letter in enumerate(reader.string() or ''):
+            argument = f'{path} argument {index}'
+            if letter in 'lfp':
+                out[argument] = reader.number({'l': '<q', 'f': '<d', 'p': '<Q'}[letter])
+            elif letter == 's':
+                out[argument] = reader.string()
+            else:
+                kind = reader.vdword()
+                if letter == 'a' and kind == 2:
+                    attributes(reader, codec, argument, out)
+                elif kind:
+                    out[argument] = place(reader) + (f'.{reader.string()}' if letter == 'a' else '')
+                else:
+                    out[argument] = None
 
 
 def parse(path):
@@ -109,6 +152,9 @@ def parse(path):
                 value(reader, kind, codec, f'{name}[{index}]', values)
         else:
             value(reader, kind, codec, name, values)
+    if reader.format == HOLDING_FORMAT:
+        attribute_references(reader, codec, values)
+        events(reader, codec, values)
     if reader.at != len(reader.data):
         raise ValueError(f'{path}: {len(reader.data) - reader.at} bytes after the last variable')
     return state
