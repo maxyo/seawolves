@@ -10,5 +10,5 @@
     "rows": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"icon": "text", "enamel": "text"}, "disabled": "bool", "pressed": "bool", "cooldown": "int"}]}
   },
   "behaviors": ["press"],
-  "constants": {"pressRoot": false, "width": 680, "ships": 220, "inset": 12, "barHeight": 4, "bars": 18, "tile": 92, "tileIcon": 28, "tileMany": 77, "tileManyIcon": 24}
+  "constants": {"pressRoot": false, "width": 680, "ships": 220, "inset": 12, "barHeight": 4, "bars": 18, "tile": 92, "tileIcon": 28, "steady": 271, "tileMany": 77, "tileManyIcon": 24}
 }

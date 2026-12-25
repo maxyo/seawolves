@@ -268,7 +268,8 @@
   остаются на месте.
 - Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
   на светлом небе.
-- Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки.
+- Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
+  меняет высоту, когда выбираешь другой корабль.
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 
 **English**
@@ -550,7 +551,8 @@
   buttons stay where they were.
 - Items on a narrow phone: the name of the person in the header stays on its line. The «i» over a ship's picture is seen on a
   bright sky.
-- Orders to a companion: all eight are seen on a phone at once, without scrolling.
+- Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
+  keeps its height when another ship is chosen.
 - To Each His Own: the death screen waits for a choice instead of closing by itself after five seconds; back leads to the
   main menu.
 
