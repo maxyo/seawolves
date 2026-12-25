@@ -594,6 +594,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	out.switch = open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON");
 	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
+	TouchLegLib_TabIcons(data, "tabIcons", out);
 	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
 	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");

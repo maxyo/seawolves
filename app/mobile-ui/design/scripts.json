@@ -1391,6 +1391,7 @@
             "own": 1, "other": -1, "name": 0, "buy": -1, "sell": 3, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": true, "types": false, "owners": "CHARACTERS_SCROLL",
             "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {
               "node": "TABLE_LIST2", "own": -1, "other": 1, "name": 0, "buy": 3, "sell": -1, "pack": -1, "packWeight": -1
             }
@@ -1451,6 +1452,7 @@
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
             "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         },
@@ -1467,6 +1469,7 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
+            "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         }

@@ -412,6 +412,17 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 	if (GetAttributesNum(tabs) == 0) DeleteAttribute(out, "tabs");
 }
 
+// Our mark of each tab, `data`.<key>.<the tab's button>; "" for one we do not know.
+void TouchLegLib_TabIcons(aref data, string key, aref out)
+{
+	for (int n = 0; n < TouchLib_Count(out, "tabs"); n++)
+	{
+		aref tab = TouchLib_Item(out, "tabs", n);
+		tab.icon = "";
+		if (CheckAttribute(data, key + "." + tab.id)) tab.icon = data.(key).(tab.id);
+	}
+}
+
 // Our money from the game's "Наши деньги 1 500 песо" (OUR_GOLD, in Caribbean Legend's hire QTY_OUR_GOLD): out.value
 // (its figure), out.currency (the string key of what the merchant takes, "" money); false without it.
 bool TouchLegLib_Purse(aref model, aref out)

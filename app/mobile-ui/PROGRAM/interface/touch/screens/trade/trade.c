@@ -339,19 +339,23 @@ void TouchTrade_Filters(aref game, aref look, aref captions, aref list)
 		aref at = TouchLib_Filter(list, tab.label, sti(tab.selected));
 		at.id = tab.id;
 		at.disabled = !sti(tab.can);
+		if (tab.icon != "") at.icon = tab.icon;
 	}
 	if (CheckAttribute(game, "tabs")) return;
 	int filter = sti(TouchTrade.filter);
 	TouchLib_Filter(list, UiText("common.all"), filter == 0);
-	TouchLib_Filter(list, captions.own, filter == 1);
+	aref own = TouchLib_Filter(list, captions.own, filter == 1);
 	if (sti(look.small)) return;
-	string other = captions.other;
-	if (sti(game.money))
+	if (!sti(game.money))
 	{
-		if (!sti(game.types)) return;
-		other = UiText("trade.profitable");
+		TouchLib_Filter(list, captions.other, filter == 2);
+		return;
 	}
-	TouchLib_Filter(list, other, filter == 2);
+	if (!sti(game.types)) return;
+	// the two marks stand for the words where three words find no room
+	own.icon = look.carryIcon;
+	aref profitable = TouchLib_Filter(list, UiText("trade.profitable"), filter == 2);
+	profitable.icon = "commerce";
 }
 
 // The header's figures, the adapter's: what we carry, the place's load, the purse. While a deal is open the load
