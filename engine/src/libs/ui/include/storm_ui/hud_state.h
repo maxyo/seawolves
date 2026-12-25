@@ -368,6 +368,16 @@ struct Spyglass
     bool operator==(const Spyglass &) const = default;
 };
 
+// Channel "gameNotes": where on the screen the game's own interface groups are drawn now (DynamicInterfaceService:
+// notifications, announcements), each left, top, right, bottom in kGrid-ths of the screen. A label of the layout with
+// `yields` is not drawn under one.
+struct GameNotes
+{
+    static constexpr int kGrid = 64;
+    std::vector<std::array<int, 4>> boxes;
+    bool operator==(const GameNotes &) const = default;
+};
+
 } // namespace storm::ui::hud
 
 namespace storm::ui
@@ -377,7 +387,7 @@ inline const char *HudChannel(const HudState &state)
 {
     static constexpr const char *kNames[] = {"gameplay",    "combat",       "vitals",  "worldInfo", "contextAction",
                                              "reloadPlace", "landCommands", "ship",    "seaOrders", "seaQuickAction",
-                                             "worldMap",    "presentation", "spyglass"};
+                                             "worldMap",    "presentation", "spyglass", "gameNotes"};
     static_assert(std::size(kNames) == std::variant_size_v<HudState>);
     return kNames[state.index()];
 }

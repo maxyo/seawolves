@@ -892,6 +892,15 @@ bool ParseElement(const Json &source, LayoutElement &out, const std::string &whe
         }
         out.toast_clear = clear->get<float>();
     }
+    if (const auto yields = source.find("yields"); yields != source.end())
+    {
+        if (!yields->is_boolean())
+        {
+            *error = where + ": 'yields' must be true or false";
+            return false;
+        }
+        out.yields = yields->get<bool>();
+    }
     if (const auto replaces = source.find("replaces"); replaces != source.end())
         for (const Json &id : *replaces)
             out.replaces.push_back(id.is_string() ? id.get<std::string>() : std::string());

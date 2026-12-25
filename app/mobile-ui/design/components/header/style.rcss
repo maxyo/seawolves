@@ -18,7 +18,7 @@ c-header.close { padding: 0 2dp 0 16dp; }
 
 /* the title gives way to the subject and the figures: it steps down (to titleMin) before it is cut */
 c-header > .titles { display: flex; flex-direction: row; align-items: baseline; gap: 10dp; min-width: 0; flex: 0 1 auto; font-effect: shadow(0dp 1dp @{color.black/.8}); }
-c-header > .titles.grow { flex: @{spec.subjectGrow} 1 0; } /* shares the free room with a subject as an equal */
+c-header > .titles.grow { flex: @{spec.titleGrow} 1 0; } /* shares the free room with a subject, whose arrows take a part of its share */
 /* The six sections stand right after the ribbon, at the same x on all six screens whatever the title, the subject's
    name and the figures; the title follows them at one size, and the free room is its own where there is no subject. */
 c-header.sectioned > .titles { flex: 0 1 auto; padding: 0 8dp 0 4dp; overflow: hidden; }

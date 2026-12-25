@@ -52,6 +52,7 @@ struct States
     Gameplay gameplay;
     Combat combat;
     Vitals vitals;
+    GameNotes game_notes;
     std::string world_info;     // channel "worldInfo": lines of the location text
     std::string context_action; // channel "contextAction": the script's quick action, "" = none
     Door door;                  // channel "reloadPlace": the door the hero stands at
@@ -573,6 +574,7 @@ struct LayoutElement
     // A top status the toasts must not cover (pack "toastClear": its bottom below the safe top, dp);
     // 0 = none. While it is shown the host's toast stack starts below it.
     float toast_clear = 0.0f;
+    bool yields = false; // a label not drawn under what the game draws itself (GameNotes)
     std::vector<std::string> replaces; // the elements an open picker's slot takes the place of
     std::vector<LayoutElement> children;
 };

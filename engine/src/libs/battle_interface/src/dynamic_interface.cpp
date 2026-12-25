@@ -1,5 +1,6 @@
 #ifdef STORM_TOUCH_UI
 #include <platform/android_hud_presenter.hpp>
+#include <platform/android_ui.hpp>
 #endif
 #include "dynamic_interface.h"
 
@@ -11,6 +12,7 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <cmath>
 
 CREATE_CLASS(DynamicInterfaceService)
 
@@ -23,6 +25,31 @@ std::string GroupName(const char *name)
     return lower;
 }
 
+#ifdef STORM_TOUCH_UI
+// Where the images of a drawn group lie, on the grid the HUD reads (hud_state.h GameNotes); nothing off the screen.
+void AddNote(ATTRIBUTES *root, const POINT &screen, storm::ui::hud::GameNotes &out)
+{
+    ATTRIBUTES *images = root->GetAttributeClass("images");
+    constexpr int kGrid = storm::ui::hud::GameNotes::kGrid;
+    std::array<int, 4> box{kGrid, kGrid, 0, 0};
+    for (uint32_t i = 0; images && i < images->GetAttributesNum(); ++i)
+    {
+        RECT pos{};
+        BIUtils::ReadRectFromAttr(images->GetAttributeClass(i), "pos", pos, pos);
+        if (pos.right <= pos.left || pos.bottom <= pos.top)
+            continue;
+        const auto cell = [](float value, float size) { return std::clamp(value * kGrid / size, 0.0f, 1.0f * kGrid); };
+        const float width = static_cast<float>(screen.x), height = static_cast<float>(screen.y);
+        box[0] = std::min(box[0], static_cast<int>(std::floor(cell(static_cast<float>(pos.left), width))));
+        box[1] = std::min(box[1], static_cast<int>(std::floor(cell(static_cast<float>(pos.top), height))));
+        box[2] = std::max(box[2], static_cast<int>(std::ceil(cell(static_cast<float>(pos.right), width))));
+        box[3] = std::max(box[3], static_cast<int>(std::ceil(cell(static_cast<float>(pos.bottom), height))));
+    }
+    if (box[0] < box[2] && box[1] < box[3])
+        out.boxes.push_back(box);
+}
+#endif
+
 } // namespace
 
 DynamicInterfaceService *DynamicInterfaceService::instance_ = nullptr;
@@ -30,7 +57,12 @@ DynamicInterfaceService *DynamicInterfaceService::instance_ = nullptr;
 DynamicInterfaceService::~DynamicInterfaceService()
 {
     if (instance_ == this)
+    {
         instance_ = nullptr;
+#ifdef STORM_TOUCH_UI
+        storm::android::publishGameNotes({});
+#endif
+    }
     groups_.clear();
 }
 
@@ -167,6 +199,9 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
         if ((group.hosts & host) != 0 && !(except && storm::iEquals(name, except)))
             drawn.emplace_back(static_cast<int32_t>(group.root->GetAttributeAsDword("layer", 0)), &group);
     std::ranges::stable_sort(drawn, {}, &std::pair<int32_t, Group *>::first);
+#ifdef STORM_TOUCH_UI
+    storm::ui::hud::GameNotes notes;
+#endif
     for (auto &[layer, group] : drawn)
     {
         if (group->root->GetAttributeAsDword("visible", 1) == 0)
@@ -177,6 +212,10 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
 #endif
         if (group->every_frame || group->refresh)
             Build(*group);
+#ifdef STORM_TOUCH_UI
+        if (!group->implicit)
+            AddNote(group->root, rs_->GetScreenSize(), notes);
+#endif
         group->images->Render();
         for (const Text &text : group->texts)
             rs_->ExtPrint(text.font, text.color, 0, text.align, false, text.scale, 0, 0, text.x, text.y, "%s",
@@ -184,6 +223,11 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
         for (const BIRichText &text : group->rich_texts)
             text.Draw(*rs_, *fonts_);
     }
+#ifdef STORM_TOUCH_UI
+    // The log host is drawn in every mode: the notes are its groups.
+    if (host == host_bits_[static_cast<int>(Host::Log)])
+        storm::android::publishGameNotes(notes);
+#endif
 }
 
 void DynamicInterfaceService::Build(Group &group)

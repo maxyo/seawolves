@@ -167,7 +167,8 @@ A scene builds a `View`: the layout scene of the pack's `hud-layout.json`, the p
 elements by id (an element left out is not mounted), an optional sheet and elements to dim.
 `Input::On(id, verb, handler)` binds component events. A layout element may add
 `"behavior": "hold"` (reports `down` / `up`) or `"swipe"` (`data` → `data-swipe-*`);
-`"toastsBelow": true` keeps toasts below a top status.
+`"toastsBelow": true` keeps toasts below a top status; `"yields": true` leaves a label out while the game's own
+notes (channel `gameNotes`) lie over it.
 
 A scene is a script of the touch interface (`app/mobile-ui/PROGRAM/interface/touch/hud/`, its README "HUD
 scenes"); `kScenes` in `hud.cpp` names the gameplay modes each one draws and the capability of its script, and
