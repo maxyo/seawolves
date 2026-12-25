@@ -116,7 +116,7 @@ void Driver::Run(std::optional<SeaInput> build, double dt)
     pending_.push_back(newest_);
 }
 
-void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
+bool Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
 {
     const auto wait = std::chrono::steady_clock::now();
     const auto waited = [&] {
@@ -129,9 +129,10 @@ void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool
         Run(std::nullopt, dt);
         worker_ms_ = 0.0;
         wait_ms_ = waited();
-        return;
+        return true;
     }
     worker_ms_ = wait_ms_ = 0.0;
+    const int before = current_;
     if (pending_.size() >= static_cast<size_t>(kLatency))
     {
         const auto [field, job] = pending_.front();
@@ -152,6 +153,10 @@ void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool
         build = keys;
     }
     clock_ += dt;
-    Run(std::move(build), dt);
+    if (dt == 0.0 && !build && !easing_to_)
+        pending_.push_back(newest_); // the clock stands (a pause, a loading): the field made last is this one too
+    else
+        Run(std::move(build), dt);
+    return current_ != before;
 }
 } // namespace storm::sea::ocean

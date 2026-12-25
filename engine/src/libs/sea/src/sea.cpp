@@ -455,10 +455,10 @@ void SEA::AdvanceField(float dt)
                       keys_.script.amp1);
         scaleMissing_ = true;
     }
-    driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted);
+    if (driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted))
+        uploadPending_ = true;
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
-    uploadPending_ = true;
 }
 
 void SEA::UpdateShore()

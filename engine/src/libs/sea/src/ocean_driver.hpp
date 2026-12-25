@@ -32,8 +32,8 @@ class Driver
     // finished: what is read at a frame depends on the frame times and the keys, never on the worker's timing. The
     // weather's `keys` are taken (a change eases in unless `snap`: then, and at a new layout `cascades` x `size`, the
     // field is made here at once and read until the worker's first one is due) and the worker starts on the field
-    // at the clock's time.
-    void Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
+    // at the clock's time. True when Current became another field.
+    bool Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
 
     // The place's shore on every field (Field::SetShore); waits for the worker. A scene's change, not a frame's.
     void SetShore(std::shared_ptr<const Shore> shore);
@@ -82,7 +82,7 @@ class Driver
     };
     int current_ = 0; // the field read
     Made newest_;     // the one started last
-    // The fields of the frames to come, oldest first.
+    // The fields of the frames to come, oldest first; the same one again for frames at which the clock stands.
     std::deque<Made> pending_;
     int cascades_ = 0, size_ = 0;
     SeaInput keys_{};

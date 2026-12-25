@@ -154,7 +154,8 @@ waits only when it falls that far behind. So the height read at a frame (ships, 
 is the field at the sea clock of two frames before, whatever the threads' timing: two runs with the same frame times
 read the same heights. A weather change builds the new spectrum on the worker and eases into it over seconds, from
 the frame that reads the field it was built with: the draws are the same, only each wave's amplitude moves from the
-old spectrum's to the new one's; the fields share the spectra. A new layout, and any change while a scene
+old spectrum's to the new one's; the fields share the spectra. While the clock stands (a pause, a
+loading) the field made last is read on, and nothing is made or uploaded. A new layout, and any change while a scene
 loads, is made at once. The wind: the waves travel downwind; the game's wind angle a blows towards
 (sin a, cos a) (its flags and rain), which is the field's direction pi/2 - a.
 

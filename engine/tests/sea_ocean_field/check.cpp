@@ -367,6 +367,48 @@ TEST_CASE("the field read at a frame was made at the sea clock of kLatency frame
     }
 }
 
+TEST_CASE("while the clock stands the field made last is read on, and the sea goes on from it as if it had not stood")
+{
+    const SeaInput calm = Script(7.0f, 1.1f), storm = Script(60.0f, 3.0f);
+    const auto heights = [](const Driver &driver) {
+        std::vector<float> out;
+        for (size_t c = 0; c < driver.Current().Layout().size(); c++)
+            for (const Displacement &d : driver.Current().Samples(c))
+                out.push_back(d.h);
+        return out;
+    };
+    Driver driver, running;
+    driver.Frame(3, 64, calm, 0.02, true);
+    running.Frame(3, 64, calm, 0.02, true);
+    for (int frame = 0; frame < 6; frame++)
+    {
+        driver.Frame(3, 64, calm, 0.02, false);
+        running.Frame(3, 64, calm, 0.02, false);
+    }
+    // The frames already begun are read first, then the last one stays: nothing new to upload.
+    for (int frame = 0; frame < Driver::kLatency; frame++)
+        CHECK(driver.Frame(3, 64, calm, 0.0, false));
+    const double stood = driver.Current().Time();
+    const std::vector<float> still = heights(driver);
+    for (int frame = 0; frame < 5; frame++)
+        CHECK_FALSE(driver.Frame(3, 64, calm, 0.0, false));
+    CHECK(driver.Current().Time() == stood);
+    CHECK(heights(driver) == still);
+    for (int frame = 0; frame < 6; frame++)
+    {
+        driver.Frame(3, 64, calm, 0.02, false);
+        running.Frame(3, 64, calm, 0.02, false);
+    }
+    CHECK(driver.Current().Time() == Approx(running.Current().Time()));
+    CHECK(heights(driver) == heights(running));
+    // A weather set while it stands is taken: once the clock runs the sea eases into it.
+    for (int frame = 0; frame < 6; frame++)
+        driver.Frame(3, 64, storm, 0.0, false);
+    for (int frame = 0; frame < 20; frame++)
+        driver.Frame(3, 64, storm, 0.5, false);
+    CHECK(driver.Current().MeanLevel() == Approx(MapScriptWaves(storm.script).mean_level));
+}
+
 TEST_CASE("the wind's long swell stays out of a location: its water holds its level in a storm's wind")
 {
     SeaInput open = Wind(17.0f), harbour = open;
