@@ -1,0 +1,5664 @@
+{
+ "$comment": "The exchange's script on Caribbean Legend's window as its transfer_main.c writes it (synthetic models, the ships' names made up): both ships in one table, the guns of both holds behind a tab of their own, the crew window with its own way back.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "both ships from the one table, the goods' two tabs; the guns' tab, the ships tab with the four orders, the crew",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "100"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Ядра"
+       },
+       {
+        "column": 3,
+        "text": "340"
+       },
+       {
+        "column": 4,
+        "text": "7"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "80"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Книппели"
+       },
+       {
+        "column": 3,
+        "text": "0"
+       },
+       {
+        "column": 4,
+        "text": "0"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "210"
+       },
+       {
+        "column": 1,
+        "text": "21"
+       },
+       {
+        "column": 2,
+        "text": "Провиант"
+       },
+       {
+        "column": 3,
+        "text": "520"
+       },
+       {
+        "column": 4,
+        "text": "52"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": null,
+    "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": [],
+   "events": [
+    [
+     "header",
+     "tab",
+     "1"
+    ],
+    [
+     "header",
+     "tab",
+     "3"
+    ],
+    [
+     "build"
+    ],
+    [
+     "action-2",
+     "click",
+     ""
+    ],
+    [
+     "header",
+     "tab",
+     "0"
+    ],
+    [
+     "header",
+     "tab",
+     "2"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send TABBTN_2 press ",
+    "hold",
+    "rebuild",
+    "send LOOT_CABIN_BUTTON press ",
+    "hold",
+    "rebuild",
+    "send CREW_BUTTON press ",
+    "hold",
+    "back EB"
+   ]
+  },
+  {
+   "name": "a hold just full is one number: no room, no failure",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t52\t<1 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "52"
+       },
+       {
+        "column": 2,
+        "text": "<1 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "100"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Ядра"
+       },
+       {
+        "column": 3,
+        "text": "340"
+       },
+       {
+        "column": 4,
+        "text": "7"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "80"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Книппели"
+       },
+       {
+        "column": 3,
+        "text": "0"
+       },
+       {
+        "column": 4,
+        "text": "0"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "210"
+       },
+       {
+        "column": 1,
+        "text": "21"
+       },
+       {
+        "column": 2,
+        "text": "Провиант"
+       },
+       {
+        "column": 3,
+        "text": "520"
+       },
+       {
+        "column": 4,
+        "text": "52"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": null,
+    "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "0 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": [],
+   "events": [],
+   "calls": []
+  },
+  {
+   "name": "the guns: a row of their list is selected there, a move and a quick take press the arrows",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST_CANNONS",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "1",
+      "label": "2\t2\tПушка 6 фн.\t6\t5",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "2"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Пушка 6 фн."
+       },
+       {
+        "column": 3,
+        "text": "6"
+       },
+       {
+        "column": 4,
+        "text": "5"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST_CANNONS",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "0\t0\tКулеврина 8 фн.\t3\t4",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "0"
+       },
+       {
+        "column": 1,
+        "text": "0"
+       },
+       {
+        "column": 2,
+        "text": "Кулеврина 8 фн."
+       },
+       {
+        "column": 3,
+        "text": "3"
+       },
+       {
+        "column": 4,
+        "text": "4"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес"
+      ]
+     },
+     {
+      "node": "B_LEFT",
+      "type": "button",
+      "index": -1,
+      "label": "B_LEFT",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "B_RIGHT",
+      "type": "button",
+      "index": -1,
+      "label": "B_RIGHT",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt>"}],
+     "id": "tr1",
+     "image": null,
+     "name": "Пушка 6 фн.",
+     "sides": [{"off": false, "price": "2", "word": "Удача"}, {"off": false, "price": "6", "word": "Святая Урсула"}],
+     "text": ""
+    },
+    "crew": null,
+    "deal": {
+     "disabled": false,
+     "label": "Удача",
+     "lessAll": "<trade.give_all>",
+     "lessLabel": "<trade.give>",
+     "max": 8,
+     "min": 0,
+     "moreAll": "<trade.take_all>",
+     "moreLabel": "<trade.take>",
+     "origin": 2,
+     "steps": [1, 10, 100],
+     "summary": "-",
+     "value": 2,
+     "zones": true
+    },
+    "dealing": true,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Орудия",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["2", "6"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Пушка 6 фн.",
+       "quick": true,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["0", "3"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Кулеврина 8 фн.",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": null,
+    "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": false},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": true},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": [],
+   "events": [
+    [
+     "goods",
+     "row",
+     "tr2"
+    ],
+    [
+     "goods",
+     "change",
+     "4"
+    ],
+    [
+     "build"
+    ],
+    [
+     "primary",
+     "click",
+     ""
+    ],
+    [
+     "goods",
+     "quick",
+     "tr1"
+    ]
+   ],
+   "calls": [
+    "send TABLE_LIST_CANNONS#1 select tr2",
+    "hold",
+    "rebuild",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "hold",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "send B_LEFT press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the crew window hides the goods' tabs and the crew button: its way back closes it",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "CREW_WINDOW",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_BACK",
+      "type": "button",
+      "index": -1,
+      "label": "Назад",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_LEFT",
+      "type": "button",
+      "index": -1,
+      "label": "CREW_LEFT",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_RIGHT",
+      "type": "button",
+      "index": -1,
+      "label": "CREW_RIGHT",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREW_QTY",
+      "type": "text",
+      "index": 0,
+      "label": "41",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "CREW_QTY2",
+      "type": "text",
+      "index": 0,
+      "label": "37",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Опыт\tМатёрые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Опыт"
+       },
+       {
+        "column": 1,
+        "text": "Матёрые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Мораль\tВысокая",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Мораль"
+       },
+       {
+        "column": 1,
+        "text": "Высокая"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW2",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Опыт\tСалаги",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Опыт"
+       },
+       {
+        "column": 1,
+        "text": "Салаги"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW2",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Мораль\tНизкая",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Мораль"
+       },
+       {
+        "column": 1,
+        "text": "Низкая"
+       }
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": {
+     "notes": [
+      {"icon": "food", "text": "24 дней"},
+      {"icon": "rum", "text": "8 дней"},
+      {"icon": "medicine", "text": "15 дней"}
+     ],
+     "q": {
+      "all": true,
+      "disabled": false,
+      "label": "Удача",
+      "lessAll": "<transfer.give_men>",
+      "lessLabel": "<trade.give>",
+      "max": 78,
+      "min": 0,
+      "moreAll": "<transfer.take_men>",
+      "moreLabel": "<trade.take>",
+      "origin": 41,
+      "steps": [1, 10],
+      "summary": "-",
+      "value": 41,
+      "zones": true
+     }
+    },
+    "deal": null,
+    "dealing": false,
+    "heads": [{"sub": "", "title": "Удача"}, {"sub": "", "title": "Святая Урсула"}],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "<transfer.cargo>",
+     "quick": "hand",
+     "rows": []
+    },
+    "modal": null,
+    "primary": {"busy": false, "disabled": true, "label": "<trade.take>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "<crew.least> 18 · <crew.most> 90", "text": "41", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "<crew.least> 18 · <crew.most> 90", "text": "37", "tone": ""}
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {"bar": 70, "kind": "crew", "sub": "", "text": "Матёрые", "tone": ""},
+       {"bar": 41, "kind": "crew", "sub": "", "text": "Салаги", "tone": ""}
+      ],
+      "icon": "exp",
+      "k": "Опыт"
+     },
+     {
+      "cells": [
+       {"bar": 90, "kind": "brass", "sub": "", "text": "Высокая", "tone": ""},
+       {"bar": 35, "kind": "brass", "sub": "", "text": "Низкая", "tone": ""}
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"id": "cargo", "label": "<transfer.cargo>", "selected": false},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": true},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": [],
+   "events": [
+    [
+     "crew",
+     "change",
+     "43"
+    ],
+    [
+     "build"
+    ],
+    [
+     "primary",
+     "click",
+     ""
+    ],
+    [
+     "header",
+     "tab",
+     "0"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "rebuild",
+    "send CREW_LEFT press ",
+    "send CREW_LEFT press ",
+    "hold",
+    "send CREW_BACK press ",
+    "hold",
+    "send CREW_BACK press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the popup over the window is a question with its own answers",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "100"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Ядра"
+       },
+       {
+        "column": 3,
+        "text": "340"
+       },
+       {
+        "column": 4,
+        "text": "7"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "80"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Книппели"
+       },
+       {
+        "column": 3,
+        "text": "0"
+       },
+       {
+        "column": 4,
+        "text": "0"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "210"
+       },
+       {
+        "column": 1,
+        "text": "21"
+       },
+       {
+        "column": 2,
+        "text": "Провиант"
+       },
+       {
+        "column": 3,
+        "text": "520"
+       },
+       {
+        "column": 4,
+        "text": "52"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TEXT_CONFIRMATION_POPUP",
+      "type": "text",
+      "index": 0,
+      "label": "Матросы осмотрят корабль и заберут всё ценное. Ваша доля и вещи из каюты будут ждать вас в сундуке. После этого корабль придётся оставить. Начать осмотр?",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "OK_BUTTON_CONFIRMATION_POPUP",
+      "type": "button",
+      "index": -1,
+      "label": "Да",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CANCEL_BUTTON_CONFIRMATION_POPUP",
+      "type": "button",
+      "index": -1,
+      "label": "Нет",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "answer-0",
+       "label": "Нет",
+       "reason": "",
+       "variant": "quiet"
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "answer-1",
+       "label": "Да",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "text": "Матросы осмотрят корабль и заберут всё ценное. Ваша доля и вещи из каюты будут ждать вас в сундуке. После этого корабль придётся оставить. Начать осмотр?",
+     "title": ""
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": true, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": ["modal answer-0"],
+   "events": [
+    [
+     "answer-0",
+     "click",
+     ""
+    ],
+    [
+     "answer-1",
+     "click",
+     ""
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send CANCEL_BUTTON_CONFIRMATION_POPUP press ",
+    "hold",
+    "send OK_BUTTON_CONFIRMATION_POPUP press ",
+    "hold",
+    "send CANCEL_BUTTON_CONFIRMATION_POPUP press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the defectors under the window's caption",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 100,
+    "iCrewQty": 3,
+    "xi_refCharacter.Ship.Crew.Hire": 5
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять капитана",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "100"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Ядра"
+       },
+       {
+        "column": 3,
+        "text": "340"
+       },
+       {
+        "column": 4,
+        "text": "7"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "80"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Книппели"
+       },
+       {
+        "column": 3,
+        "text": "0"
+       },
+       {
+        "column": 4,
+        "text": "0"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "210"
+       },
+       {
+        "column": 1,
+        "text": "21"
+       },
+       {
+        "column": 2,
+        "text": "Провиант"
+       },
+       {
+        "column": 3,
+        "text": "520"
+       },
+       {
+        "column": 4,
+        "text": "52"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "HIRECAPTION1",
+      "type": "text",
+      "index": 0,
+      "label": "Переход команды",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRE_QTY_TypeOperation",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRED_CREW",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRE_CREW_QTY",
+      "type": "text",
+      "index": 0,
+      "label": "44",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRE_CREW_QTY2",
+      "type": "text",
+      "index": 0,
+      "label": "34",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRE_FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "Провианта на 24 дня",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "HIRE_QTY_ADD_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": ">",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_QTY_REMOVE_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "<",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_QTY_ADD_ALL_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": ">>",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_QTY_REMOVE_ALL_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "<<",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_QTY_OK_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Принять",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_QTY_CANCEL_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Отказать",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "HIRE_TABLE_CREW",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Опыт\tМатёрые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Опыт"
+       },
+       {
+        "column": 1,
+        "text": "Матёрые"
+       }
+      ]
+     },
+     {
+      "node": "HIRE_TABLE_CREW",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Мораль\tВысокая",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Мораль"
+       },
+       {
+        "column": 1,
+        "text": "Высокая"
+       }
+      ]
+     },
+     {
+      "node": "HIRE_TABLE_CREW2",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "Опыт\tСалаги",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Опыт"
+       },
+       {
+        "column": 1,
+        "text": "Салаги"
+       }
+      ]
+     },
+     {
+      "node": "HIRE_TABLE_CREW2",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "Мораль\tНизкая",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Мораль"
+       },
+       {
+        "column": 1,
+        "text": "Низкая"
+       }
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "answer-0",
+       "label": "<transfer.nobody>",
+       "reason": "",
+       "variant": "quiet"
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "answer-1",
+       "label": "<transfer.take> 3",
+       "reason": "",
+       "sub": "<transfer.crew> 41 › 44",
+       "variant": "primary"
+      }
+     ],
+     "q": {
+      "all": true,
+      "disabled": false,
+      "max": 8,
+      "min": 0,
+      "steps": [1, 10],
+      "unit": "<transfer.men>",
+      "value": 3
+     },
+     "text": "",
+     "title": "Переход команды"
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [
+      {"k": "<transfer.captain>", "v": "Hero"},
+      {"k": "Корпус", "tone": "", "v": "88 %"},
+      {"k": "Команда", "tone": "danger", "v": "37 / 140"}
+     ],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "value": "56 <transfer.free>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": true, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": ["amount "],
+   "events": [
+    [
+     "hire",
+     "commit",
+     "5"
+    ],
+    [
+     "answer-1",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send HIRE_QTY_ADD_BUTTON press ",
+    "send HIRE_QTY_ADD_BUTTON press ",
+    "hold",
+    "send HIRE_QTY_OK_BUTTON press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "a ship without a captain, asked by a text without a caption",
+   "capability": "transfer",
+   "game": {
+    "sMessageMode": "ShipDeadAsk",
+    "bTransferMode": 0,
+    "xi_refCharacter.chr_ai.hp": 0
+   },
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 11,
+    "screenRevision": 7,
+    "screen": "transfer_main",
+    "widgets": [
+     {
+      "node": "TITLE",
+      "type": "text",
+      "index": 0,
+      "label": "Грабёж",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "index": -1,
+      "label": "EB",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "index": 0,
+      "label": "Удача",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE",
+      "type": "text",
+      "index": 0,
+      "label": "Шхуна",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "index": 0,
+      "label": "5",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "24 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_NAME2",
+      "type": "text",
+      "index": 0,
+      "label": "Святая Урсула",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_TYPE2",
+      "type": "text",
+      "index": 0,
+      "label": "Бриг",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_RANK2",
+      "type": "text",
+      "index": 0,
+      "label": "4",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "SHIP_BIG_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": []
+     },
+     {
+      "node": "FOOD_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "61 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "RUM_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "8 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MEDICAMENT_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "15 дней",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "MONEY_SHIP2",
+      "type": "text",
+      "index": 0,
+      "label": "",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 0,
+      "rowId": "Hull",
+      "value": "0",
+      "label": "Корпус\t540 / 900\t2100 / 2400",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Корпус"
+       },
+       {
+        "column": 1,
+        "text": "540 / 900"
+       },
+       {
+        "column": 2,
+        "text": "2100 / 2400"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 1,
+      "rowId": "Crew",
+      "value": "0",
+      "label": "Команда\t41 / 60 человек\t37 / 140 человек",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Команда"
+       },
+       {
+        "column": 1,
+        "text": "41 / 60 человек"
+       },
+       {
+        "column": 2,
+        "text": "37 / 140 человек"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 2,
+      "rowId": "Rig",
+      "value": "0",
+      "label": "Паруса\tГафельные\tПрямые",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Паруса"
+       },
+       {
+        "column": 1,
+        "text": "Гафельные"
+       },
+       {
+        "column": 2,
+        "text": "Прямые"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 3,
+      "rowId": "Capacity",
+      "value": "0",
+      "label": "Трюм\t31 / 52\t74 / 130",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Трюм"
+       },
+       {
+        "column": 1,
+        "text": "31 / 52"
+       },
+       {
+        "column": 2,
+        "text": "74 / 130"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 4,
+      "rowId": "MaxSpeed",
+      "value": "0",
+      "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Макс. скорость"
+       },
+       {
+        "column": 1,
+        "text": "13.8 узлов"
+       },
+       {
+        "column": 2,
+        "text": "12.2 узла"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 5,
+      "rowId": "Speed",
+      "value": "0",
+      "label": "Скорость\t12.1 узлов\t9.4 узлов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Скорость"
+       },
+       {
+        "column": 1,
+        "text": "12.1 узлов"
+       },
+       {
+        "column": 2,
+        "text": "9.4 узлов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 6,
+      "rowId": "Maneuver",
+      "value": "0",
+      "label": "Манёвренность\tХорошая\tСредняя",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Манёвренность"
+       },
+       {
+        "column": 1,
+        "text": "Хорошая"
+       },
+       {
+        "column": 2,
+        "text": "Средняя"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 7,
+      "rowId": "sCannons",
+      "value": "0",
+      "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Калибр"
+       },
+       {
+        "column": 1,
+        "text": "6 / 8 фунтов"
+       },
+       {
+        "column": 2,
+        "text": "12 / 18 фунтов"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "index": 8,
+      "rowId": "CannonType",
+      "value": "0",
+      "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "Пушки"
+       },
+       {
+        "column": 1,
+        "text": "8 / 10 орудий"
+       },
+       {
+        "column": 2,
+        "text": "11 / 16 орудий"
+       }
+      ]
+     },
+     {
+      "node": "CAPTAN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Назначить капитана",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "SWAP_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Обменять корабль",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "OFF_CANNONS_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Снять пушки",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TAKE_GOODS",
+      "type": "button",
+      "index": -1,
+      "label": "Забрать все",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "LOOT_CABIN_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Ограбить",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "CREW_BUTTON",
+      "type": "button",
+      "index": -1,
+      "label": "Перемещение команды",
+      "enabled": false,
+      "actions": []
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 401,
+        "imageRevision": 401,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 400,
+        "imageRevision": 400,
+        "width": 32,
+        "height": 32,
+        "source": {
+         "kind": "atlas",
+         "group": "TABS",
+         "image": "TabDeSelected"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "index": 0,
+      "label": "Товары",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "index": 0,
+      "label": "Орудия",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 0,
+      "rowId": "tr1",
+      "value": "0",
+      "label": "100\t2\tЯдра\t340\t7\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "100"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Ядра"
+       },
+       {
+        "column": 3,
+        "text": "340"
+       },
+       {
+        "column": 4,
+        "text": "7"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 1,
+      "rowId": "tr2",
+      "value": "0",
+      "label": "80\t2\tКниппели\t0\t0\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "80"
+       },
+       {
+        "column": 1,
+        "text": "2"
+       },
+       {
+        "column": 2,
+        "text": "Книппели"
+       },
+       {
+        "column": 3,
+        "text": "0"
+       },
+       {
+        "column": 4,
+        "text": "0"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "index": 2,
+      "rowId": "tr3",
+      "value": "0",
+      "label": "210\t21\tПровиант\t520\t52\t1 / 0.1",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "210"
+       },
+       {
+        "column": 1,
+        "text": "21"
+       },
+       {
+        "column": 2,
+        "text": "Провиант"
+       },
+       {
+        "column": 3,
+        "text": "520"
+       },
+       {
+        "column": 4,
+        "text": "52"
+       },
+       {
+        "column": 5,
+        "text": "1 / 0.1"
+       }
+      ],
+      "columnHeaders": [
+       "Кол-во",
+       "Вес",
+       "",
+       "Кол-во",
+       "Вес",
+       "Пачка / Вес"
+      ]
+     },
+     {
+      "node": "REMOVE_WINDOW_TEXT",
+      "type": "text",
+      "index": 0,
+      "label": "Корабль остался без капитана. Потопить его?\nЕго команда спасётся на шлюпках.",
+      "value": "1",
+      "enabled": true,
+      "actions": []
+     },
+     {
+      "node": "REMOVE_ACCEPT_OFFICER",
+      "type": "button",
+      "index": -1,
+      "label": "Ок",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "REMOVE_CANCEL_OFFICER",
+      "type": "button",
+      "index": -1,
+      "label": "Отмена",
+      "enabled": true,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "answer-0",
+       "label": "<transfer.sink>",
+       "reason": "",
+       "variant": "dire"
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "answer-1",
+       "label": "<transfer.stay>",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "text": "Корабль остался без капитана. Потопить его? Его команда спасётся на шлюпках.",
+     "title": "«Святая Урсула»: <transfer.fate>"
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "21 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": true, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": ["modal answer-1"],
+   "events": [
+    [
+     "answer-0",
+     "click",
+     ""
+    ],
+    [
+     "answer-1",
+     "click",
+     ""
+    ]
+   ],
+   "calls": ["send REMOVE_ACCEPT_OFFICER press ", "send REMOVE_CANCEL_OFFICER press ", "hold"]
+  }
+ ]
+}

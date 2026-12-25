@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The exchange with another ship (transfer_main.c, also the boarding's loot): the goods table TABLE_LIST with the
 // columns of the binding's data and the arrows B_LEFT (take) / B_RIGHT (give) of its selected row, the ships' tables
-// TABLE_OTHER / TABLE_OTHER2, the crew window CREW_*, the defectors HIRE_*, the prisoners' and the captain's fate
-// CAPTURE_*, the one question window REMOVE_* and the captain choice OFFICERS_WINDOW. Which window is open shows by
-// its nodes (a hidden window exports none); the question window's meaning, the other captain and the defectors taken
+// TABLE_OTHER / TABLE_OTHER2 (Caribbean Legend writes both ships into the one TABLE_OTHER and keeps the guns of both
+// holds in a list of their own, data.second, behind the tab TABBTN_2), the crew window CREW_*, the defectors HIRE_*, the
+// prisoners' and the captain's fate CAPTURE_*, the one question window REMOVE_* and the captain choice
+// OFFICERS_WINDOW. Which window is open shows by its nodes (a hidden window exports none); the question window's meaning, the other captain and the defectors taken
 // are the window's own globals (sMessageMode, bTransferMode, xi_refCharacter, iCrewQty).
 // Implements contracts/transfer.c.
 
 // The step a move is at while the screen waits: "quick" (row `row` was selected for all of their stack to be taken)
-// and the row selected again to bring back the arrows the game hides while its focus is off the table (`again`).
+// and the row selected again to bring back the arrows the game hides while its focus is off the table (`again`);
+// `page`: the tab of the goods to open once the crew window that hides the tabs has closed. .tabs: the goods' tabs as
+// last shown, for that time.
 object TouchLegTransfer;
 
 void TouchAdpTransfer_State(aref ui, aref out)
@@ -19,6 +22,8 @@ void TouchAdpTransfer_State(aref ui, aref out)
 	{
 		TouchLegTransfer.quick = -1;
 		TouchLegTransfer.again = -1;
+		TouchLegTransfer.page = "";
+		DeleteAttribute(&TouchLegTransfer, "tabs");
 	}
 	ref captain = &Characters[UiGameInt("xi_refCharacter.index")];
 	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "TITLE")));
@@ -50,16 +55,34 @@ void TouchAdpTransfer_State(aref ui, aref out)
 	}
 	TouchLegTransfer_Buttons(model, out);
 	bool crew = CheckAttribute(model, "CREW_QTY");
-	if (CheckAttribute(model, "CREW_BUTTON"))
+	string crewNode = TouchLegLib_Exit(model, "CREW_BUTTON CREW_BACK");
+	if (crewNode != "")
 	{
-		out.crewTab.can = crew || UiOffers("CREW_BUTTON", "press");
-		out.crewTab.reason = model.CREW_BUTTON.reason;
+		out.crewTab.can = crew || UiOffers(crewNode, "press");
+		out.crewTab.reason = model.(crewNode).reason;
 	}
+	TouchLegTransfer_Pages(model, crew, out);
 	if (crew) TouchLegTransfer_Crew(model, captain, out);
 	TouchLegTransfer_Question(model, out);
 	if (CheckAttribute(model, "ACCEPT_ADD_OFFICER") || CheckAttribute(model, "PASSENGERSLIST.rows"))
 		TouchLegTransfer_Captains(model, out);
 	if (TouchLegTransfer_Follow(ui, out)) UiAwait();
+}
+
+// The goods' tabs as pages.t<k>.{node, label, selected, can}; while the crew window hides them, as they were last.
+void TouchLegTransfer_Pages(aref model, bool crew, aref out)
+{
+	object shown;
+	object words;
+	TouchLegLib_Tabs(model, &words, &shown);
+	if (CheckAttribute(&shown, "tabs"))
+	{
+		DeleteAttribute(&TouchLegTransfer, "tabs");
+		TouchLib_Copy(&TouchLegTransfer, "tabs", &shown, "tabs");
+	}
+	if (!CheckAttribute(&TouchLegTransfer, "tabs")) return;
+	if (!crew && !CheckAttribute(&shown, "tabs")) return;
+	TouchLib_Copy(out, "pages", &TouchLegTransfer, "tabs");
 }
 
 bool TouchLegTransfer_Can(aref model, string node)
@@ -75,15 +98,35 @@ void TouchLegTransfer_Ship(aref model, string suffix, aref at)
 	at.rank = UiOneLine(TouchLegLib_Label(model, "SHIP_RANK" + suffix));
 	at.room = -1;
 	string table = "TABLE_OTHER" + suffix;
+	if (TouchLegTransfer_OneTable(model)) table = "TABLE_OTHER";
 	int k = TouchLegTransfer_Figure(model, table, "Capacity");
 	if (k < 0) return;
 	aref row = TouchLib_Item(model, table + ".rows", k);
-	// "317 / 700": the load of the deadweight
-	string text = TouchLegLib_Cell(row, 2);
+	// "317 / 700": the load of the deadweight; Caribbean Legend writes a hold that is just full as one number.
+	string text = TouchLegLib_Cell(row, TouchLegTransfer_Column(model, suffix != ""));
 	int slash = findSubStr(text, "/", 0);
+	if (slash < 0 && TouchLegTransfer_OneTable(model))
+	{
+		at.room = 0;
+		return;
+	}
 	if (slash < 0) UiError("transfer: no deadweight in '" + text + "'");
 	at.room = UiAmount(TouchLib_Cut(text, slash + 1, strlen(text)), "the deadweight") -
 	          UiAmount(TouchLib_Cut(text, 0, slash), "the load");
+}
+
+// Both ships' figures stand in TABLE_OTHER: its caption, ours, theirs; else each ship has a table of a picture, the
+// caption and the figure.
+bool TouchLegTransfer_OneTable(aref model)
+{
+	return !CheckAttribute(model, "TABLE_OTHER2");
+}
+
+// The column of a ship's figures in its table.
+int TouchLegTransfer_Column(aref model, bool theirs)
+{
+	if (TouchLegTransfer_OneTable(model) && !theirs) return 1;
+	return 2;
 }
 
 // k of the row `key` of a ship's table, -1 none.
@@ -102,22 +145,30 @@ void TouchLegTransfer_Figures(aref model, aref out)
 {
 	aref figures;
 	makearef(figures, out.figures);
+	bool one = TouchLegTransfer_OneTable(model);
+	int caption = 1;
+	if (one) caption = 0;
 	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
 	{
 		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		string label = TouchLegLib_Cell(row, 1);
+		string label = TouchLib_Trim(TouchLegLib_Cell(row, caption));
 		if (label == "") continue;
 		aref at = TouchLib_Add(figures, "f");
 		at.key = row.id;
 		at.label = label;
-		at.ours = TouchLegLib_Cell(row, 2);
+		at.ours = TouchLegLib_Cell(row, TouchLegTransfer_Column(model, false));
 		at.theirs = "";
+		if (one)
+		{
+			at.theirs = TouchLegLib_Cell(row, TouchLegTransfer_Column(model, true));
+			continue;
+		}
 		int other = TouchLegTransfer_Figure(model, "TABLE_OTHER2", row.id);
 		if (other >= 0) at.theirs = TouchLegLib_Cell(TouchLib_Item(model, "TABLE_OTHER2.rows", other), 2);
 	}
 }
 
-string TouchLegTransfer_Nodes[2] = {"CAPTAN_BUTTON", "SWAP_BUTTON"};
+string TouchLegTransfer_Nodes[4] = {"CAPTAN_BUTTON", "SWAP_BUTTON", "LOOT_CABIN_BUTTON", "OFF_CANNONS_BUTTON"};
 
 void TouchLegTransfer_Buttons(aref model, aref out)
 {
@@ -136,11 +187,11 @@ void TouchLegTransfer_Crew(aref model, ref captain, aref out)
 {
 	object crew = {ours = UiAmount(model.CREW_QTY.label, "CREW_QTY"),
 	               theirs = UiAmount(TouchLegLib_Label(model, "CREW_QTY2"), "CREW_QTY2"),
-	               take = TouchLegTransfer_Can(model, "CREW_LEFT"), give = TouchLegTransfer_Can(model, "CREW_RIGHT"),
-	               food = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"))};
+	               take = TouchLegTransfer_Can(model, "CREW_LEFT"), give = TouchLegTransfer_Can(model, "CREW_RIGHT")};
 	aref at;
 	makearef(at, out.crew);
 	CopyAttributes(at, &crew);
+	TouchLegLib_Notes(model, at);
 	aref side;
 	makearef(side, at.ship);
 	TouchLegLib_CrewLimits(GetMainCharacter(), side);
@@ -159,9 +210,10 @@ void TouchLegTransfer_Question(aref model, aref out)
 	{
 		question.kind = "hire";
 		question.title = UiOneLine(TouchLegLib_Label(model, "HIRE_QTY_TypeOperation"));
+		if (question.title == "") question.title = UiOneLine(TouchLegLib_Label(model, "HIRECAPTION1"));
 		// iCrewQty: the men taken so far (our crew already counts them); Crew.Hire: the willing still left.
 		question.men = UiGameInt("iCrewQty");
-		question.most = question.men + UiGameInt("xi_refCharacter.Ship.Crew.Hire");
+		question.most = sti(question.men) + UiGameInt("xi_refCharacter.Ship.Crew.Hire");
 		question.crew = UiAmount(TouchLegLib_Label(model, "HIRE_CREW_QTY"), "HIRE_CREW_QTY");
 		question.adjust = CheckAttribute(model, "HIRE_QTY_ADD_BUTTON") && CheckAttribute(model, "HIRE_QTY_REMOVE_BUTTON");
 	}
@@ -199,6 +251,16 @@ void TouchLegTransfer_Question(aref model, aref out)
 			}
 		}
 	}
+	// the popup the game's scripts make over the window (Caribbean Legend's cabin and guns)
+	object popup;
+	bool asks = question.kind == "" && TouchLegLib_Question(model, &popup);
+	if (asks)
+	{
+		object asked;
+		TouchLegLib_Asked(model, &asked);
+		question.kind = "ask";
+		question.text = asked.question;
+	}
 	if (question.kind == "") return;
 	aref at;
 	makearef(at, out.question);
@@ -207,7 +269,8 @@ void TouchLegTransfer_Question(aref model, aref out)
 	{
 		aref image;
 		makearef(image, at.image);
-		if (!TouchLegLib_NodeImage(model, "CAPTUR_PICTURE", image)) DeleteAttribute(at, "image");
+		string picture = TouchLegLib_Exit(model, "CAPTUR_PICTURE CAPTURE_PICTURE");
+		if (picture == "" || !TouchLegLib_NodeImage(model, picture, image)) DeleteAttribute(at, "image");
 	}
 	aref answers;
 	makearef(answers, at.answers);
@@ -233,6 +296,12 @@ void TouchLegTransfer_Question(aref model, aref out)
 	{
 		TouchLegTransfer_Answer(model, answers, "yes", "REMOVE_ACCEPT_OFFICER");
 		TouchLegTransfer_Answer(model, answers, "no", "REMOVE_CANCEL_OFFICER");
+	}
+	if (asks)
+	{
+		TouchLegTransfer_Answer(model, answers, "no", popup.no);
+		TouchLegTransfer_Answer(model, answers, "yes", popup.yes);
+		return;
 	}
 	if (kind == "ask")
 	{
@@ -267,7 +336,18 @@ void TouchLegTransfer_Captains(aref model, aref out)
 bool TouchLegTransfer_Follow(aref ui, aref out)
 {
 	string answer = UiAnswer();
-	if (answer == "" || answer == "refused") TouchLegTransfer.quick = -1;
+	if (answer == "" || answer == "refused")
+	{
+		TouchLegTransfer.quick = -1;
+		TouchLegTransfer.page = "";
+	}
+	string page = TouchLegTransfer.page;
+	if (page != "" && !CheckAttribute(out, "crew") && UiOffers(page, "press"))
+	{
+		TouchLegTransfer.page = "";
+		UiSend(page, "press", "");
+		return true;
+	}
 	aref cargo;
 	makearef(cargo, out.cargo);
 	int open = TouchLib_Selected(cargo, "rows");
@@ -320,8 +400,8 @@ void TouchLegTransfer_Press(aref ui, int k, int amount)
 
 void TouchAdpTransfer_Select(aref ui, int row)
 {
-	aref at = TouchLib_Item(TouchLegLib_Model(ui), "TABLE_LIST.rows", row);
-	object action = {node = "TABLE_LIST", row = at.index, verb = "select", value = at.id};
+	aref at = TouchLegTrade_Row(ui, row);
+	object action = {node = TouchLegTrade_Node(ui, row), row = at.index, verb = "select", value = at.id};
 	UiSendTo(&action);
 }
 
@@ -333,7 +413,7 @@ void TouchAdpTransfer_Move(aref ui, int row, int amount)
 // A row not selected yet is selected first: the arrows act on the selected row once the game has bound them.
 void TouchAdpTransfer_Take(aref ui, int row)
 {
-	aref at = TouchLib_Item(TouchLegLib_Model(ui), "TABLE_LIST.rows", row);
+	aref at = TouchLegTrade_Row(ui, row);
 	if (at.value == "1")
 	{
 		TouchLegTransfer_Press(ui, row, -1);
@@ -360,8 +440,20 @@ void TouchAdpTransfer_Crew(aref ui, bool open)
 {
 	aref model = TouchLegLib_Model(ui);
 	string node = "CREW_BUTTON";
-	if (!open && CheckAttribute(model, "CREW_EXIT_BTN")) node = "CREW_EXIT_BTN";
+	if (!open) node = TouchLegLib_Exit(model, "CREW_EXIT_BTN CREW_BACK CREW_BUTTON");
 	UiSend(node, "press", "");
+}
+
+// A page of the goods; out of the crew window first, which hides the tabs.
+void TouchAdpTransfer_Page(aref ui, int page)
+{
+	aref model = TouchLegLib_Model(ui);
+	aref at = TouchLib_Item(&TouchLegTransfer, "tabs", page);
+	bool crew = CheckAttribute(model, "CREW_QTY");
+	if (crew) TouchAdpTransfer_Crew(ui, false);
+	if (sti(at.selected)) return;
+	if (crew) TouchLegTransfer.page = at.node;
+	else UiSend(at.node, "press", "");
 }
 
 // The crew's arrows move one man a press; TakeCrew / GiveCrew stop at the receiving ship's room and its hold.
@@ -410,5 +502,5 @@ void TouchAdpTransfer_Dismiss(aref ui)
 // The game's exit asks about the ship we leave where it has to.
 void TouchAdpTransfer_Leave(aref ui)
 {
-	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "EXIT_BTN"));
+	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "EXIT_BTN EB"));
 }

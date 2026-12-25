@@ -2715,7 +2715,10 @@
     "actions": [],
     "chosen": null,
     "crew": {
-     "food": "Провианта на корабле на 24 дня",
+     "notes": [
+      {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+      {"icon": "food", "text": "Провианта на корабле на 24 дня"}
+     ],
      "q": {
       "all": true,
       "disabled": false,
@@ -3349,7 +3352,10 @@
    "actions": [],
    "chosen": null,
    "crew": {
-    "food": "Провианта на корабле на 24 дня",
+    "notes": [
+     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "food", "text": "Провианта на корабле на 24 дня"}
+    ],
     "q": {
      "all": true,
      "disabled": false,
@@ -3951,7 +3957,10 @@
    "actions": [],
    "chosen": null,
    "crew": {
-    "food": "Провианта на корабле на 24 дня",
+    "notes": [
+     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "food", "text": "Провианта на корабле на 24 дня"}
+    ],
     "q": {
      "all": true,
      "disabled": false,
@@ -4162,7 +4171,10 @@
    "actions": [],
    "chosen": null,
    "crew": {
-    "food": "Провианта на корабле на 24 дня",
+    "notes": [
+     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "food", "text": "Провианта на корабле на 24 дня"}
+    ],
     "q": {
      "all": true,
      "disabled": false,

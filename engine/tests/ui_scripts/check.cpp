@@ -1199,6 +1199,7 @@ TEST_CASE("the nations screen's script gives the pack screen the props and actio
 TEST_CASE("the crew hire's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("crew", "crew_hire", "crew_hire");
+    CheckCases("crew", "crew_hire_cl", "crew_hire");
 }
 
 TEST_CASE("the sail emblem's script gives the pack screen the props and actions of the recorded models")
@@ -1290,6 +1291,7 @@ TEST_CASE("the trade book's script gives the pack screen the props and actions o
 TEST_CASE("the ship exchange's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("transfer", "transfer");
+    CheckCases("transfer", "transfer_cl");
 }
 
 TEST_CASE("the journal's script gives the pack screen the props and actions of the recorded models")

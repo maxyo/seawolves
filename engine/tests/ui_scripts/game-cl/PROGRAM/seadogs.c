@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[20];
+object Interfaces[22];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -34,12 +34,16 @@ void Main()
 	Interfaces[17].IniFile = "RESOURCE\INI\INTERFACES\character_skins.ini";
 	Interfaces[18].IniFile = "RESOURCE\INI\INTERFACES\store.ini";
 	Interfaces[19].IniFile = "RESOURCE\INI\INTERFACES\shipyard.ini";
+	Interfaces[20].IniFile = "RESOURCE\INI\INTERFACES\transfer_main.ini";
+	Interfaces[21].IniFile = "RESOURCE\INI\INTERFACES\hirecrew.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
 	TestShip();
 	TestStoreWindow();
 	TestShipyard();
+	TestTransfer();
+	TestCrewHire();
 }
 
 // The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
@@ -393,4 +397,56 @@ void TestStoreWindow()
 		TestStore.Goods.(row).TradeType = 0;
 	}
 	makeref(refStore, TestStore);
+}
+
+// The exchange with another ship (transfer_main.c): its question window's mode, whether it trades with a companion, the
+// defectors taken, the game's check of a death. The other captain is xi_refCharacter, dead (no chr_ai.hp) unless a case
+// gives him one. The guns of both holds are a list of their own; both crews' figures are in their tables' userdata.
+string sMessageMode;
+bool bTransferMode;
+int iCrewQty;
+
+bool LAi_IsDead(aref chr)
+{
+	if (!CheckAttribute(chr, "chr_ai.hp")) return true;
+	return stf(chr.chr_ai.hp) < 1.0;
+}
+
+void TestTransfer()
+{
+	for (int n = 1; n <= 2; n++)
+	{
+		string row = "tr" + n;
+		GameInterface.TABLE_LIST_CANNONS.(row).index = n + 2;
+	}
+	GameInterface.TABLE_CREW2.userdata.exp = 41;
+	GameInterface.TABLE_CREW2.userdata.morale = 35;
+	Characters[1].Ship.Crew.Hire = 8;
+	GameInterface.PASSENGERSLIST.pic1.character = 2;
+	GameInterface.PASSENGERSLIST.pic2.character = 3;
+	Characters[3].index = 3;
+	Characters[3].name = "Passenger";
+	Characters[3].FaceId = "203";
+}
+
+// The crew hire (hirecrew.c): the colony whose tavern it is, both crews as they were before the amount set. Its ships'
+// scroll shows the hero's ship.
+object NullCharacter;
+object TestLocation;
+ref loadedLocation;
+
+ref GetColonyByIndex(int colony)
+{
+	return &Colonies[colony];
+}
+
+void TestCrewHire()
+{
+	Colonies[0].id = "Harbour";
+	TestLocation.fastreload = "Harbour";
+	makeref(loadedLocation, TestLocation);
+	GameInterface.SHIPS_SCROLL.current = 0;
+	GameInterface.SHIPS_SCROLL.pic1.companionIndex = 1;
+	NullCharacter.TavernBak.Hero.Quantity = 41;
+	NullCharacter.TavernBak.Tavern.Quantity = 37;
 }

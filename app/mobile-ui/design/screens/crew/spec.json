@@ -8,7 +8,7 @@
     "heads": {"type": "json", "default": [], "shape": {"$of": "c-compare.heads"}},
     "rows": {"type": "json", "default": [], "shape": {"$of": "c-compare.rows"}},
     "price": {"type": "text", "default": ""},
-    "notes": {"type": "json", "default": [], "shape": [{"icon": "text", "text": "text"}]},
+    "notes": {"type": "json", "default": [], "shape": {"$of": "c-notes.items"}},
     "q": {"type": "json", "default": {}, "shape": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "lessAll": "text", "moreAll": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}},
     "primary": {"type": "json", "default": {},
                "shape": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}},

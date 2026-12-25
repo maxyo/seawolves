@@ -507,6 +507,21 @@ void TouchLib_Crews(aref rows, aref ours, aref theirs)
 	TouchLib_Measure(row, theirs.moraleWord, theirs.morale, "brass");
 }
 
+// A ship's lines (notes.n<k>.{of, text}) as {icon, text} entries of `view`.notes, "" for none.
+void TouchLib_Notes(aref from, aref view)
+{
+	view.notes = "";
+	aref notes;
+	makearef(notes, view.notes);
+	for (int k = 0; k < TouchLib_Count(from, "notes"); k++)
+	{
+		aref note = TouchLib_Item(from, "notes", k);
+		aref line = TouchLib_Add(notes, "n");
+		line.icon = note.of;
+		line.text = note.text;
+	}
+}
+
 void TouchLib_Men(aref row, aref crew)
 {
 	int men = sti(crew.men), after = sti(crew.after), least = sti(crew.least), most = sti(crew.most);

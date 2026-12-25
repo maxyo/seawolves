@@ -91,16 +91,7 @@ void TouchCrew_Crews(aref game, aref view)
 void TouchCrew_Dock(aref game, aref deal, aref view)
 {
 	view.price = game.price;
-	aref notes;
-	makearef(notes, view.notes);
-	for (int k = 0; k < TouchLib_Count(game, "notes"); k++)
-	{
-		aref note = TouchLib_Item(game, "notes", k);
-		aref line = TouchLib_Add(notes, "n");
-		line.icon = note.of;
-		line.text = note.text;
-	}
-	if (GetAttributesNum(notes) == 0) view.notes = "";
+	TouchLib_Notes(game, view);
 	object q = {value = deal.value, min = 0, max = deal.high, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
 	            lessAll = UiText("crew.fire_all"), moreAll = UiText("crew.hire_all"), summary = "-", all = true,

@@ -78,7 +78,7 @@ void TouchTransfer_Build()
 	UiShow(view);
 }
 
-// Cargo, the crew (the game's crew window) and the ships (our view of the two figure tables the game always sends).
+// Cargo (its pages where the game keeps the guns apart), the crew (the game's crew window) and the ships (our view of the two figure tables the game always sends).
 void TouchTransfer_Tabs(aref game, aref view, bool crew, bool figures)
 {
 	view.tabs = "";
@@ -86,7 +86,16 @@ void TouchTransfer_Tabs(aref game, aref view, bool crew, bool figures)
 	aref tabs;
 	makearef(tabs, view.tabs);
 	bool ships = sti(TouchTransfer.ships);
-	TouchTransfer_Tab(tabs, "cargo", "transfer.cargo", !crew && !ships);
+	int pages = TouchLib_Count(game, "pages");
+	if (pages == 0) TouchTransfer_Tab(tabs, "cargo", "transfer.cargo", !crew && !ships);
+	for (int k = 0; k < pages; k++)
+	{
+		aref page = TouchLib_Item(game, "pages", k);
+		object shown = {id = "page-" + k, label = page.label, selected = sti(page.selected) && !crew && !ships,
+		                disabled = !sti(page.can) && !crew};
+		aref to = TouchLib_Add(tabs, "t");
+		CopyAttributes(to, &shown);
+	}
 	if (CheckAttribute(game, "crewTab"))
 	{
 		aref at = TouchTransfer_Tab(tabs, "crew", "transfer.crew", crew && !ships);
@@ -133,6 +142,8 @@ void TouchTransfer_Cargo(aref game, aref view)
 	aref list;
 	makearef(list, view.list);
 	list.label = UiText("transfer.cargo");
+	int page = TouchLib_Selected(game, "pages");
+	if (page >= 0) list.label = game.pages.("t" + page).label;
 	aref sorting;
 	makearef(sorting, TouchTransfer.sort);
 	TouchLib_Column(list, game.ours.name, "", "", sorting);
@@ -222,8 +233,9 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 void TouchTransfer_Ships(aref game, aref view)
 {
 	object icons = {Hull = "hull", Sails = "sail-full", Speed = "speed", Maneuver = "maneuver", AgainstWind = "upwind",
-	                Capacity = "capacity", Crew = "crew", sCannons = "caliber", CannonType = "cannon"};
-	object larger = {Hull = true, Speed = true, Maneuver = true, Capacity = true, Crew = true};
+	                Capacity = "capacity", Crew = "crew", sCannons = "caliber", CannonType = "cannon",
+	                MaxSpeed = "speed", Rig = "sail-full"};
+	object larger = {Hull = true, Speed = true, MaxSpeed = true, Maneuver = true, Capacity = true, Crew = true};
 	TouchTransfer_Heads(game, view, TouchTransfer_Kind(game.ours.type, game.ours.rank),
 	                    TouchTransfer_Kind(game.theirs.type, game.theirs.rank));
 	aref rows;
@@ -334,7 +346,10 @@ void TouchTransfer_Crew(aref game, aref view)
 	theirs.after = all - after;
 	makearef(rows, view.rows);
 	TouchLib_Crews(rows, ours, theirs);
-	view.crew.food = game.crew.food;
+	aref from, to;
+	makearef(from, game.crew);
+	makearef(to, view.crew);
+	TouchLib_Notes(from, to);
 	object q = {value = after, min = 0, max = all, zones = true, origin = men, lessLabel = UiText("trade.give"),
 	            moreLabel = UiText("trade.take"), label = game.ours.name, lessAll = UiText("transfer.give_men"),
 	            moreAll = UiText("transfer.take_men"), summary = "-", all = true,
@@ -718,6 +733,16 @@ void TouchTransfer_TabTap(aref ui, aref game, string value)
 	bool crew = CheckAttribute(game, "crew");
 	TouchTransfer.ships = id == "ships";
 	if (id == "crew" && !crew && sti(game.crewTab.can)) { TouchAdpTransfer_Crew(ui, true); UiHold(); return; }
+	if (TouchLib_StartsWith(id, "page-"))
+	{
+		int page = TouchLib_TapIndex(TouchLib_Cut(id, 5, strlen(id)), TouchLib_Count(game, "pages"), "the goods' page");
+		if (crew || !sti(TouchLib_Item(game, "pages", page).selected))
+		{
+			TouchAdpTransfer_Page(ui, page);
+			UiHold();
+			return;
+		}
+	}
 	if (id != "crew" && crew) { TouchAdpTransfer_Crew(ui, false); UiHold(); return; }
 	UiRebuild();
 }

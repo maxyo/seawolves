@@ -204,6 +204,9 @@
 - Закупка товаров для казначея: столбцы подписаны словами, выбранный товар и сколько его закупать — справа от списка.
 - Обмен с кораблём: экипажи сравниваются строка за строкой, с пределами команды каждого корабля — нехватка или избыток
   людей видны красным ещё до обмена. Показатели обоих кораблей видны все сразу, рядом — картина чужого корабля.
+- Caribbean Legend: обмен с кораблём показывает орудия на своей вкладке, показатели обоих кораблей, золото и запасы;
+  каюта и снятие орудий — рядом с кораблём. Наём команды говорит о жалованье и на сколько дней хватит еды, рома и лекарств.
+- Обмен с кораблём: сколько матросов переманить, предлагается верно, а не больше, чем согласны перейти.
 - Назначение капитана на корабль: все семь морских навыков и сведения о выбранном видны сразу, без прокрутки.
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
 - Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
@@ -432,6 +435,10 @@
 - The treasurer's purchase list: its columns are named in words, the chosen goods and how many to buy stand beside the list.
 - Exchange with a ship: the crews compared line by line with the limits of each ship's crew, too few or too many men in
   red before you send them. All figures of both ships are in view at once, beside a picture of the other ship.
+- Caribbean Legend: the exchange with a ship shows the guns on a tab of their own, the figures of both ships, money and
+  supplies; the cabin and taking the guns off stand beside the ship. Hiring tells the wages and how many days food, rum
+  and medicine will last.
+- Exchange with a ship: how many of her men may come over to you is offered right, never more than are willing.
 - Appointing a ship's captain: all seven ship skills of the chosen one and what is known of him are in view at once.
 - Caribbean Legend: the shipyard opens in the new look, with the sum of the purchase after the exchange as the game
   counts it.

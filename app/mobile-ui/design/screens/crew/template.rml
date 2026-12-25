@@ -2,7 +2,7 @@
 <div class="sw-main"><c-panel pad="0" gap="0" style="width: 100%; height: 100%"><div class="sw-cols">
 <div class="sw-crews"><c-compare heads="{{ json(heads) }}" rows="{{ json(rows) }}" row="40"/></div>
 <c-dock><div class="sw-about"><div class="sw-price"><c-icon icon="money" size="24" tone="brass"/><ui-clamp class="sw-k" lines="1" min-size="@{type.min}" text="{{ tr('crew.price') }}"/><div class="sw-v">{{price}}</div></div>
-<t-for each="notes" as="n"><div class="sw-note"><c-icon icon="{{n.icon}}" size="18" tone="brass"/><ui-clamp class="sw-note-text" lines="1" min-size="@{type.min}" text="{{n.text}}"/></div></t-for>
+<t-if test="len(notes) > 0"><c-notes items="{{ json(notes) }}"/></t-if>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if></div>
 <c-quantity id="crew" stack="1" props="{{ json(q) }}" style="width: 100%"/>
 <c-button id="primary" class="sw-do" variant="primary" label="{{primary.label}}" sub="{{primary.sub}}" disabled="{{ primary.disabled ? 1 : 0 }}" reason="{{primary.reason}}" busy="{{ primary.busy ? 1 : 0 }}" style="width: 100%"/></c-dock>

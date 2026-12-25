@@ -37,10 +37,6 @@ int TouchLegCrew_Figure(aref model, string nodes)
 	return UiAmount(model.(node).label, node);
 }
 
-// The ship's other lines, by what each is of: its upkeep and how long its supplies last.
-string TouchLegCrew_Notes[4] = {"MONEY_SHIP", "FOOD_SHIP", "RUM_SHIP", "MEDICAMENT_SHIP"};
-string TouchLegCrew_Of[4] = {"money", "food", "rum", "medicine"};
-
 void TouchAdpCrew_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -74,16 +70,7 @@ void TouchAdpCrew_State(aref ui, aref out)
 	object purse;
 	out.purse = "";
 	if (TouchLegLib_Purse(model, &purse)) out.purse = purse.value;
-	aref notes;
-	makearef(notes, out.notes);
-	for (int i, string node: TouchLegCrew_Notes)
-	{
-		string note = UiOneLine(TouchLegLib_Label(model, node));
-		if (note == "") continue;
-		aref at = TouchLib_Add(notes, "n");
-		at.of = TouchLegCrew_Of[i];
-		at.text = note;
-	}
+	TouchLegLib_Notes(model, out);
 	ref captain = TouchLegLib_ScrollCaptain("SHIPS_SCROLL");
 	aref crew;
 	makearef(crew, out.ship);

@@ -344,16 +344,17 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 	if (GetAttributesNum(tabs) == 0) DeleteAttribute(out, "tabs");
 }
 
-// Our money from the game's "Наши деньги 1 500 песо": out.value (its figure), out.currency (the string key
-// of what the merchant takes, "" money); false without OUR_GOLD.
+// Our money from the game's "Наши деньги 1 500 песо" (OUR_GOLD, in Caribbean Legend's hire QTY_OUR_GOLD): out.value
+// (its figure), out.currency (the string key of what the merchant takes, "" money); false without it.
 bool TouchLegLib_Purse(aref model, aref out)
 {
-	if (!CheckAttribute(model, "OUR_GOLD")) return false;
+	string node = TouchLegLib_Exit(model, "OUR_GOLD QTY_OUR_GOLD");
+	if (node == "") return false;
 	// The figure alone, in our groups of three (the games separate them with spaces of their own kinds).
-	out.value = TouchLib_Thousands(UiAmount(model.OUR_GOLD.label, "OUR_GOLD"));
+	out.value = TouchLib_Thousands(UiAmount(model.(node).label, node));
 	out.currency = "";
-	if (CheckAttribute(model, "OUR_GOLD.context.currency"))
-		if (model.OUR_GOLD.context.currency == "doubloons") out.currency = "trade.doubloons";
+	if (CheckAttribute(model, node + ".context.currency"))
+		if (model.(node).context.currency == "doubloons") out.currency = "trade.doubloons";
 	return true;
 }
 
@@ -477,6 +478,25 @@ void TouchLegLib_CrewLimits(ref captain, aref out)
 {
 	out.least = GetMinCrewQuantity(captain);
 	out.most = GetOptCrewQuantity(captain);
+}
+
+// A ship's lines of its window as out.notes.n<k>.{of, text}, by what each is of: its upkeep and how long its supplies
+// last.
+string TouchLegLib_NoteNodes[4] = {"MONEY_SHIP", "FOOD_SHIP", "RUM_SHIP", "MEDICAMENT_SHIP"};
+string TouchLegLib_NoteOf[4] = {"money", "food", "rum", "medicine"};
+
+void TouchLegLib_Notes(aref model, aref out)
+{
+	aref notes;
+	makearef(notes, out.notes);
+	for (int i, string node: TouchLegLib_NoteNodes)
+	{
+		string note = UiOneLine(TouchLegLib_Label(model, node));
+		if (note == "") continue;
+		aref at = TouchLib_Add(notes, "n");
+		at.of = TouchLegLib_NoteOf[i];
+		at.text = note;
+	}
 }
 
 // The character whose ship the game's ships' scroll `node` shows now (FillScrollImageWithCompanionShips keeps the

@@ -1,0 +1,10 @@
+{
+  "tag": "c-notes",
+  "doc": "Short lines beside a figure, each with its icon: what a ship costs and how long her supplies last. Two stand in a line where both fit, a long one has a line of its own and wraps.",
+  "props": {
+    "items": {"type": "json", "default": [], "doc": "[{icon, text}]", "shape": [{"icon": "text", "text": "text"}]}
+  },
+  "constants": {
+    "icon": 18
+  }
+}
