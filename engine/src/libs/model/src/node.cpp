@@ -147,6 +147,9 @@ float NODER::Trace(const glm::vec3 &src, const glm::vec3 &dst)
         glm::vec3 _src, _dst;
         _src = storm::math::inverseTransformPoint(glob_mtx, src);
         _dst = storm::math::inverseTransformPoint(glob_mtx, dst);
+        // in the mesh's own space, as the matrix may scale it
+        if (storm::model::SphereOffSegment(geo_center, geo_radius, _src, _dst - _src))
+            return best_dist;
         const auto ds = geo->Trace((GEOS::VERTEX &)_src, (GEOS::VERTEX &)_dst);
         if (ds < best_dist)
         {

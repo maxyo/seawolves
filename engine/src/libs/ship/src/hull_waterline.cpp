@@ -1,4 +1,5 @@
 #include "hull_waterline.h"
+#include "water_height.hpp"
 
 #include "core.h"
 #include "geos.h"
@@ -87,17 +88,9 @@ namespace
 // stations can describe; WaterHeight's steps also only converge while its local up rises at least this much.
 constexpr float kMinUp = 0.3f;
 
-// Local height at which the hull side at local (x, z) meets the sea: the sea's height under the point, brought into
-// the hull's frame along its local up (a few fixed-point steps: the sea varies slowly over a hull's beam).
 float WaterHeight(const glm::mat4 &world, SEA_BASE &sea, float x, float z, float y)
 {
-    const float up = world[1][1]; // world y per local y, >= kMinUp (HullWaterline)
-    for (int step = 0; step < 3; ++step)
-    {
-        const glm::vec3 p = storm::math::transformPoint(world, glm::vec3(x, y, z));
-        y -= (p.y - sea.WaveXZ(p.x, p.z)) / up;
-    }
-    return y;
+    return WaterHeightAt(world, [&sea](float at_x, float at_z) { return sea.WaveXZ(at_x, at_z); }, x, z, y);
 }
 } // namespace
 

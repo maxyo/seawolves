@@ -73,3 +73,23 @@ TEST_CASE("path_fingerprint")
     REQUIRE(tree(root / "seadogs.c") != 0);
     std::cout << "path fingerprint: rename/same-mtime edit/swap/add/remove detected PASS\n";
 }
+
+TEST_CASE("the hash of floats tells every one or two turned signs")
+{
+    float m[16];
+    for (int i = 0; i < 16; ++i)
+        m[i] = 0.3f + 0.7f * static_cast<float>(i);
+    const uint64_t hash = storm::hash::fnvFloats(m);
+    for (int i = 0; i < 16; ++i)
+        for (int j = i; j < 16; ++j)
+        {
+            m[i] = -m[i];
+            if (j != i)
+                m[j] = -m[j];
+            CHECK(storm::hash::fnvFloats(m) != hash);
+            m[i] = -m[i];
+            if (j != i)
+                m[j] = -m[j];
+        }
+    CHECK(storm::hash::fnvFloats(m) == hash);
+}

@@ -1,5 +1,6 @@
 #include "loading_transaction.hpp"
 #include "rope.h"
+#include "rope_shape.hpp"
 #include "entity.h"
 #include "core.h"
 #include "math_inlines.h"
@@ -89,9 +90,6 @@ void ROPE::SetDevice()
 
 void ROPE::Execute(uint32_t Delta_Time)
 {
-    uint64_t rtm;
-    RDTSC_B(rtm);
-
     if (bFirstRun)
         FirstRun();
     if (bYesDeleted)
@@ -99,79 +97,77 @@ void ROPE::Execute(uint32_t Delta_Time)
 
     if (bUse)
     {
-        vertBuf = static_cast<ROPEVERTEX *>(RenderService->LockVertexBuffer(vBuf));
-        if (vertBuf)
-        {
-            const auto dtime = static_cast<float>(Delta_Time) * .02f;
-            for (auto i = 0; i < ropeQuantity; i++)
-            {
-                if (rlist[i]->bUse && !gdata[rlist[i]->HostGroup].bDeleted)
-                    SetVertexes(rlist[i], dtime);
-                else if (rlist[i]->len != 0.f) // set all vertex to point(0,0,0)
-                {
-                    const auto nulVect = glm::vec3(0.f, 0.f, 0.f);
-                    for (auto idx = rlist[i]->sv; idx < rlist[i]->sv + rlist[i]->nv; idx++)
-                        vertBuf[idx].pos = nulVect;
-                }
-            }
-
-            RenderService->UnLockVertexBuffer(vBuf);
-        }
+        const auto dtime = static_cast<float>(Delta_Time) * .02f;
+        for (auto i = 0; i < ropeQuantity; i++)
+            if (rlist[i]->bUse && !gdata[rlist[i]->HostGroup].bDeleted)
+                Move(rlist[i], dtime);
+        for (auto i = 0; i < groupQuantity; i++)
+            gdata[i].moved = true;
     }
-
-    RDTSC_E(rtm);
-    execute_tm = rtm;
 }
 
 void ROPE::Realize(uint32_t Delta_Time)
 {
-    if (bUse)
+    if (!bUse || (Delta_Time == 0 && !storm::loading::active))
+        return;
+
+    glm::vec3 cp, ca;
+    float pr;
+    RenderService->GetCamera(cp, ca, pr);
+    pr = tanf(pr * .5f);
+    // the ropes of a ship are drawn up to the maximum distance
+    const auto drawn = [&](const GROUPDATA &group) {
+        return !group.bDeleted && group.nt != 0 && nVert != 0 &&
+               storm::math::lengthSquared(storm::math::pos(*group.pMatWorld) - cp) * pr < fMaxRopeDist;
+    };
+
+    if (RenderService->TechniqueExecuteStart("ShipRope"))
     {
-        uint64_t rtm;
-
-        RDTSC_B(rtm);
-        if (Delta_Time == 0 && !storm::loading::active)
-        {
-            // draw mirror rope
-        }
-        else
-        {
-            // draw nature rope
-            glm::vec3 cp, ca;
-            float pr;
-            RenderService->GetCamera(cp, ca, pr);
-            pr = tanf(pr * .5f);
-
-            const auto bDraw = RenderService->TechniqueExecuteStart("ShipRope");
-
-            if (bDraw)
+        SetMovedVertexes(drawn);
+        for (auto i = 0; i < groupQuantity; i++)
+            if (drawn(gdata[i]))
             {
-                for (auto i = 0; i < groupQuantity; i++)
-                    if (!gdata[i].bDeleted && gdata[i].nt != 0 && nVert != 0)
-                        if ((storm::math::lengthSquared(storm::math::pos(*gdata[i].pMatWorld) - cp)) * pr < fMaxRopeDist)
-                        // if the distance to the ship is not more than the maximum
-                        {
-                            static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))
-                                ->SetLightAndFog(true);
-                            RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[i].pMatWorld));
-                            const storm::render::PreviousWorld moved(gdata[i].motion.Track(*gdata[i].pMatWorld));
+                static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->SetLightAndFog(true);
+                RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[i].pMatWorld));
+                const storm::render::PreviousWorld moved(gdata[i].motion.Track(*gdata[i].pMatWorld));
 
-                            RenderService->TextureSet(0, texl);
-                            RenderService->SetMaterial(mat);
-                            RenderService->DrawBuffer(vBuf, sizeof(ROPEVERTEX), iBuf, 0, nVert, gdata[i].st,
-                                                      gdata[i].nt);
-                            static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))
-                                ->RestoreLightAndFog();
-                        }
-                while (RenderService->TechniqueExecuteNext())
-                {
-                }
+                RenderService->TextureSet(0, texl);
+                RenderService->SetMaterial(mat);
+                RenderService->DrawBuffer(vBuf, sizeof(ROPEVERTEX), iBuf, 0, nVert, gdata[i].st, gdata[i].nt);
+                static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->RestoreLightAndFog();
             }
-
-            RDTSC_E(rtm);
-            realize_tm = rtm;
+        while (RenderService->TechniqueExecuteNext())
+        {
         }
     }
+}
+
+// The vertices of the groups that are drawn and have moved since theirs were set
+template <class DRAWN> void ROPE::SetMovedVertexes(const DRAWN &drawn)
+{
+    vertBuf = nullptr;
+    for (auto i = 0; i < groupQuantity; i++)
+    {
+        auto &group = gdata[i];
+        if (!group.moved || !drawn(group))
+            continue;
+        if (!vertBuf)
+            vertBuf = static_cast<ROPEVERTEX *>(RenderService->LockVertexBuffer(vBuf));
+        if (!vertBuf)
+            return;
+        for (auto n = 0; n < group.ropeQuantity; n++)
+        {
+            const auto *const rope = rlist[group.ropeIdx[n]];
+            if (rope->bUse)
+                SetVertexes(rope);
+            else if (rope->len != 0.f) // set all vertex to point(0,0,0)
+                for (auto idx = rope->sv; idx < rope->sv + rope->nv; idx++)
+                    vertBuf[idx].pos = glm::vec3(0.f);
+        }
+        group.moved = false;
+    }
+    if (vertBuf)
+        RenderService->UnLockVertexBuffer(vBuf);
 }
 
 uint64_t ROPE::ProcessMessage(MESSAGE &message)
@@ -397,61 +393,41 @@ void ROPE::SetVertexes()
         for (int rn = 0; rn < ropeQuantity; rn++)
             if (rlist[rn]->bUse && !rlist[rn]->bDeleted && !gdata[rlist[rn]->HostGroup].bDeleted)
             {
-                SetVertexes(rlist[rn], 0.f);
+                Move(rlist[rn], 0.f);
+                SetVertexes(rlist[rn]);
                 SetTextureGrid(rlist[rn]);
             }
+        for (int gn = 0; gn < groupQuantity; gn++)
+            gdata[gn].moved = false;
 
         RenderService->UnLockVertexBuffer(vBuf);
     }
 }
 
-void ROPE::SetVertexes(ROPEDATA *pr, float dtime) const
+// The rope's ends in the ship's space and its sway now; the sway goes on by dtime
+void ROPE::Move(ROPEDATA *pr, float dtime) const
 {
-    // set rope shape parameters
-    float deepVal;
-    pr->segnum = 0;
-    deepVal = pr->ropeWave * (MIN_DEEP_MUL + VAR_DEEP_MUL * sinf(pr->angDeep));
-    pr->vDeep.x = deepVal * sinf(VAR_ROTATE_ANGL * sinf(pr->angRot));
-    pr->vDeep.y = deepVal;
-    pr->vDeep.z = 0.;
+    const auto &ship = *gdata[pr->HostGroup].pMatWorld;
+    pr->shipBeg = storm::math::inverseTransformPoint(ship, storm::math::transformPoint(*pr->bMatWorld, pr->pBeg));
+    pr->shipEnd = storm::math::inverseTransformPoint(ship, storm::math::transformPoint(*pr->eMatWorld, pr->pEnd));
+
+    pr->nowDeep = pr->angDeep;
+    pr->nowRot = pr->angRot;
     pr->angDeep += DEEP_CHANGE_SPEED * dtime;
     if (pr->angDeep > 2.f * PI)
         pr->angDeep = 0.f;
     pr->angRot += ROTATE_SPEED * dtime;
     if (pr->angRot > 2.f * PI)
         pr->angRot = 0.f;
+}
 
-    int vertnum = pr->sv;
-
-    glm::vec3 cvb, cve;
-    // Get begin point into Ship coordinate
-    cvb = storm::math::inverseTransformPoint(*gdata[pr->HostGroup].pMatWorld, storm::math::transformPoint(*pr->bMatWorld, pr->pBeg));
-    // Get end point into Ship coordinate
-    cve = storm::math::inverseTransformPoint(*gdata[pr->HostGroup].pMatWorld, storm::math::transformPoint(*pr->eMatWorld, pr->pEnd));
-
-    // Set the first and last points of the rope
-    vertBuf[vertnum].pos = cvb;
-    vertBuf[vertnum + pr->nv - 1].pos = cve;
-
-    cvb += pr->cv;
-
-    vertnum++;
-
-    const glm::vec3 dtV = (cve - cvb - pr->cv) / static_cast<float>(pr->segquant);
-    const glm::vec3 deepV = pr->vDeep * (4.f / static_cast<float>(pr->segquant * pr->segquant));
-    for (int segn = 0; segn <= pr->segquant; segn++)
-    {
-        glm::vec3 cv = cvb;
-        if (pr->bMakeWave)
-            cv += deepV * static_cast<float>(segn * (pr->segquant - segn));
-
-        // set new coordinates in the current section
-        for (int i = 0; i < ROPE_EDGE; i++)
-            vertBuf[vertnum + i].pos = cv + pr->pos[i];
-
-        cvb += dtV;
-        vertnum += ROPE_EDGE;
-    }
+void ROPE::SetVertexes(const ROPEDATA *pr) const
+{
+    glm::vec3 sag;
+    if (pr->bMakeWave)
+        sag = storm::rigging::RopeSag(pr->ropeWave, MIN_DEEP_MUL, VAR_DEEP_MUL, VAR_ROTATE_ANGL, pr->nowDeep, pr->nowRot);
+    storm::rigging::SetRopeVertices(vertBuf + pr->sv, pr->shipBeg, pr->shipEnd, pr->cv, pr->pos, pr->segquant,
+                                    pr->bMakeWave ? &sag : nullptr);
 }
 
 void ROPE::AddLabel(GEOS::LABEL &lbl, NODE *nod, bool bDontSage)
@@ -646,7 +622,6 @@ void ROPE::AddLabel(GEOS::LABEL &lbl, NODE *nod, bool bDontSage)
 
             rd->angDeep = 0.f;
             rd->angRot = 0.f;
-            rd->vDeep = glm::vec3(0.f);
 
             if (const auto sailEI = core.GetEntityId("sail"))
             {
@@ -877,7 +852,6 @@ void ROPE::SetAdd(int firstNum)
             rlist[rn]->bUse = true;
             rlist[rn]->nv = (rlist[rn]->segquant + 1) * ROPE_EDGE + 2;
             rlist[rn]->nt = (rlist[rn]->segquant + 1) * ROPE_EDGE * 2;
-            rlist[rn]->segnum = 0;
             if (rlist[rn]->segquant <= 2)
                 rlist[rn]->ropeWave = -ROPE_WAVE * .2f;
             else

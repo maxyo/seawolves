@@ -198,20 +198,11 @@ void SUNGLOW::Realize(uint32_t Delta_Time)
     if (Delta_Time)
         bVisibleFlare = bTempVisibleFlare;
 
-    bVisible = true;
-    fMinAlphaValue = 0.0f;
-
-    auto fSunTrace = LayerTrace(vCamPos, core.GetEntityIds(SUN_TRACE));
-    auto fSailTrace = LayerTrace(vCamPos, core.GetEntityIds(SAILS_TRACE));
-
-    if (fSunTrace <= 1.0f || fSailTrace <= 1.0f)
-        bVisible = false;
-    if (fSailTrace <= 1.0f && fSunTrace > 1.0f)
-    {
-        bVisible = false;
-        fMinAlphaValue = 0.2f;
-    }
-
+    // Behind the sails alone some of the glow remains; behind anything else none.
+    const bool hidden = LayerTrace(vCamPos, core.GetEntityIds(SUN_TRACE)) <= 1.0f;
+    const bool behindSails = !hidden && LayerTrace(vCamPos, core.GetEntityIds(SAILS_TRACE)) <= 1.0f;
+    bVisible = !hidden && !behindSails;
+    fMinAlphaValue = behindSails ? 0.2f : 0.0f;
 
     RS_RECT rs_rect;
 

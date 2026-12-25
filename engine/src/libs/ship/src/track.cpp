@@ -5,7 +5,6 @@
 #include "math_inlines.h"
 
 #include <algorithm>
-#include <cfloat>
 
 namespace
 {
@@ -397,8 +396,12 @@ bool ShipTracks::ShipTrack::InView(const PLANE *planes)
         if (!bNoHeightFieldLogged)
             core.Trace("ERROR: ship tracks: the sea reports no height field: the trails are drawn without a view test");
         bNoHeightFieldLogged = true;
+        for (auto *track : {&aTrack1, &aTrack2})
+            for (Track &T : *track)
+                T.shown = true;
         return true;
     }
+    fLowestSea = field.lowest;
     float fFov;
     glm::vec3 vCamPos, vCamAng;
     pRS->GetCamera(vCamPos, vCamAng, fFov);
@@ -406,23 +409,17 @@ bool ShipTracks::ShipTrack::InView(const PLANE *planes)
     // The heights PrepareVertices gives: the lift (0.4..1.4 of it across the first ribbon) plus the sea's height,
     // within the field's bounds this frame.
     const float lift[3] = {0.4f * fWaveUP, fWaveUP, 1.4f * fWaveUP};
-    glm::vec3 lo(FLT_MAX, *std::min_element(lift, lift + 3) + field.lowest, FLT_MAX);
-    glm::vec3 hi(-FLT_MAX, *std::max_element(lift, lift + 3) + field.highest, -FLT_MAX);
-    const auto strips = [&](const std::vector<Track> &track, float wobble) {
-        if (track.size() < 2)
-            return;
-        for (const Track &T : track)
-        {
+    const float lowest = *std::min_element(lift, lift + 3) + field.lowest;
+    const float highest = *std::max_element(lift, lift + 3) + field.highest;
+    const auto mark = [&](std::vector<Track> &track, float wobble) {
+        return storm::ship::MarkTrackStrips<glm::vec3>(planes, 4, track, [&](const Track &T, glm::vec3 &lo, glm::vec3 &hi) {
             const float reach = T.fWidth * 0.5f * (1.0f + wobble); // the farthest TrackFoamOffset
-            lo.x = std::min(lo.x, T.vPos.x - reach);
-            lo.z = std::min(lo.z, T.vPos.z - reach);
-            hi.x = std::max(hi.x, T.vPos.x + reach);
-            hi.z = std::max(hi.z, T.vPos.z + reach);
-        }
+            lo = {T.vPos.x - reach, lowest, T.vPos.z - reach};
+            hi = {T.vPos.x + reach, highest, T.vPos.z + reach};
+        });
     };
-    strips(aTrack1, kWobble1);
-    strips(aTrack2, kWobble2);
-    return lo.x <= hi.x && !storm::ship::TrackBoxOutside(planes, 4, lo, hi);
+    const bool first = mark(aTrack1, kWobble1), second = mark(aTrack2, kWobble2);
+    return first || second;
 }
 
 void ShipTracks::ShipTrack::PrepareVertices()
@@ -451,7 +448,7 @@ void ShipTracks::ShipTrack::PrepareVertices()
                     px += T.vPos.x;
                     pz += T.vPos.z;
                     auto &v = pV[i * dwTrackStep1 + x];
-                    v.vPos = glm::vec3(px, fWaveUP * (1.4f - fabsf((k * 2.0f) - 1.0f)) + pSea->WaveXZ(px, pz), pz) - vCurPos;
+                    v.vPos = glm::vec3(px, fWaveUP * (1.4f - fabsf((k * 2.0f) - 1.0f)) + (T.shown ? pSea->WaveXZ(px, pz) : fLowestSea), pz) - vCurPos;
                     v.tu = k;
                     v.tv = T.fTV;
                     v.dwColor = ARGB(T.fAlpha * storm::ship::TrackFoamKeep(columns[x].pattern, age) * 255.0f, 0, 0, 0);
@@ -477,7 +474,7 @@ void ShipTracks::ShipTrack::PrepareVertices()
                     px += T.vPos.x;
                     pz += T.vPos.z;
                     auto &v = pV[i * dwTrackStep2 + x];
-                    v.vPos = glm::vec3(px, fWaveUP + pSea->WaveXZ(px, pz), pz) - vCurPos;
+                    v.vPos = glm::vec3(px, fWaveUP + (T.shown ? pSea->WaveXZ(px, pz) : fLowestSea), pz) - vCurPos;
                     v.tu = static_cast<float>(x) / (fTrackStep2 - 1.0f);
                     v.tv = T.fTV * 6.0f;
                     v.dwColor = ARGB(T.fAlpha * storm::ship::TrackFoamKeep(columns[x].pattern, age) * 255.0f, 0, 0, 0);

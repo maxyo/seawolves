@@ -10,6 +10,7 @@
 #include "../../i_common/particle.h"
 #include "../data_source/field_list.h"
 #include "name_parser.h"
+#include "particle_slots.h"
 
 class ParticleSystem;
 class ParticleManager;
@@ -20,28 +21,12 @@ class ModelProcessor
     ParticleManager *pMasterManager;
     GeomNameParser Parser;
 
-    struct MemArrayItem
-    {
-        MDL_ParticleData pData;
-        bool Free;
-
-        MemArrayItem()
-            : pData()
-        {
-            Free = true;
-        }
-    };
-
-    MemArrayItem *pMemArray;
+    ParticleSlots<MDL_ParticleData> Slots;
 
     std::vector<MDL_ParticleData *> Particles;
 
-    MDL_ParticleData *AllocParticle() const;
-    void FreeParticle(MDL_ParticleData *pItem) const;
-
   public:
     ModelProcessor(ParticleManager *pManager);
-    ~ModelProcessor();
 
     void AddParticle(ParticleSystem *pSystem, const glm::vec3 &velocity_dir, const glm::vec3 &pos, const glm::mat4 &matWorld,
                      float EmitterTime, float EmitterLifeTime, FieldList *pFields, uint32_t *pActiveCount,

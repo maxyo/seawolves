@@ -10,20 +10,13 @@ class DataGraph
 {
     std::string Name;
 
-    // when was the last time the value was read
-    float MaxCachedTime;
-    float MinCachedTime;
-    // What was the index of this time
-    uint32_t MaxCachedIndex;
-    uint32_t MinCachedIndex;
-
     std::vector<GraphVertex> MinGraph;
     std::vector<GraphVertex> MaxGraph;
 
-    void ResetCachedTime();
-
-    float GetMinAtTime(float Time, float LifeTime);
-    float GetMaxAtTime(float Time, float LifeTime);
+    // The value of a graph at its time; past the last vertex it is 0
+    static float At(const std::vector<GraphVertex> &graph, float Time);
+    // The time in the graph's units: seconds, or per cent of the lifetime for a relative graph
+    float GraphTime(float Time, float LifeTime) const;
 
     bool bRelative;
     bool bNegative;
@@ -42,8 +35,8 @@ class DataGraph
     bool GetRelative() const;
 
     // Get value (Current time, Random factor [0..1])
-    float GetValue(float Time, float LifeTime, float K_rand);
-    float GetRandomValue(float Time, float LifeTime);
+    float GetValue(float Time, float LifeTime, float K_rand) const;
+    float GetRandomValue(float Time, float LifeTime) const;
 
     // Set the "default"
     void SetDefaultValue(float MaxValue, float MinValue);

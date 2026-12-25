@@ -1,6 +1,7 @@
 #include "core.h"
 #include "entity.h"
 #include "modelr.h"
+#include "node_cull.hpp"
 #include "skinned_trace.hpp"
 #include "loading_transaction.hpp"
 
@@ -505,11 +506,8 @@ float MODELR::Trace(const glm::vec3 &src, const glm::vec3 &dst)
         if (root->geo->Pending())
             return 2.0f; // its files are still being read: nothing to hit yet
         // check for bounding spheres intersection
-        glm::vec3 lmn = dst - src;
-        float dist2ray2 = storm::math::lengthSquared(glm::cross(storm::math::transformPoint(root->glob_mtx, root->center) - src, lmn));
-        float dlmn = storm::math::lengthSquared(lmn);
-        // hierarchy test
-        if (dist2ray2 > dlmn * root->radius * root->radius)
+        if (storm::model::SphereOffSegment(storm::math::transformPoint(root->glob_mtx, root->center), root->radius, src,
+                                           dst - src))
             return 2.0f;
 
         // get bones
