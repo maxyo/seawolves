@@ -29,9 +29,10 @@ c-trade-list .tl-head > .tl-hq { margin-left: -@{spec.gap}dp; }
 c-trade-list .tl-chipbox { position: relative; flex: 1 1 0; min-width: 0; margin: 0 0 0 -10dp; }
 c-trade-list .tl-chips { width: 100%; display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
 /* the line under the chosen chip is the only one there; a word that goes on past the edge fades */
-c-trade-list .tl-chips scrollbarhorizontal { height: 0; }
+c-trade-list .tl-chips scrollbarhorizontal, c-trade-list .tl-chips scrollbarhorizontal sliderbar { height: 0; min-height: 0; }
 c-trade-list .tl-chipfade { position: absolute; right: 0; top: 0; bottom: 0; width: 16dp; pointer-events: none; decorator: linear-gradient(90deg, @{color.woodHead/0}, @{color.woodHead}); }
 c-trade-list .tl-chip { font-family: "@{font.carved}"; font-weight: normal; flex: 0 0 auto; box-sizing: border-box; min-width: @{size.touch}dp; text-align: center; height: @{spec.chip}dp; padding: 0 @{space.lg}dp; font-size: @{type.small}dp; line-height: @{spec.chip}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3dp @{color.brass/0}; }
+c-trade-list .tl-chipmark { display: none; }
 c-trade-list .tl-chip.sel { color: @{color.textSelected}; decorator: linear-gradient(@{color.brassGlow/.08}, @{color.brassGlow/.38}); border-bottom-color: @{color.brassLit}; }
 c-trade-list .tl-chip.pressed { background-color: @{color.brassGlow/.3}; }
 c-trade-list .tl-chip.off { color: @{color.glyphDisabled}; }
@@ -120,10 +121,24 @@ c-trade-list .tl-deal { flex: 0 0 auto; border-top: 1dp @{color.brassLine/.25}; 
 c-trade-list .tl-slot { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
 
-/* a phone of 780 dp: the chips of the name column keep their words («В трюме», «Выгодно»): closer chips, closer columns */
+/* a game's five categories: on a phone the inventory's marks stand for their words, a long press names them; with both
+   prices the other side's stock steps aside (the slider's far end is all of it) */
+@media (max-width: @{spec.crowdBelow}dp) {
+    c-trade-list .tl-chips.crowd .tl-chip { flex: 1 0 auto; padding: 0; }
+    c-trade-list .tl-chips.crowd .tl-chip.marked .tl-chipword { display: none; }
+    c-trade-list .tl-chips.crowd .tl-chip.marked .tl-chipmark { display: inline-block; vertical-align: middle; }
+}
+
+/* a phone of 780 dp: the chips of the name column keep their words («В трюме», «Выгодно») whole: closer columns */
 @media (max-width: @{spec.compactBelow}dp) {
     /* the words share the room there is */
-    c-trade-list .tl-chip { flex: 1 0 auto; padding: 0 2dp; text-align: center; }
+    c-trade-list .tl-chip { flex: 1 0 auto; padding: 0 4dp; text-align: center; }
+    /* three filters: the plain face, narrower than the carved one */
+    c-trade-list .tl-chips.many .tl-chip { font-family: "@{font.body}"; font-size: @{type.caption}dp; }
+    /* the fade begins past the last word */
+    c-trade-list .tl-chipfade { width: 8dp; }
+    c-trade-list .tl-chips.many .tl-chip:last-child { padding-right: 8dp; }
+    c-trade-list.prices.crowded .tl-hcol[data-col="1"], c-trade-list.prices.crowded .tl-cell[data-col="1"] { display: none; }
     c-trade-list.prices.dense .tl-head, c-trade-list.prices.dense .tl-line { gap: 7dp; }
     c-trade-list.prices.dense .tl-head > .tl-hq { margin-left: -7dp; }
 }
@@ -158,7 +173,10 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-dock { min-width: @{spec.dockNarrow}dp; width: @{spec.dockNarrow}dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
     c-trade-list.prices .tl-hcol[data-col="1"], c-trade-list.prices .tl-cell[data-col="1"] { display: none; }
     c-trade-list.dense .tl-head, c-trade-list.dense .tl-line { gap: 6dp; padding-left: 6dp; padding-right: 6dp; }
-    c-trade-list .tl-chips { margin-left: -6dp; }
+    c-trade-list .tl-chipbox { margin-left: -6dp; }
+    /* three words do not fit in every language: the marks stand for two of them, a long press names them */
+    c-trade-list .tl-chip.marked .tl-chipword { display: none; }
+    c-trade-list .tl-chip.marked .tl-chipmark { display: inline-block; vertical-align: middle; }
     c-trade-list .tl-chip { padding: 0 4dp; font-size: @{type.caption}dp; }
     c-trade-list .tl-side { padding-right: 6dp; }
     c-trade-list .tl-side + .tl-side { padding-left: 6dp; }

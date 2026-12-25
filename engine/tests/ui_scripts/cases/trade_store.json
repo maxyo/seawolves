@@ -656,10 +656,12 @@
        "selected": true
       },
       {
+       "icon": "capacity",
        "label": "<trade.in_hold>",
        "selected": false
       },
       {
+       "icon": "commerce",
        "label": "<trade.profitable>",
        "selected": false
       }
@@ -1672,10 +1674,12 @@
        "selected": true
       },
       {
+       "icon": "capacity",
        "label": "<trade.in_hold>",
        "selected": false
       },
       {
+       "icon": "commerce",
        "label": "<trade.profitable>",
        "selected": false
       }

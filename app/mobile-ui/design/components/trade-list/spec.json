@@ -10,7 +10,7 @@
     "dense": {"type": "bool", "default": false},
     "dock": {"type": "bool", "default": false},
     "rowTap": {"type": "bool", "default": true, "doc": "false: the rows only show something (a recipe's components): no tap, no press feedback"},
-    "filters": {"type": "json", "default": [], "shape": [{"disabled": "bool", "id": "text", "label": "text", "selected": "bool"}]},
+    "filters": {"type": "json", "default": [], "shape": [{"disabled": "bool", "icon": "text", "id": "text", "label": "text", "selected": "bool"}]},
     "quick": {"type": "text", "default": ""},
     "foot": {"type": "text", "default": "", "doc": "a footnote of the list, one quiet line under its rows (s-note `footId`, a tap reads it whole)"},
     "footId": {"type": "text", "default": ""},
@@ -18,7 +18,8 @@
     "empty": {"type": "text", "default": "", "doc": "what a list without rows says (c-empty)"}
   },
   "classes": {
-    "prices": "len(cols) > 3"
+    "prices": "len(cols) > 3",
+    "crowded": "len(filters) > 4"
   },
   "behaviors": ["press", "columns", "reveal"],
   "constants": {
@@ -33,6 +34,7 @@
     "dockNarrow": 264,
     "narrowBelow": 700,
     "compactBelow": 820,
+    "crowdBelow": 1100,
     "shortBelow": 380,
     "lowBelow": 340,
     "dockMax": 360,

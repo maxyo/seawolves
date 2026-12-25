@@ -482,12 +482,7 @@ void TouchAdpItems_State(aref ui, aref out)
 	ref chr = GetCharacter(sti(person.character));
 	object words;
 	TouchLegLib_Tabs(model, &words, out);
-	for (int n = 0; n < TouchLib_Count(out, "tabs"); n++)
-	{
-		aref tab = TouchLib_Item(out, "tabs", n);
-		tab.icon = "";
-		if (CheckAttribute(data, "tabs." + tab.id)) tab.icon = data.tabs.(tab.id);
-	}
+	TouchLegLib_TabIcons(data, "tabs", out);
 	TouchLegItems_Rows(ui, chr, out);
 	TouchLegItems_Slots(ui, chr, out);
 	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)

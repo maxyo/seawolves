@@ -783,30 +783,35 @@
      "filters": [
       {
        "disabled": false,
+       "icon": "chest",
        "id": "TABBTN_1",
        "label": "xxx",
        "selected": true
       },
       {
        "disabled": false,
+       "icon": "swords",
        "id": "TABBTN_2",
        "label": "xxxxxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "potion",
        "id": "TABBTN_3",
        "label": "xxxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "c-amulet",
        "id": "TABBTN_4",
        "label": "xxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "sack",
        "id": "TABBTN_5",
        "label": "xxxxxx",
        "selected": false
@@ -1688,30 +1693,35 @@
      "filters": [
       {
        "disabled": false,
+       "icon": "chest",
        "id": "TABBTN_1",
        "label": "xxx",
        "selected": true
       },
       {
        "disabled": false,
+       "icon": "swords",
        "id": "TABBTN_2",
        "label": "xxxxxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "potion",
        "id": "TABBTN_3",
        "label": "xxxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "c-amulet",
        "id": "TABBTN_4",
        "label": "xxxxxxx",
        "selected": false
       },
       {
        "disabled": false,
+       "icon": "sack",
        "id": "TABBTN_5",
        "label": "xxxxxx",
        "selected": false
