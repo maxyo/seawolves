@@ -170,7 +170,8 @@ class _Screen:
                 if kind == 'check':
                     links += [f'command = {step},select:{beside(r, to)}' for step, to in (
                         ('leftstep', c - 1), ('rightstep', c + 1)) if 0 <= to < len(cells)]
-                buttons = []
+                # one press is one change; a slider goes on while it is held
+                buttons = [] if kind == 'slider' else ['bOncePerPress = 1']
                 if kind == 'radio':
                     values = list(self.setting(name).get('values', {}))
                     at = self.style['radio']['at'].get(str(len(values))) or self.fail(f'{name}: no columns for its values')

@@ -524,7 +524,6 @@
         "La fuerza del color: 0 es gris, 100 es lo previsto.",
         "La forza del colore: 0 è grigio, 100 è come previsto."
       ],
-      "unit": "%",
       "step": 5
     },
     "tone_mapping": {

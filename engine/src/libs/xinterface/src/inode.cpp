@@ -1,5 +1,6 @@
 #include "inode.h"
 #include "mobile_action_frame.hpp"
+#include "press_repeat.hpp"
 #include <cstdarg>
 
 #include "core.h"
@@ -118,6 +119,8 @@ CINODE *CINODE::DoAction(int wActCode, bool &bBreakPress, bool bFirstPress)
     bBreakPress = m_bBreakPress;
     if (m_bLockStatus)
         return this;
+    if (!storm::xi::PressActs(m_bOncePerPress, wActCode, bFirstPress))
+        return nullptr;
 
     int i;
     for (i = 0; i < COMMAND_QUANTITY; i++)
@@ -552,6 +555,7 @@ bool CINODE::Init(INIFILE *ini1, const char *name1, INIFILE *ini2, const char *n
     }
 
     m_bMakeActionInDeclick = GetIniBool(ini1, name1, ini2, name2, "UseActionByDeclick", false);
+    m_bOncePerPress = GetIniBool(ini1, name1, ini2, name2, "bOncePerPress", false);
 
     LoadIni(ini1, name1, ini2, name2);
     return true;
