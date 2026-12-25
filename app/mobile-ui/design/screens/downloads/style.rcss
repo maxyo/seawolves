@@ -7,4 +7,4 @@ s-downloads .dl-list c-list-row.dl-plain { padding-right: 64dp; }
 s-downloads .dl-button { flex: 0 0 170dp; width: 170dp; }
 s-downloads .dl-empty { padding: 16dp 12dp 10dp 12dp; font-size: @{type.name}dp; color: @{color.text}; }
 s-downloads .dl-error { padding: 8dp 12dp 0 12dp; }
-s-downloads .dl-rows { display: flex; flex-direction: column; margin: -4dp 0; }
+s-downloads .dl-rows { display: flex; flex-direction: column; }

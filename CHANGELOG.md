@@ -271,6 +271,10 @@
 - Приказы компаньону: все восемь видны на телефоне сразу, без прокрутки. Лист приказов эскадре не
   меняет высоту, когда выбираешь другой корабль.
 - Экран запуска: вопрос «Где ваша игра?» читается и поверх парусов на узком телефоне.
+- Планшет: окна верфи (починка, орудия, выбор капитана) стоят в нижнем углу и по высоте своего содержимого, а не
+  висят сверху с пустым местом. Список «Что скачать?» показан целиком.
+- Немецкий и испанский: интерфейс везде обращается к игроку на «ты», прежде местами было «вы». Немецкое название
+  меткости больше не обрезается при выборе капитана.
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 
 **English**
@@ -555,6 +559,10 @@
 - Orders to a companion: all eight are seen on a phone at once, without scrolling. The sheet of a squadron
   keeps its height when another ship is chosen.
 - Launcher: the question "Where is your game?" is readable over the sails on a narrow phone.
+- Tablet: the shipyard's windows (repair, guns, choosing a captain) stand in the lower corner at the height of what
+  they say instead of hanging at the top with empty space. The list "What to download?" is shown whole.
+- German and Spanish: the interface addresses the player informally everywhere, in places it was formal. The German
+  name of accuracy is no longer cut when a captain is chosen.
 - To Each His Own: the death screen waits for a choice instead of closing by itself after five seconds; back leads to the
   main menu.
 
