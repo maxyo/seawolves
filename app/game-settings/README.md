@@ -27,7 +27,8 @@ settings; a heading written as a setting's name is that setting's label. A setti
 | `unavailable` | why a device cannot do it, when the general words do not say enough |
 
 The screens and scripts find a text by its string name: `settings.<setting>`, then `.hint`, `.alone`, `.needs`,
-`.unavailable`, `.v<value>`; `settings.heading.<heading>` and `settings.word.<word>`.
+`.unavailable`, `.v<value>`; `settings.heading.<heading>` and `settings.word.<word>`. The games' bitmap fonts have no «», — and ×: the packager writes
+what stands for them there.
 
 ## screens/<name>.json
 
@@ -44,6 +45,6 @@ once; otherwise it adds nothing and logs what differs. A line is named by a patt
 | `above`, `below` | the nodes the keys go to from the tabs up and from a page's last row down |
 | `top` | where a page's first row stands |
 | `style` | how a tab, a heading and each kind of row look as the game's own nodes, with the height of a row (`step`) |
-| `pages` | the tabs in order: the game's own nodes, or rows of `heading`, `slider`, `radio`, `check` (one or two in a row) and `space` |
+| `pages` | the tabs in order: the game's own nodes, or rows of `heading`, `slider`, `radio`, `check` (one or two in a row, a text up to the next one or to `right`) and `space` |
 
 A page's rows, their nodes' names (`GS_<SETTING>`) and the way of the keys through them are written by the packager.

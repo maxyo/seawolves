@@ -1,0 +1,212 @@
+{
+  "$comment": "The options screen of «Корсары: Каждому своё» 1.7.3 (option_screen): three pages of ours behind tabs over its left panel. README.md in the folder above.",
+  "screen": "RESOURCE/INI/interfaces/option_screen.ini",
+  "script": "interface/settings/legacy_option_screen_rows.h",
+  "edits": [
+    {
+      "section": "HARDWARE_SETTINGS",
+      "expect": ["position = 7,40,406,592"]
+    },
+    {
+      "section": "TITLES_IMAGES",
+      "expect": ["groupName = main_icons"],
+      "remove": ["picture = skillborder,*,pos:{20,46,394,66}"],
+      "move": {
+        "picture = skillborder,*,pos:{20,181,394,201}": "{page1}_IMAGES",
+        "picture = skillborder,*,pos:{20,229,394,249}": "{page1}_IMAGES",
+        "picture = skillborder,*,pos:{20,279,394,299}": "{page1}_IMAGES",
+        "picture = skillborder,*,pos:{20,340,394,360}": "{page1}_IMAGES",
+        "picture = skillborder,*,pos:{20,394,394,414}": "{page1}_IMAGES",
+        "picture = skillborder,*,pos:{20,489,394,509}": "{page1}_IMAGES"
+      }
+    },
+    {
+      "section": "TITLES_STR",
+      "remove": ["string = Video Settings,*,pos:{206,47},*"],
+      "move": {
+        "string = Gamma,*": "{page1}_STRINGS",
+        "string = Brightness,*": "{page1}_STRINGS",
+        "string = Contrast,*": "{page1}_STRINGS",
+        "string = Glow,*": "{page1}_STRINGS",
+        "string = Sea Detail,*": "{page1}_STRINGS",
+        "string = Herb Quantity,*": "{page1}_STRINGS",
+        "string = HUD,*": "{page1}_STRINGS",
+        "string = HudMin,*": "{page1}_STRINGS",
+        "string = HudMax,*": "{page1}_STRINGS",
+        "string = SEACAMPERSP,*": "{page1}_STRINGS",
+        "string = Sounds,*": "{page1}_STRINGS",
+        "string = Music Volume,*": "{page1}_STRINGS",
+        "string = Sound Volume,*": "{page1}_STRINGS",
+        "string = Dialog Volume,*": "{page1}_STRINGS",
+        "string = Other Settings,*": "{page1}_STRINGS"
+      }
+    },
+    {
+      "section": "GAMMA_SLIDE",
+      "expect": ["position = 108,75,390,90"],
+      "replace": {"command = upstep,select:BTN_CANCEL": "command = upstep,select:{tab1}"}
+    },
+    {
+      "section": "DIALOG_SLIDE",
+      "expect": ["position = 108,468,390,483", "command = downstep,select:VMOUSE_SENSITIVITY_SLIDE"]
+    },
+    {
+      "section": "VMOUSE_SENSITIVITY_SLIDE",
+      "replace": {"command = upstep,select:DIALOG_SLIDE": "command = upstep,event:GameSettingsLast"}
+    },
+    {
+      "section": "BTN_OK",
+      "expect": ["command = click,event:eventBtnAction", "command = activate,event:eventBtnAction", "command = deactivate,event:exitCancel"],
+      "replace": {"command = downstep,select:GAMMA_SLIDE": "command = downstep,event:GameSettingsTab"}
+    },
+    {
+      "section": "BTN_CANCEL",
+      "expect": ["command = click,event:exitCancel", "command = activate,event:exitCancel", "command = deactivate,event:exitCancel"],
+      "replace": {"command = downstep,select:GAMMA_SLIDE": "command = downstep,event:GameSettingsTab"}
+    }
+  ],
+  "window": "MAIN_WINDOW",
+  "above": "BTN_CANCEL",
+  "below": "VMOUSE_SENSITIVITY_SLIDE",
+  "top": 76,
+  "style": {
+    "tab": {
+      "at": [20, 113.5, 207, 300.5],
+      "nodes": [
+        {
+          "type": "PICTURE", "priority": 120, "name": "{node}", "focus": true,
+          "lines": [
+            "command = click,event:GameSettingsTab,select:{node}",
+            "command = leftstep,event:GameSettingsTab",
+            "command = rightstep,event:GameSettingsTab",
+            "command = deactivate,event:exitCancel",
+            "position = {x},44,{x+93.5},69",
+            "groupName = TABS",
+            "picName = TabDeSelected",
+            "GlowOffset = 0,0",
+            "bGlowCursorToBack = 1"
+          ]
+        },
+        {
+          "type": "FORMATEDTEXT", "priority": 125, "name": "{node}_TEXT",
+          "lines": ["position = {x},44,{x+93.5},69", "fontscale = 0.8", "lineSpace = 12", "valignment = 1", "string = {text}"]
+        }
+      ]
+    },
+    "images": {"type": "IMAGECOLLECTION", "priority": 110, "lines": ["groupName = main_icons"]},
+    "strings": {"type": "STRINGCOLLECTION", "priority": 120, "lines": []},
+    "heading": {
+      "step": 22,
+      "images": ["picture = skillborder,col:{255,128,128,128},pos:{20,{y},394,{y+20}}"],
+      "strings": ["string = {text},font:interface_normal,pos:{206,{y+2}},fc:{255,255,255,255},bc:{0,128,128,128},scale:1.00,state:{CS}"]
+    },
+    "slider": {
+      "step": 25,
+      "nodes": [
+        {
+          "type": "FORMATEDTEXT", "priority": 115, "name": "{node}_ROW",
+          "lines": ["command = click", "command = rclick,event:GameSettingsInfo,select:{node}", "position = 20,{y-4},394,{y+19}"]
+        },
+        {
+          "type": "FORMATEDTEXT", "priority": 118, "name": "{node}_LABEL",
+          "lines": ["position = 14,{y-1},140,{y+16}", "alignment = right", "fontScale = 0.9", "lineSpace = 17", "string = {text}"]
+        },
+        {
+          "type": "FORMATEDTEXT", "priority": 118, "name": "{node}_VALUE",
+          "lines": ["position = 332,{y-1},394,{y+16}", "alignment = center", "fontScale = 0.9", "lineSpace = 17"]
+        },
+        {
+          "type": "SLIDER", "priority": 120, "name": "{node}", "focus": true,
+          "lines": [
+            "command = leftstep", "command = speedleft", "command = rightstep", "command = speedright", "command = click",
+            "command = deactivate,event:exitCancel",
+            "command = rclick,event:GameSettingsInfo,select:{node}",
+            "position = 146,{y},331,{y+15}", "pointerWidth = 16", "pointerHeight = 20", "glowoffset = 0,0"
+          ]
+        }
+      ]
+    },
+    "radio": {
+      "step": 27,
+      "at": {"3": [0, 126, 252], "4": [0, 94, 188, 282], "5": [0, 71, 146, 231, 311]},
+      "textoffset": {"3": 40, "4": 33, "5": 26},
+      "button": ["section{n} = 0,0,{text}", "pos{n} = {x},3"],
+      "nodes": [
+        {
+          "type": "RADIOBUTTON", "priority": 120, "name": "{node}", "focus": true,
+          "lines": [
+            "command = click", "command = leftstep,event:GameSettingsStep", "command = rightstep,event:GameSettingsStep",
+            "command = deactivate,event:exitCancel",
+            "command = rclick,event:GameSettingsInfo,select:{node}",
+            "position = 24,{y+1},389,{y+18}", "alignment = left", "lineheight = 8", "iconsize = 16,16", "fontScale = 0.9",
+            "rect_textoffset = {textoffset},0,0,0", "individualpos = 1", "GlowOffset = 0,0", "bGlowCursorToBack = 1"
+          ]
+        }
+      ]
+    },
+    "check": {
+      "step": 15,
+      "at": [24, 215],
+      "right": 394,
+      "nodes": [
+        {
+          "type": "CHECKBUTTON", "priority": 120, "name": "{node}", "focus": true,
+          "lines": [
+            "command = click", "command = activate,event:GameSettingsStep",
+            "command = deactivate,event:exitCancel",
+            "command = rclick,event:GameSettingsInfo,select:{node}",
+            "position = {x},{y},{end},{y+15}", "alignment = left", "iconsize = 12,12", "individualpos = 1",
+            "rect_textoffset = 34,0,0,0", "section1 = 0,0,{text}", "fontScale = 0.8", "GlowOffset = 0,0", "bGlowCursorToBack = 1"
+          ]
+        }
+      ]
+    }
+  },
+  "pages": [
+    {
+      "tab": "tab_general", "first": "GAMMA_SLIDE", "last": "DIALOG_SLIDE",
+      "nodes": [
+        "GAMMA_SLIDE", "BRIGHT_SLIDE", "CONTRAST_SLIDE", "GLOW_SLIDE", "SEA_DETAILS_SLIDE", "HERB_CHECKBOX", "HUD_SLIDE",
+        "HUD_DESCRIP_TEXT", "SEACAMPERSP_SLIDE", "MUSIC_SLIDE", "SOUND_SLIDE", "DIALOG_SLIDE", "BATTLE_MODE_CHECKBOX",
+        "AUTOSAVE_CHECKBOX", "SHIPMARK_CHECKBOX", "SIMPLESEA_CHECKBOX", "CAMERASWING_CHECKBOX", "DIRECTSAIL_CHECKBOX",
+        "CREWONDECK_CHECKBOX", "ENHANCEDSAILING_CHECKBOX", "ROTATESKY_CHECKBOX", "DYNAMICLIGHTS_CHECKBOX"
+      ]
+    },
+    {
+      "tab": "tab_graphics",
+      "rows": [
+        {"heading": "screen"}, {"space": 4}, {"slider": "screen_size"}, {"slider": "render_scale"}, {"space": -3},
+        {"check": ["full_screen", "vsync"]}, {"check": ["run_in_background", "sound_in_background"]},
+        {"check": ["sharpen"]}, {"space": 5},
+        {"heading": "smoothing"}, {"radio": "anti_aliasing"}, {"space": 3},
+        {"heading": "textures"}, {"space": 4}, {"slider": "texture_quality"}, {"slider": "anisotropic_filtering"},
+        {"heading": "water"}, {"space": 4}, {"slider": "sea_detail"}, {"slider": "sea_reflections"},
+        {"heading": "effects"}, {"space": 2}, {"check": ["sun_shafts", "aerial_perspective"]},
+        {"check": ["lens_flare", "sea_wakes"]}
+      ]
+    },
+    {
+      "tab": "tab_light",
+      "rows": [
+        {"heading": "sun_shadows"}, {"radio": "sun_shadows"}, {"space": 2}, {"check": ["sun_shadows_every_frame"]},
+        {"space": 7}, {"heading": "lamp_shadows"}, {"radio": "lamp_shadows"}, {"space": 4},
+        {"slider": "lamps_per_pixel"}, {"space": 4},
+        {"heading": "shading"}, {"radio": "ambient_occlusion"}, {"space": 7},
+        {"heading": "lights"}, {"radio": "point_lights"}, {"space": 4}, {"slider": "flash_lights"},
+        {"check": ["specular", "town_light"]}
+      ]
+    },
+    {
+      "tab": "tab_more",
+      "rows": [
+        {"heading": "colour"}, {"radio": "colour_grade"}, {"space": 4}, {"slider": "colour_temperature"},
+        {"slider": "colour_saturation"}, {"check": ["tone_mapping"]}, {"space": 7},
+        {"heading": "surroundings"}, {"space": 4}, {"slider": "wet_surfaces"}, {"slider": "far_lod"},
+        {"check": ["vegetation_sway"]}, {"space": 7},
+        {"heading": "texture_processing"}, {"space": 2}, {"check": ["texture_normal_maps", "texture_height_maps"]},
+        {"check": ["texture_upscale"]}, {"space": 7},
+        {"heading": "map"}, {"radio": "pirate_frequency"}
+      ]
+    }
+  ]
+}

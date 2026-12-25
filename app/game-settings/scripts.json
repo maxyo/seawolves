@@ -1,0 +1,12 @@
+{
+  "sets": {"base": {}, "legacy": {"base": "base"}, "caribbean_legend": {"base": "base"}},
+  "segments": [
+    {
+      "file": "interface/settings/legacy_option_screen.c", "set": "legacy",
+      "requires": [
+        "interface:option_screen", "fn:SetNodeUsing/2", "fn:SetSelectable/2", "fn:SetCurrentNode/1",
+        "fn:SetFormatedText/2", "fn:SetNewGroupPicture/3", "fn:CreateTooltip/14", "fn:CloseTooltip/0"
+      ]
+    }
+  ]
+}

@@ -17,6 +17,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2] / 'game-settings'
 LINE = 200  # an ini line of node names: the engine reads a value into 255 bytes
+# What the games' bitmap fonts have no letter for, and so leave out of a text, and what stands for it there.
+GAME_LETTERS = str.maketrans({'—': '-', '×': 'x', '«': '"', '»': '"', '“': '"', '„': '"'})
 
 
 class SettingsError(ValueError):
@@ -151,7 +153,10 @@ class _Screen:
             else:
                 settings = spec[kind] if isinstance(spec[kind], list) else [spec[kind]]
                 columns = style['at'] if kind == 'check' else [0]
-                grid.append([(kind, name, {'x': x, 'y': y}) for name, x in zip(settings, columns, strict=False)])
+                # A row's text ends where the next one begins, the last one's at the panel's edge.
+                ends = [*columns[1:len(settings)], style.get('right', 0)]
+                grid.append([(kind, name, {'x': x, 'y': y, 'end': end})
+                             for name, x, end in zip(settings, columns, ends, strict=False)])
             y += style['step']
         for r, cells in enumerate(grid):
             for c, (kind, name, names) in enumerate(cells):
@@ -228,7 +233,9 @@ def collect(root: Path):
         screen = _Screen(listed, path.stem, json.loads(path.read_text(encoding='utf-8')))
         files[f'screens/{path.name}'] = screen.write()
         files[f'PROGRAM/{screen.source["script"]}'] = screen.rows()
-    files['words.json'] = json.dumps(texts(listed), ensure_ascii=False, indent=1).encode() + b'\n'
+    words = {language: {key: text.translate(GAME_LETTERS) for key, text in entries.items()}
+             for language, entries in texts(listed).items()}
+    files['words.json'] = json.dumps(words, ensure_ascii=False, indent=1).encode() + b'\n'
     # The scripts and the descriptions are GPL-3.0-only: the layer carries the text.
     files['LICENSE'] = (root.resolve().parents[1] / 'LICENSES/GPL-3.0-only.txt').read_bytes()
     files['manifest.json'] = json.dumps({name: hashlib.sha256(data).hexdigest() for name, data in files.items()},

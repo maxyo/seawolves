@@ -48,6 +48,12 @@
   сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
   недоступные на этом компьютере значения и настройки, которых нет в этой игре, показаны серыми с причиной. Мышь и
   клавиатура; закрывается по F8 или Escape, время игры на это время стоит.
+- ПК, «Каждому своё»: графические и другие настройки движка — в экране настроек самой игры, на вкладках «Графика»,
+  «Свет и тени» и «Дополнительно» рядом с прежними «Общими»: экран и сглаживание, текстуры, вода, тени, свет, цвет.
+  Там же разрешение экрана, работа и звук в фоне. Изменение видно сразу, «Ok» его сохраняет, «Отмена» возвращает как
+  было; правая кнопка мыши объясняет строку. То, что компьютер не умеет или что сейчас ни на что не влияет, показано
+  серым.
+- ПК, «Каждому своё»: частоту пиратов на карте мира можно выбрать, как на Android; по умолчанию она такая, как в игре.
 - Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
   бабочки, пока растение не сорвано.
 - Caribbean Legend: паруса новой сборки — из той ткани, что задала игра: их текстуры больше не теряются.
@@ -156,6 +162,13 @@
   language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;
   values this computer cannot draw and options this game does not have are greyed with the reason. Mouse and
   keyboard; F8 or Escape closes it, and the game's time stands still meanwhile.
+- PC, To Each His Own: the engine's graphics and other settings are in the game's own options screen, on the tabs
+  «Graphics», «Light and shadow» and «More» beside the former «General»: display and anti-aliasing, textures, water,
+  shadows, light, colour. The screen resolution and running and sounding in the background are there too. A change
+  shows at once, «Ok» keeps it and «Cancel» takes it back; the right mouse button explains a row. What the computer
+  cannot do or what has no effect at the moment is grey.
+- PC, To Each His Own: the frequency of pirates on the world map can be chosen, as on Android; the default is the
+  game's own.
 - Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
   flowers again until the plant is picked.
 - Caribbean Legend: the sails of the new build are of the cloth the game chose: their textures no longer go missing.

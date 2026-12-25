@@ -90,7 +90,7 @@
     {
       "path": "PROGRAM/Encounters/encounters_map.c",
       "base_sha256": "396b15b2b4e81cc2acdffd014e065446807212dfeb958d1bcb86993624f1bb26",
-      "result_sha256": "47eef9d1cd2d35bf0716d287f2147c5f6de822fe92845011d8d14d91d90cbf13",
+      "result_sha256": "33c6c0bf5d90a51e398fe9a36f51b1d7731850de86b7d06fa4091a10047690f2",
       "patch": "encounters_map.c.patch"
     },
     {
@@ -200,12 +200,6 @@
       "base_sha256": "ce271954cb500a96ee1b55d057a7fea0494354f53c883692f031f5d46c1055fe",
       "result_sha256": "1e1bbc1c559bbdda9e78b05d0d738a6205db4c185bfbdf2c33a529241bb74e1c",
       "patch": "locations_loader.c.patch"
-    },
-    {
-      "path": "PROGRAM/interface/option_screen.c",
-      "base_sha256": "80a9dc8f8c0b66cf45d31df9ff6e29b8c12710607aafbc88259f25fdba4facd4",
-      "result_sha256": "6432c08d8d59cbc2f609ec29fdc7d03eb2effed9f5d6b5bf54049f0c70766492",
-      "patch": "option_screen.c.patch"
     },
     {
       "path": "PROGRAM/battle_interface/ispyglass.c",
@@ -347,11 +341,8 @@
       ],
       "license": "GPL-3.0-only",
       "source": "https://github.com/storm-devs/sd-teho-public",
-      "bug": "Not a defect of the game: a balance setting of the port («Частота пиратов на карте», default 20% of the game's frequency; 100% is the unchanged game). Valid random pirate events are thinned, rather than the shared population cap or the scheduler's accumulating probability. The kept share comes from the engine's PirateEncounterPercent() (library PirateFrequencyScriptLib)",
-      "save_compatibility": "Code only; no globals or saved attributes added. Existing fleets stay until their normal expiry. New random pirate events are kept with the chosen probability (20/50/100%, read at every event, so a change counts at once), including whole pirate battles; their non-pirate opponents are omitted with the battle. Quest events bypass this rule. Shared population cap can change the realized density ratio.",
-      "platforms": [
-        "android"
-      ]
+      "bug": "Not a defect of the game: a balance setting of the port («Частота пиратов на карте», default 20% of the game's frequency on Android and 100%, the unchanged game, on the desktop). Valid random pirate events are thinned, rather than the shared population cap or the scheduler's accumulating probability. The kept share comes from the engine's PirateEncounterPercent() (library PirateFrequencyScriptLib)",
+      "save_compatibility": "Code only; no globals or saved attributes added. Existing fleets stay until their normal expiry. New random pirate events are kept with the chosen probability (20/50/100%, read at every event, so a change counts at once), including whole pirate battles; their non-pirate opponents are omitted with the battle. Quest events bypass this rule. Shared population cap can change the realized density ratio."
     },
     {
       "id": "stock-loading-initialization-tail",
@@ -527,20 +518,6 @@
       "source": "https://github.com/storm-devs/sd-teho-public",
       "bug": "An overloaded hero (GetItemsWeight > GetMaxItemsWeight) gets the walk animation as his run (characters.c CheckAndSetOverloadMode); the game decides it again only when the chest or item exchange screen closes, a quest asks or the hero is set up in a new location, so after lightening the load in the items screen (potions, food, a destroyed item) or equipping a carrying amulet (totem_06, obereg_3) he kept walking at full stick until the next location. Start_InterfaceDoExit now runs the same check for the hero as the player in a loaded location.",
       "save_compatibility": "Code only; no new globals or saved attributes. Existing saves load unchanged."
-    },
-    {
-      "id": "desktop-graphics-options",
-      "title": "The options screen shows the engine's graphics options (anti-aliasing, shadows, light, bloom, the sea and more) on a page of their own",
-      "targets": [
-        "PROGRAM/interface/option_screen.c"
-      ],
-      "license": "GPL-3.0-only",
-      "source": "https://github.com/storm-devs/sd-teho-public",
-      "bug": "Not a defect of the game: the desktop engine draws effects the original engine did not have, and the game's options screen has no controls for them. The check box «Графика движка» beside «Всегда бежать» turns the controls list into a list of the engine's graphics options as the engine lists them (GraphicsOptionsScriptLib); double click or Enter on a row takes its next value, which draws at once and is kept by the engine for this game; Cancel restores the values the screen opened with",
-      "save_compatibility": "Code only; no globals or saved attributes are added to saves (the options are kept in the engine's settings, not in saves). Existing saves load unchanged.",
-      "platforms": [
-        "desktop"
-      ]
     },
     {
       "id": "spyglass-captain-parts",

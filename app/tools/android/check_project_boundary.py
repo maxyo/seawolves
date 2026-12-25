@@ -39,7 +39,7 @@ for line in filter(None, subprocess.check_output(['git', '-C', str(repo), 'ls-fi
             packaging.append(name)
     elif top == 'app':
         # These are interpreted game UI scripts, not C translation units.
-        if name.startswith('app/mobile-ui/PROGRAM/') and path.suffix == '.c':
+        if name.startswith(('app/mobile-ui/PROGRAM/', 'app/game-settings/PROGRAM/')) and path.suffix == '.c':
             continue
         if path.suffix.lower() in native_suffixes or name.startswith(('app/third_party/', 'app/vendor/')):
             native.append(name)

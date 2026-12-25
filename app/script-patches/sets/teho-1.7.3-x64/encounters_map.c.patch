@@ -2,7 +2,7 @@
 +++ b/PROGRAM/Encounters/encounters_map.c
 @@ -1,4 +1,7 @@
  #define ENCOUNTER_GROUP		"egroup__"
-+// PirateEncounterPercent(): the player's world-map pirate frequency (Android app settings).
++// PirateEncounterPercent(): the player's world-map pirate frequency (the settings screen).
 +native int PirateEncounterPercent();
 +#libriary "PirateFrequencyScriptLib"
  

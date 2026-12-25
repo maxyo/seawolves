@@ -119,7 +119,7 @@ start-up (`src/libs/util/include/platform/storage.hpp`); the file service refuse
 | the game's settings files, first copied from the game | `options` in `<files>/storm` | `options` and `engine.ini` in `$XDG_CONFIG_HOME/seawolves/<game>` | `options` and `engine.ini` in `%APPDATA%\seawolves\<game>` |
 | caches | the app's cache root | `$XDG_CACHE_HOME/seawolves/<build>` | `%LOCALAPPDATA%\seawolves\<build>` |
 | logs | `<files>/storm/Logs` | `$XDG_STATE_HOME/seawolves/logs` | `%LOCALAPPDATA%\seawolves\logs` |
-| layers over the game | read in place from the APK's assets: `mobile-ui`, `engine-shaders`, `script-patches` | installed by the build beside the executable in `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (the application's desktop set); `mobile-ui` in a touch interface build | as on Linux |
+| layers over the game | read in place from the APK's assets: `mobile-ui`, `engine-shaders`, `script-patches` | installed by the build beside the executable in `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (the application's desktop set), `game-settings` (our settings in the games' own options screens); `mobile-ui` in a touch interface build instead of the last | as on Linux |
 
 `<files>` is the app's internal storage. `<game>` keys the game whatever its version: a hash of the title its
 scripts show (`VERSION_NUMBER1` in `PROGRAM/_LSC_on_off.h`), so an update or a script mod keeps the saves and two
@@ -142,11 +142,17 @@ the player's settings folder (above) under the option's name. A fresh start draw
 the scene at the window's own size; the texture generation (normal maps, parallax, ×2) is off, as on phones. The game's
 scripts read, set and list them by name (`Graphics_GetOption(name)`, `Graphics_SetOption(name, value)` answering 1 taken
 or 0 refused, and `Graphics_ListOptions(&object)` with each option's kind, range, values, default, the value that runs
-and whether it is taken at the next start; script library `GraphicsOptionsScriptLib`); an unknown name reads as -1; it
+whether it is taken at the next start and which values the device draws; script library `GraphicsOptionsScriptLib`); an unknown name reads as -1; it
 and a value the option does not have are refused (0), each an error in the log. What a getter answers is what draws: an
 option the device or another option keeps from running reads as the value that does. Caribbean Legend's own `Graphics_*`
 natives set the same options (`src/libs/renderer/README.md`). On Android the app's presets decide and these natives do
 not exist.
+
+The player finds them in the game's own options screen, among the rows the engine adds to it in memory
+(`../app/game-settings/README.md`); a screen that is not the one described gets none, and the log says what differs.
+`EngineIni_ListSettings(&object)` and `EngineIni_SetSetting(name, value)` (`EngineIniScriptLib`) give such a screen the
+settings of `engine.ini` outside the table: `screen_size` (`screen_x`, `screen_y`), `run_in_background`,
+`sound_in_background`, and `pirate_frequency`.
 
 F8 opens the engine's settings screen over the game (`src/libs/renderer/src/settings_screen.cpp`, Dear ImGui drawn as
 the last interface view): one row per option of the table in the order below, worded in the six languages of the

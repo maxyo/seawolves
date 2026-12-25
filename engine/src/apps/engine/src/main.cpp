@@ -59,6 +59,8 @@
 #ifdef STORM_TOUCH_UI
 #include "android_game.hpp"
 #include "platform/android_ui.hpp"
+#else
+#include "game_settings.hpp"
 #endif
 #include <cstdio>
 #include <functional>
@@ -515,6 +517,8 @@ storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember
     // The touch interface's scripts and, in its ui/, its pack: the development build's (README.md, "Linux").
     folders.layers.mobileUi = storm::layers::directory("mobile-ui", installed / "mobile-ui");
     folders.uiPack = installed / "mobile-ui" / "ui";
+#else
+    folders.layers.gameSettings = storm::layers::directory("game-settings", installed / "game-settings");
 #endif
     if (remember && !command.game.empty())
         storm::desktop::rememberGame(settings, game);
@@ -948,6 +952,7 @@ int main(int argc, char *argv[])
     AndroidGame *android = &androidGame;
 #else
     AndroidGame *android = nullptr;
+    storm::game_settings::AttachScripts();
 #endif
     int exitCode = EXIT_SUCCESS;
     storm::platform::FrameWorkClock frameWork;

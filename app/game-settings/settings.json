@@ -374,7 +374,7 @@
       ],
       "values": {
         "0": ["Нет", "None", "Keine", "Aucune", "Ninguna", "Nessuna"],
-        "4": ["Чуть-чуть", "Very few", "Sehr wenige", "Très peu", "Muy pocas", "Pochissime"],
+        "4": ["Чуть-чуть", "Very few", "Einzelne", "Très peu", "Muy pocas", "Pochissime"],
         "8": ["Мало", "Few", "Wenige", "Peu", "Pocas", "Poche"],
         "16": ["Много", "Many", "Viele", "Beaucoup", "Muchas", "Molte"]
       }
@@ -382,8 +382,8 @@
     "lamps_per_pixel": {
       "heading": "lamp_shadows",
       "label": [
-        "Наложение теней", "Shadow overlap", "Schattenüberlagerung", "Superposition des ombres",
-        "Superposición de sombras", "Sovrapposizione ombre"
+        "Наложение теней", "Shadow overlap", "Schattenüberlagerung", "Cumul des ombres",
+        "Suma de sombras", "Sovrapposizione ombre"
       ],
       "hint": [
         "Сколько фонарей с тенями могут освещать одно и то же место.",
@@ -559,7 +559,7 @@
       "values": {
         "0": ["Нет", "None", "Keine", "Aucune", "Ninguna", "Nessuna"],
         "1": ["Влажные", "Damp", "Feucht", "Humides", "Húmedas", "Umide"],
-        "2": ["С лужами", "Puddles", "Pfützen", "Flaques", "Charcos", "Pozzanghere"]
+        "2": ["С лужами", "Puddles", "Pfützen", "Flaques", "Charcos", "Con pozze"]
       }
     },
     "far_lod": {
@@ -574,7 +574,7 @@
         "El detalle de las casas y los barcos lejanos.", "Il dettaglio delle case e delle navi lontane."
       ],
       "values": {
-        "4": ["Минимальная", "Minimal", "Minimal", "Minimaux", "Mínimo", "Minimi"],
+        "4": ["Минимум", "Minimal", "Minimal", "Minimaux", "Mínimo", "Minimi"],
         "3": ["Низкая", "Low", "Niedrig", "Faibles", "Bajo", "Bassi"],
         "2": ["Средняя", "Medium", "Mittel", "Moyens", "Medio", "Medi"],
         "1": ["Высокая", "High", "Hoch", "Élevés", "Alto", "Alti"],
