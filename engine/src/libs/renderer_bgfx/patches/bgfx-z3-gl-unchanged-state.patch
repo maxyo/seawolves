@@ -10,10 +10,10 @@ OpenGL: state the context already has is not set again.
   predefined ones when their value differs.
 
 diff --git a/src/renderer_gl.cpp b/src/renderer_gl.cpp
-index e867e7f..3ff3bd2 100644
+index e867e7f..de12bd7 100644
 --- a/src/renderer_gl.cpp
 +++ b/src/renderer_gl.cpp
-@@ -1294,72 +1294,119 @@ namespace bgfx { namespace gl
+@@ -1294,72 +1294,123 @@ namespace bgfx { namespace gl
  
  	void lazyEnableVertexAttribArray(GLuint index)
  	{
@@ -116,7 +116,7 @@ index e867e7f..3ff3bd2 100644
 +		bx::memSet(s_stormAttrib, 0, sizeof(s_stormAttrib) );
 +	}
 +
-+	static void stormAttribPointer(GLuint _loc, GLuint _buffer, uint8_t _num, AttribType::Enum _type, bool _normalized, bool _integer, uint32_t _stride, uint32_t _offset, uint8_t _divisor)
++	static void stormAttribPointer(GLuint _loc, GLuint _buffer, uint8_t _num, AttribType::Enum _type, bool _normalized, bool _integer, uint32_t _stride, uint32_t _offset, uint8_t _divisor, bool& _bound)
 +	{
 +		const AttribPointerGL wanted =
  		{
@@ -163,7 +163,11 @@ index e867e7f..3ff3bd2 100644
 +
 +		held = wanted;
 +
-+		GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, _buffer) );
++		if (!_bound) // by an attribute before it from the same buffer
++		{
++			GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, _buffer) );
++			_bound = true;
++		}
 +
 +		if (_integer)
 +		{
@@ -179,7 +183,7 @@ index e867e7f..3ff3bd2 100644
  	void setTextureFormat(TextureFormat::Enum _format, GLenum _internalFmt, GLenum _fmt, GLenum _type = GL_ZERO)
  	{
  		TextureFormatInfo& tfi = s_textureFormat[_format];
-@@ -2377,6 +2424,7 @@ namespace bgfx { namespace gl
+@@ -2377,6 +2428,7 @@ namespace bgfx { namespace gl
  			GLint* cmpFormat     = NULL;
  
  			initLazyEnabledVertexAttributes();
@@ -187,7 +191,7 @@ index e867e7f..3ff3bd2 100644
  
  			if (_init.debug
  			||  _init.profile)
-@@ -4292,7 +4340,7 @@ namespace bgfx { namespace gl
+@@ -4292,7 +4344,7 @@ namespace bgfx { namespace gl
  
  			if (m_samplerObjectSupport)
  			{
@@ -196,7 +200,7 @@ index e867e7f..3ff3bd2 100644
  			}
  		}
  
-@@ -4305,14 +4353,13 @@ namespace bgfx { namespace gl
+@@ -4305,14 +4357,13 @@ namespace bgfx { namespace gl
  				m_vertexBuffers[_blitter.m_vb->handle.idx].update(0, numVertices*_blitter.m_layout.m_stride, _blitter.m_vb->data);
  
  				VertexBufferGL& vb = m_vertexBuffers[_blitter.m_vb->handle.idx];
@@ -212,7 +216,7 @@ index e867e7f..3ff3bd2 100644
  				program.bindAttributesEnd();
  
  				GL_CHECK(glDrawElements(GL_TRIANGLES
-@@ -4380,19 +4427,33 @@ namespace bgfx { namespace gl
+@@ -4380,19 +4431,33 @@ namespace bgfx { namespace gl
  
  		void setShaderUniform4f(uint8_t /*_flags*/, uint32_t _regIndex, const void* _val, uint32_t _numRegs)
  		{
@@ -255,7 +259,7 @@ index e867e7f..3ff3bd2 100644
  		}
  
  		bool isPendingResolve(TextureHandle _handle) const
-@@ -4483,6 +4544,8 @@ namespace bgfx { namespace gl
+@@ -4483,6 +4548,8 @@ namespace bgfx { namespace gl
  				GL_CHECK(glDeleteVertexArrays(1, &m_vao) );
  				GL_CHECK(glGenVertexArrays(1, &m_vao) );
  				GL_CHECK(glBindVertexArray(m_vao) );
@@ -264,7 +268,7 @@ index e867e7f..3ff3bd2 100644
  			}
  
  			if (m_srgbWriteControlSupport)
-@@ -4837,6 +4900,7 @@ namespace bgfx { namespace gl
+@@ -4837,6 +4904,7 @@ namespace bgfx { namespace gl
  			if (m_samplerObjectSupport)
  			{
  				m_samplerStateCache.invalidate();
@@ -272,7 +276,7 @@ index e867e7f..3ff3bd2 100644
  			}
  
  			m_textureViewStateCache.invalidate();
-@@ -4860,35 +4924,20 @@ namespace bgfx { namespace gl
+@@ -4860,35 +4928,20 @@ namespace bgfx { namespace gl
  
  				GLuint sampler;
  
@@ -318,7 +322,7 @@ index e867e7f..3ff3bd2 100644
  
  				if (0 == sampler)
  				{
-@@ -4952,14 +5001,24 @@ namespace bgfx { namespace gl
+@@ -4952,14 +5005,24 @@ namespace bgfx { namespace gl
  							) );
  					}
  
@@ -346,7 +350,7 @@ index e867e7f..3ff3bd2 100644
  			}
  		}
  
-@@ -5103,50 +5162,43 @@ namespace bgfx { namespace gl
+@@ -5103,50 +5166,43 @@ namespace bgfx { namespace gl
  		// (ProgramGL::m_uniformShadow); a program switch alone uploads nothing that program already holds.
  		void commit(ProgramGL& _program)
  		{
@@ -418,7 +422,7 @@ index e867e7f..3ff3bd2 100644
  
  				switch (type)
  				{
-@@ -5198,7 +5250,7 @@ namespace bgfx { namespace gl
+@@ -5198,7 +5254,7 @@ namespace bgfx { namespace gl
  					break;
  
  				default:
@@ -427,7 +431,7 @@ index e867e7f..3ff3bd2 100644
  					break;
  				}
  			}
-@@ -5534,12 +5586,10 @@ namespace bgfx { namespace gl
+@@ -5534,12 +5590,10 @@ namespace bgfx { namespace gl
  				const VertexBufferGL&   vb = m_vertexBuffers[_clearQuad.m_vb.idx];
  				const VertexLayout& layout = m_vertexLayouts[_clearQuad.m_layout.idx];
  
@@ -441,7 +445,7 @@ index e867e7f..3ff3bd2 100644
  				program.bindAttributesEnd();
  
  				if (!isValid(m_clearQuadColor) )
-@@ -5607,10 +5657,7 @@ namespace bgfx { namespace gl
+@@ -5607,10 +5661,7 @@ namespace bgfx { namespace gl
  					updateUniform(m_clearQuadColor.idx, mrtClearColor[0], numMrt * sizeof(float) * 4);
  				}
  
@@ -453,7 +457,7 @@ index e867e7f..3ff3bd2 100644
  
  				const uint8_t skipMask = _clear.getColorSkipMask(numMrt);
  				GLenum buffers[BGFX_CONFIG_MAX_FRAME_BUFFER_ATTACHMENTS];
-@@ -5759,6 +5806,9 @@ namespace bgfx { namespace gl
+@@ -5759,6 +5810,9 @@ namespace bgfx { namespace gl
  		OcclusionQueryGL m_occlusionQuery;
  
  		StateCacheT<SamplerGL> m_samplerStateCache;
@@ -463,7 +467,7 @@ index e867e7f..3ff3bd2 100644
  		StateCacheT<TextureViewGL> m_textureViewStateCache;
  		UniformStateCache m_uniformStateCache;
  
-@@ -6204,12 +6254,9 @@ namespace bgfx { namespace gl
+@@ -6204,12 +6258,9 @@ namespace bgfx { namespace gl
  
  	void ProgramGL::destroy()
  	{
@@ -478,7 +482,7 @@ index e867e7f..3ff3bd2 100644
  
  		// storm (bgfx-gl-uniform-commit.patch): the values belonged to the deleted GL program.
  		bx::free(g_allocator, m_uniformShadow);
-@@ -6446,14 +6493,16 @@ namespace bgfx { namespace gl
+@@ -6446,14 +6497,16 @@ namespace bgfx { namespace gl
  
  				if (NULL != info)
  				{
@@ -502,7 +506,7 @@ index e867e7f..3ff3bd2 100644
  					m_uniformShadowSize += g_uniformTypeSize[type]*uint16_t(num); // storm (bgfx-gl-uniform-commit.patch)
  
  					const GLenum target = samplerTarget(gltype);
-@@ -6479,10 +6528,8 @@ namespace bgfx { namespace gl
+@@ -6479,10 +6532,8 @@ namespace bgfx { namespace gl
  			BX_UNUSED(offset);
  		}
  
@@ -514,16 +518,19 @@ index e867e7f..3ff3bd2 100644
  			// storm (bgfx-gl-uniform-commit.patch): filled by the first commit().
  			BX_ASSERT(NULL == m_uniformShadow, "Program uniform shadow already allocated.");
  			m_uniformShadow = (uint8_t*)bx::alloc(g_allocator, m_uniformShadowSize);
-@@ -6568,7 +6615,7 @@ namespace bgfx { namespace gl
+@@ -6568,8 +6619,10 @@ namespace bgfx { namespace gl
  		bx::memCopy(m_unboundUsedAttrib, m_used, sizeof(m_unboundUsedAttrib) );
  	}
  
 -	void ProgramGL::bindAttributes(const VertexLayout& _layout, uint32_t _baseVertex, bool _lastStream)
 +	void ProgramGL::bindAttributes(GLuint _buffer, const VertexLayout& _layout, uint32_t _baseVertex, bool _lastStream)
  	{
++		bool bound = false;
++
  		for (uint32_t ii = 0, iiEnd = m_usedCount; ii < iiEnd; ++ii)
  		{
-@@ -6611,34 +6658,13 @@ namespace bgfx { namespace gl
+ 			Attrib::Enum attr = Attrib::Enum(m_used[ii]);
+@@ -6611,43 +6664,23 @@ namespace bgfx { namespace gl
  			}
  
  			lazyEnableVertexAttribArray(loc);
@@ -549,7 +556,7 @@ index e867e7f..3ff3bd2 100644
 -					, (void*)(uintptr_t)baseVertex)
 -					);
 -			}
-+			stormAttribPointer(loc, _buffer, num, type, normalized, !isFloat(type) && !normalized, _layout.m_stride, baseVertex, 0);
++			stormAttribPointer(loc, _buffer, num, type, normalized, !isFloat(type) && !normalized, _layout.m_stride, baseVertex, 0, bound);
  
  			m_unboundUsedAttrib[ii] = Attrib::Count;
  		}
@@ -558,19 +565,21 @@ index e867e7f..3ff3bd2 100644
 -	void ProgramGL::bindInstanceData(uint32_t _stride, uint32_t _baseVertex) const
 +	void ProgramGL::bindInstanceData(GLuint _buffer, uint32_t _stride, uint32_t _baseVertex) const
  	{
++		bool bound = false;
++
  		for (uint32_t ii = 0; -1 != m_instanceData[ii]; ++ii)
  		{
-@@ -6646,8 +6672,7 @@ namespace bgfx { namespace gl
+ 			GLint loc = m_instanceData[ii];
  			lazyEnableVertexAttribArray(loc);
  
  			const uint32_t baseVertex = _baseVertex + m_instanceOffset[ii];
 -			GL_CHECK(glVertexAttribPointer(loc, 4, GL_FLOAT, GL_FALSE, _stride, (void*)(uintptr_t)baseVertex) );
 -			GL_CHECK(glVertexAttribDivisor(loc, 1) );
-+			stormAttribPointer(loc, _buffer, 4, AttribType::Float, false, false, _stride, baseVertex, 1);
++			stormAttribPointer(loc, _buffer, 4, AttribType::Float, false, false, _stride, baseVertex, 1, bound);
  		}
  	}
  
-@@ -6696,6 +6721,7 @@ namespace bgfx { namespace gl
+@@ -6696,6 +6729,7 @@ namespace bgfx { namespace gl
  	void VertexBufferGL::destroy()
  	{
  		m_ring.destroy(m_target, m_id);
@@ -578,7 +587,7 @@ index e867e7f..3ff3bd2 100644
  	}
  
  	bool TextureGL::init(GLenum _target, uint32_t _width, uint32_t _height, uint32_t _depth, uint8_t _numMips, uint64_t _flags, uint64_t _external)
-@@ -7898,6 +7924,7 @@ namespace bgfx { namespace gl
+@@ -7898,6 +7932,7 @@ namespace bgfx { namespace gl
  
  			if (s_renderGL->m_depthStencilTexturingSupported)
  			{
@@ -586,7 +595,7 @@ index e867e7f..3ff3bd2 100644
  				GL_CHECK(glTexParameteri(target, GL_DEPTH_STENCIL_TEXTURE_MODE, 0 != (flags & BGFX_SAMPLER_SAMPLE_STENCIL)
  					? GL_STENCIL_INDEX
  					: GL_DEPTH_COMPONENT
-@@ -7933,6 +7960,7 @@ namespace bgfx { namespace gl
+@@ -7933,6 +7968,7 @@ namespace bgfx { namespace gl
  			{
  				GL_CHECK(glTexParameteri(m_target, GL_TEXTURE_BASE_LEVEL, baseLevel) );
  				GL_CHECK(glTexParameteri(m_target, GL_TEXTURE_MAX_LEVEL,  maxLevel) );
@@ -594,7 +603,7 @@ index e867e7f..3ff3bd2 100644
  				m_baseLevel = baseLevel;
  				m_maxLevel  = maxLevel;
  			}
-@@ -9967,6 +9995,9 @@ namespace bgfx { namespace gl
+@@ -9967,6 +10003,9 @@ namespace bgfx { namespace gl
  
  		RenderBind currentBind;
  		currentBind.clear();
@@ -604,7 +613,7 @@ index e867e7f..3ff3bd2 100644
  
  		static ViewState viewState;
  		viewState.reset(_render);
-@@ -10278,7 +10309,7 @@ namespace bgfx { namespace gl
+@@ -10278,7 +10317,7 @@ namespace bgfx { namespace gl
  							rendererUpdateUniforms(this, _render->m_uniformBuffer[compute.m_uniformIdx], compute.m_uniformBegin, compute.m_uniformEnd);
  
  							if (constantsChanged
@@ -613,7 +622,7 @@ index e867e7f..3ff3bd2 100644
  							{
  								commit(program);
  							}
-@@ -10354,6 +10385,7 @@ namespace bgfx { namespace gl
+@@ -10354,6 +10393,7 @@ namespace bgfx { namespace gl
  							currentState.clear();
  							currentState.m_scissor = !draw.m_scissor;
  							currentBind.clear();
@@ -621,7 +630,7 @@ index e867e7f..3ff3bd2 100644
  						}
  
  						continue;
-@@ -10379,6 +10411,7 @@ namespace bgfx { namespace gl
+@@ -10379,6 +10419,7 @@ namespace bgfx { namespace gl
  					currentState.m_stencil    = newStencil;
  
  					currentBind.clear();
@@ -629,7 +638,7 @@ index e867e7f..3ff3bd2 100644
  				}
  
  				uint16_t scissor = draw.m_scissor;
-@@ -10816,19 +10849,38 @@ namespace bgfx { namespace gl
+@@ -10816,19 +10857,38 @@ namespace bgfx { namespace gl
  					ProgramGL& program = m_program[currentProgram.idx];
  
  					if (constantsChanged
@@ -669,7 +678,7 @@ index e867e7f..3ff3bd2 100644
  							if (current.m_idx          != bind.m_idx
  							||  current.m_type         != bind.m_type
  							||  current.m_samplerFlags != bind.m_samplerFlags
-@@ -10836,7 +10888,12 @@ namespace bgfx { namespace gl
+@@ -10836,7 +10896,12 @@ namespace bgfx { namespace gl
  							||  current.m_numLayers    != bind.m_numLayers
  							||  current.m_firstMip     != bind.m_firstMip
  							||  current.m_numMips      != bind.m_numMips
@@ -683,7 +692,7 @@ index e867e7f..3ff3bd2 100644
  							{
  								if (kInvalidHandle != bind.m_idx)
  								{
-@@ -10884,7 +10941,8 @@ namespace bgfx { namespace gl
+@@ -10884,7 +10949,8 @@ namespace bgfx { namespace gl
  									case Binding::Texture:
  										{
  											TextureGL& texture = m_textures[bind.m_idx];
@@ -693,7 +702,7 @@ index e867e7f..3ff3bd2 100644
  										}
  										break;
  
-@@ -10908,6 +10966,8 @@ namespace bgfx { namespace gl
+@@ -10908,6 +10974,8 @@ namespace bgfx { namespace gl
  							current = bind;
  						}
  
@@ -702,7 +711,7 @@ index e867e7f..3ff3bd2 100644
  						if (0 != barrier)
  						{
  							GL_CHECK(glMemoryBarrier(barrier) );
-@@ -11001,15 +11061,13 @@ namespace bgfx { namespace gl
+@@ -11001,15 +11069,13 @@ namespace bgfx { namespace gl
  										const uint16_t decl = isValid(draw.m_stream[idx].m_layoutHandle)
  											? draw.m_stream[idx].m_layoutHandle.idx
  											: vb.m_layoutHandle.idx;
