@@ -2419,6 +2419,9 @@ void COMPILER::VerifyOperation(uint8_t code, const storm::script::Value &left, c
                                                : storm::script::Arithmetic::Divide,
                          &operand, false);
         break;
+    case OP_CAST: // to the right one's type
+        plain.Convert(right.type);
+        break;
     case OP_BOOL_AND:
     case OP_BOOL_OR:
         plain.BoolConvert();
@@ -2427,7 +2430,7 @@ void COMPILER::VerifyOperation(uint8_t code, const storm::script::Value &left, c
         plain.CompareAndSetResult(&operand, static_cast<S_TOKEN_TYPE>(code));
         break;
     }
-    if (plain.Data_type != result.type ||
+    if (plain.Data_type != result.type || (result.type == VAR_STRING && plain.sValue != result.text) ||
         (result.type == VAR_INTEGER ? plain.lValue != result.integer
                                     : std::bit_cast<uint64_t>(plain.fValue) != std::bit_cast<uint64_t>(result.number)))
         storm::vm_verify::Mismatch("operation %d on types %d and %d: int %lld float %.17g, DATA gives type %d int %lld "
@@ -2667,6 +2670,16 @@ bool COMPILER::CastValue(DATA *pV, S_TOKEN_TYPE target)
     {
         SetError("%s(nullptr)", Token.GetTypeName(target));
         return false;
+    }
+    if (const storm::script::Value from = value->Plain(); from.type == target && value == pV)
+        return true;
+    else if (storm::script::Value cast; storm::script::Cast(from, target, cast))
+    {
+#ifdef STORM_VM_VERIFY
+        VerifyOperation(OP_CAST, from, {.type = target}, cast);
+#endif
+        pV->Become(cast);
+        return true;
     }
     DATA result;
     result.SetVCompiler(this);

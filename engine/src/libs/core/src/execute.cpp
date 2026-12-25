@@ -754,7 +754,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         return true;
     };
     // rAP = the attributes of a variable or (`indexed`) of its element BX; false when the frame ends.
-    const auto attributesOf = [&](const Instruction &at, bool indexed) {
+    const auto attributesOf = [&](const Instruction &at, bool indexed, bool quiet = false) {
         int32_t index = 0;
         if (indexed && !ReadIndex(rBX, index))
             return false;
@@ -771,13 +771,42 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                 return false;
             }
         }
-        if (DATA *aref = variable->GetVarPointer(); at.code == MOVEAP_QUIET && aref != nullptr &&
-                                                    aref->GetType() == VAR_AREFERENCE &&
+        if (DATA *aref = variable->GetVarPointer(); quiet && aref != nullptr && aref->GetType() == VAR_AREFERENCE &&
                                                     (aref->AttributesClass == nullptr || aref->AReferenceDangling()))
             rAP = nullptr;
         else
             rAP = variable->GetAClass();
         return true;
+    };
+    // The attribute rAP names, null too.
+    const auto pushAttributeReference = [&] {
+        DATA *const top = SStack.Push();
+        top->SetType(VAR_AREFERENCE);
+        top->SetAReference(rAP);
+    };
+    // a.b$type(x): the attribute reference on the stack, under x, becomes the attribute's value, or x when the
+    // attribute is missing, as `target`; false when the frame ends.
+    const auto attributeOrDefault = [&](S_TOKEN_TYPE target) {
+        DATA *const fallback = SStack.Pop();
+        DATA *const top = SStack.Read();
+        ATTRIBUTES *const attribute = top->AttributesClass; // the one PUSH_AP took
+        if (attribute == nullptr)
+        {
+            top->ClearType();
+            top->Copy(fallback);
+        }
+        if (target == VAR_REFERENCE) // a.b$ref(x): the attribute reference itself
+            return true;
+        if (attribute != nullptr)
+        {
+            auto *const held = static_cast<DATA *>(attribute->GetHeld());
+            top->ClearType();
+            if (held != nullptr && held->GetType() != VAR_REFERENCE)
+                top->Copy(held); // converts to the type itself, without a text between
+            else
+                top->Set(to_string(attribute->GetThisAttr()));
+        }
+        return CastValue(top, target);
     };
     // The right operand of a binary operation. One the joined instruction names, or left on the stack for it, is read
     // where a push puts it: through AX, as the row did, unless a copy of it reports nothing.
@@ -1527,45 +1556,43 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             break;
         }
         case PUSH_AP:
-            pV = SStack.Push();
-            pV->ClearType();
-            pV->SetType(VAR_AREFERENCE);
-            pV->SetAReference(rAP);
+            pushAttributeReference();
             break;
-        case ATTR_DEFAULT: {
-            // stack: attribute reference, default value
-            const uint32_t target = at.value;
-            pVV = SStack.Pop();                          // default
-            pV = SStack.Read();                          // attribute reference -> result
-            ATTRIBUTES *attribute = pV->AttributesClass; // the attribute reference PUSH_AP made, null if missing
-            if (target == VAR_REFERENCE)
+        case storm::script::kPushOptional:
+            if (!attributesOf(at, false, at.integer != 0))
+                return false;
+            if (rAP)
+                rAP = rAP->GetAttributeClassByCode(at.value2);
+            pushAttributeReference();
+            break;
+        case ATTR_DEFAULT:
+            if (!attributeOrDefault(static_cast<S_TOKEN_TYPE>(at.value)))
+                return false;
+            break;
+        case storm::script::kDefault: {
+            const auto target = static_cast<S_TOKEN_TYPE>(at.operand2);
+            DATA *const place = unpushed(0);
+            const storm::script::Value fallback = plain(at, at.operand, at.value);
+            DATA *const top = SStack.Read();
+            const ATTRIBUTES *const attribute = top->AttributesClass;
+            if (place && fallback.type != UNKNOWN && (attribute == nullptr || attribute->GetHeld() == nullptr))
             {
-                // a.b$ref(x): the attribute reference itself, x when the attribute is missing
-                if (attribute == nullptr)
+                using storm::script::Value;
+                const Value from = attribute == nullptr    ? fallback
+                                   : attribute->HasValue() ? Value::Text(attribute->GetValue())
+                                                           : Value::Text({});
+                if (Value result; storm::script::Cast(from, target, result))
                 {
-                    pV->ClearType();
-                    pV->Copy(pVV);
+#ifdef STORM_VM_VERIFY
+                    VerifyOperation(OP_CAST, from, {.type = target}, result);
+#endif
+                    leaveNumber(place, fallback);
+                    top->Become(result);
+                    break;
                 }
-                break;
             }
-            if (auto *held = attribute != nullptr ? static_cast<DATA *>(attribute->GetHeld()) : nullptr;
-                held != nullptr && held->GetType() != VAR_REFERENCE)
-            {
-                // a held value converts to the type itself, without a text between
-                pV->ClearType();
-                pV->Copy(held);
-            }
-            else if (attribute != nullptr)
-            {
-                pV->ClearType();
-                pV->Set(to_string(attribute->GetThisAttr()));
-            }
-            else
-            {
-                pV->ClearType();
-                pV->Copy(pVV);
-            }
-            if (!CastValue(pV, static_cast<S_TOKEN_TYPE>(target)))
+            write(SStack.Push(), at, at.operand, at.value);
+            if (!attributeOrDefault(target))
                 return false;
             break;
         }
@@ -2108,7 +2135,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         case MOVEAP_BXINDEX:
         case MOVEAP_QUIET:
         case MOVEAP:
-            if (!attributesOf(at, at.code == MOVEAP_BXINDEX))
+            if (!attributesOf(at, at.code == MOVEAP_BXINDEX, at.code == MOVEAP_QUIET))
                 return false;
             break;
         case VERIFY_AP:

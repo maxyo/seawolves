@@ -122,6 +122,24 @@ inline bool Compare(uint8_t operation, const Value &left, const Value &right, bo
     return true;
 }
 
+// int(x), float(x) and string(x); false: a conversion that writes a text, or gives a NaN (reported when it is copied).
+inline bool Cast(const Value &from, S_TOKEN_TYPE to, Value &result)
+{
+    if (from.type == UNKNOWN)
+        return false;
+    if (to == VAR_INTEGER)
+        result = Value::Integer(from.type == VAR_STRING  ? Numbers::parseInt(from.text)
+                                : from.type == VAR_FLOAT ? Numbers::toInt(from.number)
+                                                         : from.integer);
+    else if (to == VAR_FLOAT)
+        result = Value::Number(from.type == VAR_STRING ? Numbers::parseFloat(from.text) : from.AsFloat());
+    else if (to == VAR_STRING && from.type == VAR_STRING)
+        result = Value::Text(from.text);
+    else
+        return false;
+    return result.type != UNKNOWN;
+}
+
 // left + - * / right of two numbers; false: other operands, or a division by zero.
 inline bool Calculate(Arithmetic operation, const Value &left, const Value &right, Value &result)
 {

@@ -27,6 +27,8 @@ enum DecodedOnly : uint8_t
     kPushReference,  // STACK_ALLOC; SETREF STACK_TOP x
     kWriteAttribute, // MOVEAP x (or MOVEAP_BXINDEX, `integer`); ADVANCE_AP name; STACK_WRITE AP_VALUE
     kPushAttribute,  // STACK_ALLOC; kWriteAttribute without an index
+    kPushOptional,   // STACK_ALLOC; MOVEAP x (MOVEAP_QUIET: `integer`); ADVANCE_AP_QUIET name; STACK_POP_VOID; PUSH_AP
+    kDefault,        // STACK_PUSH x; ATTR_DEFAULT (its type in operand2)
     kLoadIndex,      // STACK_PUSH x; STACK_POP BX
     kIncrement,      // VARIABLE x; OP_INC
     kDecrement,      // VARIABLE x; OP_DEC

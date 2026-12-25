@@ -285,6 +285,23 @@ class Decoder
             made.value2 = AddPath({name->text, name->value});
             return make(2, kCheckAttribute, made);
         }
+        case PUSH_AP: {
+            const bool quiet = is(3, MOVEAP_QUIET);
+            if (!is(1, STACK_POP_VOID) || !is(2, ADVANCE_AP_QUIET) || before(2)->operand != ACCESS_WORD_CODE ||
+                !(quiet || is(3, MOVEAP)) || !is(4, STACK_ALLOC))
+                return 0;
+            Instruction made = *before(3);
+            made.value2 = before(2)->value;
+            made.integer = quiet;
+            return make(4, kPushOptional, made);
+        }
+        case ATTR_DEFAULT: {
+            if (!pushes(1))
+                return 0;
+            Instruction made = *before(1);
+            made.operand2 = static_cast<uint8_t>(last.value);
+            return make(1, kDefault, made);
+        }
         case POP_EXPRESULT: // as STACK_POP EX
             code.back().code = STACK_POP;
             code.back().operand = EX;

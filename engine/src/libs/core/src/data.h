@@ -381,6 +381,15 @@ class DATA final : public VDATA
         Data_type = result.type;
     }
 
+    // Cleared, then `value` (not this value's own text).
+    void Become(const storm::script::Value &value)
+    {
+        ClearType();
+        LeaveNumber(value);
+        sValue.assign(value.text);
+        Data_type = value.type;
+    }
+
     bool IntArithmetic(storm::script::Arithmetic operation, int64_t right);
     bool FloatArithmetic(storm::script::Arithmetic operation, const DATA &right);
     // the text + appends for an operand: none for an attribute without a value
