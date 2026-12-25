@@ -934,7 +934,8 @@ static void GameOver(const std::string &models)
                surface.props["title"] == "<menu.game_over_sea>",
            "game over: the defeat's title over the death picture");
     router.Back();
-    Expect(surface.commands.empty() && router.Using() == "game_over", "back does nothing: the game ends it");
+    ExpectEqual(surface.Last(), "game_over:END", "back leaves the death picture for the title");
+    surface.commands.clear();
     const Json front = surface.props["front"];
     Expect(front["main"][0]["id"] == "go-on" && front["pairs"][0]["id"] == "go-load" &&
                front["rare"][0]["id"] == "go-options" && front["rare"][1]["id"] == "go-title",

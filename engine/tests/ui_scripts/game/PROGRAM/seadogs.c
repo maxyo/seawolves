@@ -13,6 +13,16 @@ void GameTick()
 {
 }
 
+// The game's end of its death picture (interface.c StartPictureAsVideo), counted.
+int PicturesEnded;
+
+#event_handler("PictureAsVideoBreak", "PictureAsVideoBreak");
+
+void PictureAsVideoBreak()
+{
+	PicturesEnded = PicturesEnded + 1;
+}
+
 int GameFunction(int count, string name)
 {
 	return count;

@@ -145,7 +145,7 @@ void TouchMenu_Over(aref ui)
 	TouchMenu_Way(pairs, "go-load", UiText("menu.load"));
 	TouchMenu_Way(rare, "go-options", UiText("menu.settings"));
 	TouchMenu_Way(rare, "go-title", UiText("menu.main_menu"));
-	UiOn("header-back", ""); // the game leaves this screen by itself
+	UiBackTo("go-title"); // the picture waits: back leaves it for the title
 }
 
 void TouchMenu_Build()

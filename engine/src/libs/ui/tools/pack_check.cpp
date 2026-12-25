@@ -456,6 +456,18 @@ Rml::Element *ScreenElement()
     return nullptr;
 }
 
+// What the player reads: the HUD's sheet while one is open, else the screen.
+Rml::Element *ShownElement()
+{
+    for (int c = 0; c < Rml::GetNumContexts(); ++c)
+        if (Rml::Context *context = Rml::GetContext(c))
+            for (int d = 0; d < context->GetNumDocuments(); ++d)
+                if (Rml::Element *sheet = context->GetDocument(d)->GetElementById("sheet");
+                    sheet && context->GetDocument(d)->IsVisible())
+                    return sheet;
+    return ScreenElement();
+}
+
 std::string EventId(Rml::Element *element)
 {
     for (; element; element = element->GetParentNode())
@@ -973,8 +985,8 @@ class Crawler
 std::vector<std::string> Whole(Session &session, const std::string &selector, bool scroll)
 {
     Rml::ElementList found;
-    if (Rml::Element *screen = ScreenElement())
-        screen->QuerySelectorAll(found, selector);
+    if (Rml::Element *shown = ShownElement())
+        shown->QuerySelectorAll(found, selector);
     if (found.empty())
         return {(scroll ? "whole " : "seen ") + selector + ": nothing of it is drawn"};
     std::vector<std::string> lines;
@@ -1008,8 +1020,8 @@ std::string DrawnText(Rml::Element *element)
 std::vector<std::string> Shows(const std::string &selector, const std::string &text)
 {
     Rml::ElementList found;
-    if (Rml::Element *screen = ScreenElement())
-        screen->QuerySelectorAll(found, selector);
+    if (Rml::Element *shown = ShownElement())
+        shown->QuerySelectorAll(found, selector);
     if (found.empty())
         return {"shows " + selector + ": nothing of it is drawn"};
     std::vector<std::string> lines;
