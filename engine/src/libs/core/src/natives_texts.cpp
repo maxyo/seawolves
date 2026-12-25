@@ -134,7 +134,7 @@ class VmAccess final : public texts::ScriptAccess
         }
         DATA *result = nullptr;
         const bool ok =
-            call_.compiler.BC_Execute(static_cast<uint32_t>(code), result, nullptr, static_cast<uint32_t>(args.size()));
+            call_.compiler.BC_Execute(static_cast<uint32_t>(code), result, static_cast<uint32_t>(args.size()));
         std::string text = ok && result ? scalarText(result) : std::string{};
         if (call_.stack.GetDataNum() > before)
             call_.stack.InvalidateFrom(before);

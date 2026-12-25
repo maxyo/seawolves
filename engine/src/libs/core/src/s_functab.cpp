@@ -1,7 +1,7 @@
 #include "s_functab.h"
 
 FuncInfo::FuncInfo()
-    : name(), local_vars(), segment_id(INVALID_SEGMENT_ID), offset(INVALID_FUNC_OFFSET), stack_offset(), arguments(),
+    : name(), local_vars(), segment_id(INVALID_SEGMENT_ID), offset(INVALID_FUNC_OFFSET), arguments(),
       return_type(TVOID), decl_file_name(), decl_line(), imported_func(),
       extern_arguments()
 {
@@ -115,6 +115,7 @@ void FuncTable::InvalidateBySegmentID(uint32_t segment_id)
         {
             fi.segment_id = INVALID_SEGMENT_ID; // hash is not deleted from table
             fi.offset = INVALID_FUNC_OFFSET;
+            fi.decoded = nullptr;
             fi.local_vars.clear(); // delete local vars
             fi.decl_file_name.clear();
         }

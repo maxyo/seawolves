@@ -2,6 +2,31 @@
 
 The engine core: entities and services, the script compiler and VM, attributes, saves.
 
+## The interpreter
+
+The compiler writes a segment's **bytecode**: a byte of token type, the size of the data, the data; an instruction's
+operands are tokens of their own. The script cache stores it, and an error finds its file and line in it. The VM does
+not run it: at a function's first call `storm::script::Decode` (`src/bytecode.hpp`) turns it into a row of fixed-size
+`Instruction`s, once, for as long as the segment is loaded (`SEGMENT_DESC::decoded`, `FuncInfo::decoded`). The decoder
+
+- drops what the VM does nothing for (source lines, separators); the first instruction of a source line is marked;
+- checks the operands, the variable codes and the jumps, so that running them does not: what does not fit becomes
+  `kMalformed`, an error when it is reached;
+- **joins** rows the compiler always writes together into one instruction (`DecodedOnly`, `Decoder::JoinLast`): two
+  pushes, a comparison and the test of its result become `kCompare`, `x = y;` becomes `kAssign`. A row never spans a source line or a
+  jump's target.
+
+`COMPILER::BC_Execute` (`src/execute.cpp`) runs them. A joined instruction reads its numbers and texts where they lie
+(`script_value.hpp`: `Value`, `Compare`, `Calculate`; `DATA::Plain`, `DATA::Assign`) and does its row the plain way,
+through the stack and the registers, for everything else: another type, a NaN, an array, a slot that still owns
+something, anything that has an error to report. So the errors, their texts and lines are the plain ones. It also
+leaves the numbers its pushes would have left above the stack's top, because a script sees them: `int i;` without a
+value starts with whatever its place on the stack held. A `STORM_VM_VERIFY` build compares every such result with
+`DATA`'s own operation, and every call's decoded function with its bytecode (`tools/vm_verify/README.md`).
+
+An instruction's `position` is where the bytecode after it starts: `RunningPosition()` gives it to the error reports.
+The limit of one engine call (`scriptCallLimit_`) counts decoded instructions, a straight run at a time.
+
 ## Script numbers
 
 A script value (`DATA`) keeps an int in an `int64_t` and a float in a `double` for every game. How they are computed

@@ -8,6 +8,7 @@
 #include <string>
 #include "v_data.h"
 #include "script_arithmetic.hpp"
+#include "script_value.hpp"
 
 class VIRTUAL_COMPILER
 {
@@ -65,25 +66,27 @@ class DATA final : public VDATA
     friend storm::save::StateWriter;
     friend ATTRIBUTES; // Hold renders the value it copies
 
+    // What a push, a copy of a number and an attribute reference touch comes first, in one cache line.
     VIRTUAL_COMPILER *pVCompiler;
     S_TOKEN_TYPE Data_type;
     uint32_t Number_of_elements;
     bool bArray;
     bool bEntity;
-    uint32_t Segment_id;
+    uint32_t nGlobalVarTableIndex;
+
+  public:
+    ATTRIBUTES *AttributesClass;
+
+  private:
+    DATA *pReference;
     // Wide for every game; the number model keeps them within int32 and float32 where it is narrow (script_numbers.hpp).
     int64_t lValue;
     double fValue;
-    uintptr_t pValue;
     std::string sValue;
-
+    uintptr_t pValue;
     entid_t object_id;
-
-    DATA *pReference;
-
-    ArrayElements ArrayPTR;
-    uint32_t nGlobalVarTableIndex;
     ATTRIBUTES::Handle arefHandle_{}; // an aref's AttributesClass, which it does not own
+    ArrayElements ArrayPTR; // empty unless bArray
 
     void CopyAReference(const DATA &from)
     {
@@ -92,7 +95,6 @@ class DATA final : public VDATA
     }
 
   public:
-    ATTRIBUTES *AttributesClass;
     // An aref's attribute; nullptr, reported as a script error, when the aref is unset or names an attribute that
     // was deleted since (DeleteAttribute, a branch replaced by a copy, a destroyed object).
     ATTRIBUTES *AReferenceTarget();
@@ -106,15 +108,6 @@ class DATA final : public VDATA
     }
     void SetReference(DATA *pRef) override;
     void SetAReference(ATTRIBUTES *pARef) override;
-    void SetSegmentID(uint32_t id)
-    {
-        Segment_id = id;
-    };
-
-    uint32_t GetSegmentID()
-    {
-        return Segment_id;
-    };
     void SetVCompiler(VIRTUAL_COMPILER *pVC);
     DATA();
     DATA(const DATA &);
@@ -187,8 +180,6 @@ class DATA final : public VDATA
             MakeArray(array_size);
             return;
         }
-        bArray = false;
-        ArrayPTR.clear();
         Number_of_elements = 1;
     }
     // The variable becomes this integer: a reference or attribute reference it held is dropped, never written through
@@ -308,6 +299,43 @@ class DATA final : public VDATA
     bool BoolConvert();
     bool RefConvert();
 
+    // The number or text this variable, or the one a reference leads to, holds.
+    [[nodiscard]] storm::script::Value Plain() const
+    {
+        const DATA *from = this;
+        while (from->Data_type == VAR_REFERENCE && !from->bArray && from->pReference != nullptr)
+            from = from->pReference;
+        storm::script::Value value;
+        if (from->bArray)
+            return value;
+        if (from->Data_type == VAR_INTEGER)
+            value = storm::script::Value::Integer(from->lValue);
+        else if (from->Data_type == VAR_FLOAT)
+            value = storm::script::Value::Number(from->fValue);
+        else if (from->Data_type == VAR_STRING)
+            value = storm::script::Value::Text(from->sValue);
+        value.referenced = from != this;
+        return value;
+    }
+    // variable = value, a number converted to the variable's type; false, nothing done: another type of either.
+    bool Assign(const storm::script::Value &value)
+    {
+        DATA *into = this;
+        while (into->Data_type == VAR_REFERENCE && !into->bArray && into->pReference != nullptr)
+            into = into->pReference;
+        if (into->bArray || (into != this && value.referenced)) // a reference assigned to a reference binds it
+            return false;
+        if (into->Data_type == VAR_INTEGER && value.IsNumber())
+            into->lValue = value.type == VAR_INTEGER ? value.integer : storm::script::Numbers::toInt(value.number);
+        else if (into->Data_type == VAR_FLOAT && value.IsNumber())
+            into->fValue = value.AsFloat();
+        else if (into->Data_type == VAR_STRING && value.type == VAR_STRING)
+            into->sValue.assign(value.text);
+        else
+            return false;
+        return true;
+    }
+
     void BadIndex(uint32_t index, uint32_t array_size);
 
     int32_t GetInt() override;
@@ -324,6 +352,35 @@ class DATA final : public VDATA
     void Release();
 
   private:
+    // For the VM's joined instructions, on a stack slot. A push deletes what the slot owned and leaves the number it
+    // held last: a local variable declared without a value starts with it.
+    [[nodiscard]] bool OwnsNothing() const
+    {
+        return !bArray && (AttributesClass == nullptr || Data_type == VAR_AREFERENCE);
+    }
+    // Leaves the number a push of the value would leave.
+    void LeaveNumber(const storm::script::Value &value)
+    {
+        if (value.type == VAR_INTEGER)
+            lValue = value.integer;
+        else if (value.type == VAR_FLOAT)
+            fValue = value.number;
+    }
+    // The same for an attribute reference.
+    void LeaveAReference(const DATA &from)
+    {
+        arefHandle_ = from.arefHandle_;
+        object_id = from.object_id;
+    }
+    // This value, `left`, becomes the result of an operation on it.
+    void BecomeResult(const storm::script::Value &left, const storm::script::Value &result)
+    {
+        pReference = nullptr;
+        LeaveNumber(left);
+        LeaveNumber(result);
+        Data_type = result.type;
+    }
+
     bool IntArithmetic(storm::script::Arithmetic operation, int64_t right);
     bool FloatArithmetic(storm::script::Arithmetic operation, const DATA &right);
     // the text + appends for an operand: none for an attribute without a value

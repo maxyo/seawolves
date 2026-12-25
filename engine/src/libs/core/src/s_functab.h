@@ -1,6 +1,7 @@
 #pragma once
 #include <optional>
 
+#include "bytecode.hpp"
 #include "s_import_func.h"
 #include "s_vartab.h"
 #include "string_compare.hpp"
@@ -56,9 +57,10 @@ struct FuncInfo
     // compiler info
     uint32_t segment_id;
     uint32_t offset;
-    uint32_t stack_offset;
     uint32_t arguments;
     S_TOKEN_TYPE return_type;
+    // what the VM runs, made at the first call; its segment's (nullptr again when that is unloaded)
+    const storm::script::DecodedFunction *decoded{};
 
     // debug info
     std::string decl_file_name;
@@ -109,19 +111,24 @@ inline std::optional<uint32_t> CallArgumentsDeclared(const FuncInfo &fi, uint32_
 // address is stable for the lifetime of the table (see FuncTable::funcs_).
 struct FuncFrame
 {
-    FuncFrame() = default;
-    explicit FuncFrame(const FuncInfo &fi)
-        : info(&fi), segment_id(fi.segment_id), offset(fi.offset), stack_offset(fi.stack_offset),
-          arguments(fi.arguments), return_type(fi.return_type)
+    void Enter(const FuncInfo &fi, const storm::script::DecodedFunction &code)
     {
+        info = &fi;
+        segment_id = fi.segment_id;
+        arguments = fi.arguments;
+        return_type = fi.return_type;
+        decoded = &code;
+        at = code.code.data();
     }
 
     const FuncInfo *info{};
     uint32_t segment_id{INVALID_SEGMENT_ID};
-    uint32_t offset{INVALID_FUNC_OFFSET};
     uint32_t stack_offset{};
     uint32_t arguments{};
     S_TOKEN_TYPE return_type{TVOID};
+    const storm::script::DecodedFunction *decoded{};
+    const storm::script::Instruction *at{}; // the instruction being executed
+    std::unique_ptr<std::vector<storm::script::Instruction>> stopping; // COMPILER::StopAtNextLine
     // arguments passed after the declared ones to a function declared with "..." (GetArg)
     std::vector<DATA> varargs;
 };
@@ -145,6 +152,10 @@ class FuncTable
     const FuncInfo *GetFuncPtr(size_t func_index) const;
     // the table entry whether loaded or not, nullptr for an invalid index (compiler checks)
     const FuncInfo *GetFuncInfo(size_t func_index) const;
+    void SetDecoded(size_t func_index, const storm::script::DecodedFunction *decoded)
+    {
+        funcs_[func_index].decoded = decoded;
+    }
     size_t FuncsNum() const
     {
         return funcs_.size();

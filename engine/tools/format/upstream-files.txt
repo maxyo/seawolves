@@ -501,7 +501,6 @@ src/libs/util/include/istring.hpp
 src/libs/util/include/platform/platform.hpp
 src/libs/util/include/probability_table.hpp
 src/libs/util/include/rands.h
-src/libs/util/include/ringbuffer_stack.hpp
 src/libs/util/include/storm_assert.h
 src/libs/util/include/string_compare.hpp
 src/libs/util/include/utf8.h

@@ -13,7 +13,8 @@ namespace storm::vm_verify
 namespace
 {
 constexpr std::array<const char *, static_cast<size_t>(Check::Count)> kNames = {
-    "name_code", "attribute_by_code", "attribute_by_index", "attribute_by_name", "float_text", "event_statuses"};
+    "name_code",      "attribute_by_code", "attribute_by_index", "attribute_by_name", "float_text",
+    "event_statuses", "joined_operation",  "joined_assignment",  "joined_lookup",     "decoded_function"};
 std::array<uint64_t, static_cast<size_t>(Check::Count)> counts{}; // the game thread only
 
 const struct AtExit

@@ -52,8 +52,14 @@ class ATTRIBUTES final
         uint32_t slot{};
         uint32_t generation{};
     };
-    [[nodiscard]] Handle GetHandle() const noexcept;
-    [[nodiscard]] static bool IsAlive(Handle handle) noexcept;
+    [[nodiscard]] Handle GetHandle() const noexcept
+    {
+        return {slot_, generation_};
+    }
+    [[nodiscard]] static bool IsAlive(Handle handle) noexcept
+    {
+        return slotGenerations_[handle.slot] == handle.generation;
+    }
 
     [[nodiscard]] ATTRIBUTES* GetParent() const;
     // The name table of this tree, for another tree of the same script state.
@@ -134,6 +140,9 @@ private:
     void AdoptChildren() noexcept;
     void RenamedInParent() noexcept;
 
+    static uint32_t AcquireSlot();
+    static const uint32_t *slotGenerations_; // the current generation of every slot (attributes.cpp)
+
     VSTRING_CODEC &stringCodec_;
     uint32_t nameCode_{};
     uint32_t slot_; // see Handle
@@ -150,6 +159,7 @@ private:
     ATTRIBUTES *parent_{nullptr};
     bool break_{false};
     mutable uint8_t scansSinceChange_{0}; // lookups by scan since the children last moved (see index_)
+    const uint32_t generation_{slotGenerations_[slot_]}; // the slot's, for as long as this attribute has it
     
     class LegacyProxy
     {
