@@ -1,8 +1,11 @@
 #include "backend.hpp"
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
+#include <random>
 #include <string>
+#include <vector>
 #include <thread>
 #include <chrono>
 #include <sys/resource.h>
@@ -30,6 +33,52 @@ std::array<double, 2> render(Backend &b, unsigned frames)
         std::this_thread::sleep_for(std::chrono::microseconds(100));
     }
     return energy;
+}
+// The resampler's output for `in` when it gets at most `block` frames at a time.
+template <typename Sample>
+std::vector<Sample> resample(const std::vector<Sample> &in, ma_uint32 channels, ma_uint32 from, ma_uint32 to,
+                             ma_uint64 block)
+{
+    auto config =
+        ma_linear_resampler_config_init(sizeof(Sample) == 2 ? ma_format_s16 : ma_format_f32, channels, from, to);
+    ma_linear_resampler resampler;
+    check(ma_linear_resampler_init(&config, nullptr, &resampler));
+    const ma_uint64 frames = in.size() / channels;
+    std::vector<Sample> out;
+    std::vector<Sample> part(block * channels);
+    for (ma_uint64 done = 0;;)
+    {
+        ma_uint64 taken = std::min(block, frames - done), given = block;
+        check(ma_linear_resampler_process_pcm_frames(&resampler, in.data() + done * channels, &taken, part.data(),
+                                                     &given));
+        done += taken;
+        out.insert(out.end(), part.begin(), part.begin() + ptrdiff_t(given * channels));
+        if (done == frames && given == 0)
+            break;
+    }
+    ma_linear_resampler_uninit(&resampler, nullptr);
+    return out;
+}
+// Blocks of any size give the samples of a frame by frame run; at equal rates that is the input one frame late.
+template <typename Sample> void resamplerBlocks()
+{
+    std::mt19937 random(1);
+    for (ma_uint32 channels : {1u, 2u, 3u})
+    {
+        std::vector<Sample> in(3000 * channels);
+        for (auto &sample : in)
+            sample = Sample(double(std::int32_t(random())) / (sizeof(Sample) == 2 ? 65536. : 2147483648.));
+        for (ma_uint32 from : {22050u, 44100u, 48000u, 96000u})
+        {
+            const auto single = resample(in, channels, from, 48000, 1);
+            for (ma_uint64 block : {2u, 7u, 480u})
+                require(resample(in, channels, from, 48000, block) == single, "resampler depends on the block size");
+            if (from == 48000)
+                require(std::equal(in.begin(), in.end() - channels, single.begin() + channels) &&
+                            single.size() == in.size() && single[0] == 0,
+                        "resampler at equal rates is not a delay of one frame");
+        }
+    }
 }
 int main(int argc, char **argv)
 try
@@ -66,6 +115,9 @@ try
         std::cout << "Device probe completed; audible/lifecycle verification is manual\n";
         return 0;
     }
+    resamplerBlocks<float>();
+    resamplerBlocks<ma_int16>();
+    std::cout << "resampler blocks PASS\n";
     Backend b(true);
     bool rejected = false;
     try

@@ -50,7 +50,7 @@ foreach(name fmt spdlog fast_float mimalloc catch2 ffmpeg)
 endforeach()
 # The audio library's miniaudio, patched as the engine builds it (cmake/engine_dependencies.cmake).
 set(miniaudio_patches "")
-foreach(name error-cleanup custom-decoders-last)
+foreach(name error-cleanup custom-decoders-last resampler-blocks)
     list(APPEND miniaudio_patches "${STORM_ROOT}/tools/android/patches/miniaudio-0.11.23-${name}.patch")
 endforeach()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${miniaudio_patches})
