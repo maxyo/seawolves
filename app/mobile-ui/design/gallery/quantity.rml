@@ -32,7 +32,7 @@
 <div class="g-row g-wood">
   <div style="width: 262dp"><c-quantity id="q-stack" stack="1" value="20" max="100" unit="шт." all="1" summary="−2 ц"/></div>
   <div style="width: 262dp"><c-quantity stack="1" value="35" max="100" unit="шт." label="Продать"/></div>
-  <div style="width: 270dp"><c-quantity stack="1" props='{"value":160,"min":0,"max":4200,"zones":true,"origin":120,"lessLabel":"Продать","moreLabel":"Купить","lessAll":"Продать всё","moreAll":"Купить всё","label":"В трюме","unit":"шт.","summary":"-","all":true}'/></div>
+  <div style="width: 270dp"><c-quantity stack="1" props='{"value":160,"min":0,"max":4200,"zones":true,"origin":120,"lessLabel":"Продать","moreLabel":"Купить","label":"В трюме","unit":"шт.","summary":"-","all":true}'/></div>
   <c-quantity id="q-width" width="300" value="5" max="40" unit="чел." all="1"/>
 </div>
 <div class="g-title">C-Stepper</div>

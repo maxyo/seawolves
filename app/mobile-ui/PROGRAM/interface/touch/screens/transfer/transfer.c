@@ -196,8 +196,7 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	int own = sti(row.own);
 	int pack = sti(row.pack);
 	object deal = {value = own, min = own, max = own, zones = true, origin = own, lessLabel = UiText("trade.give"),
-	               moreLabel = UiText("trade.take"), lessAll = UiText("trade.give_all"),
-	               moreAll = UiText("trade.take_all"), label = game.ours.name, summary = "-", disabled = false};
+	               moreLabel = UiText("trade.take"), label = game.ours.name, summary = "-", disabled = false};
 	if (sti(game.cargo.move.give)) deal.min = 0;
 	if (sti(game.cargo.move.take)) deal.max = own + sti(row.other);
 	deal.disabled = deal.min == deal.max;
@@ -351,8 +350,7 @@ void TouchTransfer_Crew(aref game, aref view)
 	makearef(to, view.crew);
 	TouchLib_Notes(from, to);
 	object q = {value = after, min = 0, max = all, zones = true, origin = men, lessLabel = UiText("trade.give"),
-	            moreLabel = UiText("trade.take"), label = game.ours.name, lessAll = UiText("transfer.give_men"),
-	            moreAll = UiText("transfer.take_men"), summary = "-", all = true,
+	            moreLabel = UiText("trade.take"), label = game.ours.name, summary = "-", all = true,
 	            disabled = !sti(game.crew.take) && !sti(game.crew.give)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;

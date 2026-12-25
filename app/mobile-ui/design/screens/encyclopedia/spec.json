@@ -1,0 +1,19 @@
+{
+  "tag": "s-encyclopedia",
+  "doc": "The game's encyclopedia (interface `encyclopedia`), filled by the script interface/touch/screens/encyclopedia.c through the shapes of its json props: the sections on a rail, the search field over the articles of the one chosen or of those found, the article on parchment with its picture and its switch between the short and the full text.",
+  "props": {
+    "title": {"type": "text", "default": ""},
+    "query": {"type": "text", "default": ""},
+    "hint": {"type": "text", "default": ""},
+    "found": {"type": "text", "default": "", "doc": "the words over the articles found; empty without a query"},
+    "sections": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "image": {"$of": "c-row-image.image"}, "selected": "bool"}]},
+    "articles": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},
+    "article": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "tags": "text", "image": {"$of": "c-row-image.image"}, "parts": [{"text": "text", "head": "bool"}], "more": "text"}}},
+    "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
+  },
+  "constants": {
+    "narrowBelow": 720,
+    "signless": 1000,
+    "picture": 64
+  }
+}

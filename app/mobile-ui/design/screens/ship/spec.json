@@ -13,6 +13,7 @@
     "gauges": {"type": "json", "default": [], "shape": [{"icon": "text", "label": "text", "kind": "text", "text": "text", "rest": "text", "value": "int", "mark": "int", "low": "bool"}]},
     "shipActions": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "sub": "text", "disabled": "bool", "busy": "bool"}]},
     "papers": {"type": "json", "default": [], "shape": [{"icon": "text", "image": {"$of": "c-row-image.image"}, "label": "text", "value": "text", "rest": "text"}]},
+    "alerts": {"type": "json", "default": [], "shape": [{"image": {"$of": "c-row-image.image"}, "title": "text", "text": "text", "wrong": "bool"}]},
     "traits": {"type": "json", "default": [], "shape": [{"id": "text", "image": {"$of": "c-row-image.image"}, "title": "text", "meta": "text"}]},
     "crew": {"type": "json", "default": null,
             "shape": {"$null": {"count": "text", "limits": "text", "value": "int", "mark": "int", "low": "bool",

@@ -684,7 +684,9 @@
       }
      ],
      "size": 44
-    }
+    },
+    "record": "",
+    "balance": ""
    }
   },
   {
@@ -1334,7 +1336,9 @@
       }
      ],
      "size": 44
-    }
+    },
+    "record": "",
+    "balance": ""
    }
   },
   {
@@ -1966,7 +1970,9 @@
       }
      ],
      "size": 44
-    }
+    },
+    "record": "",
+    "balance": ""
    }
   },
   {
@@ -2351,7 +2357,9 @@
       }
      ],
      "size": 90
-    }
+    },
+    "record": "",
+    "balance": ""
    }
   },
   {
@@ -2743,7 +2751,9 @@
       }
      ],
      "size": 90
-    }
+    },
+    "record": "",
+    "balance": ""
    }
   },
   {
@@ -3128,7 +3138,453 @@
       }
      ],
      "size": 90
-    }
+    },
+    "record": "",
+    "balance": ""
+   }
+  },
+  {
+   "calls": [
+    "back EB"
+   ],
+   "capability": "table_cards",
+   "events": [
+    [
+     "leave",
+     "click",
+     ""
+    ]
+   ],
+   "game": {
+    "bStartGame": 2,
+    "cardMove": 0,
+    "dir_i": -1,
+    "dir_i_start": 1,
+    "iChest": 3000,
+    "iMoneyP": 8950,
+    "iRate": 500,
+    "openExit": 1
+   },
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 1,
+    "schemaVersion": 2,
+    "screen": "boal_cards",
+    "screenRevision": 3,
+    "widgets": [
+     {
+      "index": -1,
+      "label": "B_PACK",
+      "node": "B_PACK",
+      "order": 655920,
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "У меня двадцать, у тебя девятнадцать. Повторим?",
+      "node": "INFO_TEXT",
+      "order": 3260896,
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "B_ICON_1",
+      "node": "B_ICON_1",
+      "order": 3211974,
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "B_ICON_2",
+      "node": "B_ICON_2",
+      "order": 4096710,
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "pack",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "pack",
+      "node": "Pack",
+      "order": 1663016,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "BLANK",
+      "order": 0,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "gold",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "gold",
+      "node": "Money_0",
+      "order": 2294040,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "gold",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "gold",
+      "node": "Money_1",
+      "order": 2269467,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "gold",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "gold",
+      "node": "Money_2",
+      "order": 2244894,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "gold",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "gold",
+      "node": "Money_3",
+      "order": 2220321,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "gold",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "gold",
+      "node": "Money_4",
+      "order": 2195748,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "spades_7",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "spades_7",
+      "node": "PCard0",
+      "order": 3227948,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "hearts_J",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "hearts_J",
+      "node": "PCard1",
+      "order": 3228008,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "diamonds_10",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "diamonds_10",
+      "node": "PCard2",
+      "order": 3228068,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "spades_A",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "spades_A",
+      "node": "PCard18",
+      "order": 295242,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "source": {
+         "group": "CARDS",
+         "image": "hearts_9",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "label": "hearts_9",
+      "node": "PCard19",
+      "order": 295302,
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "8950",
+      "node": "Money",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "3000",
+      "node": "MoneyInChest",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": true,
+      "index": -1,
+      "label": "EB",
+      "node": "EB",
+      "order": 0,
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "Leave",
+      "node": "KEY_STRS",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "Deal again",
+      "node": "TIP_RESTART",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "",
+      "node": "beta_n",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "20",
+      "node": "beta_p",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "Won 1 / lost 0",
+      "node": "beta_winlose",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "Balance: +500",
+      "node": "gamebalance",
+      "order": 0,
+      "type": "text"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "",
+      "node": "MAIN_BACK",
+      "order": 0,
+      "type": "image"
+     }
+    ]
+   },
+   "name": "cards: Caribbean Legend's table, the score of the evening",
+   "props": {
+    "bottom": {
+     "label": "20 <games.point_many>",
+     "pieces": [
+      {
+       "kind": "card",
+       "rank": "7",
+       "red": false,
+       "rot": -6,
+       "suit": "spades"
+      },
+      {
+       "kind": "card",
+       "rank": "<games.rank_J>",
+       "red": true,
+       "rot": 4,
+       "suit": "hearts"
+      },
+      {
+       "kind": "card",
+       "rank": "10",
+       "red": true,
+       "rot": -4,
+       "suit": "diamonds"
+      }
+     ],
+     "size": 90
+    },
+    "buttons": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "leave",
+      "label": "<games.leave>",
+      "reason": "",
+      "sub": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "again",
+      "label": "<games.again>",
+      "reason": "",
+      "sub": "<games.stake_short> 500",
+      "variant": "primary"
+     }
+    ],
+    "kind": "cards",
+    "locked": false,
+    "pack": [
+     {
+      "action": "press",
+      "disabled": false,
+      "kind": "deck",
+      "reason": "",
+      "value": ""
+     }
+    ],
+    "stats": [
+     {
+      "label": "<games.stake>",
+      "value": "500"
+     },
+     {
+      "label": "<games.money>",
+      "value": "8 950"
+     }
+    ],
+    "table": {
+     "bank": "3 000",
+     "coins": "gold",
+     "line": "У меня двадцать, у тебя девятнадцать. Повторим?",
+     "opponent": "Jacques Dubois",
+     "portrait": "atlas:FACE128_377/face"
+    },
+    "title": "<games.cards>",
+    "top": {
+     "label": "20 <games.point_many>",
+     "pieces": [
+      {
+       "kind": "card",
+       "rank": "<games.rank_A>",
+       "red": false,
+       "rot": -6,
+       "suit": "spades"
+      },
+      {
+       "kind": "card",
+       "rank": "9",
+       "red": true,
+       "rot": 4,
+       "suit": "hearts"
+      }
+     ],
+     "size": 90
+    },
+    "record": "Won 1 / lost 0",
+    "balance": "Balance: +500"
    }
   }
  ]

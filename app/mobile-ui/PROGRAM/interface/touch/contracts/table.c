@@ -6,6 +6,7 @@
 // State(ui, out), once a build:
 //   kind ("dice", "cards"); opponent (his name), portrait (his face picture, "" none), line (what the game says)
 //   stake, money, bank (whole numbers as the game holds them: the stake of a move, our money, what lies on the table)
+//   record, balance: the game's words of the rounds won and lost with him and of the money won or lost ("" none)
 //   coins ("gold", "silver": the coins the game lays)
 //   open (between rounds: the player may leave or ask for another), again (the game offers another round)
 //   ours, theirs: rows of pieces p<k>.{kind ("die", "card", "back": a card face down), face (a die's, 1..6), suit,

@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[29];
+object Interfaces[30];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -43,6 +43,7 @@ void Main()
 	Interfaces[26].IniFile = "RESOURCE\INI\INTERFACES\MapBest.ini";
 	Interfaces[27].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";
 	Interfaces[28].IniFile = "RESOURCE\INI\INTERFACES\alchemy.ini";
+	Interfaces[29].IniFile = "RESOURCE\INI\INTERFACES\encyclopedia.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -407,6 +408,9 @@ void TestShip()
 	TestKeeper.Ship.Type = 1;
 	makeref(refNPCShipyard, TestKeeper);
 	GameInterface.TABLE_CREW.userdata.exp = 70;
+	GameInterface.SHIP_ALERT_PICTURE_BG.userdata.alertType = "where_is_my_ship";
+	GameInterface.SHIP_ALERT_PICTURE_BG.userdata.value = "Harbour";
+	GameInterface.SHIP_ALERT_PICTURE_BG2.userdata.alertType = "low_food";
 	GameInterface.TABLE_CREW.userdata.morale = 90;
 	// The window's gauges of the hull, the crew and the sails.
 	GameInterface.StatusLine.BAR_HP.Max = 4000;

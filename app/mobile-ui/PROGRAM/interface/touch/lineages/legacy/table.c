@@ -182,6 +182,8 @@ void TouchAdpTable_State(aref ui, aref out)
 	out.portrait = "";
 	if (CheckAttribute(opponent, "FaceId")) out.portrait = "atlas:FACE128_" + opponent.FaceId + "/face";
 	out.line = TouchLegLib_Label(model, "INFO_TEXT");
+	out.record = TouchLegLib_Label(model, "beta_winlose");
+	out.balance = TouchLegLib_Label(model, "gamebalance");
 	out.stake = UiGameInt("iRate");
 	out.money = UiGameInt("iMoneyP");
 	out.bank = UiGameInt("iChest");
@@ -222,5 +224,5 @@ void TouchAdpTable_Again(aref ui)
 
 void TouchAdpTable_Leave(aref ui)
 {
-	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "EXIT_BTN"));
+	UiBack(TouchLegLib_Exit(TouchLegLib_Model(ui), "EXIT_BTN EB"));
 }

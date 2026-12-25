@@ -114,6 +114,8 @@ void TouchTable_Build()
 	view.table.opponent = game.opponent;
 	view.table.portrait = game.portrait;
 	view.table.line = game.line;
+	view.record = game.record;
+	view.balance = game.balance;
 	view.table.bank = "";
 	if (sti(game.bank) > 0) view.table.bank = TouchLib_Thousands(sti(game.bank));
 	view.table.coins = game.coins;

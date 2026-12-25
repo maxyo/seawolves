@@ -265,8 +265,13 @@ uint64_t CXI_TEXT::MessageProc(int32_t msgcode, MESSAGE &message)
 
 void CXI_TEXT::MobileCollect(std::vector<MobileWidget> &widgets) const
 {
-    if (auto text = storm::xi::RichPlainText(items_); !text.empty())
-        widgets.push_back({m_nodeName, "text", std::move(text), "", -1, m_rect.top * 8192 + m_rect.left});
+    auto text = storm::xi::RichPlainText(items_);
+    if (text.empty())
+        return;
+    MobileWidget widget{m_nodeName, "text", std::move(text), "", -1, m_rect.top * 8192 + m_rect.left};
+    if (auto heads = storm::xi::RichHeadLines(items_, scale_); !heads.empty())
+        widget.context["heads"] = std::move(heads);
+    widgets.push_back(std::move(widget));
 }
 
 #endif

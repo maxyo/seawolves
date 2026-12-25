@@ -1124,6 +1124,44 @@
       "type": "text",
       "label": "xxxxxxxxxx xxxxxxxx",
       "index": 0
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE_BG2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 91,
+        "imageRevision": 91,
+        "source": {
+         "kind": "atlas",
+         "group": "PERKS_ENABLE",
+         "image": "base_self"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 91,
+        "imageRevision": 91,
+        "source": {
+         "kind": "atlas",
+         "group": "GOODS",
+         "image": "food"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1369,6 +1407,26 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
+     }
+    ],
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
      }
     ]
    },
@@ -2655,6 +2713,17 @@
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
      }
+    ],
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     }
     ]
    },
    "modals": [],
@@ -2944,6 +3013,26 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
+     }
+    ],
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
      }
     ]
    },
@@ -3286,6 +3375,26 @@
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
      }
+    ],
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
     ]
    },
    "modals": [
@@ -3611,6 +3720,26 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
+     }
+    ],
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
      }
     ]
    },

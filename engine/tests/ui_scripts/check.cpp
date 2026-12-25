@@ -3,6 +3,7 @@
 // screens' scripts through the VM side of script screens, with the cost of a build and of a tap.
 #include "compiler.h"
 #include "core_impl.h"
+#include "../../src/libs/ui/tools/fixture_texts.hpp"
 #include "istring.hpp"
 #include "game_profile.hpp"
 #include "logging.hpp"
@@ -107,6 +108,7 @@ struct Log
 struct Vm
 {
     const bool made; // the game's folders before the compiler exists
+    storm::ui::FixtureTexts texts;
     std::vector<storm::ui::ScriptScreen> screens;
     int released = 0;
     storm::ui_scripts::Attacher attacher;
@@ -1467,6 +1469,11 @@ TEST_CASE("the alchemy screen's script gives the pack screen the props and actio
 {
     CheckCases("alchemy", "alchemy");
     CheckCases("alchemy", "alchemy_cl");
+}
+
+TEST_CASE("the encyclopedia's script gives its sections, the articles found and the article read by its paragraphs")
+{
+    CheckCases("encyclopedia", "encyclopedia_cl");
 }
 
 TEST_CASE("a screen's script gets the admitted widgets in its object, a table's rows with their cells")

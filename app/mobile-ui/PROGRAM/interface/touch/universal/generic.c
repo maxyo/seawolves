@@ -121,7 +121,8 @@ string TouchGeneric_Id(aref model, aref item, string prefix)
 	return prefix + item.node + ":" + item.row;
 }
 
-// The widgets of the model in its order, one per node or per row.
+// The widgets of the model in its order, one per node or per row. A button without a caption carries its node's name
+// for one: a window that offers no press of it (an arrow the game drew pale) has nothing to say about it.
 void TouchGeneric_Flatten(aref model)
 {
 	DeleteAttribute(&TouchGeneric_Items, "");
@@ -131,6 +132,7 @@ void TouchGeneric_Flatten(aref model)
 		string name = node.node; // its name as the game writes it (an attribute's name keeps the case first seen)
 		if (!CheckAttribute(node, "rows"))
 		{
+			if (node.type == "button" && node.label == name && !CheckAttribute(node, "offers.press")) continue;
 			object single = {node = name, row = -1, type = node.type, label = node.label, value = node.value,
 			                 exclusive = false, cells = 0, part = ""};
 			CopyAttributes(TouchLib_Add(&TouchGeneric_Items, "w"), &single);

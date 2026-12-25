@@ -49,6 +49,8 @@
         }
       ]
     },
+    "record": {"type": "text", "default": "", "doc": "the rounds won and lost, in the game's words"},
+    "balance": {"type": "text", "default": "", "doc": "the money won or lost at this table, in the game's words"},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

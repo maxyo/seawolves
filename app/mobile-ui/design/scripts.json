@@ -38,7 +38,8 @@
       ["Nat2", "image"], ["RelNat", "image"]
     ],
     "table-game": [
-      ["B_PACK", "button", true], ["EXIT_BTN", "button"], ["B_ICON_*", "button"],
+      ["B_PACK", "button", true], ["EXIT_BTN", "button"], ["EB", "button"], ["B_ICON_*", "button"],
+      ["MAIN_BACK", "image"], ["KEY_*", "text|image"], ["TIP_*", "text"], ["beta_*", "text"], ["gamebalance", "text"],
       ["INFO_TEXT", "text"], ["Money", "text"], ["MoneyInChest", "text"], ["ICON_*", "image"], ["Money_*", "image"],
       ["GOLD", "image"]
     ]
@@ -51,6 +52,7 @@
     {"file": "interface/touch/contracts/rest.c"},
     {"file": "interface/touch/contracts/trade.c"},
     {"file": "interface/touch/contracts/reading.c"},
+    {"file": "interface/touch/contracts/encyclopedia.c"},
     {"file": "interface/touch/contracts/map.c"},
     {"file": "interface/touch/contracts/nations.c"},
     {"file": "interface/touch/contracts/nations_standing.c"},
@@ -923,6 +925,7 @@
             ["REMOVE_*", "text|button"], ["EB", "button"], ["I_*", "button"], ["A_*", "image"], ["STR_BUTTONS", "text"],
             ["MONEY", "text"], ["WEIGHT", "text"], ["Dublon", "text"], ["KEY_STRS", "text"],
             ["CREW_EXP_BUTTON", "button"], ["CREW_MORALE_BUTTON", "button"], ["CANNONS_BUTTON", "button"],
+            ["SHIP_ALERT_PICTURE*", "image"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
             ["SHIP_PERK*", "image"], ["TABLE_SUPPLIES", "choice|table"], ["SUPPLYGOLD", "image"], ["BAR_Crew*", "image"],
             ["CANNONS_*", "text|button|image|table|choice"], ["CANNON_*", "text|image"], ["cannon*", "image"],
             ["SET_CANNONS_*", "button"], ["BORT_LAYOUT_*", "image"], ["TABLE_CANNON_STATS", "choice|table"],
@@ -1065,6 +1068,23 @@
             ["ITEM_WEIGHT_VALUE", "text"], ["TABLE_ITEM_STATS", "choice|table"],
             ["TABLE_INGREDIENTS", "choice|table"], ["QTY_EDIT_BOX", "image"], ["CHECKBOX_SORT", "check"],
             ["HELP", "image"], ["FADER", "image"], ["OPERATION_*", "text|image"]
+          ]
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/encyclopedia.c",
+      "set": "caribbean_legend",
+      "provides": ["adapter:encyclopedia"],
+      "binds": [
+        {
+          "capability": "encyclopedia",
+          "interface": "encyclopedia",
+          "nodes": [
+            ["ARTICLES_TABLE", "choice"], ["SEARCH_INPUT", "edit", true], ["ENC_TITLE", "text"],
+            ["SEARCH_PLACEHOLDER", "text"], ["CLEAR_BUTTON", "button"], ["BACK_BUTTON", "button"],
+            ["CATEGORY_TAB_*", "text|image"], ["ARTICLES_LABEL", "text"], ["ARTICLE_*", "text|image"],
+            ["PAGE_TOGGLE", "button"], ["*_DIVIDER", "image"], ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"]
           ]
         }
       ]
@@ -1804,6 +1824,12 @@
       "file": "interface/touch/screens/alchemy.c",
       "uses": ["adapter:alchemy"],
       "screens": [{"capability": "alchemy", "component": "s-alchemy"}]
+    },
+    {
+      "file": "interface/touch/screens/encyclopedia.c",
+      "set": "caribbean_legend",
+      "uses": ["adapter:encyclopedia"],
+      "screens": [{"capability": "encyclopedia", "component": "s-encyclopedia"}]
     },
     {
       "file": "interface/touch/screens/new_game.c",

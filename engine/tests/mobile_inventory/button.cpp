@@ -89,8 +89,9 @@ int main()
     }
     // Caribbean Legend's sections, in the game's words on the icon screens too (its ship window).
     for (const char *window : {"abilities", "ship"})
-        for (const auto &[node, label] : {std::pair{"I_INVENTORY_2", "Equipment"}, std::pair{"I_ECONOMICS_2", "Colonies"},
-                                          std::pair{"I_ABILITIES_2", "Skills"}, std::pair{"I_SHIP_2", "Ship"}})
+        for (const auto &[node, label] :
+             {std::pair{"I_INVENTORY_2", "Equipment"}, std::pair{"I_ECONOMICS_2", "Colonies"},
+              std::pair{"I_ABILITIES_2", "Skills"}, std::pair{"I_SHIP_2", "Ship"}})
         {
             screen = window;
             button.m_nodeName = node;

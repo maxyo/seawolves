@@ -3,6 +3,7 @@
 #include "../src/screens/script_screen.h"
 #include "compiler.h"
 #include "core_impl.h"
+#include "fixture_texts.hpp"
 #include "platform/layer_files.hpp"
 #include "platform/storage.hpp"
 #include "script_port.hpp"
@@ -35,6 +36,7 @@ struct ScriptGame::Program
          [this](const std::vector<ScriptScreen> &attached) { screens = attached; }, [this] { screens.clear(); }}};
     storm::ui_scripts::VmPort port{attacher};
     COMPILER compiler;
+    FixtureTexts texts;
 };
 
 namespace

@@ -140,8 +140,7 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 {
 	bool open = CheckAttribute(deal, "value");
 	object quantity = {value = row.own, min = 0, max = sti(row.own) + sti(row.other), zones = true, origin = row.own,
-	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), lessAll = UiText("trade.give_all"),
-	                   moreAll = UiText("trade.take_all"), label = label,
+	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
 	                   summary = "-", moreReason = "", reason = row.reason,
 	                   disabled = !sti(row.can), all = true, surface = "wood"};
 	if (!open)
@@ -161,8 +160,6 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 	{
 		quantity.lessLabel = UiText("trade.sell");
 		quantity.moreLabel = UiText("trade.buy");
-		quantity.lessAll = UiText("trade.sell_all");
-		quantity.moreAll = UiText("trade.buy_all");
 	}
 	CopyAttributes(out, &quantity);
 	if (!sti(look.small)) return;

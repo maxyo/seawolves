@@ -285,6 +285,32 @@ std::string RichPlainText(const std::vector<RichItem> &items)
     }
     return plain;
 }
+
+std::string RichHeadLines(const std::vector<RichItem> &items, float scale)
+{
+    std::string heads;
+    int line = 0;
+    bool large = false, small = false;
+    const auto end = [&] {
+        if (large && !small)
+            heads += (heads.empty() ? "" : ",") + std::to_string(line);
+        large = small = false;
+        ++line;
+    };
+    for (const auto &item : items)
+    {
+        if (const auto *text = std::get_if<RichText>(&item))
+        {
+            if (text->text.find_first_not_of(' ') != std::string::npos)
+                (text->style.scale.value_or(scale) > scale ? large : small) = true;
+        }
+        else if (std::holds_alternative<RichLineBreak>(item))
+            end();
+    }
+    end();
+    return heads;
+}
+
 void AppendTextLine(std::string &text, bool &broken, std::string_view line)
 {
     bool ends = false;

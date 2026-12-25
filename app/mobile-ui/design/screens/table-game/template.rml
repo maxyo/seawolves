@@ -4,6 +4,7 @@
 <div class="tg-pack"><s-pieces id="pack" pieces="{{ json(pack) }}" size="{{ kind == 'cards' ? 90 : 80 }}"/></div>
 <div class="tg-bottom"><s-pieces id="bottom" pieces="{{ json(bottom.pieces) }}" label="{{bottom.label}}" size="{{ bottom.size }}" above="1"/></div>
 <div class="tg-side">
+<t-if test="record || balance"><div class="tg-record"><t-if test="record"><div>{{record}}</div></t-if><t-if test="balance"><div>{{balance}}</div></t-if></div></t-if>
 <t-for each="buttons" as="b"><c-button id="{{b.id}}" variant="{{b.variant}}" size="{{ b.variant == 'primary' ? 'lg' : 'md' }}" label="{{b.label}}" sub="{{b.sub}}" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}" style="width: 100%"/></t-for>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
 </div>

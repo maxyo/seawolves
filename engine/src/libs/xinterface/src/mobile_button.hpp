@@ -76,11 +76,10 @@ void MobileButtonCollect(const Button &b, std::string_view screen, std::vector<M
         {
             const char *node;
             const char *key;
-        } navigation[] = {{"I_SHIP", "buttonShip"},      {"I_QUESTBOOK", "buttonQuestBook"},
-                          {"I_NATIONS", "buttonNation"}, {"I_TRADEBOOK", "buttonTradeBook"},
-                          {"I_ITEMS", "Sel Items"},      {"I_CHARACTER", "buttonCharacter"},
-                          {"I_INVENTORY", "buttonInventory"}, {"I_ECONOMICS", "buttonEconomics"},
-                          {"I_ABILITIES", "buttonAbilities"}};
+        } navigation[] = {
+            {"I_SHIP", "buttonShip"},           {"I_QUESTBOOK", "buttonQuestBook"}, {"I_NATIONS", "buttonNation"},
+            {"I_TRADEBOOK", "buttonTradeBook"}, {"I_ITEMS", "Sel Items"},           {"I_CHARACTER", "buttonCharacter"},
+            {"I_INVENTORY", "buttonInventory"}, {"I_ECONOMICS", "buttonEconomics"}, {"I_ABILITIES", "buttonAbilities"}};
         for (const auto &entry : navigation)
             if (baseName == entry.node)
             {

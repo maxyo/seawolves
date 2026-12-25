@@ -109,7 +109,41 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 	TouchLegLib_ButtonAs(model, "CREW_MORALE_BUTTON", out, "morale");
 	TouchLegLib_ButtonAs(model, "CREW_EXP_BUTTON", out, "training");
 	TouchLegLib_Traits(model, "SetShipPerksTooltip", chr, out);
+	TouchClShipFigures_Alerts(model, out);
 	TouchClShipFigures_Supplies(model, out);
+}
+
+object TouchClShipFigures; // .sea: the words of a ship at sea, which the game's text draws anew at every reading
+
+// The pictures the window marks the ship with (SHIP_ALERT_PICTURE, SHIP_ALERT_PICTURE2: the kind is the back's
+// userdata.alertType), in the words of its own tooltip (ShipAlert.txt).
+void TouchClShipFigures_Alerts(aref model, aref out)
+{
+	if (UiFirst()) DeleteAttribute(&TouchClShipFigures, "");
+	aref alerts;
+	makearef(alerts, out.alerts);
+	string ends[2] = {"", "2"};
+	for (int n, string end: ends)
+	{
+		string back = "SHIP_ALERT_PICTURE_BG" + end;
+		if (!CheckAttribute(model, back) || !CheckAttribute(&GameInterface, back + ".userdata.alertType")) continue;
+		aref data;
+		makearef(data, GameInterface.(back).userdata);
+		string kind = data.alertType;
+		aref at = TouchLib_Add(alerts, "a");
+		at.title = DLG_Convert(kind + "_header", "ShipAlert.txt");
+		at.place = TouchLib_StartsWith(kind, "where_is_my_ship");
+		if (kind == "where_is_my_ship_sea")
+		{
+			if (!CheckAttribute(&TouchClShipFigures, "sea"))
+				TouchClShipFigures.sea = DLG_Convert(kind + "_text", "ShipAlert.txt", data);
+			at.text = TouchClShipFigures.sea;
+		}
+		else at.text = DLG_Convert(kind + "_text", "ShipAlert.txt", data);
+		aref image;
+		makearef(image, at.image);
+		if (!TouchLegLib_NodeImage(model, "SHIP_ALERT_PICTURE" + end, image)) DeleteAttribute(at, "image");
+	}
 }
 
 // The supplies TABLE_SUPPLIES writes: each cell a good's picture and its stock as the window writes it, named as the
