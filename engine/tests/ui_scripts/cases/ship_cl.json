@@ -2767,7 +2767,7 @@
    "props": {
     "card": {
      "about": false,
-     "captain": "<ship.captain> Officer · <ship.companion>",
+     "captain": "<ship.companion> Officer",
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
@@ -3108,7 +3108,7 @@
    "props": {
     "card": {
      "about": false,
-     "captain": "<ship.captain> Officer · <ship.companion>",
+     "captain": "<ship.companion> Officer",
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
@@ -3462,7 +3462,7 @@
    "props": {
     "card": {
      "about": false,
-     "captain": "<ship.captain> Officer · <ship.companion>",
+     "captain": "<ship.companion> Officer",
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"

@@ -19,6 +19,8 @@ s-ship .sh-portrait { position: relative; flex: 0.92 1 0; min-width: 0; height: 
 /* the game's pictures carry a painted frame at their edges: it stays outside */
 s-ship .sh-pic { position: absolute; left: -8dp; top: -8dp; right: -8dp; bottom: -8dp; }
 s-ship .sh-about { position: absolute; right: 0; top: 0; }
+/* a brass sign over a painted sky: its own shade under it */
+s-ship .sh-about c-icon-button { decorator: radial-gradient(circle closest-side at center, @{color.black/.62}, @{color.black/.5} 48%, @{color.black/0} 100%); }
 s-ship .sh-about c-icon, s-ship .sh-nameline c-icon { icon-shadow: @{color.black} 0 1dp 2dp; }
 s-ship .sh-plate { position: absolute; left: 0; right: 0; bottom: 0; padding: 36dp @{space.panelPadH}dp @{space.md}dp @{space.panelPadH}dp;
     decorator: linear-gradient(@{color.glass/0}, @{color.glass/.72} 36dp, @{color.glass/.92}); }

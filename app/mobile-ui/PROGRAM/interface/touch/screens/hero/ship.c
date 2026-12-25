@@ -69,7 +69,7 @@ void TouchShip_Card(aref game, aref view)
 	card.sub = ship.type;
 	if (ship.rank != "") card.sub = ship.type + " · " + UiText("yard.class") + " " + ship.rank;
 	card.captain = UiText("ship.captain") + " " + ship.captain;
-	if (sti(ship.companion)) card.captain = card.captain + " · " + UiText("ship.companion");
+	if (sti(ship.companion)) card.captain = UiText("ship.companion") + " " + ship.captain;
 	card.rename = ship.rename;
 	card.about = ship.about;
 	// An empty picture is none; the adapter gives one only when the game draws the ship.

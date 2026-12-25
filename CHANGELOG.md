@@ -266,6 +266,8 @@
 - Окно настроек мода занимает весь экран, его ползунки и поля больше не обрезаны.
 - Обмен и сундуки: «Взять все вещи» не предлагается, когда у другой стороны ничего нет; под вопросом о записи её кнопки
   остаются на месте.
+- Предметы на узком телефоне: имя того, чьи это вещи, в шапке помещается в строку. Значок «i» на картинке корабля виден и
+  на светлом небе.
 
 **English**
 
@@ -544,6 +546,8 @@
 - A mod's settings window fills the screen; its sliders and fields are no longer cut.
 - Exchange and chests: «Take all» is not offered when the other side has nothing; under the question about a save its
   buttons stay where they were.
+- Items on a narrow phone: the name of the person in the header stays on its line. The «i» over a ship's picture is seen on a
+  bright sky.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

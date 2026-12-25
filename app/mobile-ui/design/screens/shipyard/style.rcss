@@ -15,6 +15,8 @@ s-shipyard .sy-portrait { position: relative; flex: 1 1 0; min-width: 0; height:
 s-shipyard .sy-pic { position: absolute; left: -6dp; top: -6dp; right: -6dp; bottom: 28%; }
 /* what can be read of her: the game's words about her kind, then her own traits under the game's pictures */
 s-shipyard .sy-about { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; }
+/* a brass sign over a painted sky: its own shade under it */
+s-shipyard .sy-about c-icon-button { decorator: radial-gradient(circle closest-side at center, @{color.black/.62}, @{color.black/.5} 48%, @{color.black/0} 100%); }
 s-shipyard .sy-about c-icon { icon-shadow: @{color.black} 0 1dp 2dp; }
 s-shipyard .sy-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; box-sizing: border-box; padding: 0 @{space.md}dp @{space.lg}dp @{space.lg}dp; display: flex; flex-direction: column; justify-content: flex-end;
     decorator: linear-gradient(@{color.woodInset/0}, @{color.woodInset/.8} 24%, @{color.woodInset} 34%); }

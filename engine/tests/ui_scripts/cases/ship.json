@@ -840,7 +840,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -1825,7 +1825,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -2835,7 +2835,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -3862,7 +3862,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -4981,7 +4981,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -6277,7 +6277,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -7387,7 +7387,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
@@ -8353,7 +8353,7 @@
    "props": {
     "card": {
      "about": true,
-     "captain": "<ship.captain> Peter Marsh · <ship.companion>",
+     "captain": "<ship.companion> Peter Marsh",
      "image": {
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
