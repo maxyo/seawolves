@@ -8,6 +8,8 @@
 #include "storm/fx/cutout.hpp"
 #include "../../src/libs/location/src/light_components.hpp"
 
+#include <chrono>
+#include <thread>
 #include <array>
 #include <cstdio>
 #include <memory>
@@ -152,13 +154,14 @@ void grid_builds(shim::Device &device)
     geometry.positions = floor;
     geometry.indices = indices;
     lamps.set_geometry(geometry);
+    glm::vec3 eye{0.0f, 3.0f, 2.0f};
     const auto frames = [&](int count, bool lantern) {
         const uint32_t before = lamps.grid_builds();
         for (int i = 0; i < count; ++i)
         {
             if (lantern)
                 lamps.set_moving({fx::Lamp{{0.1f * static_cast<float>(i), 1, 0}}});
-            lamps.prepare(device, fx::LampView{.eye = {0.0f, 3.0f, 2.0f}}, casters, volumes);
+            lamps.prepare(device, fx::LampView{.eye = eye}, casters, volumes);
             lamps.end_frame();
             volumes.end_frame();
         }
@@ -173,6 +176,15 @@ void grid_builds(shim::Device &device)
     expect(frames(4, false) == 1, "another lamp builds the lamp grid again");
     lamps.set_lamps({fx::Lamp{{0, 3, 0}}}, std::vector<render::EffectsLampFlame>{{{0, 3, 0}, 0}});
     expect(frames(4, false) == 1, "a lamp that is gone leaves the lamp grid");
+    // The camera leaves it: its slot fades out over 0.3 s, then the grid is built once without it.
+    eye.x = 1000.0f;
+    uint32_t left = frames(1, false);
+    for (int i = 0; i < 8; ++i)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(60));
+        left += frames(1, false);
+    }
+    expect(left == 1, "a lamp the camera has left leaves the lamp grid");
     lamps.shutdown();
 }
 
