@@ -123,10 +123,11 @@ void TouchCrew_Help(aref game)
 }
 
 // A man's price, what the ship lives on, the amount and «Нанять / Уволить N» with the game's cost of it (at rest
-// while no amount is set).
+// while no amount is set). Fewer men than she sails with is a danger: the dismissal is held.
 void TouchCrew_Dock(aref game, aref deal, aref view)
 {
 	view.price = game.price;
+	view.hiring = sti(deal.value) >= sti(game.base);
 	TouchLib_Notes(game, view);
 	object q = {value = deal.value, min = 0, max = deal.most, ceiling = deal.high, moreReason = game.more, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
@@ -145,6 +146,10 @@ void TouchCrew_Dock(aref game, aref deal, aref view)
 		return;
 	}
 	TouchLib_Copy(view, "primary", deal, "button");
+	bool strands = sti(deal.value) < sti(game.base) && sti(deal.value) < sti(game.ship.least);
+	view.primary.variant = "primary";
+	if (strands) view.primary.variant = "danger";
+	view.primary.hold = strands;
 	view.primary.sub = "";
 	if (sti(game.cost) > 0) view.primary.sub = TouchLib_Thousands(sti(game.cost));
 }

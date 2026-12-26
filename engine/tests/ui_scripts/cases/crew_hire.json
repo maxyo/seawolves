@@ -307,7 +307,8 @@
     ],
     "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
     "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
-    "title": "Таверна"
+    "title": "Таверна",
+    "hiring": true
    },
    "events": [
     [
@@ -644,7 +645,8 @@
     ],
     "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
     "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
-    "title": "Таверна"
+    "title": "Таверна",
+    "hiring": true
    },
    "events": [
     [
@@ -968,7 +970,8 @@
     ],
     "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
     "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
-    "title": "Таверна"
+    "title": "Таверна",
+    "hiring": false
    },
    "events": [
     [
@@ -1063,11 +1066,182 @@
     ],
     "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
     "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
-    "title": "Таверна"
+    "title": "Таверна",
+    "hiring": true
    },
    "modals": [],
    "events": [],
    "calls": ["deal 1:0 0..325 answer 325"]
+  },
+  {
+   "name": "men dismissed down to what the ship sails with: a tap",
+   "like": 2,
+   "with": [],
+   "offered": 9,
+   "props": {
+    "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
+    "hiring": false,
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
+    "price": "23",
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "hold": false,
+     "label": "<crew.fire> 316",
+     "reason": "",
+     "sub": "",
+     "variant": "primary"
+    },
+    "q": {
+     "all": true,
+     "ceiling": 325,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessLabel": "<crew.fire>",
+     "max": 350,
+     "min": 0,
+     "moreLabel": "<crew.hire>",
+     "moreReason": "<trade.limit>",
+     "origin": 325,
+     "steps": [1, 10],
+     "summary": "-",
+     "value": 9,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "325 › 35", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "25 › 30", "tone": ""}
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {"bar": 71, "kind": "crew", "sub": "", "text": "опытные", "tone": ""},
+       {"bar": 22, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {"bar": 34, "kind": "crew", "sub": "", "text": "салаги", "tone": ""},
+       {"bar": 30, "kind": "crew", "sub": "", "text": "салаги", "tone": ""}
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {"bar": 18, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""},
+       {"bar": 12, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {"bar": 62, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""},
+       {"bar": 55, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""}
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Таверна"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["deal 1:0 0..325 answer 35"]
+  },
+  {
+   "name": "men dismissed below what the ship sails with: held, in red",
+   "like": 2,
+   "with": [],
+   "offered": 5,
+   "props": {
+    "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
+    "hiring": false,
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
+    "price": "23",
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "hold": true,
+     "label": "<crew.fire> 320",
+     "reason": "",
+     "sub": "",
+     "variant": "danger"
+    },
+    "q": {
+     "all": true,
+     "ceiling": 325,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessLabel": "<crew.fire>",
+     "max": 350,
+     "min": 0,
+     "moreLabel": "<crew.hire>",
+     "moreReason": "<trade.limit>",
+     "origin": 325,
+     "steps": [1, 10],
+     "summary": "-",
+     "value": 5,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "325 › 35", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "25 › 30", "tone": ""}
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {"bar": 71, "kind": "crew", "sub": "", "text": "опытные", "tone": ""},
+       {"bar": 22, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {"bar": 34, "kind": "crew", "sub": "", "text": "салаги", "tone": ""},
+       {"bar": 30, "kind": "crew", "sub": "", "text": "салаги", "tone": ""}
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {"bar": 18, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""},
+       {"bar": 12, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {"bar": 62, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""},
+       {"bar": 55, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""}
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Таверна"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["deal 1:0 0..325 answer 35"]
   }
  ]
 }
