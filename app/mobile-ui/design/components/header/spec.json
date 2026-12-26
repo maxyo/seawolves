@@ -43,7 +43,7 @@
     "moreAbove": 870,
     "titleAbove": 700,
     "arrowsAbove": 620,
-    "font": {"title": @{type.header}, "titleLong": @{type.headerLong}, "titleMin": 15, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},
+    "font": {"title": @{type.header}, "titleLong": @{type.headerLong}, "titleMin": 13, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},
     "sections": [
       {"key": "hero", "icon": "hero", "labelKey": "header.hero"},
       {"key": "ship", "icon": "ship", "labelKey": "header.ship"},

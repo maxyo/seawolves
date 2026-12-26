@@ -39,3 +39,5 @@ s-new-game .ng-starts c-button .label { white-space: normal; text-align: center;
     s-new-game .ng-hero .set-zone { margin-left: -8dp; margin-right: -8dp; }
     /* a page's name of one long word stands whole in its third of the row */
     s-new-game .ng-main .set-cell { padding: 0 1dp; } }
+/* the choice stays beside its name */
+@media (max-width: 640dp) { s-new-game .ng-main .set-zone { flex-basis: 200dp; } }

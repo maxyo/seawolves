@@ -174,10 +174,12 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-chosen > .tl-sides, c-trade-list .tl-chosen.large > .tl-sides { flex: 0 0 auto; }
     c-trade-list .tl-side { flex: 0 0 auto; padding-right: @{space.sm}dp; }
     c-trade-list .tl-side + .tl-side { padding-left: @{space.sm}dp; }
-    c-trade-list .tl-chosen .tl-price, c-trade-list .tl-chosen.large .tl-price { flex-direction: column; align-items: flex-end; gap: 0; line-height: 17dp; }
+    c-trade-list .tl-chosen .tl-price, c-trade-list .tl-chosen.large .tl-price { flex-direction: column; align-items: flex-end; gap: 0; line-height: 15dp; }
     c-trade-list .tl-chosen .tl-price { max-width: 84dp; }
     c-trade-list .tl-word { flex: 0 0 auto; font-size: @{type.caption}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     c-trade-list .tl-figure, c-trade-list .tl-chosen.large .tl-figure { font-size: @{type.name}dp; }
+    /* how many pieces a price is for stands under it in the same height */
+    c-trade-list .tl-pack { line-height: 13dp; }
     c-trade-list .tl-deal { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 }
 

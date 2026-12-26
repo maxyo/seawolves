@@ -134,3 +134,18 @@ s-ship .sh-places-hint { flex: 0 0 auto; font-size: @{type.caption}dp; line-heig
     s-ship .sh-side > .inner { gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; overflow-y: auto; }
     s-ship .sh-side .sh-grow, s-ship .sh-morale-label { display: none; }
 }
+/* narrow and low: the gauges are one short line each, the papers' words take their room («Geschwindigkeit») */
+@media (max-width: 640dp) and (max-height: 340dp) {
+    s-ship .sh-state { flex-grow: 1.05; }
+    s-ship .sh-papers { flex-grow: 1.36; }
+    s-ship .sh-state > .inner { padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
+    s-ship .sh-gauges { padding-bottom: @{space.xs}dp; }
+    s-ship .sh-gauge { gap: @{space.sm}dp; }
+    s-ship .sh-gauge-main { gap: 2dp; }
+    s-ship .sh-gauge-main .sh-gauge-line { flex: 1 1 0; }
+    s-ship .sh-gauge-bar { flex: 0 0 auto; width: 22dp; min-width: 22dp; }
+    s-ship .sh-gauge-num { font-size: @{type.body}dp; }
+    s-ship .sh-gauge-num .sh-rest { font-size: @{type.small}dp; }
+    s-ship .sh-state .sh-pair { gap: 2dp; }
+    s-ship .sh-state .sh-pair c-button { font-size: @{type.small}dp; }
+}

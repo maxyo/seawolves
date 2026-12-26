@@ -104,6 +104,8 @@ body.gallery { background-color: @{color.canvas}; overflow: auto; }
 .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; pointer-events: none; z-index: 3;
     decorator: linear-gradient(@{color.wood/0}, @{color.wood}); display: none; }
 .scroll-below > .scroll-fade { display: block; }
+/* a low screen's scrolling parts are two lines high: the fade leaves the first of them clear */
+@media (max-height: 340dp) { .scroll-fade { height: 14dp; } }
 c-table .scroll-fade, c-trade-list .tl-main .scroll-fade, c-panel.tone-inset .scroll-fade { decorator: linear-gradient(@{color.woodInset/0}, @{color.woodInset}); }
 .surface-parchment .scroll-fade, .tone-parchment .scroll-fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom}); }
 /* an aged sheet is painted, no one colour is its own: what lies below is under a soft shade, inside the torn edge */

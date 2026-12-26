@@ -478,6 +478,8 @@
   обрезаются («Перс…») там, где для них есть место.
 - Самый тесный экран: навыки героя заняли место, пустовавшее в его карточке, а внизу написано, какой навык или
   характеристика выбраны.
+- Самый тесный экран: в лавке целиком видны название города и строка «за 20 шт.», в новой игре выбор стоит рядом со своим
+  названием, на экране корабля длинные немецкие слова больше не обрезаются и не заходят на полоски.
 
 **English**
 
@@ -977,6 +979,8 @@
   («Перс…») where there is room for them.
 - The tightest screen: the hero's skills take the room that stood empty in the hero's card, and the foot says which skill
   or attribute is chosen.
+- The tightest screen: the store shows the town's name and how many pieces a price is for, a new game's choices stand beside
+  their names, and the long German words of the ship screen are no longer cut and no longer run into the bars.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
