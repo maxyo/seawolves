@@ -72,6 +72,12 @@ class VarTable
     size_t AddVar(const VarInfo &vi);
     // get var by index, returns non-null ptr if var is registered and loaded
     const VarInfo *GetVar(size_t var_index) const;
+    // the value of a loaded variable, nullptr for one whose segment is unloaded; the index is checked where the
+    // bytecode is decoded
+    DATA *Value(uint32_t var_index) const
+    {
+        return values_[var_index];
+    }
     // get var by index, returns non-null ptr if var is registered
     const VarInfo *GetVarX(size_t var_index) const;
     // invalidate all segment's vars
@@ -88,6 +94,7 @@ class VarTable
 
   private:
     std::vector<VarInfo> vars_;
+    std::vector<DATA *> values_; // vars_[n].value of the loaded ones
     std::unordered_map<std::string, size_t, ScriptNameHash, ScriptNameEqual> hash_table_; // name to index mapping
     VIRTUAL_COMPILER *vc_;
 };

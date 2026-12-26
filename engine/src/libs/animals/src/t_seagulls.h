@@ -41,7 +41,7 @@ class TSeagulls
     void LoadSettings();
     void Frighten();
 
-    entid_t seagullModel;
+    entid_t seagullModel{};
     tSeagull seagulls[SEAGULL_COUNT];
     VRenderer *renderService;
     VSoundService *soundService;

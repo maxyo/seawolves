@@ -44,6 +44,7 @@ size_t VarTable::AddVar(const VarInfo &vi)
     if (is_new) // newly created var, add to table
     {
         vars_.push_back(vi);
+        values_.push_back(nullptr);
     }
 
     auto &var = vars_[var_index];
@@ -68,6 +69,8 @@ size_t VarTable::AddVar(const VarInfo &vi)
     else
         var.value->SetType(var.type, var.elements);
     var.value->SetGlobalVarTableIndex(var_index); // todo change to size_t
+    // a declaration may name no segment: not loaded, as GetVar has it
+    values_[var_index] = var.segment_id == INVALID_SEGMENT_ID ? nullptr : var.value.get();
 
     return var_index;
 }
@@ -99,11 +102,12 @@ const VarInfo *VarTable::GetVarX(size_t var_index) const
 
 void VarTable::InvalidateBySegmentID(uint32_t segment_id)
 {
-    for (auto &vi : vars_)
+    for (size_t n = 0; n < vars_.size(); n++)
     {
-        if (vi.segment_id == segment_id)
+        if (vars_[n].segment_id == segment_id)
         {
-            vi.segment_id = INVALID_SEGMENT_ID; // hash is not deleted from table
+            vars_[n].segment_id = INVALID_SEGMENT_ID; // hash is not deleted from table
+            values_[n] = nullptr;
         }
     }
 }
@@ -139,5 +143,6 @@ bool VarTable::SetElementsNum(size_t var_index, size_t elements_num)
 void VarTable::Release()
 {
     vars_.clear();
+    values_.clear();
     hash_table_.clear();
 }

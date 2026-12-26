@@ -7,6 +7,7 @@
 #include <string_view>
 #include <tuple>
 
+#include "bytecode.hpp"
 #include "data.h"
 #include "message.h"
 #include "s_deftab.h"
@@ -25,7 +26,7 @@
 #include "platform/platform.hpp"
 
 #include "platform/frame_work.hpp"
-#include "ringbuffer_stack.hpp"
+#include "call_stack.hpp"
 #include "script_program.hpp"
 #include "script_events.hpp"
 
@@ -36,6 +37,7 @@
 #include <vector>
 
 #define IOBUFFER_SIZE 65535
+#define INVALID_SEGMENT_INDEX 0xffffffff
 
 struct SEGMENT_DESC
 {
@@ -47,6 +49,7 @@ struct SEGMENT_DESC
     bool bUnload;
     bool attached = false; // loaded by the engine for itself (COMPILER::Attach): its globals never enter a save
     std::vector<char> code; // the bytecode
+    std::vector<std::unique_ptr<storm::script::DecodedFunction>> decoded; // of the functions called so far
 
     STRINGS_LIST *Files_list;
 
@@ -185,10 +188,13 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool BC_SegmentIsLoaded(const char *file_name);
     // passed_args: number of arguments the caller pushed (kArgsAsDeclared: as many as declared)
     static constexpr uint32_t kArgsAsDeclared = 0xffffffff;
-    bool BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const char *pDbgExpSource = nullptr,
-                    uint32_t passed_args = kArgsAsDeclared);
+    bool BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_t passed_args = kArgsAsDeclared);
     bool BindPassedArguments(const FuncInfo &fi, FuncFrame &frame, uint32_t passed_args);
-    bool BC_CallFunction(uint32_t func_code, uint32_t &ip, DATA *&pVResult);
+    bool ArgumentAsDeclared(const FuncInfo &function, uint32_t n, DATA *pV);
+    bool BC_CallFunction(uint32_t func_code, uint32_t arguments, DATA *&pVResult);
+    const storm::script::DecodedFunction *DecodedCode(uint32_t function_code, const FuncInfo &function);
+    const storm::script::DecodedFunction &SeparateCode(const FuncInfo &function);
+    static const storm::script::Instruction *StopAtNextLine(FuncFrame &frame, const storm::script::Instruction *next);
     // `@a = n` and SetArraySize: the array and, for a global, its declared size in the variable table.
     void ResizeArray(DATA &array, uint32_t elements);
     void AppendToArray(DATA &array, DATA *source);
@@ -201,13 +207,12 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool FindErrorSource();
     // A runtime error's place: the running statement, else the event being dispatched, else the engine.
     std::string RuntimeErrorPlace();
-    S_TOKEN_TYPE BC_TokenGet(uint32_t &ip, uint32_t &token_data_size);
     S_TOKEN_TYPE BC_TokenGet();
-    void ReadCondition(int32_t &value);
+    bool Condition();
     bool ReadIndex(DATA &value, int32_t &index);
 
-    S_TOKEN_TYPE TokenLastReadResult;
     uint32_t execute_depth_ = 0;  // nested BC_Execute frames
+    bool keepsRegister_ = false; // a function with a stray else runs: ExpressionResult is read after any statement
 
   private:
     // "script work:" in the log every 30 s: where the script time of a frame comes from, and the segments read from the
@@ -247,13 +252,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool abort_execution_ = false; // AbortExecution: unwinding the current script call stack
     uint32_t TLR_DataOffset;
     const char *pRunCodeBase;
-    S_TOKEN_TYPE TokenType()
-    {
-        return TokenLastReadResult;
-    }
-
     S_TOKEN_TYPE SkipAuxiliaryTokens();
-    S_TOKEN_TYPE NextTokenType();
     bool SkipToTopLevel(uint32_t depth);
     static bool IsIdentifier(const char *text);
     static std::string LowerName(const std::string &name);
@@ -283,8 +282,15 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     // the same, converted to `type`; false after the conversion reported why
     bool ConvertedValue(DATA &into, DATA *value, S_TOKEN_TYPE type);
     bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean);
-    // obj.attr = value: the attribute's text for the value (converted in place); false after a refused conversion
-    bool SetAttributeText(ATTRIBUTES &attribute, DATA &value);
+    // obj.attr = value: the attribute takes the value's text; false after a refused conversion
+    bool WriteAttribute(ATTRIBUTES &attribute, DATA *value);
+#ifdef STORM_VM_VERIFY
+    // What the joined instructions computed without DATA's own operations, against those.
+    void VerifyOperation(uint8_t code, const storm::script::Value &left, const storm::script::Value &right,
+                         const storm::script::Value &result);
+    void VerifyDecoded(const FuncInfo &function);
+    void VerifyAssignment(const DATA &assigned, const storm::script::Value &value);
+#endif
     // an attribute of the object `owner` names was written by the script: its entity is told
     void AttributeChanged(DATA *owner, ATTRIBUTES *attribute);
     static ATTRIBUTES *AttributesOf(DATA *pV);
@@ -326,7 +332,6 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_t &inout, S_TOKEN_TYPE bound_type,
                       uint32_t continue_jump, uint32_t break_offset, STRINGS_LIST &BreakTable);
     S_TOKEN_TYPE CompileAuxiliaryTokens(SEGMENT_DESC &Segment); //, bool & bFunctionBlock, DWORD & inout);
-    bool BC_Jump(SEGMENT_DESC &Segment, uint32_t offset);
     void UpdateOffsets(SEGMENT_DESC &Segment, STRINGS_LIST &list, uint32_t offset, const char *sname = nullptr);
     S_TOKEN_TYPE DetectUnknown(uint32_t &code);
     bool NextIsOpenBracket();
@@ -337,6 +342,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     S_TOKEN_TYPE GetIntFunctionReturnType(uint32_t code);
     bool IntFuncArgumentsInRange(uint32_t code, uint32_t arguments);
     uint32_t GetInternalFunctionArgumentsNum(uint32_t code);
+    static uint32_t checkAttributeFunction(); // the function code of CheckAttribute
     // s2s: the message goes to scripts (Event, PostEvent), not to an entity.
     bool CreateMessage(MESSAGE *pMs, uint32_t stack_offset, uint32_t vindex, bool s2s = false);
     void ProcessEvent(const char *event_name, MESSAGE *pMs);
@@ -462,7 +468,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool CompileExpression_L6(SEGMENT_DESC &Segment);
     bool CompileExpression_L7(SEGMENT_DESC &Segment);
 
-    DATA *GetOperand(const char *pCodeBase, uint32_t &ip, S_TOKEN_TYPE *pTokenType = nullptr);
+    DATA *Operand(uint8_t kind, uint32_t value);
 
     // writes down current script stack (internal functions+script functions+events) to logfile
     // currently used for collecting additional crash info
@@ -546,7 +552,12 @@ private:
     std::vector<SEGMENT_DESC> SegmentTable;
     uint32_t SegmentsNum;
     uint32_t RunningSegmentID;
-    uint32_t InstructionPointer;
+    uint32_t InstructionPointer; // of BC_TokenGet, the script cache's walk over a segment
+    // Where the running instruction ends in its segment's bytecode (an error's place); 0 outside a frame.
+    [[nodiscard]] uint32_t RunningPosition() const
+    {
+        return pRun_fi ? pRun_fi->at->position : 0;
+    }
     // (segment, instruction, text) of repeated errors already logged
     std::set<std::tuple<uint32_t, uint32_t, std::string>> repeatedLogged_;
 
@@ -601,12 +612,7 @@ private:
     storm::logging::logger_ptr logError_;
     storm::logging::logger_ptr logStack_;
 
-    // backtrace stack
-    // NB: pointers are safe as long as we pop elements before they expire
-    static constexpr size_t CALLSTACK_SIZE = 64U;
-    // file, line, name, where its arguments start on SStack (kNoArguments for an event)
-    static constexpr uint32_t kNoArguments = UINT32_MAX;
-    storm::ringbuffer_stack<std::tuple<const char *, size_t, const char *, uint32_t, uint32_t>, CALLSTACK_SIZE> callStack_;
+    CallStack callStack_;
 
     // attempt to read/write script cache?
     int script_cache_mode_;
@@ -620,7 +626,6 @@ private:
     // largest call measured: 19 million instructions, the start of a new game.
     static constexpr uint64_t kScriptCallLimit = uint64_t{1} << 31;
     uint64_t scriptCallLimit_ = kScriptCallLimit;
-    uint32_t scriptCallDepth_ = 0;
     uint64_t scriptCallInstructions_ = 0;
     std::string scriptsStopped_;
     void StopScripts();

@@ -4,6 +4,12 @@
 
 **Русский**
 
+- Игра быстрее входит в города, таверны и в море и быстрее загружает сохранения; обработка звука тратит меньше заряда.
+- Скрипты игры выполняются быстрее: меньше работы процессора в городах и в сценах со многими персонажами.
+- Исправлено: после сортировки SmartSort запись находится по своему имени; call с именем функции в глобальной
+  переменной вызывает нужную функцию.
+- Исправлено: когда персонаж впервые брал в руки пистолет, игра могла удалить посторонний объект — саму локацию, её
+  освещение или камеру — и иногда вылетала в бою в городе.
 - Caribbean Legend: новая сборка игры из Steam (2.0-beta) запускается: меню, новая игра, город, море, сохранение и
   загрузка.
 - Caribbean Legend: корабли новой сборки снова в своих текстурах, а не в заглушках.
@@ -359,6 +365,12 @@
 
 **English**
 
+- Entering towns, taverns and the sea and loading a save are faster; sound processing uses less power.
+- The games' scripts run faster: less processor work in towns and in scenes with many characters.
+- Fixed: a record sorted by SmartSort is found by its own name; call with a function name held in a global variable
+  calls the right function.
+- Fixed: when a character took its first pistol in hand, the game could delete an unrelated object (the location itself,
+  its lights or its camera) and sometimes crashed in a town fight.
 - Caribbean Legend: the game's new Steam build (2.0-beta) starts: menu, new game, a town, the sea, saving and loading.
 - Caribbean Legend: the new build's ships wear their own textures again instead of stand-ins.
 - Caribbean Legend: towns of the new build are no longer black. Models of the hero and other characters in the new

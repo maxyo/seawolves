@@ -70,7 +70,7 @@ class Sharks : public Entity
         glm::vec3 pos;
         float ay;
         float time;
-        entid_t model;
+        entid_t model{};
     };
 
     // Construction, destruction

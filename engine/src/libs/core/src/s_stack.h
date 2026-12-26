@@ -4,12 +4,14 @@
 #include "v_s_stack.h"
 
 #define STACK_BUFFER_BLOCK_SIZE 512
-#define STACK_BUFFER_LIMIT 65535
+#define STACK_BUFFER_LIMIT 65536
 
+// The values lie in one row, reserved whole and made a block at a time, so that none of them ever moves: a script `ref`
+// to a local variable is its address.
 class S_STACK final : public VS_STACK
 {
-    std::vector<DATA *> pStackData;
-    uint32_t Buffer_size;
+    DATA *values_ = nullptr;
+    uint32_t Buffer_size; // values made so far
     uint32_t Data_num;
     VIRTUAL_COMPILER *pVCompiler;
 
@@ -23,7 +25,7 @@ class S_STACK final : public VS_STACK
     {
         if (Data_num >= Buffer_size)
             Grow();
-        DATA *const top = pStackData[Data_num];
+        DATA *const top = values_ + Data_num;
         top->SetType(UNKNOWN);
         if (pdataclass)
         {
@@ -39,21 +41,33 @@ class S_STACK final : public VS_STACK
         if (Data_num == 0)
             EmptyStack("pop");
         Data_num--;
-        return pStackData[Data_num];
+        return values_ + Data_num;
     }
 
     DATA *Read(uint32_t offset, uint32_t index) override
     {
         if (offset + index >= Data_num)
             EmptyStack("read");
-        return pStackData[offset + index];
+        return values_ + offset + index;
     }
 
     DATA *Read() override
     {
         if (Data_num == 0)
             EmptyStack("read");
-        return pStackData[Data_num - 1];
+        return values_ + Data_num - 1;
+    }
+
+    // nullptr: not on the stack.
+    DATA *Inside(uint32_t place)
+    {
+        return place < Data_num ? values_ + place : nullptr;
+    }
+
+    // The place the n-th next push takes; nullptr: not made yet.
+    DATA *Above(uint32_t n)
+    {
+        return Data_num + n < Buffer_size ? values_ + Data_num + n : nullptr;
     }
 
     uint32_t GetDataNum() override
@@ -82,7 +96,7 @@ class S_STACK final : public VS_STACK
             return;
         if (result)
         {
-            DATA *const slot = pStackData[base];
+            DATA *const slot = values_ + base;
             slot->SetType(UNKNOWN); // as a push does
             slot->Copy(result);
             result = slot;

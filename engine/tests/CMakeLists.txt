@@ -296,6 +296,9 @@ storm_host_check(effects.table DIRECTORY effects SOURCES check.cpp ${src}/libs/e
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_check_test(effects.corpus COMMAND effects.table "[corpus]" LABELS game)
 storm_host_check(game_profile INCLUDES ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(blade_ids SOURCES check.cpp ${core_fake_sources} ${src}/libs/blade/src/blade.cpp
+    ${src}/libs/core/src/message.cpp INCLUDES ${core_fake_includes} ${src}/libs/blade/src
+    DEFINES ${core_fake_defines} OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(locomotion SOURCES check.cpp ${src}/libs/location/src/locomotion.cpp INCLUDES ${src}/libs/location/src
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(natives_ext SOURCES check.cpp ${src}/libs/core/src/natives_logic.cpp
@@ -413,7 +416,8 @@ foreach(check call_arguments dangling_aref dynamic_call)
         DEFINES ${core_fake_defines} OPTIONS -g -Wno-deprecated-declarations ${asan_strict} -fno-omit-frame-pointer)
 endforeach()
 storm_host_check(script_event_handlers SOURCES check.cpp ${src}/libs/core/src/s_eventtab.cpp
-    INCLUDES ${src}/libs/core/src ${src}/libs/core/include ${util_include} ${fmt_headers} DEFINES FMT_HEADER_ONLY
+    INCLUDES ${src}/libs/core/src ${src}/libs/core/include ${util_include} ${fmt_headers}
+        ${STORM_TEST_SOURCES}/fast_float/include DEFINES FMT_HEADER_ONLY
     OPTIONS -Wall -Werror ${asan_strict})
 storm_host_check(script_patches INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 # The script patch tool compiles (a build error otherwise).
