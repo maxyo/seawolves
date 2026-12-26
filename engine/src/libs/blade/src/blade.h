@@ -71,12 +71,12 @@ class BLADE : public Entity
 
     VRenderer *rs;
     COLLIDE *col;
-    entid_t man;
+    entid_t man{};
     unsigned int blendValue;
 
     BLADE_INFO blade[BLADE_INFO_QUANTITY];
 
-    entid_t gun;
+    entid_t gun{};
     const char *gunLocName;
     entid_t musket{};
     const char *musketLocName;

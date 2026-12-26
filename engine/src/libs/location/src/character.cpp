@@ -661,8 +661,9 @@ Character::~Character()
 
     auto *const location = GetLocation();
     // remove the source in hand
-    if (m_nHandLightID >= 0 && location && !isDeleted)
-        location->GetLights()->DelMovingLight(m_nHandLightID);
+    // (none when every entity is erased at once, in any order: the lights can go before the character)
+    if (auto *const lights = m_nHandLightID >= 0 && location && !isDeleted ? location->GetLights() : nullptr)
+        lights->DelMovingLight(m_nHandLightID);
     m_nHandLightID = -1;
 
     // Removing from groups

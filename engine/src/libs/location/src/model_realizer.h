@@ -4,12 +4,10 @@
 #include "geometry.h"
 #include "vma.hpp"
 
-class Lights;
-
 class LocModelRealizer : public Entity
 {
-    entid_t eid_model;
-    Lights *lights;
+    entid_t eid_model{};
+    entid_t lights_{}; // the lights the model is lit by; none: its own colours
     VRenderer *rs;
     VGEOMETRY *gs;
     bool bShow;

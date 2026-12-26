@@ -33,7 +33,7 @@ class ISLAND : public ISLAND_BASE
     float fShadowMapSize, fShadowMapStep;
     glm::vec3 vBoxSize, vBoxCenter, vRealBoxSize;
     uint32_t iDMapSize, iDMapSizeShift;
-    entid_t model_id, seabed_id;
+    entid_t model_id{}, seabed_id{};
 
     bool bFirstRealize;
     bool dynamicLightsOn; 		//dynamic lighting
