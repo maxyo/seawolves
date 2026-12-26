@@ -465,7 +465,7 @@ void TouchLib_Captains(aref from, aref sheet)
 		aref fact = TouchLib_Item(from, "facts", k);
 		aref f = TouchLib_Add(facts, "f");
 		f.k = fact.label;
-		f.v = UiDecimal(fact.value);
+		f.v = TouchLib_Quantity(fact.value);
 	}
 	sheet.skills = "";
 	aref skills, own;
@@ -533,17 +533,24 @@ void TouchLib_Notes(aref from, aref view)
 	}
 }
 
-void TouchLib_Men(aref row, aref crew)
+// The limits of a crew as the hiring screen writes them, "мин. 9, макс. 40" (0 not known).
+string TouchLib_Limits(int least, int most)
 {
-	int men = sti(crew.men), after = sti(crew.after), least = sti(crew.least), most = sti(crew.most);
-	string text = TouchLib_Thousands(men), limits = "";
-	if (after != men) text += " › " + TouchLib_Thousands(after);
-	if (least > 0) limits = UiFill(UiText("crew.least"), "" + least);
+	string limits = "";
+	if (least > 0) limits = UiFill(UiText("crew.least"), TouchLib_Thousands(least));
 	if (most > 0)
 	{
 		if (limits != "") limits += ", ";
-		limits += UiFill(UiText("crew.most"), "" + most);
+		limits += UiFill(UiText("crew.most"), TouchLib_Thousands(most));
 	}
+	return limits;
+}
+
+void TouchLib_Men(aref row, aref crew)
+{
+	int men = sti(crew.men), after = sti(crew.after), least = sti(crew.least), most = sti(crew.most);
+	string text = TouchLib_Thousands(men), limits = TouchLib_Limits(least, most);
+	if (after != men) text += " › " + TouchLib_Thousands(after);
 	object cell = {text = text, sub = limits, tone = "", kind = "", bar = 0};
 	if (most > 0 && after > most) cell.tone = "danger";
 	if (after < least) cell.tone = "danger";

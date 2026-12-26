@@ -222,11 +222,18 @@ void TouchShipyard_Offers(aref game, aref view)
 	}
 }
 
-// A price as the game writes it, its digits grouped where it is a bare number.
+// A price as the game writes it, its digits grouped.
 string TouchShipyard_Price(string text)
 {
-	if (!UiHasAmount(text) || TouchLib_FindDigit(text, 0, false) >= 0) return text;
-	return TouchLib_Thousands(UiAmount(text, "the price"));
+	if (!UiHasAmount(text)) return text;
+	return TouchLib_Grouped(text);
+}
+
+// What a deal's button says under its word: the guns' as the screens write them, a price grouped.
+string TouchShipyard_Deal(aref deal)
+{
+	if (deal.key == "guns") return TouchLib_Guns(deal.sub);
+	return TouchShipyard_Price(deal.sub);
 }
 
 // The sum of an exchange, which way it goes said in words.
@@ -338,7 +345,7 @@ void TouchShipyard_Deals(aref game, aref detail)
 	{
 		aref deal = TouchLib_Item(game, "deals", k);
 		string id = deal.key;
-		object action = {id = id, label = deal.label, sub = TouchShipyard_Price(deal.sub), variant = "secondary",
+		object action = {id = id, label = deal.label, sub = TouchShipyard_Deal(deal), variant = "secondary",
 		                 hold = id == "buy" || id == "sell", disabled = !sti(deal.can) || CheckAttribute(game, "window"),
 		                 reason = deal.reason, busy = UiPending(id)};
 		if (id == "repair" && sti(deal.can)) action.variant = "primary";
@@ -388,18 +395,14 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 	string now = text;
 	string rest = "";
 	int slash = findSubStr(text, "/", 0);
-	if (slash >= 0)
+	if (key == "CannonType") now = TouchLib_Guns(text);
+	else if (key == "sCannons") now = TouchLib_GunsLimit(text);
+	else if (slash >= 0)
 	{
 		now = TouchLib_Trim(TouchLib_Cut(text, 0, slash));
 		string most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
 		int colon = findSubStr(now, ":", 0);
 		if (key == "AgainstWind") now += "°"; // the best course to the wind, then the other end of the scale
-		else if (findSubStr(now, " ", 0) >= 0 && colon < 0)
-		{
-			// the calibre before the count of guns: "12 фунт / 18"
-			rest = "× " + now;
-			now = most;
-		}
 		else if (offer)
 		{
 			// "0 : 9 / 44": aboard : the least / the most
@@ -409,10 +412,10 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 		else
 		{
 			if (colon >= 0) now = TouchLib_Trim(TouchLib_Cut(now, 0, colon));
-			rest = UiText("common.of") + " " + UiDecimal(most);
+			rest = UiText("common.of") + " " + TouchLib_Quantity(most);
 		}
 	}
-	object figure = {k = fact.label, icon = "ship", v = UiDecimal(now), rest = rest, low = false, d = "", dTone = ""};
+	object figure = {k = fact.label, icon = "ship", v = TouchLib_Quantity(now), rest = rest, low = false, d = "", dTone = ""};
 	if (CheckAttribute(&icons, key)) figure.icon = icons.(key);
 	if ((key == "Hull" || key == "Sails") && slash >= 0) figure.low = TouchLib_Last(now) < TouchLib_Last(text) / 2.0;
 	if (against != "" && CheckAttribute(&larger, key) && CheckAttribute(&TouchShipyard, "own." + against + "." + key))
@@ -526,7 +529,7 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 		if (sti(part.amount) > floor)
 		{
 			ordered = true;
-			q.summary = UiText("repair.now") + " " + floor + " %";
+			q.summary = UiText("repair.now") + " " + TouchLib_Percent(floor);
 		}
 		aref to;
 		makearef(to, at.q);

@@ -713,7 +713,7 @@ struct StoreRun
                "100 bought: the game's money and weight for it: " + surface.props["primary"].dump());
         Expect(surface.props["stats"][0]["value"] == "189 / 199" &&
                    surface.props["stats"][0]["preview"] == "194 / 199" &&
-                   surface.props["stats"][1]["value"] == "1 500" && !surface.props["stats"][1].contains("preview"),
+                   surface.props["stats"][1]["value"] == "1\u202f500" && !surface.props["stats"][1].contains("preview"),
                "the header shows the game's hold after the deal 189 → 194; the purse is the game's 1 500 until the "
                "deal is made: " +
                    surface.props["stats"].dump());
@@ -1083,9 +1083,9 @@ struct CommerceRun
     {
         // The game's own storage figures: the hold on one line, the load of the storage in a sentence.
         router.SetInterface(Load(models, "real-storage.json"));
-        Expect(surface.props["stats"].size() == 2 && surface.props["stats"][0]["value"] == "288 / 1700" &&
+        Expect(surface.props["stats"].size() == 2 && surface.props["stats"][0]["value"] == "288 / 1\u202f700" &&
                    surface.props["stats"][1]["label"] == "Склад" &&
-                   surface.props["stats"][1]["value"] == "40 / 50000 x.",
+                   surface.props["stats"][1]["value"] == "40 / 50\u202f000 x.",
                "storage: hold and storage load in the header");
 
         // The button at rest names the way the row can go; a row that can go neither way has none.
@@ -1111,7 +1111,7 @@ struct CommerceRun
                "storage: two amount columns, nothing to confirm at the pivot");
         ExpectEqual(surface.props["list"]["rows"][0]["image"]["texture"], "atlas:GOODS/Sugar",
                     "rows carry the game's picture reference");
-        Expect(surface.props["stats"].size() == 2 && surface.props["stats"][1]["value"] == "2328 / 10000",
+        Expect(surface.props["stats"].size() == 2 && surface.props["stats"][1]["value"] == "2\u202f328 / 10\u202f000",
                "hold and storage figures in the header");
         {
             const std::string edit = "widget:storage\tQTY_EDIT\t-1\tguard@7:commerce:storage:item:14:owner:1:role:0|";
@@ -1439,7 +1439,7 @@ struct CommerceRun
             Expect(sides.size() == 2 && sides[0]["word"] == "<trade.sell>" && sides[0]["price"] == "3" &&
                        sides[0]["place"] == "<trade.in_hold>" && sides[0]["amount"] == "200" &&
                        sides[1]["word"] == "<trade.buy>" && sides[1]["price"] == "5" &&
-                       sides[1]["place"] == "<trade.in_store>" && sides[1]["amount"] == "1 840",
+                       sides[1]["place"] == "<trade.in_store>" && sides[1]["amount"] == "1\u202f840",
                    "store: selling from the hold on the left, buying from the store on the right: " + sides.dump());
             Expect(open["text"] == "Чугунные ядра для корабельных орудий.",
                    "store: the game's «Вес 1 ц, пачка 20 шт.» line leaves the text: " + open.dump());
@@ -1519,7 +1519,7 @@ struct CommerceRun
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
         ExpectEqual(surface.props["chosen"]["facts"][0]["v"],
-                    "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1,5 · Время\u00A011",
+                    "6 <transfer.cwt> ·\u00A0Дист.\u00A0450 ·\u00A0Урон\u00A0×1,5 ·\u00A0Время\u00A011",
                     "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
@@ -1933,7 +1933,7 @@ static void Shipyard(const std::string &models)
     const Json &detail = surface.props["detail"];
     Expect(detail["facts"][0]["v"] == "151" && detail["facts"][0]["d"] == "−459" &&
                detail["facts"][0]["dTone"] == "danger" && !detail["compared"].get<std::string>().empty() &&
-               detail["deal"]["v"] == "11 575" && detail["actions"][0]["sub"] == "<back 9 405>",
+               detail["deal"]["v"] == "11\u202f575" && detail["actions"][0]["sub"] == "<back 9\u202f405>",
            "the offer's figures with how far they are from our ketch's; what the yard pays for her, what is given back "
            "on the "
            "button: " +
@@ -1964,7 +1964,7 @@ static void Shipyard(const std::string &models)
     router.SetInterface(repair);
     const Json &sheet = surface.props["sheet"];
     Expect(sheet["parts"][0]["q"]["value"] == 48 && sheet["parts"][0]["q"]["floor"] == 44 &&
-               sheet["actions"][1]["sub"] == "2 480" && sheet["actions"][1]["disabled"] == false &&
+               sheet["actions"][1]["sub"] == "2\u202f480" && sheet["actions"][1]["disabled"] == false &&
                surface.errors.empty(),
            "the game's order and price: " + sheet.dump().substr(0, 400));
     router.OnEvent({"sheet-ok", "click", ""});
@@ -3753,11 +3753,11 @@ static void Games(const std::string &models)
     Expect(surface.props["extras"]["rows"].empty() && surface.props["extras"]["note"] == "",
            "every exported node is known");
     Expect(surface.props["kind"] == "dice" && surface.props["locked"] == true, "back is locked during a round");
-    Expect(surface.props["stats"][0]["value"] == "200" && surface.props["stats"][1]["value"] == "7 600",
+    Expect(surface.props["stats"][0]["value"] == "200" && surface.props["stats"][1]["value"] == "7\u202f600",
            "stake and our money");
     Expect(surface.props["table"]["opponent"] == "Jacques Dubois" &&
                surface.props["table"]["portrait"] == "atlas:FACE128_377/face" &&
-               surface.props["table"]["bank"] == "2 400" && surface.props["table"]["coins"] == "silver",
+               surface.props["table"]["bank"] == "2\u202f400" && surface.props["table"]["coins"] == "silver",
            "the game's opponent by its own name, portrait, bank and the coins the script lays");
     const Json ours = surface.props["bottom"]["pieces"];
     Expect(ours.size() == 5 && ours[0]["pips"].size() == 3 && ours[0]["action"] == "mark" &&
@@ -3997,9 +3997,9 @@ static void SailEmblem(const std::string &models)
     Expect(emblems.size() == 32 && emblems[0]["selected"] == true && emblems[1]["applied"] == true &&
                emblems[0]["texture"] == "ships/gerald/pir2",
            "emblems with their textures, the chosen one and the one on the sails");
-    Expect(surface.props["title"] == "Выбрать символику на парус" && surface.props["stats"][0]["value"] == "12 480",
+    Expect(surface.props["title"] == "Выбрать символику на парус" && surface.props["stats"][0]["value"] == "12\u202f480",
            "the game's caption and the hero's money");
-    Expect(surface.props["primary"]["label"] == "<sails.apply>" && surface.props["primary"]["sub"] == "1 250" &&
+    Expect(surface.props["primary"]["label"] == "<sails.apply>" && surface.props["primary"]["sub"] == "1\u202f250" &&
                surface.props["primary"]["disabled"] == false,
            "another emblem chosen: paint it for the price");
     router.OnEvent({"primary", "click", ""});

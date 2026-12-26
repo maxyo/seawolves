@@ -103,7 +103,7 @@ void TouchCharacter_Card(aref game, aref view)
 	}
 	if (from.standing.value != "")
 	{
-		string standing = UiDecimal(from.standing.value);
+		string standing = TouchLib_Quantity(from.standing.value);
 		if (sti(from.standing.authority)) standing = standing + " / 100";
 		TouchCharacter_Line(lines, from.standing.caption, standing, "");
 	}
@@ -119,7 +119,7 @@ void TouchCharacter_Card(aref game, aref view)
 		if (fact.caption == from.rank) continue; // stands under the name
 		aref known = TouchLib_Add(facts, "f");
 		known.k = fact.caption;
-		known.v = UiDecimal(fact.value);
+		known.v = TouchLib_Quantity(fact.value);
 	}
 	if (from.reputation != "")
 	{

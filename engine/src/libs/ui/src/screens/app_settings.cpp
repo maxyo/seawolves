@@ -207,10 +207,10 @@ class Table
         const std::vector<int> scales = Offered(app::host_fact::ui_scale_options, app::step::ui_scale.values);
         Json scaleLabels = Json::array(), transparencies = Json::array();
         for (const int scale : scales)
-            scaleLabels.push_back(std::to_string(scale) + "%");
+            scaleLabels.push_back(Fill(bindings_.Text("common.percent"), {std::to_string(scale)}));
         for (const int share : app::step::hud_transparency.values)
             transparencies.push_back(share == 0 ? bindings_.Text("settings.transparency_none")
-                                                : std::to_string(share) + "%");
+                                                : Fill(bindings_.Text("common.percent"), {std::to_string(share)}));
         Json scale = Segment(app::setting::ui_scale, bindings_.Text("settings.ui_scale"), scales, scaleLabels);
         // A display with room for no larger size than 100 %: the row stays, disabled, and a tap says why.
         if (scales.size() < 2 && Known(app::setting::ui_scale))
