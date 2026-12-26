@@ -1314,6 +1314,55 @@ TEST_CASE("Caribbean Legend's own reading and exchange windows give the pack scr
     CheckCases("trade", "trade_exchange_cl");
 }
 
+// Another person: the game puts its lists on their first row but fills its amount window only for a row selected, so
+// until the row is selected anew the window holds the last person's thing.
+TEST_CASE("another person in the exchange: the row shown is selected anew before a deal on it is shown")
+{
+    Vm vm(PackList(), "game-cl");
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const Json fixture = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/trade_exchange_cl.json"));
+    const Json &recorded = fixture.at("cases").at(0);
+    SetGame(recorded);
+    const auto people = [&](int current) {
+        Json window = recorded.at("model");
+        for (int k = 0; k < 2; k++)
+            window.at("widgets").push_back({{"node", "CHARACTERS_SCROLL"},
+                                            {"type", "choice"},
+                                            {"label", "x"},
+                                            {"value", k == current ? "1" : "0"},
+                                            {"index", k},
+                                            {"rowId", "1:" + std::to_string(k)},
+                                            {"actions", {"select"}}});
+        storm::ui::InterfaceModel model;
+        REQUIRE(storm::ui::ParseInterfaceModel(window.dump(), model));
+        return model.widgets;
+    };
+    const auto spec = PackScreen("trade");
+    const auto &screen = Screen(vm, "trade_exchange");
+    Calls calls(*spec);
+    calls.widgets = people(0);
+    port.Build(screen, calls.Admitted(screen), calls);
+    calls.first = false;
+    using Sent = std::vector<std::string>;
+    const auto answered = [&](int current) {
+        calls.widgets = people(current);
+        calls.answer = "applied";
+        calls.calls.clear();
+        port.Build(screen, calls.Admitted(screen), calls);
+        return calls.calls;
+    };
+    calls.calls.clear();
+    port.Event(screen, "header", "next", "", calls);
+    CHECK(calls.calls == Sent{"send CHARACTERS_SCROLL#1 select 1:1", "hold"});
+    const auto has = [](const Sent &sent, const char *call) { return std::ranges::find(sent, call) != sent.end(); };
+    CHECK(has(answered(1), "await"));
+    const Sent anew = answered(1);
+    CHECK(has(anew, "send TABLE_LIST#0 activate "));
+    CHECK(has(anew, "await"));
+    CHECK_FALSE(has(answered(1), "await"));
+}
+
 TEST_CASE("the colonies book's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("colonies", "colonies_cl");

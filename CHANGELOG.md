@@ -393,6 +393,7 @@
 - Caribbean Legend, планшет: в настройках разделы идут одной колонкой, без пустой половины слева.
 - Телефон, «Нации»: репутация у всех четырёх держав читается сразу, последняя строка не уходит в затемнение.
 - «Изучение карты»: касание самой карты больше не выводит служебное сообщение об ошибке.
+- Обмен вещами с офицером в Caribbean Legend: после перехода к другому человеку количество и кнопка относятся к его вещи, а не к выбранной у прежнего.
 
 **English**
 
@@ -803,6 +804,7 @@
 - Caribbean Legend on a tablet: the sections of the settings stand in one column, with no empty half at the left.
 - Phone, nations: the standing with all four powers reads at once, the last row is not under the fade.
 - Studying a treasure map: touching the map no longer shows an internal error message.
+- Exchanging items with an officer in Caribbean Legend: after stepping to another person the amount and the button are for that person's item, not the one chosen before.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
