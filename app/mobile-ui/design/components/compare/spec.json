@@ -11,6 +11,7 @@
     "head": @{size.touch},
     "bar": 5,
     "cell": "30%",
-    "narrowBelow": 700
+    "narrowBelow": 760,
+    "wordBelow": 640
   }
 }

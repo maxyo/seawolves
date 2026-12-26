@@ -10,6 +10,7 @@
   "constants": {
     "pressRoot": false,
     "narrowBelow": 740,
+    "pairedFrom": 741,
     "lowBelow": 340,
     "wideFrom": 880,
     "tallFrom": 560

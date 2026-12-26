@@ -89,7 +89,8 @@ c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
     c-header.untitled > .titles { display: none; }
     c-header.untitled > .subject.pair { min-width: @{spec.subjectPairNarrow}dp; }
     c-header.untitled > .sections > .section { width: @{spec.subjectArrowNarrow}dp; }
-    c-header.untitled > .stat.big { font-size: @{spec.font.stat}dp; }
+    /* beside six sections the date gives the title the width it needs to stay whole */
+    c-header.untitled > .stat.big, c-header.sectioned > .stat.big { font-size: @{spec.font.stat}dp; }
 }
 /* six sections, a name and a figure: the arrows go, the name opens the list of everybody */
 @media (max-width: @{spec.arrowsAbove}dp) {

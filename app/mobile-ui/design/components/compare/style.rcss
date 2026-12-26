@@ -23,3 +23,8 @@ c-compare .v.tone-dim > .text { color: @{color.textMuted}; }
     c-compare .v { flex-basis: 32%; }
     c-compare .v > .text, c-compare > .head > .v > .title { font-size: @{type.small}dp; }
 }
+/* the narrowest: the longest single word of the names and a crew beside its limits stay whole */
+@media (max-width: @{spec.wordBelow}dp) {
+    c-compare > .head, c-compare > .rows > .row { gap: 4dp; padding-left: @{space.xs}dp; padding-right: @{space.xs}dp; }
+    c-compare .v { flex-basis: 31.5%; }
+}

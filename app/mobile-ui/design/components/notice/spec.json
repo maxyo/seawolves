@@ -40,6 +40,7 @@
     "band": {"sea": {"min": 240, "dropped": {"top": 66, "left": 74, "right": 190, "underStatus": 228}}},
     "maxLines": 2,
     "maxLogLines": 3,
+    "tipWidthVh": 122,
     "motionHeight": 64,
     "gap": {"toasts": 6, "log": 4}
   }

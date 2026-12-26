@@ -491,6 +491,15 @@
   стало «Уплыть на…».
 - Закрытие приказов и действий кнопкой «Назад»: интерфейс больше не пропадает на один кадр.
 - Список сохранений и «Продолжить»: сначала место, потом герой, и на узком экране место видно целиком.
+- Узкий экран: «Судовой журнал» стоит в одну строку рядом с датой; в «Статистике» и в сравнении кораблей при грабеже
+  слова не обрываются.
+- Таблица навыков: характеристики стоят над своими навыками, а на узком экране — по три в ряд; на низком экране видны
+  все навыки.
+- «Мысли вслух»: между листом действий и разговором больше не вспыхивает управление.
+- Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
+  на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
+- Исправлено: если файл анимации персонажа или модели предмета у него в руках не читается, игра больше не вылетает —
+  предмета просто не видно.
 
 **English**
 
@@ -1002,6 +1011,16 @@
 - Orders at sea on a low screen: the long names of the headings are written whole; "Sail to .." is "Sail to…".
 - Closing the orders or the actions with Back: the interface no longer vanishes for one frame.
 - The list of saves and "Continue": the place first, then the hero, so that a narrow screen shows the place whole.
+- Narrow screen: the ship's log keeps its title on one line beside the date; words in its statistics and in the
+  comparison of ships when looting are not cut.
+- The table of skills: the characteristics stand over their own skills, three a row on a narrow screen; on a low screen
+  every skill is seen.
+- "Thinking aloud": the controls no longer flash between the list of actions and the talk.
+- Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
+  a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays
+  inside its frame.
+- Fixed: when a character's animation file, or the model of a thing it carries, cannot be read, the game no longer
+  crashes; the thing is simply not seen.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

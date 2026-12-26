@@ -73,5 +73,6 @@ c-notice.log .ntc-pill.line.leaving { margin-bottom: -@{spec.gap.log}dp; }
 /* tip: the game's tip over its loading picture, centred, as many lines as it takes (no other HUD is up then) */
 c-notice.tip { width: auto; height: 100%; }
 c-notice.tip .ntc-outer { height: 100%; align-items: flex-end; }
-c-notice.tip .ntc-pill { max-width: 100%; font-size: @{spec.font.tip}dp; }
+/* the loading picture hangs in the middle, a 4:3 frame a little lower than the screen: the lines end inside it */
+c-notice.tip .ntc-pill { max-width: @{spec.tipWidthVh}vh; font-size: @{spec.font.tip}dp; }
 c-notice.tip .ntc-pill .ntc-text { max-height: none; text-align: center; }
