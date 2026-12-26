@@ -217,41 +217,75 @@ void TouchLegShip_Cannons(aref ui, aref model, ref chr, aref out)
 		cannons.stock.label = UiOneLine(model.CANNONS_TABLE.headers.c0);
 		cannons.stock.count = UiOneLine(model.CANNONS_TABLE.headers.c1);
 	}
+	TouchLegLib_ButtonAs(model, "CANNONS_OK", cannons, "ok");
 	aref calibres;
 	makearef(calibres, cannons.calibres);
 	for (int k = 0; k < TouchLib_Count(model, "CANNONS_TABLE.rows"); k++)
 		TouchLegShip_Calibre(model, TouchLib_Item(model, "CANNONS_TABLE.rows", k), TouchLib_Add(calibres, "c"));
+	if (CheckAttribute(ui, "data.places"))
+	{
+		TouchLegShip_Places(ui, model, chr, cannons);
+		return;
+	}
 	aref sides;
 	makearef(sides, cannons.sides);
 	for (int s = 0; s < 4; s++)
 	{
 		string letter = TouchLegShip_Letters[s];
 		string qty = "CANNONS_QTY_" + letter;
-		// The game's one set button of a side (the binding's sideSets.<letter>), where its window has one.
-		string set = "";
-		if (CheckAttribute(ui, "data.sideSets." + letter)) set = ui.data.sideSets.(letter);
-		if (set != "" && !CheckAttribute(model, set)) set = "";
-		// A side the window writes no count of and offers no button for has no guns.
-		if (!CheckAttribute(model, qty) && set == "") continue;
+		// A side the window writes no count of has no guns.
+		if (!CheckAttribute(model, qty)) continue;
 		bool can = false;
 		if (CheckAttribute(model, "CANNONS_LEFT_" + letter)) can = UiOffers("CANNONS_LEFT_" + letter, "press");
 		if (CheckAttribute(model, "CANNONS_RIGHT_" + letter))
 			can = can || UiOffers("CANNONS_RIGHT_" + letter, "press");
-		object side = {key = TouchLegShip_Sides[s], now = 0,
+		object side = {key = TouchLegShip_Sides[s], now = UiAmount(TouchLegLib_Label(model, qty), qty),
 		               most = GetBortCannonsQtyMax(chr, TouchLegShip_Borts[s]), can = can,
 		               text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "CANNONS_TEXT_" + letter)))};
-		if (CheckAttribute(model, qty)) side.now = UiAmount(TouchLegLib_Label(model, qty), qty);
-		else side.now = GetBortCannonsQty(chr, TouchLegShip_Borts[s]);
 		aref at = TouchLib_Add(sides, "s");
 		CopyAttributes(at, &side);
-		if (set == "") continue;
-		at.set.node = set;
-		at.set.label = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, set)));
-		at.set.can = UiOffers(set, "press");
 	}
 	TouchLegLib_ButtonAs(model, "CANNONS_SET_ALL", cannons, "fit");
 	TouchLegLib_ButtonAs(model, "CANNONS_REMOVE_ALL", cannons, "remove");
-	TouchLegLib_ButtonAs(model, "CANNONS_OK", cannons, "ok");
+}
+
+// A window that fits a whole place of the ship at once (the binding's data.places.<key>.{set: the place's button, text:
+// the game's line of its guns, borts: the sides it holds}): the chosen guns are set by its button, taken off by the
+// window's own function data.off.call, whose button shows under a mouse only.
+void TouchLegShip_Places(aref ui, aref model, ref chr, aref cannons)
+{
+	aref places, from;
+	makearef(places, ui.data.places);
+	makearef(from, cannons.places);
+	for (int k = 0; k < GetAttributesNum(places); k++)
+	{
+		aref place = GetAttributeN(places, k);
+		string set = place.set;
+		if (!CheckAttribute(model, set)) UiError("ship: the guns' window has no " + set);
+		aref borts;
+		makearef(borts, place.borts);
+		int now = 0;
+		int most = 0;
+		for (int b = 0; b < GetAttributesNum(borts); b++)
+		{
+			string bort = GetAttributeValue(GetAttributeN(borts, b));
+			now += GetBortCannonsQty(chr, bort);
+			most += GetBortCannonsQtyMax(chr, bort);
+		}
+		if (most <= 0) continue; // the ship has no ports there
+		// The line of a broadside starts with the side's name.
+		string text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, place.text)));
+		string named = XI_ConvertString(GetAttributeValue(GetAttributeN(borts, 0)));
+		if (TouchLib_StartsWith(text, named)) text = TouchLib_Trim(TouchLib_Cut(text, strlen(named), strlen(text)));
+		bool can = UiOffers(set, "press");
+		object fitted = {key = GetAttributeName(place), label = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, set))), text = text,
+		                 now = now, most = most, can = can};
+		aref at = TouchLib_Add(from, "p");
+		CopyAttributes(at, &fitted);
+		if (now <= 0) continue;
+		at.off.label = XI_ConvertString(ui.data.off.word);
+		at.off.can = can;
+	}
 }
 
 // A row of the guns in the hold (FillCannonsTable): the gun, how many, and its range, damage and reload under the
@@ -409,12 +443,17 @@ void TouchAdpShip_Side(aref ui, int side, int guns)
 	for (int i = 0; i < abs(guns - now); i++) UiSend(arrow, "press", "");
 }
 
-void TouchAdpShip_SideSet(aref ui, int side)
+void TouchAdpShip_PlaceSet(aref ui, string place)
 {
-	object state;
-	TouchLegShip_Cannons(ui, TouchLegLib_Model(ui), TouchLegShip_Captain(), &state);
-	aref at = TouchLib_Item(&state, "cannons.sides", side);
-	UiSend(at.set.node, "press", "");
+	UiSend(ui.data.places.(place).set, "press", "");
+}
+
+void TouchAdpShip_PlaceOff(aref ui, string place)
+{
+	string off = ui.data.off.call;
+	aref borts;
+	makearef(borts, ui.data.places.(place).borts);
+	call off(GetAttributeValue(GetAttributeN(borts, 0)));
 }
 
 void TouchAdpShip_Fit(aref ui)

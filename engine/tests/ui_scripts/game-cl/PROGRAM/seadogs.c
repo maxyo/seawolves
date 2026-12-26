@@ -379,12 +379,19 @@ bool GetShipRemovable(ref chr)
 
 int GetBortCannonsQty(ref chr, string side)
 {
-	return 0;
+	return sti(chr.Ship.Cannons.Borts.(side).qty);
 }
 
 int GetBortCannonsQtyMax(ref chr, string side)
 {
-	return 0;
+	return sti(chr.TestPorts.(side));
+}
+
+// The guns' window takes the guns of a place off, both broadsides for one of them (ship.c RemoveCannons).
+void RemoveCannons(string side)
+{
+	xi_refCharacter.Ship.Cannons.Borts.(side).qty = 0;
+	if (side == "cannonl") xi_refCharacter.Ship.Cannons.Borts.cannonr.qty = 0;
 }
 
 // The name of a good as the game's goods text names it.
@@ -395,6 +402,17 @@ string GetGoodName(ref good)
 
 void TestShip()
 {
+	// The guns' window: a full broadside, one gun of two at the bow, no ports at the stern (row 1 of its hold's guns).
+	string borts[4] = {"cannonf", "cannonl", "cannonr", "cannonb"};
+	int fitted[4] = {1, 5, 5, 0};
+	int ports[4] = {2, 5, 5, 0};
+	for (int b = 0; b < 4; b++)
+	{
+		string bort = borts[b];
+		Characters[1].Ship.Cannons.Borts.(bort).qty = fitted[b];
+		Characters[1].TestPorts.(bort) = ports[b];
+	}
+	GameInterface.CANNONS_TABLE.tr1.index = 10;
 	// The supplies' goods as the window's table keeps them by cell (TABLE_SUPPLIES tr<row>.td<column>.userdata).
 	string supplyIds[5] = {"Balls", "Bombs", "Grapes", "Knippels", "Powder"};
 	for (int g = 0; g < 5; g++)

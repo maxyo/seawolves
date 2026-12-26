@@ -3,7 +3,8 @@
   "nodeSets": {
     "goods-head": [
       ["TABLE_LIST", "choice|table", true], ["EXIT_BTN", "button"], ["STORECAPTION1", "text"],
-      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"]
+      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"],
+      ["TABLE_ADD_BUTTON*", "button"], ["TABLE_REMOVE_BUTTON*", "button"]
     ],
     "goods-box": [
       ["TABBTN_*", "image|button"], ["TABSTR_*", "text"], ["GETALL_BUTTON", "button"], ["ANDROID_TAKE_ALL", "button"],
@@ -938,7 +939,12 @@
           ],
           "data": {
             "hold": "TABBTN_2",
-            "sideSets": {"F": "SET_CANNONS_F", "L": "SET_CANNONS_RL", "R": "SET_CANNONS_RL", "B": "SET_CANNONS_B"}
+            "places": {
+              "bow": {"set": "SET_CANNONS_F", "text": "CANNONS_TEXT_F", "borts": {"b0": "cannonf"}},
+              "broadside": {"set": "SET_CANNONS_RL", "text": "CANNONS_TEXT_L", "borts": {"b0": "cannonl", "b1": "cannonr"}},
+              "stern": {"set": "SET_CANNONS_B", "text": "CANNONS_TEXT_B", "borts": {"b0": "cannonb"}}
+            },
+            "off": {"call": "RemoveCannons", "word": "Remove that"}
           }
         }
       ]

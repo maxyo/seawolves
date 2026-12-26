@@ -599,12 +599,30 @@ void TouchShip_Sheet(aref game, aref view)
 		CopyAttributes(to, &q);
 		UiOn(at.id, "change");
 		UiOn(at.id, "commit");
-		if (!CheckAttribute(side, "set")) continue;
-		at.set.id = "guns-set-" + s;
-		at.set.label = side.set.label;
-		at.set.disabled = !sti(side.set.can);
-		UiOn(at.set.id, "");
 	}
+	// A place takes the guns chosen in the hold: without any there only what stands on it can be taken off.
+	int stock = TouchLib_Count(cannons, "calibres");
+	aref places;
+	makearef(places, sheet.places);
+	for (int p = 0; p < TouchLib_Count(cannons, "places"); p++)
+	{
+		aref place = TouchLib_Item(cannons, "places", p);
+		aref spot = TouchLib_Add(places, "p");
+		spot.id = "place-" + place.key;
+		spot.title = place.label;
+		spot.text = place.text;
+		if (place.text == "") spot.text = UiText("ship.no_guns_there");
+		spot.count = place.now + " / " + place.most;
+		spot.set = stock > 0 && sti(place.can);
+		if (sti(spot.set)) UiOn(spot.id, "");
+		if (!CheckAttribute(place, "off")) continue;
+		spot.off.id = "unfit-" + place.key;
+		spot.off.label = place.off.label;
+		spot.off.disabled = !sti(place.off.can);
+		UiOn(spot.off.id, "");
+	}
+	sheet.placesHint = "";
+	if (stock > 0 && TouchLib_Count(cannons, "places") > 0) sheet.placesHint = UiText("ship.place_guns");
 	// What acts on the calibres stands under them, the way out under the sides.
 	aref actions, from2;
 	makearef(actions, sheet.stockActions);
@@ -848,9 +866,15 @@ void TouchShip_Tap()
 		UiHold();
 		return;
 	}
-	if (TouchLib_StartsWith(id, "guns-set-"))
+	if (TouchLib_StartsWith(id, "place-"))
 	{
-		TouchAdpShip_SideSet(ui, UiAmount(TouchLib_Cut(id, 9, strlen(id)), "a side's set button"));
+		TouchAdpShip_PlaceSet(ui, TouchLib_Cut(id, 6, strlen(id)));
+		UiHold();
+		return;
+	}
+	if (TouchLib_StartsWith(id, "unfit-"))
+	{
+		TouchAdpShip_PlaceOff(ui, TouchLib_Cut(id, 6, strlen(id)));
 		UiHold();
 		return;
 	}

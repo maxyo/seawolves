@@ -752,6 +752,8 @@
   "ship.in_hold": "In the hold",
   "ship.no_spare_guns": "No guns in the hold fit this ship. The shipyard sells guns.",
   "ship.guns_fitted": "Fitted:",
+  "ship.place_guns": "Tap a place to fit the chosen guns",
+  "ship.no_guns_there": "No guns",
   "items.unavailable": "Not available",
   "downloads.discovered.checking": "checking…",
   "downloads.discovered.game": "game found",

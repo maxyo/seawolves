@@ -752,6 +752,8 @@
   "ship.in_hold": "In stiva",
   "ship.no_spare_guns": "Nessun cannone adatto in stiva. Il cantiere navale vende cannoni.",
   "ship.guns_fitted": "Montati:",
+  "ship.place_guns": "Tocca una postazione per montare i cannoni scelti",
+  "ship.no_guns_there": "Nessun cannone",
   "items.unavailable": "Non disponibile",
   "downloads.discovered.checking": "controllo…",
   "downloads.discovered.game": "gioco trovato",

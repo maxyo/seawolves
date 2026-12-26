@@ -752,6 +752,8 @@
   "ship.in_hold": "En la bodega",
   "ship.no_spare_guns": "No hay cañones adecuados en la bodega. El astillero vende cañones.",
   "ship.guns_fitted": "Montados:",
+  "ship.place_guns": "Toca un lugar para montar los cañones elegidos",
+  "ship.no_guns_there": "Sin cañones",
   "items.unavailable": "No disponible",
   "downloads.discovered.checking": "comprobando…",
   "downloads.discovered.game": "juego encontrado",
