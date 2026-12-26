@@ -146,14 +146,21 @@ inline bool buildState(const char *info, const void *raw, uint32_t rawSize, Byte
     return true;
 }
 
-// The names of a section's size fields in the layout above: errors name the field that is wrong.
+// The most a script state unpacks to per packed byte: 64. Measured: Caribbean Legend's own saves 10.7 to 12.1, this
+// engine's largest (To Each His Own) 9.3 to 10.8. A state declared larger than this is refused before anything is
+// allocated: a few kilobytes of zstd or deflate can claim the whole 128 MiB.
+inline constexpr uint64_t kMaxPackRatio = 64;
+
+// The names of a section's size fields in the layout above (errors name the field that is wrong), and how tightly it
+// may be packed: the picture of a dark scene in a description packs to next to nothing.
 struct Section
 {
     const char *declared; // the uncompressed size
     const char *packed;
+    uint64_t maxRatio;
 };
-inline constexpr Section kState{"rawSize", "packedSize"};
-inline constexpr Section kExtData{"extSize", "extPackedSize"};
+inline constexpr Section kState{"rawSize", "packedSize", kMaxPackRatio};
+inline constexpr Section kExtData{"extSize", "extPackedSize", kMaxSectionSize};
 
 inline std::string field(const char *name, uint64_t value)
 {
@@ -166,11 +173,6 @@ inline bool isZstdFrame(const char *packed, size_t packedSize)
     static constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};
     return packedSize >= sizeof(kZstdMagic) && std::memcmp(packed, kZstdMagic, sizeof(kZstdMagic)) == 0;
 }
-
-// The most a save's part unpacks to per packed byte: 64. Measured: Caribbean Legend's own saves 10.7 and 12.1, this
-// engine's largest (To Each His Own) 9.3 to 10.8. A part declared larger than this is refused before anything is
-// allocated: a few kilobytes of zstd or deflate can claim the whole 128 MiB.
-inline constexpr uint64_t kMaxPackRatio = 64;
 
 // Unpack a section to at most `declared` bytes and keep the size it decodes to (as the game's own engine does). No
 // buffer is sized by a declaration alone: a zstd frame must state its content size, which is allocated; a zlib
@@ -190,7 +192,7 @@ inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, B
         return false;
     }
     const auto stream = field(section.packed, packedSize) + " bytes ";
-    if (declared > uint64_t{packedSize} * kMaxPackRatio)
+    if (declared > uint64_t{packedSize} * section.maxRatio)
     {
         error = stream + "are packed too tightly to be a save (" + field(section.declared, declared) + ")";
         return false;

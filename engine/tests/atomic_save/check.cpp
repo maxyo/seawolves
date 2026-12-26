@@ -463,9 +463,21 @@ TEST_CASE("a part packed as one zstd frame unpacks within its declared size; any
     }
 }
 
-// A part may unpack to at most kMaxPackRatio times its packed size: a declaration beyond is refused before anything
+// The picture of a dark scene packs without any such bound: a save made there is read back.
+TEST_CASE("a description with a black picture is read")
+{
+    const Bytes state = {'s', 't', 'a', 't', 'e'}, description(960 * 540 * 4, '\0');
+    Bytes image, read;
+    std::string error;
+    REQUIRE(buildState("save", state.data(), static_cast<uint32_t>(state.size()), image, error));
+    REQUIRE(appendExtData(image, "save", description.data(), static_cast<uint32_t>(description.size()), error));
+    REQUIRE(readExtData(image, read, error));
+    CHECK((read == description));
+}
+
+// A state may unpack to at most kMaxPackRatio times its packed size: a declaration beyond is refused before anything
 // is allocated, one at the cap is read.
-TEST_CASE("a part declared beyond the packing ratio of a save is refused")
+TEST_CASE("a state declared beyond the packing ratio of a save is refused")
 {
     const Bytes state(64000, 'r');
     Bytes packed(compressBound(static_cast<uLong>(state.size())));
