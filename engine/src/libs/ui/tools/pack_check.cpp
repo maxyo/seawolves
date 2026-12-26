@@ -1656,6 +1656,21 @@ int CheckGallery(const fs::path &pack)
     return problems;
 }
 
+// The signs of the text: the engine reads them when the game's scripts attach, and does not start without them.
+int CheckSigns(const fs::path &pack)
+{
+    try
+    {
+        ReadTextSigns(*DirectoryFiles(pack.string()));
+        return 0;
+    }
+    catch (const std::runtime_error &problem)
+    {
+        std::printf("FAIL signs: %s\n", problem.what());
+        return 1;
+    }
+}
+
 int CheckLauncherStrings(const fs::path &pack)
 {
     int problems = 0;
@@ -1850,6 +1865,7 @@ int main(int argc, char **argv)
     if (options.shard == 0)
     {
         problems += CheckLauncherStrings(pack);
+        problems += CheckSigns(pack);
         problems += CheckGallery(pack);
         problems += CheckRecordedText(fixtures);
     }

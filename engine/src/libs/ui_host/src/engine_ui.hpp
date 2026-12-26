@@ -385,11 +385,14 @@ class EngineUi
     // The UI pack in the activity's assets, opened once (the scripts' list is read before the host starts).
     storm::ui::FileSource &Pack();
     std::string ReadScriptList();
+    // The pack's signs of the text, read by whoever needs them first: the scripts or the renderer.
+    const storm::ui::TextSigns &Signs();
     void ScriptsAttached(const std::vector<storm::ui::ScriptScreen> &screens);
     void ScriptsReleased();
     bool Scripted(const std::string &interface) const;
     storm::ui::Config MakeConfig(const storm::render::SurfaceMetrics &surface);
     void ReportStartFailure(const std::string &error);
+    void GiveSignsToGameFonts();
     void AttachToFrames(storm::render::FrameOwner &owner);
     void ReplayToHost();
 
@@ -429,6 +432,7 @@ class EngineUi
     void WriteRecording(const std::string &name, const std::string &json) const;
 
     std::unique_ptr<storm::ui::FileSource> files_;
+    std::optional<storm::ui::TextSigns> signs_;
     storm::ui_scripts::Attacher scripts_{
         {[this] { return ReadScriptList(); },
          [](const std::string &path) { return fio->_FileOrDirectoryExists(path.c_str()); },

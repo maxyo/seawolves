@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+ <g data-bevel="1.6" data-tone="0.84">
+  <path d="M3 24a21 21 0 1 0 42 0a21 21 0 1 0 -42 0ZM6.6 24a17.4 17.4 0 1 1 34.8 0a17.4 17.4 0 1 1 -34.8 0Z" fill-rule="evenodd"/>
+ </g>
+ <g data-bevel="4" data-tone="0.95">
+  <circle cx="15" cy="24" r="10.5"/>
+ </g>
+</svg>

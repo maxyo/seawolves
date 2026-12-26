@@ -379,6 +379,38 @@ def load_icon_atlas(icon_pack, engine_root):
     return set(atlas["icons"])
 
 
+# --------------------------------------------------------------------------- signs
+
+SIGNS_FACE, SIGNS_SHEET = "SeawolvesSigns.ttf", "SeawolvesSigns.png"
+
+
+def load_signs():
+    """signs.json: the icons that are characters of the text."""
+    signs = json.loads((HERE / "signs.json").read_text(encoding="utf-8"))
+    if len(set(signs["icons"])) != len(signs["icons"]):
+        raise DesignError("signs.json: an icon is listed twice")
+    if not 0xE000 <= signs["first"] <= 0xF8FF - len(signs["icons"]):
+        raise DesignError("signs.json: the characters are not private-use ones")
+    return signs
+
+
+def signs_baked(signs):
+    """What bake_signs.py makes the face and the sheet of."""
+    symbols = build_icons()["symbols"]
+    unknown = [icon for icon in signs["icons"] if f"i-{icon}" not in symbols]
+    if unknown:
+        raise DesignError(f"signs.json: no icons {', '.join(unknown)}")
+    drawn = json.dumps([symbols[f"i-{icon}"] for icon in signs["icons"]], sort_keys=True)
+    return {"first": signs["first"], "icons": hashlib.sha256(drawn.encode()).hexdigest()}
+
+
+def check_signs():
+    baked = HERE / "fonts/signs-baked.json"
+    if not baked.is_file() or json.loads(baked.read_text(encoding="utf-8")) != signs_baked(load_signs()):
+        raise DesignError("fonts/SeawolvesSigns.* are stale (signs.json or its icons changed): run "
+                          "mobile-ui/design/bake_signs.py")
+
+
 # ------------------------------------------------------------------------- strings
 
 STRING_KEY_IN_TEMPLATE = re.compile(r"""\btr\(\s*'([^']+)'\s*\)""")
@@ -1481,6 +1513,9 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
             raise DesignError("prewarm.json: expected {layoutWidth, fonts: [font uses]}")
         files["prewarm.json"] = text
         prewarm = "prewarm.json"
+    signs = load_signs()
+    files["signs.json"] = json.dumps({"face": f"fonts/{SIGNS_FACE}", "sheet": f"fonts/{SIGNS_SHEET}",
+                                      "first": signs["first"], "icons": signs["icons"]}, indent=1)
     pictures = [folder for folder, shipped in (("textures", not only or {"screen", "header", "panel", "card", "dialog"} & only), ("images", not only))
                 if shipped]  # as main() copies them
     shipped = [f"{folder}/{path.name}" for folder in pictures
@@ -1493,6 +1528,7 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
         "images": [path for path in shipped if path not in ON_DRAW],
         "imagesOnDraw": [path for path in shipped if path in ON_DRAW],
         "scripts": "scripts.json",
+        "signs": "signs.json",
         "overlay": "overlay.rml",
         "screen": "screen.rml",
         "hud": "hud.rml",
@@ -1567,6 +1603,7 @@ def main():
             check_scripts(load_capabilities(), screens)
             check_script_names(args.game)
         baked = load_icon_atlas(icon_pack, args.engine_root)
+        check_signs()
         if not only:
             # Against the atlas: an icon a template names but the atlas lacks fails here, not as a blank on a screen.
             check_references(components + screens, {ident[2:] if ident.startswith("i-") else ident for ident in baked})
@@ -1594,7 +1631,7 @@ def main():
         shutil.rmtree(args.pack)
     write_tree(args.pack, pack)
     (args.pack / "fonts").mkdir(parents=True, exist_ok=True)
-    for name in fonts:
+    for name in [*fonts, SIGNS_FACE, SIGNS_SHEET]:
         shutil.copyfile(HERE / "fonts" / name, args.pack / "fonts" / name)
     if not only or {"screen", "header", "panel", "card", "dialog"} & only:
         shutil.copytree(HERE / "textures", args.pack / "textures", ignore=shutil.ignore_patterns("baked.json"))

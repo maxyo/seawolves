@@ -1,0 +1,10 @@
+{
+  "$comment": "The interface's buttons as signs of its text: what the game writes about its controls names the button of the screen by its icon. Each icon of the list is one character, from code point `first` on (a private-use one, no font of the game has it), in the face fonts/SeawolvesSigns.ttf of the interface and on the sheet fonts/SeawolvesSigns.png of the game's own fonts; bake_signs.py makes both from icon-atlas/. New icons go at the end.",
+  "first": 57856,
+  "icons": [
+    "stick-up", "stick-left", "stick-down", "stick-right", "run", "wheel-left", "wheel-right", "sail-full",
+    "sail-furled", "hourglass", "cannon", "accuracy", "quest", "hero", "journal", "map", "hand", "retort", "orders",
+    "search", "attack-fast", "attack-heavy", "attack-pierce", "attack-round", "parry", "block", "pistol", "fire",
+    "sea-exit", "potion", "sabre", "exchange", "ship-screen", "ammo", "grape", "chain", "bomb", "flame"
+  ]
+}

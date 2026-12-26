@@ -14,6 +14,9 @@ class ATTRIBUTES;
 
 namespace storm::ui_scripts
 {
+// The signs of the text UiSign answers from: one character for each icon, from the code point `first` on.
+void SetSigns(uint32_t first, const std::vector<std::string> &icons);
+
 class VmPort final : public storm::ui::ScriptPort
 {
   public:

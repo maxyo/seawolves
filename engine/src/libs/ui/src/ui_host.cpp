@@ -310,6 +310,27 @@ bool LoadPackImage(FileSource &files, const RenderBackend &backend, const std::s
 
 } // namespace
 
+TextSigns ReadTextSigns(FileSource &files)
+{
+    std::string error;
+    Json pack, signs;
+    if (!ReadJson(files, "pack.json", pack, &error) ||
+        !ReadJson(files, pack.value("signs", std::string()), signs, &error))
+        throw std::runtime_error(error);
+    const std::shared_ptr<const PackImage> sheet =
+        DecodePackImage(files, signs.value("sheet", std::string()), PackFormat::R8, error);
+    if (!sheet)
+        throw std::runtime_error(error);
+    TextSigns read;
+    read.first = signs.value("first", 0u);
+    read.icons = signs.value("icons", std::vector<std::string>());
+    read.width = static_cast<uint32_t>(sheet->width), read.height = static_cast<uint32_t>(sheet->height);
+    if (read.width != read.height * read.icons.size())
+        throw std::runtime_error("UI pack: the sheet of the signs is not a cell for each of its icons");
+    read.alpha = sheet->pixels;
+    return read;
+}
+
 double System::GetElapsedTime()
 {
     if (clock)
@@ -476,6 +497,16 @@ bool HostImpl::Start(const Config &config, std::string *error)
         if (!Rml::LoadFontFace(font.get<std::string>(), fallback))
             Rml::Log::Message(Rml::Log::LT_ERROR, "Font %s failed to load", font.get<std::string>().c_str());
         fallback = false;
+    }
+    // The signs of the text: characters no face of the pack has, so every one falls back to theirs.
+    if (const std::string path = pack.value("signs", std::string()); !path.empty())
+    {
+        Json signs;
+        if (!ReadJson(*config_.files, path, signs, error))
+            return false;
+        const std::string face = signs.value("face", std::string());
+        if (!Rml::LoadFontFace(face, true))
+            Rml::Log::Message(Rml::Log::LT_ERROR, "Font %s failed to load", face.c_str());
     }
 
     backend_->SetViewport(config.width, config.height);

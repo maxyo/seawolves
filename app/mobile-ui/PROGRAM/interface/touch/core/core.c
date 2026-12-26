@@ -66,6 +66,9 @@ native string UiPlainText(string text);
 // The text without the characters the game's font draws as nothing (Caribbean Legend's "~"), which hold room in it: a
 // text a game function returns. A model's texts, UiOneLine and UiPlainText are without them already.
 native string UiUnpad(string text);
+// The character that is the picture `icon` in a text, the interface's own or one the game draws (design/signs.json).
+// Unlike the others it works outside a build and a tap too.
+native string UiSign(string icon);
 native string UiFill(string text, string argument);
 
 // The open deal of a quantity control, the amount the game answers until the player presses its button: spec {key,

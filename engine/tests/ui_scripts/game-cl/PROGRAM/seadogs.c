@@ -954,3 +954,17 @@ string GetCharPerkInterfaceState(ref chr, aref perk)
 	if (reason == "") return "available";
 	return "locked";
 }
+
+// What the game's texts call a control: the key bound to it. AskKey asks as the game's lessons do.
+string GKIC(string controlName, string groupName) { return "key"; }
+string GetKeyCodeImg(string _cval) { return "key"; }
+bool CI_IsControlHold(string controlName, string groupName = "") { return true; }
+
+string AskedControl, AskedKey, AskedImage;
+int AskedHold;
+void AskKey()
+{
+	AskedKey = GKIC(AskedControl, "PrimaryLand");
+	AskedImage = GetKeyCodeImg(AskedControl);
+	AskedHold = CI_IsControlHold(AskedControl, "PrimaryLand");
+}

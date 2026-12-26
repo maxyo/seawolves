@@ -61,7 +61,9 @@ and `replaces` (the segment of its set's base it stands for: a whole adapter, or
 apart for that — the VM refuses a function defined in two segments, so a set overrides segments, not functions),
 `requires` (`fn:Name/n`, `var:`, `ev:`, `interface:`, `file:`, `node:interface#NODE`: what the segment reads of the
 game; a segment that lacks it is off, loudly, and its windows are drawn by the generic layout — requirements choose
-nothing), `provides`/`uses` (`adapter:<family>`: one provider per contract in a resolved set, else the list is
+nothing), `standsIn` (`{"Name": "Ours"}`: while the segment is attached, the game's calls of its function `Name` reach `Ours`,
+declared alike; only this segment's own calls still reach the game's. For an answer that is of the phone, not of the
+game: which button a control is), `provides`/`uses` (`adapter:<family>`: one provider per contract in a resolved set, else the list is
 refused), `optional` (`adapter:<family>`: a contract one feature of the
 segment's screens needs and the screen does without; each of its bindings' `data.optional.<family>` is `"1"` when it
 is provided, else `"0"` with a warning at attach, and the segment attaches either way), and:
@@ -148,6 +150,9 @@ The natives (`core/core.c`):
   open interface, which a segment attached before that interface cannot name. Absent or not a whole number, it fails.
   `UiGameText(path)` reads a string global or any attribute's value the same way: an empty value the game holds is
   "", an absent one fails. The checks give such globals per recorded state (a case's `game`);
+- a button of the screen in a text: `UiSign(icon)`, the character that is the picture of the icon (`design/signs.json`)
+  in the interface's texts and in those the game draws. The one native that works outside a build and a tap: a segment's
+  functions that answer the game in place of its own (`standsIn`) use it. An icon with no sign is "" and an error line;
 - what is asked of the engine or the phone that is no node of the game's window: `UiCommand(kind, &fields)`, one
   object of named fields per kind (`TouchLib_Command(kind, field, value)` for one field): `"host"` {action} (a host
   action of the application's contract: `app-about`, `app-exit-to-main-menu`, …), `"quick"` {which: `save` | `load`}

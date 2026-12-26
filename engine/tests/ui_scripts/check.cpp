@@ -17,6 +17,7 @@
 #include "screens/admission.h"
 #include "screens/script_props.h"
 #include "storm_ui/interface_model.h"
+#include "utf8.h"
 #include "v_s_stack.h"
 #include "vma.hpp"
 
@@ -624,6 +625,94 @@ TEST_CASE("a segment listed with one of the game's comes and goes with it")
     REQUIRE(vm.compiler.LoadGameSegment("interface/test/refer.c")); // another one brings nothing
     CHECK_FALSE(vm.Loaded("interface/test/with_window.c"));
     CHECK_FALSE(log.Has("is off"));
+}
+
+TEST_CASE("a segment's function answers the game's calls of one of its own while it is attached")
+{
+    Log log;
+    const auto named = [](Vm &vm) {
+        std::string value;
+        REQUIRE(vm.compiler.RunScriptFunction("NameKeys", value));
+        return std::string(static_cast<VDATA *>(core.GetScriptVariable("KeysNamed"))->GetString());
+    };
+    const auto listed = [](const std::string &stands_in) {
+        return List(R"({"file": "interface/test/stand_in.c", "standsIn": )" + stands_in + "}");
+    };
+    SECTION("its own calls of the function still reach the game's; gone, so do the game's")
+    {
+        Vm vm(listed(R"({"KeyName": "TestButtonName"})"));
+        vm.Start();
+        REQUIRE(vm.Loaded("interface/test/stand_in.c"));
+        CHECK(named(vm) == "the button sea; no button, key jump land");
+        vm.compiler.Detach("interface/test/stand_in.c");
+        CHECK(named(vm) == "key fire sea; key jump land");
+    }
+    SECTION("one declared otherwise turns the segment off")
+    {
+        Vm vm(listed(R"({"NameOfKey": "TestButtonName"})"));
+        vm.Start();
+        CHECK_FALSE(vm.Loaded("interface/test/stand_in.c"));
+        CHECK(log.Has("stand_in.c is off: TestButtonName is not declared as NameOfKey is"));
+        CHECK(named(vm) == "key fire sea; key jump land");
+    }
+}
+
+// Caribbean Legend's lessons name the buttons of the screen, not the keys bound to them.
+TEST_CASE("the texts of the game's controls hold the signs of the screen's buttons")
+{
+    const Json signs = Json::parse(ReadText(Environment("STORM_MOBILE_UI") + "/design/signs.json"));
+    const auto icons = signs.at("icons").get<std::vector<std::string>>();
+    storm::ui_scripts::SetSigns(signs.at("first").get<uint32_t>(), icons);
+    const auto sign = [&](const std::string &icon) {
+        const size_t at = std::ranges::find(icons, icon) - icons.begin();
+        REQUIRE(at < icons.size());
+        char text[5]{};
+        utf8::CodepointToUtf8(text, signs.at("first").get<uint32_t>() + static_cast<uint32_t>(at));
+        return std::string(text);
+    };
+    Log log;
+    Vm vm(PackList(), "game-cl");
+    vm.Start();
+    struct Asked
+    {
+        std::string key, image;
+        bool hold;
+    };
+    const auto ask = [&](const std::string &control) {
+        const auto global = [](const char *name) { return static_cast<VDATA *>(core.GetScriptVariable(name)); };
+        global("AskedControl")->Set(control);
+        std::string value;
+        REQUIRE(vm.compiler.RunScriptFunction("AskKey", value));
+        return Asked{global("AskedKey")->GetString(), global("AskedImage")->GetString(), vm.Integer("AskedHold") != 0};
+    };
+    const Asked parry = ask("ChrParry");
+    CHECK(parry.key == sign("parry"));
+    CHECK(parry.image == sign("parry"));
+    CHECK_FALSE(parry.hold);
+    CHECK(ask("QuestBook").key == sign("hero") + " " + sign("journal"));
+    const Asked zoom = ask("WMapForward"); // no button: two fingers do it
+    CHECK(zoom.key == "«WMapForward (ControlsNames.txt)»");
+    CHECK(zoom.hold);
+    // Every control the script knows has its sign, and every sign its control.
+    const std::string script =
+        ReadText(Environment("STORM_MOBILE_UI") + "/PROGRAM/interface/touch/lineages/cl/button_signs.c");
+    std::string shown;
+    for (size_t at = script.find("case \""); at != std::string::npos; at = script.find("case \"", at + 1))
+    {
+        const size_t name = at + 6;
+        const std::string control = script.substr(name, script.find('"', name) - name);
+        INFO(control);
+        const std::string key = ask(control).key;
+        CHECK(!key.empty());
+        CHECK(key.find("«") == std::string::npos);
+        shown += key;
+    }
+    for (const std::string &icon : icons)
+    {
+        INFO(icon);
+        CHECK(shown.find(sign(icon)) != std::string::npos);
+    }
+    CHECK_FALSE(log.Has("the texts have no sign"));
 }
 
 // The compiled-script cache is the engine's own: one it cannot write or read whole is never an error of the scripts.

@@ -1,6 +1,8 @@
 #include "engine_ui.hpp"
 
+#include "core.h"
 #include "game_profile.hpp"
+#include "renderer.h"
 
 namespace storm::android::ui
 {
@@ -30,10 +32,21 @@ void EngineUi::Start()
         host_ = std::move(host);
     }
     ++generation_;
+    GiveSignsToGameFonts();
     AttachToFrames(*owner);
     ReplayToHost();
     Log().info("UI host started in the engine frame ({}x{}, density {:.2f})", surface.width_px, surface.height_px,
                surface.density);
+}
+
+// The texts the game draws itself show the same signs as the host's.
+void EngineUi::GiveSignsToGameFonts()
+{
+    const storm::ui::TextSigns &signs = Signs();
+    storm::render::TextureImage sheet{signs.width, signs.height, std::vector<uint8_t>(signs.alpha.size() * 4, 255)};
+    for (size_t i = 0; i < signs.alpha.size(); ++i)
+        sheet.rgba[i * 4 + 3] = signs.alpha[i];
+    static_cast<VRenderer *>(core.GetService("renderer"))->SetTextSigns(signs.first, sheet);
 }
 
 storm::ui::FileSource &EngineUi::Pack()

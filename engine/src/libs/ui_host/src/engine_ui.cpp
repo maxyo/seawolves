@@ -114,11 +114,19 @@ void EngineUi::Tick(uint64_t input_epoch)
     PublishInterfaceActive();
 }
 
+const storm::ui::TextSigns &EngineUi::Signs()
+{
+    if (!signs_)
+        signs_ = storm::ui::ReadTextSigns(Pack());
+    return *signs_;
+}
+
 std::string EngineUi::ReadScriptList()
 {
     std::vector<uint8_t> bytes;
     if (!Pack().Read("scripts.json", bytes))
         throw std::runtime_error("The UI pack has no scripts.json. Reinstall the app.");
+    storm::ui_scripts::SetSigns(Signs().first, Signs().icons);
     return {bytes.begin(), bytes.end()};
 }
 

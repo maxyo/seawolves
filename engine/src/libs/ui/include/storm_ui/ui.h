@@ -186,6 +186,19 @@ enum class TouchPhase
     Sample
 };
 
+// The pack's signs of the text (pack.json "signs"): one character for each icon, from the code point `first` on. The
+// host's texts draw them by a face of the pack; for the texts the game draws in its own fonts, `alpha` is a row of
+// square cells, one each.
+struct TextSigns
+{
+    uint32_t first = 0;
+    std::vector<std::string> icons;
+    uint32_t width = 0, height = 0;
+    std::vector<uint8_t> alpha;
+};
+// Throws std::runtime_error saying what of them the pack lacks.
+TextSigns ReadTextSigns(FileSource &files);
+
 class Host
 {
   public:

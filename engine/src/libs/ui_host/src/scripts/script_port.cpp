@@ -8,6 +8,7 @@
 #include "platform/android_script_errors.hpp"
 #include "istring.hpp"
 #include "string_compare.hpp"
+#include "utf8.h"
 #include "s_import_func.h"
 #include "script_libriary.h"
 #include "storm_ui/interface_model.h"
@@ -413,6 +414,20 @@ uint32_t UiUnpad(VS_STACK *stack)
 {
     const std::string text = PopText(stack);
     return ReturnText(stack, "UiUnpad", [&](storm::ui::ScriptCall &) { return storm::game_text::Unpadded(text); });
+}
+
+// The characters of the signs by their icons (SetSigns).
+std::unordered_map<std::string, std::string> signs;
+
+// The one native that needs no screen: a function that stands in for one of the game's asks it whenever the game does.
+uint32_t UiSign(VS_STACK *stack)
+{
+    const std::string icon = PopText(stack);
+    const auto sign = signs.find(icon);
+    if (sign == signs.end())
+        spdlog::error("UiSign: the texts have no sign {}{}", icon, std::exchange(bad_argument, {}));
+    static_cast<VDATA *>(stack->Push())->Set(sign == signs.end() ? std::string() : sign->second);
+    return IFUNCRESULT_OK;
 }
 
 // A value the game's scripts hold, by `path`: "global" or "global.attribute.…" (of an object or a reference to one).
@@ -871,6 +886,17 @@ storm::script::Program &VmPort::Between(const storm::ui::ScriptScreen &screen, c
     return *program;
 }
 
+void SetSigns(uint32_t first, const std::vector<std::string> &icons)
+{
+    signs.clear();
+    for (const std::string &icon : icons)
+    {
+        char sign[5]{};
+        utf8::CodepointToUtf8(sign, first + static_cast<uint32_t>(signs.size()));
+        signs[icon] = sign;
+    }
+}
+
 void VmPort::Build(const storm::ui::ScriptScreen &screen, const std::vector<const storm::ui::Widget *> &widgets,
                    storm::ui::ScriptCall &call)
 {
@@ -946,6 +972,7 @@ class UiScripts : public SCRIPT_LIBRIARY
             {"UiFill", "string", 2, UiFill},
             {"UiDeal", "void", 2, UiDeal},
             {"UiOrder", "void", 3, UiOrder},
+            {"UiSign", "string", 1, UiSign},
             {"UiGameInt", "int", 1, UiGameInt},
             {"UiGameText", "string", 1, UiGameText},
             {"UiTreeLayout", "void", 3, UiTreeLayout},
