@@ -8795,6 +8795,61 @@
       ]
      },
      {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\tПорог опыта\t\t",
+      "value": "0",
+      "index": 6,
+      "rowId": "NextExp",
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {},
+       {
+        "text": "Порог опыта"
+       },
+       {},
+       {}
+      ],
+      "columnHeaders": [
+       "",
+       "",
+       "",
+       ""
+      ],
+      "headerCells": [
+       {}
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\t\t7/90\t",
+      "value": "0",
+      "index": 7,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {},
+       {},
+       {
+        "text": "7/90"
+       },
+       {}
+      ],
+      "columnHeaders": [
+       "",
+       "",
+       "",
+       ""
+      ],
+      "headerCells": [
+       {}
+      ]
+     },
+     {
       "node": "HERO_NAME",
       "type": "text",
       "label": "Шарль де Мор",
@@ -8958,6 +9013,10 @@
       {
        "k": "Вес",
        "v": "6,2 / 150"
+      },
+      {
+       "k": "Порог опыта",
+       "v": "12 / 33"
       },
       {
        "k": "<hero.reputation>",

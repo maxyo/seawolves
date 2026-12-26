@@ -58,6 +58,10 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 			}
 			continue;
 		}
+		// character.c writes the experience of what its cursor stands on in a line of its own, without a caption, below
+		// the empty NextExp line: the hero's card tells the experience of the hero's rank there.
+		if (caption == "") continue;
+		if (row.id == "NextExp") value = GetCharacterRankRateCur(chr) + " / " + GetCharacterRankRate(chr);
 		if (value == "") continue;
 		aref fact = TouchLib_Add(facts, "f");
 		fact.caption = caption;
