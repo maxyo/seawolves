@@ -76,6 +76,18 @@ void TouchAdpShipyard_State(aref ui, aref out)
 		TouchLegShipyard_Button(model, "sell", "BUTTON_SELL", tradeIn, deals);
 	}
 	TouchLegShipyard_Window(ui, out);
+	out.taken = CheckAttribute(out, "window") || TouchLegShipyard_Taken(model);
+}
+
+// Whether the game holds the place its scroll shows chosen: shipyard.c ProcessFrame takes it into nCurScrollNum in its
+// next frame, while the scroll is the current node, and deals with that one. (Its windows use the number for lists of
+// their own.)
+bool TouchLegShipyard_Taken(aref model)
+{
+	int k = TouchLegLib_Selected(model, "SHIPS_SCROLL");
+	if (k < 0) return true; // a window without the scroll: our one ship
+	aref row = TouchLib_Item(model, "SHIPS_SCROLL.rows", k);
+	return UiGameInt("nCurScrollNum") == sti(row.index);
 }
 
 // Our one ship when the game hides the scroll (it shows the shipyard's card of it): the hero's, always the chosen

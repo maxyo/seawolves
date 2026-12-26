@@ -728,8 +728,9 @@ void OnLoad()
 #define MAX_LOYALITY 35
 object ChrPerksList;
 object TestPassengers;
-// The window's current slot of its list (character_all.c), which it opens and dismisses: a case's `game` gives it.
-int nCurScrollNum = -1;
+// The window's current slot of its list (character_all.c, shipyard.c), which it opens, dismisses and deals with: the
+// first, unless a case's `game` gives another.
+int nCurScrollNum = 0;
 
 int GetMainCharacterIndex()
 {

@@ -5,6 +5,8 @@ object Interfaces[32];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
+// The place of our ships' scroll the window holds (character_all.h): the first, unless a case's `game` gives it.
+int nCurScrollNum = 0;
 
 #event_handler("GameTick", "GameTick");
 

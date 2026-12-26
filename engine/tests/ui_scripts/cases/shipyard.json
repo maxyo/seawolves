@@ -864,6 +864,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 0
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -1963,6 +1966,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 0
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -2150,7 +2156,8 @@
    "name": "the game asks before buying: its question with the trade-in's price, ok and cancel",
    "capability": "shipyard",
    "game": {
-    "sMessageMode": "ShipBuy"
+    "sMessageMode": "ShipBuy",
+    "nCurScrollNum": 0
    },
    "model": {
     "schemaVersion": 2,
@@ -3269,7 +3276,8 @@
    "name": "the game asks before selling",
    "capability": "shipyard",
    "game": {
-    "sMessageMode": "ShipSell"
+    "sMessageMode": "ShipSell",
+    "nCurScrollNum": 0
    },
    "model": {
     "schemaVersion": 2,
@@ -5270,6 +5278,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 0
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -7117,6 +7128,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 0
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -8405,6 +8419,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 0
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -8767,6 +8784,9 @@
      ]
     }
    ],
+   "game": {
+    "nCurScrollNum": 1
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": null,
@@ -8978,6 +8998,9 @@
      ]
     }
    ],
+   "game": {
+    "nCurScrollNum": 1
+   },
    "props": {
     "buyout": "<yard.buyout>",
     "detail": {
@@ -9152,6 +9175,227 @@
    "calls": [
     "send SHIPS_SCROLL#0 select 1:0",
     "hold"
+   ]
+  },
+  {
+   "name": "a free place just chosen, the game still holding our ship: nothing is asked for and no deal can be made until it takes the place",
+   "capability": "shipyard",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Марта",
+     "value": "0",
+     "index": 0,
+     "rowId": "1:0",
+     "images": [
+      {
+       "handle": 25,
+       "imageRevision": 25,
+       "source": {
+        "kind": "atlas",
+        "group": "SHIPS_Lugger",
+        "image": "ship"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "1",
+     "index": 1,
+     "rowId": "1:1",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 2,
+     "rowId": "1:2",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 3,
+     "rowId": "1:3",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "label": "Нет корабля",
+     "value": "0",
+     "index": 4,
+     "rowId": "1:4",
+     "images": [
+      {
+       "handle": 39,
+       "imageRevision": 39,
+       "width": 128,
+       "height": 128,
+       "source": {
+        "kind": "atlas",
+        "group": "BLANK_SHIP2",
+        "image": "Not Used2"
+       }
+      }
+     ],
+     "actions": [
+      "select"
+     ]
+    }
+   ],
+   "game": {
+    "nCurScrollNum": 0
+   },
+   "props": {
+    "buyout": "<yard.buyout>",
+    "detail": null,
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": false,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:SHIPS_Lugger/ship"
+      },
+      "meta": "Класс 5",
+      "metaTone": "",
+      "selected": false,
+      "title": "Марта",
+      "value": "11 575"
+     },
+     {
+      "disabled": false,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": true,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship1",
+      "image": null,
+      "meta": "Орудия 0 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Шлюпка",
+      "value": "2 170"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship2",
+      "image": null,
+      "meta": "Орудия 6 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Тендер",
+      "value": "5 607"
+     },
+     {
+      "disabled": false,
+      "id": "offer-shipyard:offer:ship4",
+      "image": null,
+      "meta": "Орудия 12 · <yard.class> 5",
+      "reason": "",
+      "selected": false,
+      "title": "Кеч",
+      "value": "23 824"
+     }
+    ],
+    "sheet": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "91"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [],
+   "events": [
+    [
+     "answer",
+     "waiting"
+    ],
+    [
+     "answer",
+     "late"
+    ]
+   ],
+   "calls": [
+    "hold",
+    "rebuild",
+    "await",
+    "rebuild",
+    "await"
    ]
   }
  ]

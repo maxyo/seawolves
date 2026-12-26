@@ -2366,6 +2366,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 1
+   },
    "props": {
     "buyout": "",
     "detail": {

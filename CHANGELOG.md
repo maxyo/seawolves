@@ -298,6 +298,8 @@
 - Корабль: «Содержание» и крупная сумма жалованья помещаются в строку; «Кол-во» над товарами трюма больше не рвётся по
   дефису на две строки.
 - Верфь: при обмене на кнопке «Купить» стоит итог — сколько доплатить или сколько вам вернут.
+- Верфь: корабль, купленный на свободное место, больше не забирает ваш в обмен: место, выбранное на экране, — то же,
+  с которым сделку заключает игра. Если игра спрашивает о другой сумме, чем стояла на кнопке, вопрос показывается.
 - Торговля и обыск: разделы списка — под палец, а то, что не поместилось, уходит в тень, а не обрывается на полуслове.
 - Карта: у колонии коротко — сколько дней пути и от какого числа сведения; товары видны сразу.
 - Нации на узком телефоне: подписаны все три значка отношений.
@@ -643,6 +645,8 @@
 - Ship: the word "Upkeep" and a large sum both fit their line; a short hyphenated caption over the goods of the hold is no
   longer broken in two.
 - Shipyard: with a ship given in exchange, "Buy" carries the sum of the deal: what you pay on top or what you get back.
+- Shipyard: a ship bought for a free place no longer takes yours in exchange: the place chosen on the screen is the one
+  the game makes the deal with. When the game asks about another sum than the button named, its question is shown.
 - Trading and searching: the sections of the list fit a finger, and what does not fit fades out instead of being cut
   in the middle of a word.
 - Maps: a colony says shortly how many days away it is and how old the news are; its goods are in view at once.

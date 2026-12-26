@@ -1187,7 +1187,7 @@ TEST_CASE("a row tapped before the list changes acts on the row tapped")
     CHECK(map == std::vector<std::string>{"send TABLE_MAPS#3 select mapview:item:62"});
 }
 
-TEST_CASE("a deal held at the shipyard answers the game's question about it with the game's ok, another is shown")
+TEST_CASE("a deal held at the shipyard answers the game's question of its sum with the game's ok, another is shown")
 {
     Vm vm;
     vm.Start();
@@ -1196,7 +1196,8 @@ TEST_CASE("a deal held at the shipyard answers the game's question about it with
     const auto spec = PackScreen("shipyard");
     const auto &screen = Screen(vm, "shipyard");
     // Case 1: an offer on the card, its buy button held; case 2: the game's question that follows.
-    const auto asked = [&](const std::string &mode) {
+    const auto asked = [&](const std::string &mode, const std::string &question = "") {
+        SetGame(fixture.at("cases").at(1));
         Calls calls(*spec);
         storm::ui::InterfaceModel model;
         REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(1).at("model").dump(), model));
@@ -1205,6 +1206,9 @@ TEST_CASE("a deal held at the shipyard answers the game's question about it with
         port.Event(screen, "primary", "click", "", calls);
         REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(2).at("model").dump(), model));
         calls.widgets = model.widgets;
+        for (auto &widget : calls.widgets)
+            if (widget.node == "MSG_WINDOW_TEXT" && !question.empty())
+                widget.label = question;
         calls.first = false;
         calls.calls.clear();
         SetGame(Json{{"game", {{"sMessageMode", mode}}}});
@@ -1214,9 +1218,15 @@ TEST_CASE("a deal held at the shipyard answers the game's question about it with
     const auto [answered, none] = asked("ShipBuy");
     CHECK(answered == std::vector<std::string>{"send MSG_OK press ", "await"});
     CHECK(none.is_null());
-    const auto [shown, sheet] = asked("RPG_Hint");
-    CHECK(shown.empty());
-    CHECK(sheet.at("kind") == "confirm");
+    // Another question, one of another sum than the button named (with our ship traded in or without), one of none.
+    for (const auto &[mode, question] : std::vector<std::pair<std::string, std::string>>{
+             {"RPG_Hint", ""}, {"ShipBuy", "Buy for 2 170 pesos?"}, {"ShipBuy", "Buy for 9 405?"}, {"ShipBuy", "Buy?"}})
+    {
+        INFO(mode << " " << question);
+        const auto [shown, sheet] = asked(mode, question);
+        CHECK(shown.empty());
+        CHECK(sheet.value("kind", "") == "confirm");
+    }
 }
 
 TEST_CASE("the trade screens' script gives the pack screen the props and actions of the recorded models")
