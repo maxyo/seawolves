@@ -25,6 +25,7 @@
 //     money)}
 //   foot ("" none), footOf (an icon id): a line the window writes under the list, about what the ship holds (how long its
 //     provisions last)
+//   question (absent: none open).{text, yes, no (the answers' captions)}: the game asks before the move asked for
 //   buttons.b<k>.{label, can, reason, whole (it moves every good of the list)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
 //     nothing fits), can, reason}
@@ -39,5 +40,6 @@ extern void TouchAdpTrade_Category(aref ui, int tab);              // tabs t<k>
 extern void TouchAdpTrade_Press(aref ui, int button);              // buttons b<k>
 extern void TouchAdpTrade_TakeAll(aref ui);
 extern void TouchAdpTrade_TakeBest(aref ui); // the plan of `best` carried out
+extern void TouchAdpTrade_Answer(aref ui, bool yes);               // the open question's answer
 extern void TouchAdpTrade_Next(aref ui);                           // to the window next to this one (next)
 extern void TouchAdpTrade_Leave(aref ui);

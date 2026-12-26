@@ -657,6 +657,15 @@ void TouchAdpTrade_State(aref ui, aref out)
 	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
+	object set;
+	if (TouchLegLib_Question(model, &set))
+	{
+		object asked;
+		TouchLegLib_Asked(model, &asked);
+		out.question.text = asked.question;
+		out.question.yes = TouchLib_Trim(TouchLegLib_Label(model, set.yes));
+		out.question.no = TouchLib_Trim(asked.no);
+	}
 	out.waits = TouchLegTrade_Follow(ui, out);
 	if (sti(out.waits)) UiAwait();
 }
@@ -671,6 +680,11 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 	string name = TouchLegTrade.name;
 	int side = sti(TouchLegTrade.side);
 	if (step == "" || answer == "waiting") return false;
+	if (CheckAttribute(out, "question")) // the move goes on by the player's answer
+	{
+		TouchLegTrade_Step("", "", "", -1);
+		return false;
+	}
 	int open = -1;
 	if (CheckAttribute(out, "deal")) open = sti(out.deal.row);
 	aref row;
@@ -746,6 +760,11 @@ void TouchAdpTrade_Commit(aref ui, int amount)
 	string key = row.id;
 	TouchLegLib_Confirm(model, amount, key);
 	TouchLegTrade_Step("again", key, "", -1);
+}
+
+void TouchAdpTrade_Answer(aref ui, bool yes)
+{
+	UiSend(TouchLegLib_Reply(TouchLegLib_Model(ui), yes), "press", "");
 }
 
 // The game's window takes the amount and answers it clamped (State's deal.amount).

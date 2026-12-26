@@ -62,8 +62,18 @@ string TouchLegCharacter_Window(aref model)
 	if (TouchAdpCharacterWindow_Open(model)) return "perk";
 	if (CheckAttribute(model, "REMOVE_ACCEPT_OFFICER") || CheckAttribute(model, "REMOVE_CANCEL_OFFICER")) return "remove";
 	if (CheckAttribute(model, "ACCEPT_ADD_OFFICER") || CheckAttribute(model, "CANCEL_ADD_OFFICER")) return "assign";
+	object asked;
+	if (TouchLegLib_Question(model, &asked)) return "remove"; // a later game asks it with its popup
 	if (CheckAttribute(model, "MSG_OK")) return "message";
 	return "";
+}
+
+// The button of the open window "remove" that takes the officer off the post.
+string TouchLegCharacter_Remover(aref model)
+{
+	object asked;
+	if (!CheckAttribute(model, "REMOVE_ACCEPT_OFFICER") && TouchLegLib_Question(model, &asked)) return asked.yes;
+	return "REMOVE_ACCEPT_OFFICER";
 }
 
 // The open window closed by its own cancel (or its ✕); false when it offers neither.
@@ -74,6 +84,11 @@ bool TouchLegCharacter_CloseWindow(aref model)
 	object exits = {remove = "REMOVE_EXIT_BTN", assign = "OFFICER_EXIT_BTN", message = "MSG_EXIT_BTN"};
 	if (window == "") return false;
 	if (window == "perk") return TouchAdpCharacterWindow_Close(model);
+	if (window == "remove" && TouchLegCharacter_Remover(model) != "REMOVE_ACCEPT_OFFICER")
+	{
+		UiSend(TouchLegLib_Reply(model, false), "press", "");
+		return true;
+	}
 	string node = cancels.(window);
 	if (CheckAttribute(model, node) && UiOffers(node, "press")) { UiSend(node, "press", ""); return true; }
 	node = exits.(window);
@@ -293,7 +308,7 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 		string skill = TouchLegCharacter_PostSkill(ui, chr, post);
 		object remove = {slot = slot, label = GetFullName(chr), role = role, skill = XI_ConvertString(skill),
 		                 skillValue = GetSkillValue(chr, "Skill", skill), loyalty = TouchLegLib_Loyalty(chr),
-		                 salary = GetMoneyForOfficerFull(chr), can = UiOffers("REMOVE_ACCEPT_OFFICER", "press")};
+		                 salary = GetMoneyForOfficerFull(chr), can = UiOffers(TouchLegCharacter_Remover(model), "press")};
 		aref at;
 		makearef(at, out.remove);
 		CopyAttributes(at, &remove);
@@ -612,7 +627,7 @@ void TouchAdpCharacter_Assign(aref ui, int candidate)
 
 void TouchAdpCharacter_Dismiss(aref ui)
 {
-	UiSend("REMOVE_ACCEPT_OFFICER", "press", "");
+	UiSend(TouchLegCharacter_Remover(TouchLegLib_Model(ui)), "press", "");
 }
 
 void TouchAdpCharacter_Close(aref ui)
