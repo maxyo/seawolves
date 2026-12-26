@@ -382,12 +382,16 @@
        "selected": true
       },
       {
+       "icon": "capacity",
        "label": "<trade.in_hold>",
-       "selected": false
+       "selected": false,
+       "tight": true
       },
       {
+       "icon": "chest",
        "label": "<trade.theirs>",
-       "selected": false
+       "selected": false,
+       "tight": true
       }
      ],
      "foot": "",
@@ -959,12 +963,16 @@
        "selected": true
       },
       {
+       "icon": "capacity",
        "label": "<trade.in_hold>",
-       "selected": false
+       "selected": false,
+       "tight": true
       },
       {
+       "icon": "chest",
        "label": "<trade.theirs>",
-       "selected": false
+       "selected": false,
+       "tight": true
       }
      ],
      "foot": "",

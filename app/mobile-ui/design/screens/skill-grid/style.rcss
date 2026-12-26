@@ -36,6 +36,11 @@ s-skill-grid .sg-cell.sel .sg-name { color: @{color.textSelected}; }
     s-skill-grid .sg-words .sg-name, s-skill-grid .sg-words .sg-figure { flex: 0 0 auto; }
     s-skill-grid .sg-words .sg-value { font-size: @{type.name}dp; }
 }
+/* the lowest screen has a third column beside: the characteristics go on from line to line by their own width */
+@media (max-height: @{spec.lowBelow}dp) {
+    s-skill-grid .sg-words .sg-cell, s-skill-grid .sg-words.six .sg-cell { flex: 1 0 auto; max-width: none; min-width: 0; min-height: 36dp; flex-direction: row-reverse; gap: 3dp; padding: 0 4dp; }
+    s-skill-grid .sg-line .sg-cell { padding: 2dp 0; }
+}
 @media (min-height: @{spec.tallFrom}dp) {
     s-skill-grid .sg-name { font-size: @{type.name}dp; }
     s-skill-grid .sg-value { font-size: @{type.script}dp; }

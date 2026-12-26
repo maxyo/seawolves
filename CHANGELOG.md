@@ -386,6 +386,10 @@
   экрана; у кандидата на пост показан навык этого поста (у штурмана — навигация), а не лучший клинок.
 - Телефон, обмен с кораблём: длинное имя корабля не режется над количеством.
 - Телефон, торговля и снаряжение: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
+- Самый тесный экран (крупный масштаб на небольшом телефоне): характеристики героя не наезжают друг на друга, вкладки
+  склада и добычи не обрезаны, над ценами стоят слова, а не многоточия.
+- Caribbean Legend: на верфи под листом ремонта больше не торчит лишняя полоска «Итого»; в сравнении кораблей команда
+  написана одинаково у обоих.
 
 **English**
 
@@ -789,6 +793,10 @@
   blade.
 - Phone, exchange with a ship: a long ship name is not cut above the amount.
 - Phone, trade and items: the right panel stays in an empty section, so the tabs no longer move from under the finger.
+- The tightest screen (a large interface scale on a small phone): the hero's characteristics no longer overlap, the tabs
+  of a storage and of loot are not cut, and words stand over the prices instead of dots.
+- Caribbean Legend: no loose "Total" strip under the shipyard's repair sheet; the crew is written alike for both ships
+  in their comparison.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

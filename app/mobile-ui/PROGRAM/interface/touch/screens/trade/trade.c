@@ -446,7 +446,11 @@ void TouchTrade_Filters(aref game, aref look, aref captions, aref list)
 	if (sti(look.small)) return;
 	if (!sti(game.money))
 	{
-		TouchLib_Filter(list, captions.other, filter == 2);
+		aref other = TouchLib_Filter(list, captions.other, filter == 2);
+		other.icon = "chest";
+		other.tight = true;
+		own.icon = look.carryIcon;
+		own.tight = true;
 		return;
 	}
 	if (!sti(game.types)) return;

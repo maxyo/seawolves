@@ -175,7 +175,8 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-side { flex: 0 0 auto; padding-right: @{space.sm}dp; }
     c-trade-list .tl-side + .tl-side { padding-left: @{space.sm}dp; }
     c-trade-list .tl-chosen .tl-price, c-trade-list .tl-chosen.large .tl-price { flex-direction: column; align-items: flex-end; gap: 0; line-height: 17dp; }
-    c-trade-list .tl-word { flex: 0 0 auto; max-width: 84dp; font-size: @{type.caption}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    c-trade-list .tl-chosen .tl-price { max-width: 84dp; }
+    c-trade-list .tl-word { flex: 0 0 auto; font-size: @{type.caption}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     c-trade-list .tl-figure, c-trade-list .tl-chosen.large .tl-figure { font-size: @{type.name}dp; }
     c-trade-list .tl-deal { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 }
@@ -203,6 +204,11 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
 }
 
 /* five categories beside three figure columns: a line of their own over the captions, none is pushed out of sight */
+/* the narrowest screen: words that stand whole on a wider one give way to their marks too */
+@media (max-width: @{spec.tightBelow}dp) {
+    c-trade-list .tl-chip.tight .tl-chipword { display: none; }
+    c-trade-list .tl-chip.tight .tl-chipmark { display: inline-block; vertical-align: middle; }
+}
 @media (max-width: @{spec.pricedCrowdBelow}dp) {
     c-trade-list.prices.crowded .tl-head { flex-wrap: wrap; height: auto; row-gap: 0; }
     c-trade-list.prices.crowded .tl-chipbox { flex: 0 0 100%; margin: 0; }
