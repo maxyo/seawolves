@@ -35,9 +35,8 @@ endif()
 
 # Pinned release archives (engine/pins.json).
 storm_fetch_pin(storm_ui_freetype freetype)
-# bimg's sources only: the runtime decodes the pack's PNG and JPEG pictures with the stb_image bimg bundles (the engine
-# build has populated it already; a stand-alone build fetches it here).
-storm_fetch_pin(storm_bimg bimg STORM_POPULATE_ONLY)
+# The runtime decodes the pack's PNG and JPEG pictures.
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/stb_image.cmake")
 # Local fixes on top of the RmlUi pin: patches/rmlui-*.patch, applied in the build directory's own patched view of
 # the shared source copy (storm_patched_view): a changed patch recompiles only what the changed files reach.
 file(GLOB storm_ui_rmlui_patches CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patches/rmlui-*.patch")
@@ -49,7 +48,7 @@ storm_fetch_pin(storm_ui_rmlui rmlui
 foreach(codec ZLIB BZIP2 PNG HARFBUZZ BROTLI)
     set(FT_DISABLE_${codec} TRUE CACHE BOOL "" FORCE)
 endforeach()
-FetchContent_MakeAvailable(storm_ui_freetype storm_bimg)
+FetchContent_MakeAvailable(storm_ui_freetype)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
 if(NOT TARGET Freetype::Freetype)
     add_library(Freetype::Freetype ALIAS freetype)
@@ -145,7 +144,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake/StormAppContract.cmake")
 storm_app_contract_headers()
 target_include_directories(storm_ui PRIVATE "${STORM_APP_CONTRACT_INCLUDE}")
 target_link_libraries(storm_ui PUBLIC RmlUi::Core nlohmann_json::nlohmann_json)
-target_include_directories(storm_ui SYSTEM PRIVATE "${storm_bimg_SOURCE_DIR}/3rdparty") # stb/stb_image.h
+target_link_libraries(storm_ui PRIVATE storm_stb_image)
 if(ANDROID)
     target_sources(storm_ui PRIVATE src/asset_files.cpp) # the pack in the APK assets
     target_link_libraries(storm_ui PRIVATE android)

@@ -170,7 +170,7 @@ TEST_CASE("the description alone, and its pictures")
     hs::Error error;
     const Bytes rgba(960 * 540 * 4, '\x7f');
     REQUIRE(hs::parseDescription(File(EveryKind(), Description("a=1\rb=x=y", rgba)), description, error));
-    CHECK(description.pictureFormat == hs::PictureFormat::Rgba960x540);
+    CHECK(description.pictureFormat == hs::PictureFormat::Bgra960x540);
     CHECK(description.entries.back() == std::pair<std::string, std::string>("b", "x=y"));
     REQUIRE(hs::parseDescription(File(EveryKind(), Description("a=1\r", {})), description, error));
     CHECK(description.pictureFormat == hs::PictureFormat::None);

@@ -52,7 +52,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | PBRify 4x upscaler model | PBRify_Remix v1.7.2 | CC0-1.0 | vendored, converted: `src/libs/relief/model/pbrify-upscale.ncnn.{param,bin}` | `PBRify-CC0-1.0.txt`, `PBRify-PROVENANCE.txt` |
 | RmlUi | 6.3, pin `rmlui` | MIT | fetched: `src/libs/ui/CMakeLists.txt`; `libstorm_ui.so` | `ui-RmlUi-MIT.txt` |
 | FreeType | 2.14.3, pin `freetype` | FTL | fetched: `src/libs/ui/CMakeLists.txt`; `libstorm_ui.so` | `ui-FreeType-FTL.txt` |
-| stb_image, inside bimg (its bundled copy) | as bimg | MIT OR Unlicense | `libstorm_ui.so`: decodes the UI pack's PNG and JPEG pictures | `bimg-stb-MIT-or-Unlicense.txt` |
+| stb_image, inside bimg (its bundled copy) | as bimg | MIT OR Unlicense | `libstorm_ui.so`: decodes the UI pack's PNG and JPEG pictures; static in `libengine.so`: the JPEG picture of Caribbean Legend's own saves (`src/libs/save_highseas`) | `bimg-stb-MIT-or-Unlicense.txt` |
 | nlohmann/json | 3.12.0, pin `nlohmann-json` | MIT | fetched: `src/libs/ui/CMakeLists.txt` | `ui-nlohmann-json-MIT.txt` |
 | libtorrent | 2.0.15, pin `libtorrent` | BSD-3-Clause | fetched: `android/torrent/sources/CMakeLists.txt` | `libtorrent-BSD-3-Clause.txt` |
 | try_signal | pin `try_signal` | BSD-3-Clause | fetched: `android/torrent/sources/CMakeLists.txt` | `try_signal-license.txt` |

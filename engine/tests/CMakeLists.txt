@@ -347,7 +347,7 @@ storm_host_check(mobile_picture_tabs SOURCES check.cpp ${src}/libs/xinterface/sr
 storm_host_check(mobile_save_list SOURCES check.cpp ${core_fake_sources} ${src}/libs/core/src/message.cpp
         ${src}/libs/xinterface/src/mobile_save_facts.cpp ${src}/libs/xinterface/src/save_identity.cpp
     INCLUDES ${core_fake_includes} ${src}/libs/xinterface/src DEFINES ${core_fake_defines}
-    OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
+    OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} LIBS save_highseas CATCH2)
 storm_host_check(mobile_settings INCLUDES ${src}/libs/xinterface/src ${util_include} OPTIONS -O1 -g ${asan_strict})
 storm_host_check(mobile_settings.check_buttons SOURCES check_buttons.cpp
     INCLUDES ${src}/libs/xinterface/src ${src}/libs/shared_headers/include ${util_include} OPTIONS -O1 -g ${asan_strict} CATCH2)

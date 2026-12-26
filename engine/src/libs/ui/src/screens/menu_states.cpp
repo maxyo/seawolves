@@ -83,9 +83,10 @@ class GameOverConsumer final : public StateConsumer
     uint64_t opening_ = 0;
 };
 
-// Channel "loadFailure" {record, reason}: a load the player asked for was refused or never
+// Channel "loadFailure" {record, reason, kind}: a load the player asked for was refused or never
 // started (the engine's load watchdog, core load_watch.hpp). The engine has logged the reason
-// and its scripts bring the menu back; the player is told which record did not load.
+// and its scripts bring the menu back. A record refused for what it holds is said to be damaged or another
+// version's; a load that did not start ("not_started") names the record that did not load.
 class LoadFailureConsumer final : public StateConsumer
 {
   public:
@@ -98,9 +99,15 @@ class LoadFailureConsumer final : public StateConsumer
         if (state.is_null())
             return;
         if (!state.is_object() || !state.contains("record") || !state["record"].is_string() ||
-            !state.contains("reason") || !state["reason"].is_string())
+            !state.contains("reason") || !state["reason"].is_string() || !state.contains("kind") ||
+            !state["kind"].is_string())
         {
-            router.ReportError("state channel loadFailure: expected {record, reason}, got " + state.dump());
+            router.ReportError("state channel loadFailure: expected {record, reason, kind}, got " + state.dump());
+            return;
+        }
+        if (state["kind"] != "not_started")
+        {
+            router.Alert(StringKey("save.unreadable"), "");
             return;
         }
         // "SAVE\<profile>\<file>": the player knows the record by its file name.

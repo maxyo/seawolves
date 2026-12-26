@@ -26,7 +26,7 @@ its declared size (up to 128 MiB) and keeps the size it decodes to, as the game 
 Whatever it refuses is `Problem::Container`.
 
 The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the
-picture: a JPEG, raw 960x540 RGBA, or none. A picture of 256x256 RGBA's size, whatever its bytes, marks the game's
+picture: a JPEG, raw 960x540 pixels (blue, green, red, alpha), or none. A picture of 256x256 RGBA's size, whatever its bytes, marks the game's
 oldest saves, whose array counts are read differently: refused.
 
 ## The state

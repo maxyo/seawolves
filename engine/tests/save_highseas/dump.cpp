@@ -153,7 +153,7 @@ bool Dump(const fs::path &path, bool variables)
     for (size_t i = infoLength; i < save.info.size(); ++i)
         padding += save.info[i] != '\0';
     const auto packed = [](hs::Compression c) { return c == hs::Compression::Zstd ? "zstd" : "zlib"; };
-    static const char *pictures[] = {"none", "JPEG", "960x540 RGBA"};
+    static const char *pictures[] = {"none", "JPEG", "960x540 pixels"};
     std::printf(", info '%.*s' (%zu non-zero bytes after it), state %s %zu bytes, description %s\n",
                 static_cast<int>(infoLength), info, padding, packed(save.stateCompression), state.bytes.size(),
                 packed(save.descriptionCompression));

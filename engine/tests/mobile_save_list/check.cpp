@@ -10,6 +10,10 @@
 #include <catch2/catch.hpp>
 #include <spdlog/sinks/callback_sink.h>
 
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <map>
 
 static storm::test::FakeCore fake;
@@ -17,6 +21,7 @@ Core &core = fake;
 
 using namespace storm::mobile;
 namespace thumb = storm::save::thumbnail;
+namespace hs = storm::save_highseas;
 
 namespace
 {
@@ -171,20 +176,40 @@ std::vector<uint8_t> extension(const std::string &description, bool picture = tr
     return data;
 }
 
+// The same with a picture of any form.
+std::vector<uint8_t> extensionWith(const std::string &description, const std::vector<uint8_t> &picture)
+{
+    auto data = extension(description, false);
+    for (int i = 0; i < 4; ++i)
+        data[size_t(4 + i)] = uint8_t(picture.size() >> (8 * i));
+    data.insert(data.end(), picture.begin(), picture.end());
+    return data;
+}
+
+// A made-up picture beside this check.
+std::vector<uint8_t> readFile(const char *name)
+{
+    std::ifstream file(std::filesystem::path(__FILE__).parent_path() / name, std::ios::binary);
+    REQUIRE(file);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
 // The renderer's textures as the save list's pictures use them.
 struct Renderer
 {
     std::map<int32_t, std::vector<uint8_t>> textures;
     int32_t next = 0;
     bool fail = false, failLock = false;
-    static constexpr int pitch = thumb::kWidth * 4 + 64;
+    int pitch = thumb::kWidth * 4 + 64; // of the last texture made
+    uint32_t width = 0, height = 0;
     int32_t TextureCreate(UINT width, UINT height, UINT, uint32_t, D3DFORMAT format, D3DPOOL)
     {
         if (fail)
             return -1;
         REQUIRE(format == D3DFMT_A8R8G8B8);
+        this->width = width, this->height = height;
+        pitch = int(width) * 4 + 64;
         textures[next] = std::vector<uint8_t>(size_t(pitch) * height, 0xEE);
-        REQUIRE(width * 4 <= pitch);
         return next++;
     }
     bool TextureLock(int32_t id, uint32_t, D3DLOCKED_RECT &rect, uint32_t)
@@ -303,40 +328,40 @@ TEST_CASE("a record's picture is read only at its exact size; the description st
     {
         auto bytes = extension(description);
         const auto original = bytes;
-        const auto pixels = thumb::Pixels(bytes);
+        const auto pixels = thumb::Decode(bytes).picture;
         REQUIRE(pixels.size() == thumb::kBytes);
         CHECK((pixels[0] == 17 && pixels[1] == 83 && pixels[2] == 201 && pixels[3] == 255 && pixels.back() == 129));
         CHECK(bytes == original);
         CHECK_FALSE(thumb::Decode(original).picture_problem);
         // A picture of another size is dropped and reported; the description stays readable.
         bytes.pop_back();
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         CHECK(thumb::Decode(bytes).valid);
         CHECK(thumb::Decode(bytes).description == description);
         CHECK(thumb::Decode(bytes).picture_problem);
         bytes = original;
         bytes.push_back(0);
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         CHECK(thumb::Decode(bytes).picture_problem);
         bytes = original;
         bytes[5] ^= 1;
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         CHECK(thumb::Decode(bytes).description == description);
         CHECK(thumb::Decode(bytes).picture_problem);
         bytes = extension(description, false); // a record without a picture
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         CHECK(thumb::Decode(bytes).valid);
         CHECK(thumb::Decode(bytes).description == description);
         CHECK_FALSE(thumb::Decode(bytes).picture_problem);
         bytes = original;
         bytes[0] = bytes[1] = bytes[2] = bytes[3] = 255;
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         bytes = original;
         bytes[8 + description.size()] = 1; // no terminator
-        CHECK(thumb::Pixels(bytes).empty());
+        CHECK(thumb::Decode(bytes).picture.empty());
         CHECK_FALSE(thumb::Decode(bytes).valid);
     }
-    CHECK(thumb::Pixels({}).empty());
+    CHECK(thumb::Decode({}).picture.empty());
 }
 
 TEST_CASE("a picture's source names the record, its opening and its write time, inside the save folder only")
@@ -422,6 +447,56 @@ TEST_CASE("a record's description for the script: valid UTF-8, cut at a code poi
     fake.saveData.erase(legacy);
 }
 
+TEST_CASE("a record of the newer game's own engine is listed with its picture: a JPEG or 960x540 pixels")
+{
+    const std::string description = "locname=Label\rtimestr=12:00  01.10.1654\rsavever=1\r";
+    Renderer renderer;
+    char path[] = "SAVE\\player\\theirs";
+    char *text = nullptr;
+    const auto texel = [&](int32_t id, uint32_t x, uint32_t y) {
+        const uint8_t *at = &renderer.textures[id][size_t(y) * renderer.pitch + size_t(x) * 4];
+        return std::array<int, 4>{at[0], at[1], at[2], at[3]};
+    };
+    // The raw form: blue first; the alpha is not the picture's.
+    std::vector<uint8_t> raw(hs::kRawPictureBytes);
+    for (size_t i = 0; i < raw.size(); i += 4)
+        raw[i] = 200, raw[i + 1] = 100, raw[i + 2] = uint8_t(i / 4 % 960 < 480 ? 10 : 20), raw[i + 3] = 7;
+    fake.saveData[path] = extensionWith(description, raw);
+    int32_t id = storm::SaveRecordTexture(&renderer, path, &text);
+    REQUIRE(id >= 0);
+    CHECK(std::string(text) == description);
+    REQUIRE((renderer.width == 960 && renderer.height == 540));
+    CHECK(texel(id, 0, 0) == std::array{200, 100, 10, 255});
+    CHECK(texel(id, 959, 539) == std::array{200, 100, 20, 255});
+    delete[] text;
+
+    // A JPEG: red on the left, blue on the right.
+    const auto jpeg = readFile("game.jpg");
+    fake.saveData[path] = extensionWith(description, jpeg);
+    CHECK_FALSE(thumb::Decode(extensionWith(description, jpeg)).picture_problem);
+    id = storm::SaveRecordTexture(&renderer, path, &text);
+    REQUIRE(id >= 0);
+    REQUIRE((renderer.width == 960 && renderer.height == 540));
+    const auto red = texel(id, 100, 270), blue = texel(id, 860, 270);
+    CHECK((red[2] > 240 && red[1] < 15 && red[0] < 15 && red[3] == 255));
+    CHECK((blue[0] > 240 && blue[1] < 15 && blue[2] < 15 && blue[3] == 255));
+    delete[] text;
+
+    // A JPEG that does not decode, or of another size: listed with an empty picture, and said.
+    for (const auto &bad : {std::vector<uint8_t>(jpeg.begin(), jpeg.begin() + 40), readFile("small.jpg")})
+    {
+        const int before = errors;
+        fake.saveData[path] = extensionWith(description, bad);
+        id = storm::SaveRecordTexture(&renderer, path, &text);
+        REQUIRE(id >= 0);
+        CHECK(std::string(text) == description);
+        CHECK(renderer.width == thumb::kWidth);
+        CHECK(texel(id, 0, 0) == std::array{0, 0, 0, 0});
+        CHECK(errors == before + 1);
+        delete[] text;
+    }
+}
+
 TEST_CASE("every record with a readable description gets a picture texture, an empty one without a picture")
 {
     Renderer renderer;
@@ -435,7 +510,7 @@ TEST_CASE("every record with a readable description gets a picture texture, an e
     CHECK(std::string(text).starts_with("pictured@"));
     CHECK(renderer.textures[id][0] == 17);
     CHECK(renderer.textures[id][3] == 255);
-    CHECK(renderer.textures[id][size_t(Renderer::pitch) * (thumb::kHeight - 1) + thumb::kWidth * 4 - 1] == 129);
+    CHECK(renderer.textures[id][size_t(renderer.pitch) * (thumb::kHeight - 1) + thumb::kWidth * 4 - 1] == 129);
     CHECK(renderer.textures[id][thumb::kWidth * 4] == 0xEE); // the row's padding is not the picture's
     delete[] text;
     renderer.TextureRelease(id);
@@ -448,7 +523,7 @@ TEST_CASE("every record with a readable description gets a picture texture, an e
     bool empty = true;
     for (uint32_t row = 0; row < thumb::kHeight; ++row)
         for (uint32_t x = 0; x < thumb::kWidth * 4; ++x)
-            empty = empty && renderer.textures[id][size_t(row) * Renderer::pitch + x] == 0;
+            empty = empty && renderer.textures[id][size_t(row) * renderer.pitch + x] == 0;
     CHECK(empty);
     delete[] text;
     renderer.TextureRelease(id);

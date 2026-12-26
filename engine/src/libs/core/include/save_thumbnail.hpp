@@ -1,15 +1,19 @@
 #pragma once
 
 // The unchanged save extension: two little-endian int32 sizes, a terminated description,
-// then the original 128x128 A8R8G8B8 image. Views never own or modify save data.
+// then the original 128x128 A8R8G8B8 image, or a picture as Caribbean Legend's own engine writes it. Views never own
+// or modify save data.
 #include "hex.hpp"
+#include "storm/save_highseas/picture.hpp"
 
 #include <cstdint>
 #include <charconv>
+#include <cstring>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace storm::save::thumbnail
 {
@@ -20,7 +24,7 @@ struct Extension
 {
     bool valid = false; // the description is readable: the save stays listed and loadable
     std::string_view description;
-    std::span<const uint8_t> pixels;       // empty: no picture (a description-only save or a malformed picture)
+    std::span<const uint8_t> picture;      // as stored; empty: none (a description-only save or a malformed picture)
     const char *picture_problem = nullptr; // why a picture the record carries is not shown (callers log it)
 };
 
@@ -38,24 +42,51 @@ inline Extension Decode(std::span<const uint8_t> extension)
     const std::string_view text(reinterpret_cast<const char *>(extension.data() + 8), description - 1);
     if (text.find('\0') != text.npos)
         return {};
-    // The picture is optional: a record whose picture is not the expected 128x128 A8R8G8B8 keeps its description
+    // The picture is optional: a record whose picture is of no known form keeps its description
     // (the game refuses to load a save without one), only the picture is dropped.
     Extension result{true, text};
     const size_t rest = extension.size() - 8 - description;
     if (image == 0 && rest == 0)
         return result;
-    if (image != kBytes)
-        result.picture_problem = "its picture is not 128x128 A8R8G8B8";
-    else if (rest != image)
+    if (rest != image)
         result.picture_problem = "its picture size does not match the record";
+    else if (const auto picture = extension.subspan(8 + description);
+             image != kBytes && !save_highseas::pictureFormat(picture))
+        result.picture_problem = "its picture is neither 128x128 A8R8G8B8 nor one of the game's own engine";
     else
-        result.pixels = extension.subspan(8 + description, image);
+        result.picture = picture;
     return result;
 }
 
-inline std::span<const uint8_t> Pixels(std::span<const uint8_t> extension)
+// A record's picture ready for an A8R8G8B8 texture; width 0: none, `problem` says why when the record carries one.
+struct Picture
 {
-    return Decode(extension).pixels;
+    uint32_t width = 0, height = 0;
+    std::vector<uint8_t> pixels;
+    std::string problem;
+};
+
+inline Picture ReadPicture(const Extension &extension)
+{
+    if (extension.picture_problem)
+        return {.problem = extension.picture_problem};
+    if (extension.picture.empty())
+        return {};
+    if (extension.picture.size() == kBytes)
+        return {kWidth, kHeight, {extension.picture.begin(), extension.picture.end()}, {}};
+    Picture result;
+    result.pixels = save_highseas::decodePicture(extension.picture, result.problem);
+    if (!result.pixels.empty())
+        result.width = save_highseas::kPictureWidth, result.height = save_highseas::kPictureHeight;
+    return result;
+}
+
+// Copies the picture into the rows of a locked texture of its size.
+inline void CopyRows(const Picture &picture, void *bits, size_t pitch)
+{
+    const size_t row = size_t{picture.width} * 4;
+    for (size_t y = 0; y < picture.height; ++y)
+        std::memcpy(static_cast<uint8_t *>(bits) + y * pitch, picture.pixels.data() + y * row, row);
 }
 
 inline bool Component(std::string_view text)

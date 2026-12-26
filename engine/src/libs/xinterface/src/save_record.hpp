@@ -13,6 +13,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace storm
 {
@@ -87,11 +88,13 @@ template <class Renderer> int32_t SaveRecordTexture(Renderer *rs, const char *fi
         spdlog::error("Save '{}' has no readable description: the game lists it as corrupted", fileName);
         return -1;
     }
-    if (extension.picture_problem)
-        spdlog::error("Save '{}': {}: listed with an empty picture, still loadable", fileName,
-                      extension.picture_problem);
+    auto picture = save::thumbnail::ReadPicture(extension);
+    if (!picture.problem.empty())
+        spdlog::error("Save '{}': {}: listed with an empty picture, still loadable", fileName, picture.problem);
+    if (picture.width == 0)
+        picture = {kWidth, kHeight, std::vector<uint8_t>(save::thumbnail::kBytes), {}};
 
-    int32_t textureId = rs->TextureCreate(kWidth, kHeight, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED);
+    int32_t textureId = rs->TextureCreate(picture.width, picture.height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED);
     D3DLOCKED_RECT outRect;
     if (textureId < 0 || !rs->TextureLock(textureId, 0, outRect, 0))
     {
@@ -99,14 +102,7 @@ template <class Renderer> int32_t SaveRecordTexture(Renderer *rs, const char *fi
         TEXTURE_RELEASE(rs, textureId);
         return -1;
     }
-    for (uint32_t row = 0; row < kHeight; ++row)
-    {
-        auto *const out = static_cast<uint8_t *>(outRect.pBits) + static_cast<size_t>(outRect.Pitch) * row;
-        if (extension.pixels.empty())
-            std::memset(out, 0, kWidth * 4);
-        else
-            std::memcpy(out, extension.pixels.data() + static_cast<size_t>(row) * kWidth * 4, kWidth * 4);
-    }
+    save::thumbnail::CopyRows(picture, outRect.pBits, static_cast<size_t>(outRect.Pitch));
     rs->TextureUnlock(textureId, 0);
 
     const std::string description = SaveDescriptionText(extension, fileName);

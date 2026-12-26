@@ -77,7 +77,7 @@ const SaveFactsCache::Entry &SaveFactsCache::get(const std::string &path)
             {
                 entry.readable = true;
                 entry.facts = ParseSaveDescription(SaveDescriptionText(extension, path));
-                entry.thumbnail = !extension.pixels.empty();
+                entry.thumbnail = !extension.picture.empty();
                 if (extension.picture_problem)
                     spdlog::error("Save '{}': {}: listed without its picture, still loadable", path,
                                   extension.picture_problem);

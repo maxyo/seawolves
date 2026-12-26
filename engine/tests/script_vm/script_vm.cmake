@@ -7,6 +7,7 @@ get_filename_component(storm_script_vm_root "${CMAKE_CURRENT_LIST_DIR}/../.." AB
 include("${storm_script_vm_root}/cmake/glm.cmake")
 include("${storm_script_vm_root}/cmake/StormAppContract.cmake")
 include("${storm_script_vm_root}/cmake/zstd.cmake") # the save container unpacks zstd (core save_file.hpp)
+include("${storm_script_vm_root}/cmake/stb_image.cmake") # the save reader decodes a JPEG picture
 foreach(storm_script_vm_pin fmt spdlog fast_float sdl)
     storm_fetch_pin(storm_${storm_script_vm_pin} ${storm_script_vm_pin} STORM_POPULATE_ONLY)
     FetchContent_MakeAvailable(storm_${storm_script_vm_pin})
@@ -47,7 +48,7 @@ function(storm_script_vm target)
     target_compile_features(${target} PUBLIC cxx_std_20)
     # The VM reads chars as signed and type-puns its stack values, as the engine builds it.
     target_compile_options(${target} PUBLIC -fsigned-char -fno-strict-aliasing ${arg_OPTIONS})
-    target_link_libraries(${target} PUBLIC "${STORM_SDL_RUNTIME}" storm_zstd_decoder -lz -pthread)
+    target_link_libraries(${target} PUBLIC "${STORM_SDL_RUNTIME}" storm_zstd_decoder storm_stb_image -lz -pthread)
     target_link_options(${target} PUBLIC ${arg_LINK_OPTIONS})
 endfunction()
 

@@ -10,9 +10,8 @@ namespace storm::save_highseas
 {
 namespace
 {
-// A picture is a JPEG or 960x540 RGBA. A picture of 256x256 RGBA's size, whatever its bytes, marks the oldest saves,
-// whose array counts the game reads differently.
-constexpr uint32_t kRgbaPictureBytes = 960 * 540 * 4;
+// A picture of 256x256 RGBA's size, whatever its bytes, marks the oldest saves, whose array counts the game reads
+// differently.
 constexpr uint32_t kOldestPictureBytes = 256 * 256 * 4;
 
 uint32_t word(std::span<const char> image, size_t at)
@@ -62,16 +61,11 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
     if (picture.size() == kOldestPictureBytes)
         return fail(Problem::OldestPicture, 8 + textBytes,
                     "a 256x256 picture marks a save of the game's oldest builds: not supported");
-    if (picture.empty())
-        description.pictureFormat = PictureFormat::None;
-    else if (picture.size() >= 3 && static_cast<unsigned char>(picture[0]) == 0xff &&
-             static_cast<unsigned char>(picture[1]) == 0xd8 && static_cast<unsigned char>(picture[2]) == 0xff)
-        description.pictureFormat = PictureFormat::Jpeg;
-    else if (picture.size() == kRgbaPictureBytes)
-        description.pictureFormat = PictureFormat::Rgba960x540;
-    else
+    const auto format = pictureFormat({reinterpret_cast<const uint8_t *>(picture.data()), picture.size()});
+    if (!format)
         return fail(Problem::UnknownPicture, 8 + textBytes,
                     "a picture of " + std::to_string(picture.size()) + " bytes is neither JPEG nor 960x540");
+    description.pictureFormat = *format;
     description.picture.assign(picture.begin(), picture.end());
     return true;
 }

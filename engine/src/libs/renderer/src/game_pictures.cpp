@@ -7,8 +7,9 @@
 
 #include <storm/render/d3d_interop.hpp>
 
+#include <spdlog/spdlog.h>
+
 #include <string>
-#include <cstring>
 #include <memory>
 
 namespace storm
@@ -29,12 +30,15 @@ bool GamePictures::Load(std::string_view path, Loaded &out)
         if (!data || size <= 0 || !fio->_FileOrDirectoryExists(record.c_str()) ||
             static_cast<uint64_t>(fio->_GetLastWriteTime(record.c_str()).time_since_epoch().count()) != *written)
             return false;
-        const auto pixels =
-            save::thumbnail::Pixels({reinterpret_cast<const uint8_t *>(data.get()), static_cast<size_t>(size)});
-        if (pixels.empty())
+        const auto picture = save::thumbnail::ReadPicture(
+            save::thumbnail::Decode({reinterpret_cast<const uint8_t *>(data.get()), static_cast<size_t>(size)}));
+        if (picture.width == 0)
+        {
+            spdlog::error("Save '{}': no picture to show: {}", record,
+                          picture.problem.empty() ? "it carries none" : picture.problem);
             return false;
-        id = renderer_.TextureCreate(save::thumbnail::kWidth, save::thumbnail::kHeight, 1, 0, D3DFMT_A8R8G8B8,
-                                     D3DPOOL_MANAGED);
+        }
+        id = renderer_.TextureCreate(picture.width, picture.height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED);
         D3DLOCKED_RECT lock{};
         if (id < 0)
             return false;
@@ -43,11 +47,9 @@ bool GamePictures::Load(std::string_view path, Loaded &out)
             renderer_.TextureRelease(id);
             return false;
         }
-        const bool fits = lock.pBits && lock.Pitch >= static_cast<int32_t>(save::thumbnail::kWidth * 4);
+        const bool fits = lock.pBits && lock.Pitch >= static_cast<int32_t>(picture.width * 4);
         if (fits)
-            for (uint32_t y = 0; y < save::thumbnail::kHeight; ++y)
-                std::memcpy(static_cast<uint8_t *>(lock.pBits) + size_t(y) * lock.Pitch,
-                            pixels.data() + size_t(y) * save::thumbnail::kWidth * 4, save::thumbnail::kWidth * 4);
+            save::thumbnail::CopyRows(picture, lock.pBits, static_cast<size_t>(lock.Pitch));
         renderer_.TextureUnlock(id, 0);
         if (!fits)
         {

@@ -1000,15 +1000,25 @@ static void LoadFailure()
     FakeSurface surface;
     Router router(surface);
     router.SetState("loadFailure", Json{{"record", "SAVE\\player\\Автосохранение 1"},
-                                        {"reason", "the record has no readable description"}});
+                                        {"reason", "the load did not start in time"},
+                                        {"kind", "not_started"}});
     Expect(surface.alerts.size() == 1 && surface.alerts.front() == "<save.load_failed>: Автосохранение 1" &&
                surface.errors.empty(),
            "a failed load names its record to the player in an alert (never the HUD's log)");
     router.SetState("loadFailure", nullptr);
     Expect(surface.alerts.size() == 1 && surface.errors.empty(), "null says nothing");
+    for (const char *kind : {"damaged", "other_program", "foreign_engine", "no_description"})
+    {
+        surface.alerts.clear();
+        router.SetState("loadFailure",
+                        Json{{"record", "SAVE\\player\\one"}, {"reason", "for the log"}, {"kind", kind}});
+        Expect(surface.alerts.size() == 1 && surface.alerts.front() == "<save.unreadable>" && surface.errors.empty(),
+               "a record that cannot be opened is said to be so, with why");
+    }
+    surface.alerts.clear();
     router.SetState("loadFailure", Json{{"record", 7}});
-    Expect(surface.alerts.size() == 1 && surface.errors.size() == 1,
-           "a malformed failure is an error, never a quiet drop");
+    router.SetState("loadFailure", Json{{"record", "one"}, {"reason", "for the log"}});
+    Expect(surface.alerts.empty() && surface.errors.size() == 2, "a malformed failure is an error, never a quiet drop");
 }
 
 // A save that could not be written (core ReportFailedSave): the player is told, the full storage as such.

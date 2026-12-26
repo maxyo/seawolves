@@ -1,6 +1,8 @@
 // The save files of Caribbean Legend's own engine, read into typed values (README.md beside this library).
 #pragma once
 
+#include "storm/save_highseas/picture.hpp"
+
 #include <array>
 #include <cstdint>
 #include <deque>
@@ -187,13 +189,6 @@ struct Events
 {
     std::vector<Event> handlers;
     std::vector<PostEvent> posted;
-};
-
-enum class PictureFormat : uint8_t
-{
-    None,
-    Jpeg,
-    Rgba960x540,
 };
 
 struct Description
