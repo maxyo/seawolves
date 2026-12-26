@@ -8,13 +8,14 @@
 
 object TouchMenu;
 
-// «Сен-Пьер улицы · 1 окт. 1654»
+// «Сен-Пьер, улицы · 1 окт. 1654»
 string TouchMenu_Line(aref game)
 {
-	if (sti(game.month) < 1 || sti(game.month) > 12) return game.place;
+	string place = TouchLib_Place(game.place);
+	if (sti(game.month) < 1 || sti(game.month) > 12) return place;
 	string date = game.day + " " + UiText("common.month_" + game.month) + " " + game.year;
-	if (game.place == "") return date;
-	return game.place + " · " + date;
+	if (place == "") return date;
+	return place + " · " + date;
 }
 
 void TouchMenu_Button(aref list, aref game, string id)

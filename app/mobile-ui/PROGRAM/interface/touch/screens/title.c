@@ -44,7 +44,7 @@ void TouchTitle_Play(aref game, aref front)
 		TouchTitle_Button(game, plate, "continue", "menu.continue");
 		aref go = GetAttributeN(plate, 0);
 		go.icon = "play";
-		go.sub = game.last;
+		go.sub = TouchLib_Place(game.last);
 	}
 	else
 	{

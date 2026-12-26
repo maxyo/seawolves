@@ -829,6 +829,7 @@
     "detail": {
      "busy": false,
      "delete": true,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -844,15 +845,14 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "",
-     "title": "xxxx-xxxxxxxxx - xxxx",
-     "deleting": false
+     "title": "xxxx-xxxxxxxxx, xxxx"
     },
     "rows": [
      {
       "cells": [
        {
         "sub": "",
-        "text": "xxxx-xxxxxxxxx - xxxx"
+        "text": "xxxx-xxxxxxxxx, xxxx"
        },
        {
         "sub": "<save.today>, 21:10",
@@ -1333,6 +1333,7 @@
     "detail": {
      "busy": false,
      "delete": false,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -1344,8 +1345,7 @@
      "primary": "<save.save>",
      "reason": "",
      "sub": "xxxxx xx xxx",
-     "title": "xxxx-xxxxxxxxx - xxxx",
-     "deleting": false
+     "title": "xxxx-xxxxxxxxx, xxxx"
     },
     "rows": [
      {
@@ -1353,7 +1353,7 @@
        {
         "icon": "plus",
         "iconTone": "brass",
-        "sub": "xxxx-xxxxxxxxx - xxxx",
+        "sub": "xxxx-xxxxxxxxx, xxxx",
         "text": "<save.new>"
        },
        ""

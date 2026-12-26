@@ -339,6 +339,7 @@
     "detail": {
      "busy": false,
      "delete": true,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -354,14 +355,13 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета",
-     "deleting": false
+     "title": "Бухта Бета"
     },
     "rows": [
      {
       "cells": [
        {
-        "sub": "Порт Альфа · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Порт Альфа"
        },
        {
@@ -377,7 +377,7 @@
      {
       "cells": [
        {
-        "sub": "Бухта Бета · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Бухта Бета"
        },
        {
@@ -794,6 +794,7 @@
     "detail": {
      "busy": false,
      "delete": false,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -805,8 +806,7 @@
      "primary": "<save.save>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Порт Дельта",
-     "deleting": false
+     "title": "Порт Дельта"
     },
     "rows": [
      {
@@ -826,7 +826,7 @@
      {
       "cells": [
        {
-        "sub": "Порт Альфа · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Порт Альфа"
        },
        {
@@ -842,7 +842,7 @@
      {
       "cells": [
        {
-        "sub": "Бухта Бета · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Бухта Бета"
        },
        {
@@ -1259,6 +1259,7 @@
     "detail": {
      "busy": false,
      "delete": true,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -1274,8 +1275,7 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета",
-     "deleting": false
+     "title": "Бухта Бета"
     },
     "rows": [
      {
@@ -1297,7 +1297,7 @@
      {
       "cells": [
        {
-        "sub": "Порт Альфа · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Порт Альфа"
        },
        {
@@ -1313,7 +1313,7 @@
      {
       "cells": [
        {
-        "sub": "Бухта Бета · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Бухта Бета"
        },
        {
@@ -1727,6 +1727,7 @@
     "detail": {
      "busy": false,
      "delete": true,
+     "deleting": false,
      "disabled": false,
      "facts": [
       {
@@ -1742,14 +1743,13 @@
      "primary": "<save.load>",
      "reason": "",
      "sub": "Герой Альфа",
-     "title": "Бухта Бета",
-     "deleting": false
+     "title": "Бухта Бета"
     },
     "rows": [
      {
       "cells": [
        {
-        "sub": "Порт Альфа · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Порт Альфа"
        },
        {
@@ -1765,7 +1765,7 @@
      {
       "cells": [
        {
-        "sub": "Бухта Бета · Герой Альфа",
+        "sub": "Герой Альфа",
         "text": "Бухта Бета"
        },
        {

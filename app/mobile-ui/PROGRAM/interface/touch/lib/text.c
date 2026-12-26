@@ -429,3 +429,12 @@ string TouchLib_Difference(string text, string other)
 	if (now > was) return "+" + TouchLib_Quantity(shown);
 	return "−" + TouchLib_Quantity(shown);
 }
+
+// A location in one line: the games write a place in a town or an island as "Town - place", beside a "·" it is
+// "Town, place".
+string TouchLib_Place(string text)
+{
+	int at = findSubStr(text, " - ", 0);
+	if (at < 1) return text;
+	return TouchLib_Cut(text, 0, at) + ", " + TouchLib_Cut(text, at + 3, strlen(text));
+}

@@ -498,6 +498,7 @@
 - «Мысли вслух»: между листом действий и разговором больше не вспыхивает управление.
 - Картинки в окнах и портрет героя появляются сразу, без кадра с пустой заглушкой.
 - Уроки и длинные тексты: при прокрутке строки больше не вылезают за рваный край бумаги.
+- Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
 - Исправлено: если файл анимации персонажа или модели предмета у него в руках не читается, игра больше не вылетает —
@@ -1020,6 +1021,7 @@
 - "Thinking aloud": the controls no longer flash between the list of actions and the talk.
 - Pictures in the windows and the hero's portrait are there at once, without a frame of an empty placeholder.
 - Lessons and long texts: scrolled lines no longer run past the torn edge of the paper.
+- The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays
   inside its frame.

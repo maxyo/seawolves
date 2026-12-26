@@ -22,8 +22,9 @@ string TouchSaves_Identity(aref record)
 		if (sti(record.fresh)) return "";
 		return record.title;
 	}
-	if (record.hero == "" || sti(record.fresh)) return record.location;
-	return record.location + " · " + record.hero;
+	string place = TouchLib_Place(record.location);
+	if (record.hero == "" || sti(record.fresh)) return place;
+	return place + " · " + record.hero;
 }
 
 // A record's row id: its file, the new record's "new" (its key is "", which a row cannot be tapped by).
@@ -38,6 +39,8 @@ string TouchSaves_Name(aref record)
 {
 	if (sti(record.fresh)) return UiText("save.new");
 	if (sti(record.autosave)) return UiText("save.autosave");
+	// A record the game names by its place alone is written as the place is.
+	if (record.title == record.location) return TouchLib_Place(record.title);
 	return record.title;
 }
 
@@ -108,7 +111,7 @@ void TouchSaves_Detail(aref game, aref record)
 	detail.sub = "";
 	if (located)
 	{
-		detail.title = record.location;
+		detail.title = TouchLib_Place(record.location);
 		detail.sub = record.hero;
 		if (sti(record.autosave))
 		{
@@ -252,9 +255,11 @@ void TouchSaves_View(aref ui, aref game, aref state)
 			cells.c1 = "";
 			continue;
 		}
+		string name = TouchSaves_Name(record);
 		string identity = TouchSaves_Identity(record);
-		if (identity == record.title) identity = "";
-		TouchSaves_Cell(cells, TouchSaves_Name(record), identity);
+		if (identity == name) identity = "";
+		else if (name == TouchLib_Place(record.location)) identity = record.hero;
+		TouchSaves_Cell(cells, name, identity);
 		// the game date over when it was saved: one column, so the name keeps its room
 		TouchSaves_Cell(cells, TouchSaves_Date(record.gameDate), TouchSaves_Created(record));
 		cells.c1.tone = "dim";
