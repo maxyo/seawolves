@@ -28,8 +28,8 @@ s-ship .sh-nameline { display: flex; flex-direction: row; align-items: center; m
 s-ship .sh-name { flex: 1 1 0; min-width: 0; padding: @{space.sm}dp 0; font-family: "@{font.script}"; font-size: 28dp; line-height: 1.1; color: @{color.text}; }
 s-ship .sh-nameline c-icon-button { flex: 0 0 auto; }
 s-ship .sh-type { font-size: @{type.body}dp; line-height: 1.25; color: @{color.text}; }
-s-ship .sh-captainline { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-right: -@{space.panelPadH}dp; }
-s-ship .sh-captainline c-icon-button { flex: 0 0 auto; margin: -@{space.sm}dp 0 -@{space.md}dp 0; }
+s-ship .sh-captainline { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; }
+s-ship .sh-captainline c-icon-button { flex: 0 0 auto; margin: -@{space.sm}dp -@{space.panelPadH}dp -@{space.md}dp 0; }
 s-ship .sh-captain { flex: 1 1 0; min-width: 0; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; }
 s-ship .sh-state { flex: 1.1 1 0; min-width: 0; }
 s-ship .sh-gauges { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: @{space.lg}dp; }
@@ -108,13 +108,21 @@ s-ship .sh-gunside-q .fitting { max-width: 100%; }
 s-ship .sh-nothing { visibility: hidden; }
 s-ship .sh-places-hint { flex: 0 0 auto; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; }
 
+/* an ordinary phone: a long word of the papers («Geschwindigkeit») takes the room of their margins */
+@media (max-width: 820dp) {
+    s-ship .sh-paper { margin: 0 @{space.md}dp; gap: 5dp; }
+    s-ship .sh-papers { flex-grow: 1.18; }
+}
 /* a narrow screen: the words need the room of the picture and of the papers' icons */
 @media (max-width: 700dp) {
-    s-ship .sh-portrait { flex-grow: 0.7; }
+    s-ship .sh-portrait { flex-grow: 0.68; }
     s-ship .sh-plate { padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
-    s-ship .sh-nameline, s-ship .sh-captainline { margin-right: -@{space.md}dp; }
-    s-ship .sh-state { flex-grow: 1.17; }
-    s-ship .sh-papers { flex-grow: 1.2; }
+    s-ship .sh-nameline, s-ship .sh-captainline c-icon-button { margin-right: -@{space.md}dp; }
+    s-ship .sh-papers { flex-grow: 1.22; }
+    s-ship .sh-state > .inner { padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
+    s-ship .sh-gauge { gap: @{space.sm}dp; }
+    s-ship .sh-gauge-num { font-size: @{type.body}dp; }
+    s-ship .sh-state { flex-grow: 1.22; }
     s-ship .sh-paper c-row-image { display: none; }
     s-ship .sh-paper, s-ship .sh-alert { margin: 0 8dp; gap: 4dp; }
     s-ship .sh-side { width: 228dp; }
@@ -136,16 +144,13 @@ s-ship .sh-places-hint { flex: 0 0 auto; font-size: @{type.caption}dp; line-heig
 }
 /* narrow and low: the gauges are one short line each, the papers' words take their room («Geschwindigkeit») */
 @media (max-width: 640dp) and (max-height: 340dp) {
+    s-ship .sh-portrait { flex-grow: 0.71; }
     s-ship .sh-state { flex-grow: 1.05; }
     s-ship .sh-papers { flex-grow: 1.36; }
-    s-ship .sh-state > .inner { padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
     s-ship .sh-gauges { padding-bottom: @{space.xs}dp; }
-    s-ship .sh-gauge { gap: @{space.sm}dp; }
     s-ship .sh-gauge-main { gap: 2dp; }
     s-ship .sh-gauge-main .sh-gauge-line { flex: 1 1 0; }
     s-ship .sh-gauge-bar { flex: 0 0 auto; width: 22dp; min-width: 22dp; }
-    s-ship .sh-gauge-num { font-size: @{type.body}dp; }
-    s-ship .sh-gauge-num .sh-rest { font-size: @{type.small}dp; }
-    s-ship .sh-state .sh-pair { gap: 2dp; }
+    s-ship .sh-state .sh-pair { gap: 2dp; margin: 0 -6dp; }
     s-ship .sh-state .sh-pair c-button { font-size: @{type.small}dp; }
 }
