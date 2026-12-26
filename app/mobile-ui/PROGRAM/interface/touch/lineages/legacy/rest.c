@@ -26,11 +26,12 @@ void TouchAdpRest_State(aref ui, aref out)
 	if (CheckAttribute(ui, "model.TIME_CHECK")) TouchLegRest_Kinds(ui, out);
 	string answer = UiAnswer();
 	if (answer == "" || answer == "refused") TouchLegRest.slid = false;
-	if (answer == "applied" && sti(TouchLegRest.slid))
-	{
-		TouchLegRest.slid = false;
-		UiAwait();
-	}
+	if (answer != "applied") return;
+	// A kind of rest chosen moves the slider too, and the hours follow it another frame later.
+	bool follows = out.kind == "hours" || out.kind == "days";
+	if (follows) follows = sti(ui.model.HOURS_SLIDE.value) - sti(ui.model.HOURS_SLIDE.min) + 1 != sti(out.hours);
+	if (sti(TouchLegRest.slid) || follows) UiAwait();
+	TouchLegRest.slid = false;
 }
 
 // A window that also rests until night or morning and for days (its switch TIME_CHECK, in this order).
