@@ -46,6 +46,26 @@ TEST_CASE("every dialogue state reaches the host, an identical refusal twice as 
     CHECK(host.given[2] == refused);
 }
 
+TEST_CASE("the dialogue's texts come without the pads of the game's font, to a later host too")
+{
+    storm::game_text::SetPads("~");
+    DialogueRelay relay;
+    FakeHost host;
+    Dialogue dialogue = Speech(1, "~~ Слыхали? Порт взяли ~\n~\nВот ~как.");
+    dialogue.role = "~Меняла";
+    dialogue.choices[1].text = "~ Прощай ~";
+    relay.Send(&host, dialogue);
+    relay.Replay(host);
+    storm::game_text::SetPads({});
+    REQUIRE(host.given.size() == 2);
+    for (const Dialogue &given : host.given)
+    {
+        CHECK(given.text == "Слыхали? Порт взяли\n\nВот как.");
+        CHECK(given.role == "Меняла");
+        CHECK(given.choices[1].text == "Прощай");
+    }
+}
+
 TEST_CASE("a host that starts later gets the newest state, once")
 {
     DialogueRelay relay;

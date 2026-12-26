@@ -4,7 +4,7 @@
 // NationLegend) and the interlude's picture and line (boal_frame). The binding's data names the nodes: title, amount
 // (the line that is the window's sum), picture with its ornament (the window's own frame texture, no picture of the
 // moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
-// (its text nodes in order, in place of INFO_TEXT…), pad (the mark its texts start their lines with), facts {node,
+// (its text nodes in order, in place of INFO_TEXT…), facts {node,
 // label: the label's column, the value the next}, answers (its other answer buttons in order), main (the one of them that
 // is the way on) and turn {back, next}
 // (its ‹ › switch), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
@@ -83,16 +83,6 @@ void TouchAdpReading_State(aref ui, aref out)
 			if (TouchLib_StartsWith(name, "INFO_TEXT") && name != data.amount) TouchLegLib_Lines(model, name, lines, "l");
 		}
 	}
-	string pad = "";
-	if (CheckAttribute(data, "pad")) pad = data.pad;
-	if (pad != "")
-	{
-		for (k = 0; k < GetAttributesNum(lines); k++)
-		{
-			aref padded = GetAttributeN(lines, k);
-			padded.text = TouchLib_Unpad(padded.text, pad);
-		}
-	}
 	aref facts;
 	makearef(facts, out.facts);
 	if (CheckAttribute(data, "facts")) TouchLegLib_Facts(model, data.facts.node, sti(data.facts.label), facts);
@@ -133,7 +123,6 @@ void TouchAdpReading_State(aref ui, aref out)
 			aref other = TouchLib_Add(others, "a");
 			TouchLegLib_Button(model, button.text, other);
 			other.label = TouchLib_Trim(UiOneLine(other.label));
-			if (pad != "") other.label = TouchLib_Unpad(other.label, pad);
 			other.node = button.text;
 			other.main = CheckAttribute(data, "main") && data.main == button.text;
 		}

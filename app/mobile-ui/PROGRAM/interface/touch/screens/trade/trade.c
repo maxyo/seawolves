@@ -267,10 +267,12 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (row.weight != "") weight = TouchLib_Quantity(row.weight);
 	string about = UiDecimal(row.about);
 	if (weight != "" && about != "") weight += TouchLib_Bullet() + about; // the cannons' range, damage and reload
-	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
 	// goods sold by the piece have their figures for a pack
-	if (sti(row.pack) > 1 && (row.weight != "" || sti(game.money)))
-		TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
+	string pack = "";
+	if (sti(row.pack) > 1 && (weight != "" || sti(game.money))) pack = UiFill(UiText("trade.per_units"), row.pack);
+	if (weight != "" && pack != "") weight += " " + pack;
+	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
+	else if (pack != "") TouchLib_Fact(facts, "", pack, "");
 	if (weight == "" && about != "") TouchLib_Fact(facts, "", about, "");
 	if (!sti(at.described))
 	{

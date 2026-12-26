@@ -954,7 +954,20 @@
      "reason": "",
      "sub": ""
     },
-    "stats": [],
+    "stats": [
+     {
+      "icon": "weight",
+      "preview": "5,8 / 150",
+      "previewTone": "neutral",
+      "value": "5,8 / 150"
+     },
+     {
+      "label": "<trade.theirs>",
+      "preview": "0,0 / 222",
+      "previewTone": "neutral",
+      "value": "0,0 / 222"
+     }
+    ],
     "subject": null,
     "title": "<trade.exchange>"
    },
@@ -1864,7 +1877,20 @@
      "reason": "",
      "sub": ""
     },
-    "stats": [],
+    "stats": [
+     {
+      "icon": "weight",
+      "preview": "5,8 / 150",
+      "previewTone": "neutral",
+      "value": "5,8 / 150"
+     },
+     {
+      "label": "<trade.theirs>",
+      "preview": "0,0 / 222",
+      "previewTone": "neutral",
+      "value": "0,0 / 222"
+     }
+    ],
     "subject": null,
     "title": "<trade.chest>"
    },

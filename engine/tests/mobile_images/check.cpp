@@ -80,6 +80,20 @@ TEST_CASE("mobile_images")
     REQUIRE((model.widgets[2].label == "Bad \xEF\xBF\xBD text" &&
              model.widgets[2].header_cells->at(0).text == "head\xEF\xBF\xBD"));
     REQUIRE(repaired == std::vector<std::string>{"CHECK"});
+    // What the player reads goes without the pads of the game's font; an input field's text and the facts stay.
+    storm::game_text::SetPads("~");
+    MobileWidget padded{"TABLE", "choice", "~~Компас\t~5", "~да", 0, 1, true};
+    padded.rowId = "~id";
+    padded.cells.push_back({0, "Медь. ~Блестит", 0, {}});
+    padded.columnHeaders = {"Вес ~"};
+    padded.context["key"] = "~k";
+    MobileWidget field{"NAME", "edit", "~Имя", "~Анна", -1, 2, true};
+    const auto clean = MobileInterfaceModel("ship", "russian", 4, 7, {padded, field});
+    storm::game_text::SetPads({});
+    REQUIRE((clean.widgets[0].label == "Компас\t5" && clean.widgets[0].value == "да" &&
+             clean.widgets[0].cells[0].text == "Медь. Блестит" && clean.widgets[0].column_headers[0] == "Вес"));
+    REQUIRE((clean.widgets[0].row_id == "~id" && clean.widgets[0].context.at("key") == "~k"));
+    REQUIRE((clean.widgets[1].label == "Имя" && clean.widgets[1].value == "~Анна"));
     // Equal collections make equal models (what decides a new revision).
     REQUIRE(MobileInterfaceModel("ship", "english", 4, 7, {widget, slider, check}) == model);
     auto moved = slider;

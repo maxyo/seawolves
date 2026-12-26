@@ -19,7 +19,7 @@ s-nations .na-title { flex: 0 0 auto; min-height: 26dp; display: flex; flex-dire
 s-nations .na-title c-label { flex: 1 1 0; min-width: 0; width: auto; overflow: hidden; }
 s-nations .na-title c-icon-button { flex: 0 0 auto; margin: -11dp -8dp -11dp 0; }
 s-nations .na-reps { flex: 0 0 auto; display: flex; flex-direction: column; }
-s-nations .na-rep { flex: 0 0 auto; height: 24dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
+s-nations .na-rep { flex: 0 0 auto; height: 22dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
 s-nations .na-rep-name { flex: 0 0 auto; min-width: 108dp; white-space: nowrap; font-size: @{type.body}dp; color: @{color.text}; }
 s-nations .na-rep-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.body}dp; color: @{color.textSecond}; }
 s-nations .na-side-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.xs}dp; margin-right: -10dp; padding-right: 10dp; }

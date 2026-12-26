@@ -567,15 +567,7 @@
     "actions": [],
     "chosen": {
      "described": true,
-     "facts": [
-      {
-       "icon": "weight",
-       "v": "1 <transfer.cwt>"
-      },
-      {
-       "v": "<trade.per_units> 20"
-      }
-     ],
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 20"}],
      "id": "commerce:store:item:0:owner:1:role:0",
      "image": {
       "kind": "item",
@@ -1585,15 +1577,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [
-      {
-       "icon": "weight",
-       "v": "1 <transfer.cwt>"
-      },
-      {
-       "v": "<trade.per_units> 20"
-      }
-     ],
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 20"}],
      "id": "commerce:store:item:0:owner:1:role:0",
      "image": {
       "kind": "item",

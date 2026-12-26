@@ -1,5 +1,4 @@
 #include "font.h"
-#include "font_glyphs.hpp"
 #include "core.h"
 #include "storm/config.hpp"
 #include "utf8.h"
@@ -158,6 +157,18 @@ void FONT::SetGlyph(const storm::font::GlyphEntry &glyph)
     symbol.Tuv.y2 = symbol.Tuv.y1 + (glyph.height - 1.f) / static_cast<float>(textureSizeY_);
     symbol.KernLeft = static_cast<float>(static_cast<int32_t>(glyph.kern_left * horizontalAspectRatio_));
     symbol.KernRight = static_cast<float>(static_cast<int32_t>(glyph.kern_right * horizontalAspectRatio_));
+}
+
+std::vector<storm::font::GlyphBox> FONT::PrintableGlyphs() const
+{
+    std::vector<storm::font::GlyphBox> glyphs;
+    for (char character = '!'; character <= '~'; character++)
+    {
+        const FONT_SYMBOL &symbol = charDescriptors_[static_cast<size_t>(character)];
+        if (symbol.Pos.y2 > symbol.Pos.y1) // else the font has no such glyph
+            glyphs.push_back({character, symbol.Tuv.x1, symbol.Tuv.y1, symbol.Tuv.x2, symbol.Tuv.y2});
+    }
+    return glyphs;
 }
 
 // The `char = ...` entries of the section `GroupTemplate` names (or of the font's own section) where a fonts.ini has

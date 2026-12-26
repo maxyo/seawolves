@@ -27,6 +27,8 @@ s-launcher .ln-head c-notice.box .ntc-body, s-launcher .ln-card c-notice.box .nt
 s-launcher #roots .tb-t, s-launcher #roots .tb-sub { white-space: normal; text-overflow: clip; }
 /* what happened stands over why */
 s-launcher c-notice.box .ntc-text b { display: block; }
+/* many lines: the sign stands by the first */
+s-launcher c-notice.box .ntc-body { align-items: flex-start; }
 s-launcher c-notice.box .ntc-text { max-height: none; white-space: pre-line; word-break: break-word; }
 /* the word of a notice stands under its text */
 s-launcher .ln-act { display: flex; flex-direction: row; margin: -6dp 0 0 14dp; }

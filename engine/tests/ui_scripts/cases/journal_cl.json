@@ -565,6 +565,11 @@
     "headerSection": "journal",
     "headerSections": " journal ship nations ",
     "list": [],
+    "next": {
+     "icon": "map",
+     "id": "next",
+     "label": "xxxxx"
+    },
     "section": "done",
     "sections": [
      {
@@ -662,6 +667,11 @@
       "selected": true
      }
     ],
+    "next": {
+     "icon": "map",
+     "id": "next",
+     "label": "xxxxx"
+    },
     "section": "quests",
     "sections": [
      {
@@ -1342,6 +1352,11 @@
       "selected": false
      }
     ],
+    "next": {
+     "icon": "map",
+     "id": "next",
+     "label": "xxxxx"
+    },
     "section": "quests",
     "sections": [
      {
@@ -2136,6 +2151,11 @@
     "empty": "<journal.nothing>",
     "headerSection": "journal",
     "headerSections": " journal ship nations ",
+    "next": {
+     "icon": "map",
+     "id": "next",
+     "label": "xxxxx"
+    },
     "places": {
      "key": "town:1",
      "rows": [

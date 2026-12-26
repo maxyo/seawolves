@@ -224,16 +224,14 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	if (row.weight == "") return;
 	aref facts;
 	makearef(facts, chosen.facts);
-	TouchLib_Fact(facts, "weight", TouchLib_Quantity(row.weight), "");
-	if (pack > 1) TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
+	string weight = TouchLib_Quantity(row.weight);
+	if (pack > 1) weight += " " + UiFill(UiText("trade.per_units"), row.pack);
+	TouchLib_Fact(facts, "weight", weight, "");
 }
 
 // The two ships row by row; the other's figure toned where a larger last number is plainly better.
 void TouchTransfer_Ships(aref game, aref view)
 {
-	object icons = {Hull = "hull", Sails = "sail-full", Speed = "speed", Maneuver = "maneuver", AgainstWind = "upwind",
-	                Capacity = "capacity", Crew = "crew", sCannons = "caliber", CannonType = "cannon",
-	                MaxSpeed = "speed", Rig = "sail-full"};
 	object larger = {Hull = true, Speed = true, MaxSpeed = true, Maneuver = true, Capacity = true, Crew = true};
 	TouchTransfer_Heads(game, view, TouchTransfer_Kind(game.ours.type, game.ours.rank),
 	                    TouchTransfer_Kind(game.theirs.type, game.theirs.rank));
@@ -253,8 +251,8 @@ void TouchTransfer_Ships(aref game, aref view)
 		}
 		aref at = TouchLib_Add(rows, "r");
 		at.k = figure.label;
-		at.icon = "ship";
-		if (CheckAttribute(&icons, key)) at.icon = icons.(key);
+		at.icon = TouchLib_ShipFigureIcon(key);
+		if (at.icon == "") at.icon = "ship";
 		TouchTransfer_Cell(at, key, figure.ours, "");
 		TouchTransfer_Cell(at, key, figure.theirs, tone);
 	}

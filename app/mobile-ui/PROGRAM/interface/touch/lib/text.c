@@ -69,6 +69,16 @@ string TouchLib_FigureOf(string text)
 	return TouchLib_Cut(text, from, to);
 }
 
+// A sum of money without the one word its text ends with, "Upkeep: 1 240 pesos" -> "Upkeep: 1 240"; a text that says
+// more after its figure ("1 240 pesos a month") as it is.
+string TouchLib_Sum(string text)
+{
+	int to = strlen(text);
+	while (to > 0 && !TouchLib_Digit(text, to - 1)) to--;
+	if (to == 0 || findSubStr(TouchLib_Trim(TouchLib_Cut(text, to, strlen(text))), " ", 0) >= 0) return text;
+	return TouchLib_Cut(text, 0, to);
+}
+
 // The thousands separator: a thin no-break space, as the templates' num writes it.
 string TouchLib_Thin()
 {
@@ -256,8 +266,7 @@ string TouchLib_Trim(string text)
 	return TouchLib_Cut(text, begin, end);
 }
 
-// `text` without the runs of `mark` that start and end its lines: a game's padding of its paragraphs and buttons (Caribbean
-// Legend's "~~~~"), which its own font draws as nothing.
+// `text` without the runs of `mark` that start and end its lines (the dots a game ends a heading with).
 string TouchLib_Unpad(string text, string mark)
 {
 	string newline = TouchLib_Newline();

@@ -267,6 +267,7 @@ void TouchJournal_Build()
 	aref sections;
 	makearef(sections, game.sections);
 	TouchLib_SectionHead(view, &TouchJournal_Header, "journal", sections);
+	TouchLib_Next(view, game);
 	TouchJournal_Rail(game, view);
 	TouchJournal_Subtabs(game, view);
 	if (CheckAttribute(game, "entries")) TouchJournal_Entries(ui, game, view);
@@ -297,6 +298,7 @@ void TouchJournal_Tap()
 		UiHold();
 		return;
 	}
+	if (id == "next") { TouchAdpJournal_Next(ui); return; }
 	if (id == "header-back") { TouchAdpJournal_Leave(ui); UiHold(); return; }
 	if (TouchLib_StartsWith(id, "section-"))
 	{
