@@ -104,7 +104,7 @@
   {
    "id": "i7",
    "kind": "command",
-   "label": "Уплыть на Мартинику",
+   "label": "Уплыть на ..",
    "source": "BI_SailTo",
    "enabled": true,
    "cooldown": 1.0

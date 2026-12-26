@@ -901,6 +901,11 @@ static void CheckOrders()
            "the companion's orders and bars");
     bench.Press("recipient-r502_7");
     Expect(mount.Last() == "orders:16\tselectRecipient\tr502_7", "the chosen ship is not chosen again");
+    bench.Feed("seaOrders", "sea-orders-eight");
+    Expect(mount.shown.sheet_props["tiles"][7]["title"] == "Уплыть на…" &&
+               mount.shown.sheet_props["tiles"][0]["title"] == "Атака",
+           "the game's dots after an order a choice follows are one ellipsis");
+    bench.Feed("seaOrders", "sea-orders-companion");
 
     // nested stages: back; targets are rows
     bench.Feed("seaOrders", "sea-orders-targets");

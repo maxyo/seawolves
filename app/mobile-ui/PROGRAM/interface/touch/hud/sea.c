@@ -320,6 +320,12 @@ void TouchHudSea_Action(aref view, aref quick)
 	UiOn("map", "click");
 }
 
+// An order's name without the dots a game ends it with where a choice follows ("Sail to ..").
+string TouchHudSea_Undotted(string name)
+{
+	return TouchLib_Trim(TouchLib_Unpad(name, "."));
+}
+
 // The engine's orders as a sheet: the ships on the left with their hull, crew and sails (another one is
 // chosen at the first stage only, as in the engine's menu), the commands and options as tiles, abilities and targets as
 // rows. A tap on a row acts at once; the runtime selects and activates it as the engine wants.
@@ -332,8 +338,8 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 	sheet.title = UiText("hud.orders.title");
 	sheet.back = !root && sti(orders.canBack);
 	sheet.crumb = "";
-	// The order being completed; the dots a game ends its name with ("Sail to ..") stand for what is chosen below.
-	if (!root) sheet.crumb = TouchLib_Trim(TouchLib_Unpad(orders.title, "."));
+	// The order being completed, without the dots that stand for what is chosen below.
+	if (!root) sheet.crumb = TouchHudSea_Undotted(orders.title);
 	DeleteAttribute(&TouchHudSea, "rows");
 	DeleteAttribute(&TouchHudSea, "slots");
 	DeleteAttribute(&TouchHudSea, "pressed");
@@ -385,7 +391,8 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 		string slot = "e" + GetAttributesNum(list);
 		row = TouchLib_Add(list, "e");
 		row.id = "item-" + item.id;
-		row.title = item.label;
+		row.title = TouchHudSea_Undotted(item.label);
+		if (findSubStr(item.label, "..", 0) >= 0) row.title = row.title + "…";
 		row.image.icon = TouchHudSea_ItemIcon(item);
 		// Ships and forts are objects: enamel tokens (the engine does not say whose side a target is on).
 		if (kind == "ship" || kind == "fort") row.image.enamel = "iron";
