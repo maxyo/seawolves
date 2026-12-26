@@ -93,8 +93,9 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.grade_temperature = static_cast<float>(std::clamp(v, 0, 200) - 100) / 100.0f; }},
     {"fx_saturation", "0..200 % of the grade's saturation (a game's options)",
      [](fx::Settings &s, int v) { s.grade_saturation = static_cast<float>(std::clamp(v, 0, 200)) / 100.0f; }},
-    {"fx_exposure", "0..10000: the picture's light in thousandths of a stop, 5000 as it is (a game's options, as the "
-                    "next four)",
+    {"fx_exposure",
+     "0..10000: the picture's light in thousandths of a stop, 5000 as it is (a game's options, as the "
+     "next four)",
      [](fx::Settings &s, int v) { s.grade_exposure = thousandths(v, 0, 10000) - 5.0f; }},
     {"fx_contrast", "500..2000: contrast about mid grey in thousandths",
      [](fx::Settings &s, int v) { s.grade_contrast = thousandths(v, 500, 2000); }},
