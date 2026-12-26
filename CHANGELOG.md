@@ -296,6 +296,8 @@
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 - Caribbean Legend: спринт теперь в джойстике: толкни палец за кольцо — герой бежит изо всех сил, верни обратно —
   перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
+- Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
+  команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 
 **English**
 
@@ -607,6 +609,8 @@
   main menu.
 - Caribbean Legend: the sprint is in the walk stick: push the thumb past the ring and the hero sprints, bring it back
   and he stops. In a fight the same push aside or back is a dodge. The separate button is gone.
+- Interface: figures of a thousand and more are grouped the same way everywhere with a thin space; guns read «16 × 6 lb» and limits «up to 12 × 6 lb»;
+  a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
