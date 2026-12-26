@@ -392,8 +392,9 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 	string now = text;
 	string rest = "";
 	int slash = findSubStr(text, "/", 0);
-	if (key == "CannonType") now = TouchLib_Guns(text);
-	else if (key == "sCannons") now = TouchLib_GunsLimit(text);
+	bool guns = TouchLib_IsGuns(text);
+	if (guns && key == "CannonType") now = TouchLib_Guns(text);
+	else if (guns && key == "sCannons") now = TouchLib_GunsLimit(text);
 	else if (slash >= 0)
 	{
 		now = TouchLib_Trim(TouchLib_Cut(text, 0, slash));

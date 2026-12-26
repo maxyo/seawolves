@@ -174,10 +174,19 @@ string TouchLib_Quantity(string text)
 
 // The game's guns, "6 фунт / 12" (the calibre, then the count): the count first, "12 × 6 фунт"; a text without a
 // slash is the calibre alone and stays as it is.
-string TouchLib_Guns(string text)
+// The guns as the game writes them here: "6 фунт / 12", the calibre, then the count. Another "a / b" (a calibre against its
+// largest, a count against its room) is not this.
+bool TouchLib_IsGuns(string text)
 {
 	int slash = findSubStr(text, "/", 0);
-	if (slash < 0) return text;
+	if (slash < 0) return false;
+	string count = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+	return count != "" && count == "" + sti(count);
+}
+string TouchLib_Guns(string text)
+{
+	if (!TouchLib_IsGuns(text)) return text;
+	int slash = findSubStr(text, "/", 0);
 	return TouchLib_FillTwo(UiText("common.guns"), TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text))),
 	                        TouchLib_Trim(TouchLib_Cut(text, 0, slash)));
 }
@@ -193,7 +202,6 @@ string TouchLib_GunsUpTo(string caliber, string count)
 string TouchLib_GunsLimit(string text)
 {
 	int slash = findSubStr(text, "/", 0);
-	if (slash < 0) return TouchLib_GunsUpTo(TouchLib_Trim(text), "");
 	return TouchLib_GunsUpTo(TouchLib_Trim(TouchLib_Cut(text, 0, slash)), TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text))));
 }
 

@@ -276,8 +276,11 @@ void TouchTransfer_Cell(aref row, string key, string text, string tone)
 		cell.text = TouchLib_Thousands(UiAmount(crew.men, "the crew aboard"));
 		cell.sub = TouchLib_Limits(UiAmount(crew.least, "the least crew"), UiAmount(crew.most, "the most crew"));
 	}
-	if (key == "CannonType") cell.text = TouchLib_Guns(text);
-	if (key == "sCannons") cell.text = TouchLib_GunsLimit(text);
+	if (TouchLib_IsGuns(text))
+	{
+		if (key == "CannonType") cell.text = TouchLib_Guns(text);
+		if (key == "sCannons") cell.text = TouchLib_GunsLimit(text);
+	}
 	aref cells;
 	makearef(cells, row.cells);
 	aref at = TouchLib_Add(cells, "c");

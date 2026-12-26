@@ -752,8 +752,8 @@
        "icon": "caliber",
        "k": "Калибр",
        "low": false,
-       "rest": "",
-       "v": "<common.guns_up_to> 8 фунтов"
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
       },
       {
        "d": "",
@@ -761,8 +761,8 @@
        "icon": "cannon",
        "k": "Пушки",
        "low": false,
-       "rest": "",
-       "v": "<common.guns> 10 орудий"
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
       }
      ],
      "image": null,
@@ -1648,7 +1648,7 @@
        "k": "Калибр",
        "low": false,
        "rest": "",
-       "v": "<common.guns_up_to> 18 фунтов"
+       "v": "18 фунтов"
       }
      ],
      "image": null,
@@ -2449,7 +2449,7 @@
        "k": "Калибр",
        "low": false,
        "rest": "",
-       "v": "<common.guns_up_to> 18 фунтов"
+       "v": "18 фунтов"
       }
      ],
      "image": null,
@@ -3246,8 +3246,8 @@
        "icon": "caliber",
        "k": "Калибр",
        "low": false,
-       "rest": "",
-       "v": "<common.guns_up_to> 8 фунтов"
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
       },
       {
        "d": "",
@@ -3255,8 +3255,8 @@
        "icon": "cannon",
        "k": "Пушки",
        "low": false,
-       "rest": "",
-       "v": "<common.guns> 10 орудий"
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
       }
      ],
      "image": null,
@@ -4110,8 +4110,8 @@
        "icon": "caliber",
        "k": "Калибр",
        "low": false,
-       "rest": "",
-       "v": "<common.guns_up_to> 8 фунтов"
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
       },
       {
        "d": "",
@@ -4119,8 +4119,8 @@
        "icon": "cannon",
        "k": "Пушки",
        "low": false,
-       "rest": "",
-       "v": "<common.guns> 10 орудий"
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
       }
      ],
      "image": null,
