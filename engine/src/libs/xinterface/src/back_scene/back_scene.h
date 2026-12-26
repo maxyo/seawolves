@@ -61,6 +61,8 @@ class InterfaceBackScene : public Entity
     void Execute(uint32_t Delta_Time);
     // `models`: the stage its models are drawn with (Stage::loading_realize behind the loading screen).
     void Realize(uint32_t Delta_Time, Stage models = Stage::realize);
+    // The menu's items over the finished scene (BackSceneMenu), in a frame that drew the scene.
+    void DrawMenu(uint32_t Delta_Time, Stage models);
     uint64_t ProcessMessage(MESSAGE &message) override;
 
     // The title's scene is prepared behind the loading screen like a location (BeginScenePipelines "mainmenu" in
@@ -125,6 +127,8 @@ class InterfaceBackScene : public Entity
     };
 
     std::vector<MenuDescr *> m_aMenuDescr;
+    entid_t m_eiMenu{};          // the BackSceneMenu that draws them, while there are any
+    bool m_bMenuPending = false; // the scene was drawn in this frame, its menu not yet
     int32_t m_nSelectMenuIndex;
 
     // A scene on a sailing ship: the camera, the hero and the animated models that name a locator of the ship move
@@ -247,4 +251,18 @@ class InterfaceBackScene : public Entity
     void ProcessedFlys(float dltTime);
     void DrawParticles(void *prts, int32_t num, int32_t size, int32_t texture, const char *tech, bool isEx = false,
                        int32_t numU = 0);
+};
+
+// Draws the title menu's items after everything else of the REALIZE layer. The scripts put the sea, the rain and the
+// particles of the title's scene after its InterfaceBackScene: the items end the 3D scene (VRenderer::MakePostProcess),
+// so drawn by the back scene itself they left those outside its tone curve and colour grade.
+class BackSceneMenu : public Entity
+{
+  public:
+    bool Init() override;
+    uint64_t ProcessMessage(MESSAGE &message) override; // the InterfaceBackScene whose items it draws
+    void ProcessStage(Stage stage, uint32_t delta) override;
+
+  private:
+    entid_t m_eiScene{};
 };

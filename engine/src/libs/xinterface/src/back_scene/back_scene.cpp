@@ -1,5 +1,8 @@
 #include "back_scene.h"
 
+#include <limits>
+#include <utility>
+
 #include "animation.h"
 #include "../xinterface.h"
 #include "geometry.h"
@@ -362,17 +365,48 @@ void InterfaceBackScene::Realize(uint32_t Delta_Time, Stage models)
         RestoreLight();
     }
 
+    m_bMenuPending = true;
+    // A scene without items of its own (Caribbean Legend's; the touch title's) ends here: what the scripts draw after
+    // it, its sea too, keeps its own colours, outside the tone curve and the colour grade.
+    if (!m_eiMenu)
+        m_pRS->MakePostProcess();
+}
+
+void InterfaceBackScene::DrawMenu(uint32_t Delta_Time, Stage models)
+{
+    if (!std::exchange(m_bMenuPending, false))
+        return; // the scripts took the scene off the screen
+
     // The 3D scene ends here: the menu items are interface, drawn on the processed picture (graphics effects).
     m_pRS->MakePostProcess();
 
-    // rendering of menu items
-    for (n = 0; n < m_aMenuDescr.size(); n++)
+    for (int32_t n = 0; n < m_aMenuDescr.size(); n++)
     {
         if (n == m_nSelectMenuIndex && m_aMenuDescr[n]->pActive)
             m_aMenuDescr[n]->pActive->ProcessStage(models, Delta_Time);
         else if (m_aMenuDescr[n]->pPassive)
             m_aMenuDescr[n]->pPassive->ProcessStage(models, Delta_Time);
     }
+}
+
+bool BackSceneMenu::Init()
+{
+    core.AddToLayer(REALIZE, GetId(), std::numeric_limits<priority_t>::max());
+    return true;
+}
+
+uint64_t BackSceneMenu::ProcessMessage(MESSAGE &message)
+{
+    m_eiScene = message.EntityID();
+    return 0;
+}
+
+void BackSceneMenu::ProcessStage(Stage stage, uint32_t delta)
+{
+    if (stage != Stage::realize && stage != Stage::loading_realize)
+        return;
+    if (auto *scene = static_cast<InterfaceBackScene *>(core.GetEntityPointer(m_eiScene)))
+        scene->DrawMenu(delta, stage);
 }
 
 uint64_t InterfaceBackScene::ProcessMessage(MESSAGE &message)
@@ -622,6 +656,8 @@ void InterfaceBackScene::ReleaseMenuList()
     for (const auto &descr : m_aMenuDescr)
         delete descr;
     m_aMenuDescr.clear();
+    core.EraseEntity(m_eiMenu);
+    m_eiMenu = {};
 }
 
 void InterfaceBackScene::CreateMenuList(int32_t nStartIndex, ATTRIBUTES *pAMenu)
@@ -647,6 +683,11 @@ void InterfaceBackScene::CreateMenuList(int32_t nStartIndex, ATTRIBUTES *pAMenu)
         pMD->Set(&mtx, pA->GetAttribute("sel"), pA->GetAttribute("norm"), pA->GetAttribute("event"),
                  pA->GetAttribute("path"), pA->GetAttribute("technique"));
         m_aMenuDescr.push_back(pMD);
+    }
+    if (!m_aMenuDescr.empty())
+    {
+        m_eiMenu = core.CreateEntity("BackSceneMenu");
+        core.Send_Message(m_eiMenu, "i", GetId());
     }
     if (nStartIndex >= 0 && nStartIndex < m_aMenuDescr.size() && m_aMenuDescr[nStartIndex]->bSelectable)
         m_nSelectMenuIndex = nStartIndex;

@@ -105,6 +105,8 @@
   скрипта, заданное именем константы, больше не теряется.
 - Caribbean Legend: значки клавиш и крупные вставки в текстах окон стоят на своей строке, а не свисают под неё; длинный
   текст открывается с начала и прокручивается целыми строками.
+- ПК, «Каждому своё»: вода в главном меню теперь меняется вместе со всей картинкой: насыщенность, теплота цвета,
+  свечение и другая обработка действуют и на неё, как в самой игре.
 
 **English**
 
@@ -210,6 +212,8 @@
   a named constant no longer loses it.
 - Caribbean Legend: key signs and larger pieces inside a window's text stand on their line instead of hanging below it; a
   long text opens at its beginning and scrolls by whole lines.
+- PC, To Each His Own: the water in the main menu now changes with the rest of the picture: saturation, warmth, glow and
+  the other processing cover it too, as they do in play.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
