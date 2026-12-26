@@ -85,9 +85,11 @@ s-hero .he-help { font-size: @{type.body}dp; line-height: 1.45; white-space: pre
     s-hero .he-perks s-perk-tree .pt-more { left: 6dp; right: auto; }
     s-hero .he-detail { flex: 0 0 240dp; }
 }
-/* beside a card laid sideways (low as well) the chosen cell says the skill's name */
+/* low as well: the chosen cell shows the skill's icon, the foot says its name (an attribute has no icon) */
 @media (max-width: 740dp) and (max-height: 330dp) {
     s-hero .he-dock { gap: @{space.xs}dp; }
-    s-hero c-list-row.he-skill .lr-title { display: none; }
+    s-hero c-list-row.he-skill, s-hero .he-foot.answered c-list-row.he-skill { gap: 4dp; padding: 0 0 0 8dp; }
+    s-hero c-list-row.he-skill > .lr-lead { display: none; }
+    s-hero c-list-row.he-skill .lr-title { font-size: @{type.body}dp; }
 }
 @media (min-height: 560dp) { s-hero .he-post { max-height: 120dp; } }

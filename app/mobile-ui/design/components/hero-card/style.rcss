@@ -46,3 +46,6 @@ c-hero-card.roomy > .hc-body { flex: 0 0 auto; width: 148dp; }
     c-hero-card > .hc-body { gap: @{space.sm}dp; padding: @{space.lg}dp @{space.panelPadH}dp; }
     c-hero-card > .hc-body > .hc-facts { display: block; }
 }
+/* a very small screen: the portrait gives its height to the figures, so the card stays narrow and the screen's own
+   part keeps its width */
+@media (max-width: 740dp) and (max-height: 330dp) { c-hero-card > .hc-pic { min-height: 48dp; } }
