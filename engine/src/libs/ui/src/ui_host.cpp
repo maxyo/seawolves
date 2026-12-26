@@ -360,6 +360,7 @@ class CountedDocumentInstancer final : public Rml::ElementInstancer
 HostImpl::~HostImpl()
 {
     captures_.clear();
+    taken_off_.clear();
     ticking_.clear();
     router_.reset();
     hud_.reset();
@@ -633,7 +634,7 @@ Rml::ElementDocument *HostImpl::LoadPackDocument(const std::string &path)
 bool HostImpl::OpenDocument(const std::string &path)
 {
     changed_ = true;
-    captures_.clear();
+    ForgetCaptures();
     screen_root_ = nullptr;
     if (document_)
     {
@@ -740,6 +741,7 @@ bool HostImpl::Prepare(double &delay)
 {
     const auto started = std::chrono::steady_clock::now();
     const double style_before = counters_.style_ms;
+    taken_off_.clear();
     const double now = system_.GetElapsedTime();
     // A list in motion after the finger left: placed where it is at this frame's time.
     if (scroll_.Update(now))

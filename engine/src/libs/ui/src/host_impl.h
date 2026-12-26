@@ -401,6 +401,10 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     bool left_handed_ = false;     // «Под левую руку»: the HUD mounted mirrored
     std::string hud_button_class_; // the class ApplyHudButtonOpacity set on the HUD document
     std::unordered_map<int, Capture> captures_;
+    // Components taken off a document, alive until the next frame begins: a handler that throws, or closes its sheet,
+    // takes off the very component whose touch it answers.
+    std::vector<Rml::ElementPtr> taken_off_;
+    void ForgetCaptures();
     std::vector<Rml::ObserverPtr<Rml::Element>> ticking_;
     std::vector<Toast_> toasts_;
     // The game's log lines written while one of its windows is open, for the HUD's log once the game is back: the games
