@@ -385,7 +385,7 @@
 - Телефон, Caribbean Legend: сообщение игры на экранах героя и корабля открывается окном с кнопкой, а не полосой поперёк
   экрана; у кандидата на пост показан навык этого поста (у штурмана — навигация), а не лучший клинок.
 - Телефон, обмен с кораблём: длинное имя корабля не режется над количеством.
-- Телефон, торговля: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
+- Телефон, торговля и снаряжение: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
 
 **English**
 
@@ -788,7 +788,7 @@
   strip across the screen; a candidate for a post shows that post's skill (navigation for a navigator), not the best
   blade.
 - Phone, exchange with a ship: a long ship name is not cut above the amount.
-- Phone, trade: the right panel stays in an empty section, so the tabs no longer move from under the finger.
+- Phone, trade and items: the right panel stays in an empty section, so the tabs no longer move from under the finger.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
