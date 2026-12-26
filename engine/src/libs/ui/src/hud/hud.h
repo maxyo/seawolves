@@ -483,6 +483,7 @@ class Hud
         double held = -1.0;    // the seconds it had left when a finger stopped it (-1 = running)
         std::string target;    // where a tap on it leads, "" = nowhere
     };
+    bool MenuClosing();
     void Refresh();
     // The states that moved go into the view shown when nothing else changed; false: Refresh is needed.
     bool Follow();
@@ -536,12 +537,14 @@ class Hud
     // HUD components that threw (Disable), by scene name or "spyglass": the game mode they threw in.
     std::map<std::string, std::string> failures_;
     bool failing_ = false;
-    bool disabling_ = false; // Disable is ending the held controls of the scene it turns off
-    std::string language_;   // game language last given to the mount
-    bool changed_ = true;    // the view must be built anew (Refresh)
-    Channels moved_;         // the channels that got a state since the last Refresh or Follow
-    bool shown_due_ = true;  // the scene has not been told of the states and the view of now (Drawn)
-    bool placed_due_ = true; // nor that the elements were placed anew
+    bool menu_held_ = false;       // the scene held through its open menu at the last Refresh
+    double menu_closed_at_ = -1.0; // since when that menu is closed and the game does not play yet (MenuClosing)
+    bool disabling_ = false;       // Disable is ending the held controls of the scene it turns off
+    std::string language_;         // game language last given to the mount
+    bool changed_ = true;          // the view must be built anew (Refresh)
+    Channels moved_;               // the channels that got a state since the last Refresh or Follow
+    bool shown_due_ = true;        // the scene has not been told of the states and the view of now (Drawn)
+    bool placed_due_ = true;       // nor that the elements were placed anew
     bool visible_ = false;
     bool menu_only_ = false; // shown is only the layout "menu" (the game-menu button)
     double menu_since_ = 0.0;

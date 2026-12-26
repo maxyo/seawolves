@@ -17,7 +17,10 @@ namespace
 {
 
 constexpr size_t kLines = 3;
-constexpr double kLogWait = 1.0;      // s: how long the menu button alone may be the change back to a scene (LogComing)
+constexpr double kLogWait = 1.0; // s: how long the menu button alone may be the change back to a scene (LogComing)
+// s: how long a closed menu's scene waits for the game to say it plays again (MenuClosing). The two states come of
+// different stages of a frame: measured, the second is one frame late.
+constexpr double kMenuClosing = 0.5;
 constexpr double kDialogueWait = 0.5; // s: a dialogue hides the HUD by then even if its panel has not come
 // s: a dialogue no screen shows for this long is ended (WatchDialogue). Measured: the panel follows
 // the game's dialogue start in 0.1–0.6 s on the emulator (DialogMain, 3 frames, the dialogue file
@@ -596,6 +599,23 @@ bool Hud::Follow()
     return true;
 }
 
+// The scene's own menu is closed, and the game has not yet reported that it plays: neither the menu nor the game's mode
+// can be drawn from such states, so the view of before stays until the next one.
+bool Hud::MenuClosing()
+{
+    const Presentation &shown = states_.presentation;
+    // What a menu leaves behind it: its commands, then its group of controls, until the scripts' next step.
+    const std::string &why = states_.gameplay.blocked;
+    if (!menu_held_ || states_.gameplay.mode != "unknown" || (why != "commands" && why != "group") || !visible_ ||
+        !shown.known || !shown.live || !shown.screen.empty() || shown.loading || shown.dialogue || interface_ ||
+        transition_until_ >= 0.0)
+        return false;
+    const double now = mount_.Now();
+    if (menu_closed_at_ < 0.0)
+        menu_closed_at_ = now;
+    return now < menu_closed_at_ + kMenuClosing;
+}
+
 void Hud::Refresh()
 {
     changed_ = false;
@@ -612,6 +632,13 @@ void Hud::Refresh()
         Guarded(SceneName(), "Holds", [&] { holds = scene_->Holds(states_); });
     if (holds)
         entry = entry_;
+    else if (MenuClosing())
+    {
+        changed_ = true; // looked at again in the next frame
+        return;
+    }
+    menu_held_ = holds;
+    menu_closed_at_ = -1.0;
     if (entry != entry_)
     {
         if (scene_)

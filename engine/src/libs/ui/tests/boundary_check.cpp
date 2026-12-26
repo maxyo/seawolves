@@ -361,6 +361,72 @@ struct HudBench
     }
 };
 
+// A scene that holds through its open menu.
+static bool menu_open = false;
+class MenuScene final : public Scene
+{
+  public:
+    void Build(const States &, View &view, Input &) override
+    {
+        view.layout = menu_open ? "menu-open" : "probe";
+    }
+    bool Holds(const States &) const override
+    {
+        return menu_open;
+    }
+};
+static const SceneEntry kMenuScenes[] = {
+    {"probe", kModes, [](Hud &) -> std::unique_ptr<Scene> { return std::make_unique<MenuScene>(); }}};
+
+// The menu's state and the game's come of different stages of a frame: the menu closed, the game still blocked by it.
+static void CheckMenuClosing()
+{
+    FakeMount mount;
+    Hud hud(mount, kMenuScenes);
+    hud.Edit().gameplay.mode = "explore";
+    hud.Edit().presentation.known = hud.Edit().presentation.live = true;
+    hud.Tick();
+    const auto open = [&](const char *left) {
+        menu_open = true;
+        hud.Edit().gameplay.mode = "unknown";
+        hud.Edit().gameplay.blocked = "commands";
+        hud.Tick();
+        Expect(mount.shown.layout == "menu-open" && !hud.MenuOnly(), "the scene holds through its open menu");
+        mount.now += 600.0; // read for as long as the player likes
+        hud.Tick();
+        menu_open = false;
+        hud.Edit().gameplay.blocked = left;
+        hud.Tick();
+    };
+    open("group"); // the menu's commands are over, its group of controls is still the game's
+    Expect(mount.shown.layout == "menu-open" && !hud.MenuOnly(),
+           "the menu closed, the game not yet playing: no frame of the bare game-menu button");
+    hud.Edit().gameplay.mode = "explore";
+    hud.Edit().gameplay.blocked.clear();
+    hud.Tick();
+    Expect(mount.shown.layout == "probe" && !hud.MenuOnly(), "the game plays: its HUD");
+    open("commands");
+    mount.now += 1.0;
+    hud.Tick();
+    Expect(hud.MenuOnly(), "a game that stays blocked keeps no closed menu on the screen");
+    hud.Edit().gameplay.mode = "explore";
+    hud.Tick();
+    open("commands");
+    hud.Edit().gameplay.blocked = "cutscene";
+    hud.Tick();
+    Expect(hud.MenuOnly(), "a cut-scene after the menu: the game-menu button at once");
+    hud.Edit().gameplay.mode = "explore";
+    hud.Tick();
+    menu_open = true;
+    hud.Edit().gameplay.mode = "unknown";
+    hud.Edit().gameplay.blocked = "commands";
+    hud.Tick();
+    hud.ExpectTransition("travel");
+    menu_open = false;
+    hud.Tick();
+    Expect(!hud.Visible(), "a place chosen in the menu: nothing of the HUD waits over the way there");
+}
+
 // Throws `flag` once (a build, a tick or an event), then clears it.
 static void ThrowOnce(HudBench &bench, bool &flag, bool event)
 {
@@ -420,6 +486,7 @@ int main()
     CheckEngineMade();
     CheckUnfit();
     CheckConsumers();
+    CheckMenuClosing();
     CheckHudComponent("Build", scene_throws_in_build, false);
     CheckHudComponent("Tick", scene_throws_in_tick, false);
     CheckHudComponent("event handler", scene_throws_in_handler, true);
