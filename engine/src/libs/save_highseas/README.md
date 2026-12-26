@@ -73,6 +73,22 @@ the shape of its format letter, and any other shape is refused:
 | a, i (the entity's root attribute) | the global object the attribute belongs to: `varName`, `indexes.<n>` (decimal) when the global is an array, and for a only `attributes.<n>`, the names of the steps below the object's root; or, when no global owns it, `value`: a copy of the attribute (its text or held value, its children) |
 | e | `objectId` and the object's attribute as for a |
 
+## The sea
+
+A game saved at sea keeps its ships, cannons, balls in the air and cameras as a hex text in `oSeaSave.save`, which the
+sea's native modules write and read (this engine's: core `save_load.h`). `convertSeaState` (`sea_state.hpp`) turns the
+game's layout into this engine's: an eight-digit byte count and the bytes, before them `ffffffff` and a four-digit version (none:
+0; the newest known: 6). The layouts part in:
+
+- a ball ends with the board it was fired from;
+- a board of cannons: its fire zone is the ship type's, before the narrowing this engine saves it with; a first word
+  of -1 announces a second one and, when that is not 0, two more fields per board; versions 2 and 5 add one word and
+  four;
+- the player's aim: from version 4 the game keeps its whole aim, this engine its target only, which starts anew;
+- the fire camera, of which this engine keeps nothing, and the goods afloat after the forts, which it does not save.
+
+The forts come last with one cannon per locator of the loaded model, uncounted: they pass unread.
+
 ## What the reader refuses that the game knows
 
 - Written by the current writer only for what the game's scripts never do (natives and features mods could use):
@@ -81,5 +97,5 @@ the shape of its format letter, and any other shape is refused:
 - Old forms the current writer never emits: headers without 0x2 or 0x8, positive counts, references by variable
   index, the 256x256 picture.
 
-Checks: `tests/save_highseas` (the reader on fixtures its own writer makes; a fuzz run; `save_highseas.corpus` dumps
+Checks: `tests/save_highseas` (the reader and the sea on fixtures its own writer makes; a fuzz run; `save_highseas.corpus` dumps
 the game's own saves from `$STORM_HIGHSEAS_SAVES` with counts and digests to compare two engines' files).

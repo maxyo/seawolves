@@ -143,6 +143,7 @@ struct State
     std::vector<Variable> variables;
     std::deque<Value> inlineValues; // in the order they were written
     std::vector<WildSlot> wild;     // by wild id
+    std::vector<char> seaState;     // the sea's text converted (sea_state.hpp), which its attribute then views
 };
 
 // The event handlers and posted events the state keeps in the global `__eventsData`, by their attributes.
@@ -216,6 +217,7 @@ enum class Section : uint8_t
     Description,
     State,
     Events,
+    SeaState, // sea_state.hpp
 };
 
 enum class Problem : uint8_t
@@ -273,6 +275,8 @@ enum class Problem : uint8_t
     ParameterShape,
     FormatLetter,
     IndexNotNumber,
+    // the sea's text
+    SeaState,
 };
 
 struct Error

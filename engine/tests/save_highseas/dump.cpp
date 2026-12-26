@@ -5,6 +5,7 @@
 // differs between two engines saving the same game: the compression, the info string's padding, the header flags
 // (a writer version's) and entity ids.
 #include "storm/save_highseas/save_file.hpp"
+#include "storm/save_highseas/sea_state.hpp"
 
 #include "fnv_hash.hpp"
 
@@ -197,6 +198,12 @@ bool Dump(const fs::path &path, bool variables)
     std::printf("\n  events: %zu, %zu handlers, %zu posted\n", save.events.handlers.size(), handlers,
                 save.events.posted.size());
     std::printf("  state digest %s\n", Hex(hash).c_str());
+    if (!hs::convertSeaState(save.state, error))
+    {
+        std::printf("  REFUSED: %s\n", error.text.c_str());
+        return false;
+    }
+    std::printf("  sea: %zu digits in this engine's layout\n", save.state.seaState.size());
     return true;
 }
 } // namespace

@@ -1,99 +1,79 @@
 #pragma once
 
+#include <cstring>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "core.h"
+#include "hex.hpp"
 
+// The state of the sea's native modules (ships, cannons, balls, cameras) in the game's save: bytes the modules write
+// and read in one order, kept by the scripts as a text (oSeaSave.save). A save is untrusted: reading past its end or
+// a structure of another size is said once, and everything read from there on is zero.
 class CSaveLoad
 {
   private:
-    char *pSaveBuffer;
-    uint32_t dwCurSize, dwMaxSize;
-    bool bSave, bLoad;
+    std::string bytes_;
+    size_t at_ = 0;
+    bool saving_ = false, broken_ = false;
+
+    static ATTRIBUTES *Holder()
+    {
+        auto *pV = core.Event("SeaLoad_GetPointer", "sl", "seasave", -1);
+        return pV ? pV->GetAClass() : nullptr;
+    }
+
+    void Broken(const std::string &problem)
+    {
+        if (!broken_)
+            core.Trace("ERROR: the sea's saved state is damaged at byte %zu of %zu: %s", at_, bytes_.size(),
+                       problem.c_str());
+        broken_ = true;
+        at_ = bytes_.size();
+    }
 
   public:
-    CSaveLoad()
-    {
-        dwCurSize = 0;
-        dwMaxSize = 0;
-        bSave = bLoad = false;
-        pSaveBuffer = nullptr;
-    }
-
     ~CSaveLoad()
     {
-        Close();
-    }
-
-    void Close() const
-    {
-        if (bSave)
-        {
-            const auto size = dwCurSize * 2 + 8 + 1;
-            auto *const pFFSave = new char[size];
-            sprintf_s(pFFSave, size, "%.8x", dwCurSize);
-            for (uint32_t i = 0; i < dwCurSize; i++)
-                sprintf_s(&pFFSave[8 + i * 2], 3, "%.2x", static_cast<uint8_t>(pSaveBuffer[i]));
-
-            auto *pV = core.Event("SeaLoad_GetPointer", "sl", "seasave", -1);
-            if (pV)
-                pV->GetAClass()->SetAttribute("save", pFFSave);
-
-            delete[] pFFSave;
-        }
-        free(pSaveBuffer);
+        if (!saving_)
+            return;
+        if (auto *holder = Holder())
+            holder->SetAttribute("save", storm::ToSizedHex(bytes_).c_str());
     }
 
     void CreateWrite()
     {
-        pSaveBuffer = nullptr;
-        dwCurSize = 0;
-        dwMaxSize = 0;
-        bSave = true;
-        bLoad = false;
+        saving_ = true;
     }
 
     void CreateLoad()
     {
-        bSave = false;
-        bLoad = true;
-        dwCurSize = 0;
-
-        auto *pV = core.Event("SeaLoad_GetPointer", "sl", "seasave", -1);
-        const char *pSave = pV->GetAClass()->GetAttribute("save");
-        uint32_t dwSize;
-        char str[256];
-        strncpy_s(str, pSave, 8);
-        str[8] = 0;
-        sscanf(str, "%x", &dwSize);
-        pSaveBuffer = static_cast<char *>(malloc(dwSize));
-        for (uint32_t i = 0; i < dwSize; i++)
-        {
-            strncpy_s(str, &pSave[8 + i * 2], 2);
-            str[2] = 0;
-            uint32_t dwValue;
-            sscanf(str, "%x", &dwValue);
-            pSaveBuffer[i] = static_cast<char>(dwValue);
-        }
+        const auto *holder = Holder();
+        const char *text = holder ? holder->GetAttribute("save") : nullptr;
+        if (auto bytes = storm::FromSizedHex(text ? text : ""))
+            bytes_ = std::move(*bytes);
+        else
+            Broken(text ? "its text is not one" : "there is none");
     }
 
     void Write(const void *pBuffer, uint32_t dwSize)
     {
-        if (dwMaxSize <= dwCurSize + dwSize)
-        {
-            dwMaxSize = 2048 * ((dwCurSize + dwSize + 2048) / 2048);
-            pSaveBuffer = static_cast<char *>(realloc(pSaveBuffer, dwMaxSize));
-        }
-        memcpy(&pSaveBuffer[dwCurSize], pBuffer, dwSize);
-        dwCurSize += dwSize;
+        bytes_.append(static_cast<const char *>(pBuffer), dwSize);
     }
 
     void Read(void *pBuffer, uint32_t dwSize)
     {
-        memcpy(pBuffer, &pSaveBuffer[dwCurSize], dwSize);
-        dwCurSize += dwSize;
+        if (dwSize > bytes_.size() - at_)
+            Broken("it ends inside " + std::to_string(dwSize) + " bytes");
+        if (broken_)
+        {
+            memset(pBuffer, 0, dwSize);
+            return;
+        }
+        memcpy(pBuffer, bytes_.data() + at_, dwSize);
+        at_ += dwSize;
     }
-
 
     void SaveDword(uint32_t dwValue)
     {
@@ -183,16 +163,9 @@ class CSaveLoad
 
     std::string LoadString()
     {
-        std::string str;
-        uint32_t dwLen;
-        Read(&dwLen, sizeof(dwLen));
-        if (dwLen == 0)
-            return std::string();
-        auto *const pBuffer = new char[dwLen];
-        Read(pBuffer, dwLen);
-        str = pBuffer;
-        delete[] pBuffer;
-        return str;
+        std::string str(LoadCount(), '\0');
+        Read(str.data(), static_cast<uint32_t>(str.size()));
+        return str.c_str(); // up to its zero
     }
 
     glm::vec3 LoadVector()
@@ -202,21 +175,35 @@ class CSaveLoad
         return v;
     }
 
-    void LoadBuffer(char **pBuffer)
+    // How many bytes, or things of at least a byte, follow: no more than are left.
+    uint32_t LoadCount()
     {
-        uint32_t dwSize;
-        Read(&dwSize, sizeof(dwSize));
-        *pBuffer = new char[dwSize];
-        Read(*pBuffer, dwSize);
+        const uint32_t size = LoadDword();
+        if (size <= bytes_.size() - at_)
+            return size;
+        Broken("it ends inside " + std::to_string(size) + " bytes");
+        return 0;
     }
 
-    template <typename T> constexpr void Load2Buffer(T *pBuffer)
+    // A buffer of `size` bytes; false, passing over it, when it is of another size.
+    bool LoadBuffer(void *pBuffer, size_t size)
     {
-        // protection against fools
+        const uint32_t stored = LoadCount();
+        if (stored != size)
+        {
+            at_ += stored;
+            return false;
+        }
+        Read(pBuffer, stored);
+        return true;
+    }
+
+    template <typename T> void Load2Buffer(T *pBuffer)
+    {
         static_assert(std::is_trivially_copyable_v<T>, "Load2Buffer is only available for trivially copyable types.");
-        uint32_t dwSize;
-        Read(&dwSize, sizeof(dwSize));
-        Read(reinterpret_cast<char *>(pBuffer), dwSize);
+        if (const uint32_t size = LoadDword(); !broken_ && size != sizeof(T))
+            Broken("a structure of " + std::to_string(size) + " bytes where " + std::to_string(sizeof(T)) + " belong");
+        Read(pBuffer, sizeof(T));
     }
 
     ATTRIBUTES *LoadAPointer(const char *pStr)

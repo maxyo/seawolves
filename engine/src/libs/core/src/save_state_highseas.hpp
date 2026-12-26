@@ -26,6 +26,7 @@
 #include "script_events.hpp"
 #include "string_codec.h"
 #include "storm/save_highseas/save_file.hpp"
+#include "storm/save_highseas/sea_state.hpp"
 
 #include <spdlog/spdlog.h>
 

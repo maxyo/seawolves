@@ -200,16 +200,18 @@ void AIHelper::Save(CSaveLoad *pSL)
 void AIHelper::Load(CSaveLoad *pSL)
 {
     fGravity = pSL->LoadFloat();
-    dwRelationSize = pSL->LoadDword();
-    pSL->LoadBuffer((char **)&pRelations);
+    dwRelationSize = pSL->LoadCount();
+    pRelations = new uint32_t[SQR(dwRelationSize)];
+    if (!pSL->LoadBuffer(pRelations, SQR(dwRelationSize) * sizeof(uint32_t)))
+        dwRelationSize = 0; // asked of the scripts again
 
     pASeaCameras = pSL->LoadAPointer("seacameras");
 
-    auto dwNum = pSL->LoadDword();
+    auto dwNum = pSL->LoadCount();
     for (uint32_t i = 0; i < dwNum; i++)
         aCharacters.push_back(pSL->LoadAPointer("character"));
 
-    dwNum = pSL->LoadDword();
+    dwNum = pSL->LoadCount();
     for (uint32_t i = 0; i < dwNum; i++)
         aMainCharacters.push_back(pSL->LoadAPointer("character"));
 }

@@ -116,7 +116,7 @@ std::string quote(std::string_view text)
 
 bool refuse(Error &error, Section section, Problem problem, size_t offset, std::string text)
 {
-    static constexpr const char *kSections[] = {"file", "description", "state", "events"};
+    static constexpr const char *kSections[] = {"file", "description", "state", "events", "sea state"};
     error.section = section;
     error.problem = problem;
     error.offset = offset;

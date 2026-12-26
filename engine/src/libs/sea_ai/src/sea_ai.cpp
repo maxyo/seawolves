@@ -415,7 +415,7 @@ void SEA_AI::Load(const char *pStr)
 
     AIBalls::pAIBalls->Load(&SL);
 
-    const auto dwNumGroups = SL.LoadDword();
+    const auto dwNumGroups = SL.LoadCount();
     for (uint32_t i = 0; i < dwNumGroups; i++)
     {
         AIGroup::AIGroups.push_back(new AIGroup());

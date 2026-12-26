@@ -400,7 +400,7 @@ void AIGroup::Load(CSaveLoad *pSL)
     vInitGroupPos = pSL->LoadVector();
     vMovePoint = pSL->LoadVector();
     bFirstExecute = pSL->LoadDword() != 0;
-    const uint32_t dwNum = pSL->LoadDword();
+    const uint32_t dwNum = pSL->LoadCount();
     for (uint32_t i = 0; i < dwNum; i++)
     {
         AIShip *pShip = new AIShipWar();

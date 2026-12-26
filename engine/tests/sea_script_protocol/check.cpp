@@ -6,6 +6,7 @@
 #include "ai_cannon.h"
 #include "sea_script_protocol.hpp"
 #include "storm/render/effects.hpp"
+#include "storm/save_highseas/sea_state.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -102,6 +103,11 @@ uint64_t get_performance_counter()
     return 0;
 }
 float AIHelper::fGravity = 9.81f;
+
+TEST_CASE("a save of the newer game's own engine has its fire zones narrowed as its ship types'")
+{
+    CHECK(storm::save_highseas::kSavedFireZoneScale == seaScriptProtocol(GameProfile::CaribbeanLegend).fire_zone_scale);
+}
 
 TEST_CASE("cannon events of the real AICannon name its board in Caribbean Legend only")
 {

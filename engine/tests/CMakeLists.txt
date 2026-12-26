@@ -685,9 +685,11 @@ storm_host_check(sea_vertex_budget LIBS sea_tree_objects
     OPTIONS -O2 -g ${asan_strict} -fno-omit-frame-pointer CATCH2)
 storm_host_check(worldmap_labels INCLUDES ${src}/libs/worldmap/src ${glm_headers} OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(worldmap_wind INCLUDES ${src}/libs/worldmap/src ${util_include} OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(save_load SOURCES check.cpp ${core_fake_sources} INCLUDES ${core_fake_includes}
+    DEFINES ${core_fake_defines} OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(sea_script_protocol SOURCES check.cpp ${core_fake_sources} ${src}/libs/core/src/message.cpp
     ${src}/libs/sea_ai/src/ai_cannon.cpp INCLUDES ${core_fake_includes} ${src}/libs/sea_ai/src
-             ${src}/libs/renderer_bgfx/fx/include DEFINES ${core_fake_defines}
+             ${src}/libs/renderer_bgfx/fx/include ${src}/libs/save_highseas/include DEFINES ${core_fake_defines}
     OPTIONS -g -Wno-deprecated-declarations ${asan_strict} -fno-omit-frame-pointer CATCH2)
 storm_host_check(sea_aiming SOURCES check.cpp ${src}/libs/sea_ai/src/cannon_sector_settings.cpp
     INCLUDES ${src}/libs/sea_ai/include ${src}/libs/sea_cameras/src ${src}/libs/math/include ${glm_headers}

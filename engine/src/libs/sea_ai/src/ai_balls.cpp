@@ -426,7 +426,7 @@ void AIBalls::Load(CSaveLoad *pSL)
 {
     for (auto &aBallType : aBallTypes)
     {
-        const uint32_t dwNum = pSL->LoadDword();
+        const uint32_t dwNum = pSL->LoadCount();
 
         auto balls_size = std::size(aBallType.Balls);
         aBallType.Balls.resize(balls_size + dwNum);

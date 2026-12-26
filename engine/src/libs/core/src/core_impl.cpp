@@ -888,7 +888,8 @@ bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, storm::LoadPr
     loaded.theirs = std::make_unique<storm::save::HighSeasState>();
     storm::save::HighSeasState &theirs = *loaded.theirs;
     storm::save_highseas::Error refusal;
-    if (!storm::save_highseas::parseState(std::move(loaded.raw), theirs.state, theirs.events, refusal))
+    if (!storm::save_highseas::parseState(std::move(loaded.raw), theirs.state, theirs.events, refusal) ||
+        !storm::save_highseas::convertSeaState(theirs.state, refusal))
     {
         problem = {storm::LoadRefusal::Damaged,
                    "the script state is damaged or written by another engine: " + refusal.text};

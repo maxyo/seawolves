@@ -1124,7 +1124,7 @@ void AIShipCannonController::Load(CSaveLoad *pSL)
     bNotEnoughBalls = pSL->LoadDword() != 0;
     pSL->LoadDword(); // TODO: $core-state-legacy
 
-    const uint32_t dwNum = pSL->LoadDword();
+    const uint32_t dwNum = pSL->LoadCount();
     for (uint32_t i = 0; i < dwNum; i++)
     {
         aShipBorts.emplace_back();
@@ -1144,7 +1144,7 @@ void AIShipCannonController::Load(CSaveLoad *pSL)
         B.fMaxFireDistance = pSL->LoadFloat();
         B.vDirection = pSL->LoadVector();
 
-        const uint32_t dwNumCannons = pSL->LoadDword();
+        const uint32_t dwNumCannons = pSL->LoadCount();
         for (uint32_t j = 0; j < dwNumCannons; j++)
         {
             B.aCannons.emplace_back();

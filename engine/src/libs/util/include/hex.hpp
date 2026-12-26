@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -36,5 +37,28 @@ inline std::optional<std::string> FromHex(std::string_view text)
         bytes += static_cast<char>((high << 4) | low);
     }
     return bytes;
+}
+
+// The text the sea keeps its state in (core save_load.h): the number of bytes as eight digits, then the bytes.
+inline std::string ToSizedHex(std::string_view bytes)
+{
+    const auto size = static_cast<uint32_t>(bytes.size());
+    const char big[] = {static_cast<char>(size >> 24), static_cast<char>(size >> 16), static_cast<char>(size >> 8),
+                        static_cast<char>(size)};
+    return ToHex({big, sizeof(big)}) + ToHex(bytes);
+}
+
+// ToSizedHex's text back to bytes; nothing when it is not one or holds another number of bytes than it says.
+inline std::optional<std::string> FromSizedHex(std::string_view text)
+{
+    const auto size = FromHex(text.substr(0, 8));
+    if (!size || size->size() != 4)
+        return std::nullopt;
+    uint32_t count = 0;
+    for (const unsigned char byte : *size)
+        count = count << 8 | byte;
+    if (text.size() - 8 != uint64_t{count} * 2)
+        return std::nullopt;
+    return FromHex(text.substr(8));
 }
 } // namespace storm

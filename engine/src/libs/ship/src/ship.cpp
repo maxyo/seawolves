@@ -2334,7 +2334,7 @@ void SHIP::Load(CSaveLoad *pSL)
 
     uniIDX = pSL->LoadLong();
     bUse = pSL->LoadDword() != 0;
-    pSL->Load2Buffer(&ShipPoints[0][0]);
+    pSL->Load2Buffer(&ShipPoints);
     vSpeedAccel = pSL->LoadVector();
     pSL->Load2Buffer(&SP);
     vPos = pSL->LoadVector();
@@ -2355,43 +2355,70 @@ void SHIP::Load(CSaveLoad *pSL)
     bVisible = pSL->LoadDword() != 0;
     vDeadDir = pSL->LoadVector();
     vCurDeadDir = pSL->LoadVector();
-    pSL->Load2Buffer(&vKeelContour[0]);
+    pSL->Load2Buffer(&vKeelContour);
     bShip2Strand = pSL->LoadDword() != 0;
     bMounted = pSL->LoadDword() != 0;
     bKeelContour = pSL->LoadDword() != 0;
     bPerkTurnActive = pSL->LoadDword() != 0;
     fInitialPerkAngle = pSL->LoadFloat();
     fResultPerkAngle = pSL->LoadFloat();
-    pSL->Load2Buffer(&Strength[0]);
+    pSL->Load2Buffer(&Strength);
     bSetLightAndFog = pSL->LoadDword() != 0;
     dwSaveAmbient = pSL->LoadDword();
     dwSaveFogColor = pSL->LoadDword();
     pSL->Load2Buffer(&saveLight);
     pSL->Load2Buffer(&State);
 
-    iNumMasts = pSL->LoadLong();
-    for (i = 0; i < static_cast<uint32_t>(iNumMasts); i++)
+    // The ship's model may have changed since the save, and its masts, hull parts and fire places with it: a list
+    // of another length is passed over, and the model's parts stay whole.
+    const auto fits = [&](const char *parts, uint32_t stored, size_t own) {
+        if (stored != own)
+            spdlog::warn("ship '{}': the save has {} {}, its model {}: they stay whole", cShipIniName, stored, parts,
+                         own);
+        return stored == own;
+    };
+    const uint32_t masts = pSL->LoadCount();
+    const bool mastsFit = fits("masts", masts, pMasts.size());
+    for (i = 0; i < masts; i++)
     {
-        pMasts[i].vSrc = pSL->LoadVector();
-        pMasts[i].vDst = pSL->LoadVector();
-        pMasts[i].iMastNum = pSL->LoadLong();
-        pMasts[i].bBroken = pSL->LoadDword() != 0;
-        pMasts[i].fDamage = pSL->LoadFloat();
+        mast_t stored = mastsFit ? pMasts[i] : mast_t{};
+        stored.vSrc = pSL->LoadVector();
+        stored.vDst = pSL->LoadVector();
+        stored.iMastNum = pSL->LoadLong();
+        stored.bBroken = pSL->LoadDword() != 0;
+        stored.fDamage = pSL->LoadFloat();
+        if (mastsFit)
+            pMasts[i] = stored;
     }
 
-    iNumHulls = pSL->LoadLong();
-    for (i = 0; i < (uint32_t)iNumHulls; i++)
+    const uint32_t hulls = pSL->LoadCount();
+    const bool hullsFit = fits("hull parts", hulls, pHulls.size());
+    for (i = 0; i < hulls; i++)
     {
-        pHulls[i].vSrc = pSL->LoadVector();
-        pHulls[i].vDst = pSL->LoadVector();
-        pHulls[i].iHullNum = pSL->LoadLong();
-        pHulls[i].bBroken = pSL->LoadDword() != 0;
-        pHulls[i].fDamage = pSL->LoadFloat();
+        hull_t stored = hullsFit ? pHulls[i] : hull_t{};
+        stored.vSrc = pSL->LoadVector();
+        stored.vDst = pSL->LoadVector();
+        stored.iHullNum = pSL->LoadLong();
+        stored.bBroken = pSL->LoadDword() != 0;
+        stored.fDamage = pSL->LoadFloat();
+        if (hullsFit)
+            pHulls[i] = stored;
     }
 
-    uint32_t dwNum = pSL->LoadDword();
-    for (i = 0; i < dwNum; i++)
+    const uint32_t fires = pSL->LoadCount();
+    const bool firesFit = fits("fire places", fires, aFirePlaces.size());
+    for (i = 0; i < fires; i++)
     {
+        if (!firesFit)
+        {
+            pSL->LoadVector();
+            pSL->LoadDword();
+            pSL->LoadFloat();
+            pSL->LoadLong();
+            for (int text = 0; text < 3; ++text)
+                pSL->LoadString();
+            continue;
+        }
         aFirePlaces[i].Load(pSL);
         if (aFirePlaces[i].isActive())
             core.Event(SHIP_LOAD_SHIPACTIVATEFIREPLACE, "lllf", GetIndex(GetACharacter()),
