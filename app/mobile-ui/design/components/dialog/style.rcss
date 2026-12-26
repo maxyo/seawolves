@@ -37,6 +37,8 @@ c-dialog > .outer > .box > .head > c-icon-button { margin: -10dp -14dp -10dp 0; 
 c-dialog > .outer > .box > .head > .titles { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 c-dialog > .outer > .box > .head > .titles > .title { font-size: @{spec.font.title}dp; line-height: 1.3; font-family: "@{font.carved}"; font-weight: normal; }
 c-dialog > .outer > .box > .head > .titles > .subtitle { font-size: @{spec.font.small}dp; color: @{color.textMuted}; }
+/* a figure the question is weighed against (our money beside a bill) */
+c-dialog > .outer > .box > .head > .aside { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; white-space: nowrap; font-size: @{spec.font.body}dp; }
 c-dialog > .outer > .box > .consequence { margin: -4dp 0 0 0; font-size: @{spec.font.body}dp; line-height: 1.4; color: @{color.textSecond}; }
 c-dialog > .outer > .box > .text { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: @{spec.font.body}dp; line-height: 1.45; white-space: pre-line; color: @{color.textSecond}; }
 /* as .text: a body taller than the box shrinks to it and scrolls, the title and the actions stay on the screen

@@ -41,7 +41,7 @@ void TouchShipyard_Build()
 	{
 		aref stats;
 		makearef(stats, view.stats);
-		aref purse = TouchLib_Stat(stats, "", game.money, "money");
+		aref purse = TouchLib_Stat(stats, "", TouchLib_Quantity(game.money), "money");
 		purse.tone = "gold";
 	}
 	TouchShipyard_Fleet(game, view);
@@ -413,7 +413,7 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 			rest = UiText("common.of") + " " + TouchLib_Quantity(most);
 		}
 	}
-	object figure = {k = fact.label, icon = TouchLib_ShipFigureIcon(key), v = TouchLib_Quantity(now), rest = rest, low = false, d = "", dTone = ""};
+	object figure = {k = TouchLib_ShipFigureLabel(key, fact.label), icon = TouchLib_ShipFigureIcon(key), v = TouchLib_Quantity(now), rest = rest, low = false, d = "", dTone = ""};
 	if (figure.icon == "") figure.icon = "ship";
 	if ((key == "Hull" || key == "Sails") && slash >= 0) figure.low = TouchLib_Last(now) < TouchLib_Last(text) / 2.0;
 	if (against != "" && CheckAttribute(&larger, key) && CheckAttribute(&TouchShipyard, "own." + against + "." + key))
@@ -536,7 +536,7 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 	}
 	if (CheckAttribute(window, "all"))
 	{
-		TouchShipyard_Button(actions, "sheet-all", UiText("common.all"), "", "secondary", window, "all");
+		TouchShipyard_Button(actions, "sheet-all", UiText("repair.full"), "", "secondary", window, "all");
 		UiOn("sheet-all", "");
 	}
 	// named as the self repair names it (the game says «Ок»)

@@ -118,11 +118,21 @@ int TouchLib_Gap(string text, int at)
 	return 0;
 }
 
-// Where the group of thousands at `at` ends, a gap and exactly three digits ("1" then " 579"), -1 for none.
+// The same for the space that ends at `end`.
+int TouchLib_GapBefore(string text, int end)
+{
+	for (int size = 1; size <= 3 && size <= end; size++)
+		if (TouchLib_Gap(text, end - size) == size) return size;
+	return 0;
+}
+
+// Where the group of thousands at `at` ends, a gap (of one space or two) and exactly three digits ("1" then " 579"), -1 for none.
 int TouchLib_GroupEnd(string text, int at)
 {
 	int gap = TouchLib_Gap(text, at);
 	int from = at + gap;
+	int next = TouchLib_Gap(text, from);
+	if (gap > 0) from += next; // a game may write two narrow spaces between the groups of a sum
 	int size = strlen(text);
 	if (gap == 0 || from + 3 > size) return -1;
 	if (!TouchLib_Digit(text, from) || !TouchLib_Digit(text, from + 1) || !TouchLib_Digit(text, from + 2)) return -1;
@@ -216,6 +226,21 @@ bool TouchLib_CrewFigure(string text, aref out)
 	out.least = TouchLib_Trim(TouchLib_Cut(text, colon + 1, slash));
 	out.most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
 	return true;
+}
+
+// "now / most" of the game as out.now and out.rest (" из most"); a text without a slash is all `now`, its rest "".
+void TouchLib_OfMost(string text, aref out)
+{
+	out.now = text;
+	out.rest = "";
+	int slash = findSubStr(text, "/", 0);
+	if (slash < 0) return;
+	// the spaces around the slash are plain or no-break ones, as the game writes them
+	int end = slash, from = slash + 1;
+	while (TouchLib_GapBefore(text, end) > 0) end -= TouchLib_GapBefore(text, end);
+	while (TouchLib_Gap(text, from) > 0) from += TouchLib_Gap(text, from);
+	out.now = TouchLib_Cut(text, 0, end);
+	out.rest = " " + UiText("common.of") + " " + TouchLib_Trim(TouchLib_Cut(text, from, strlen(text)));
 }
 
 // The separator of a line of items: a no-break space, the dot and a space, so that no line begins with the dot.

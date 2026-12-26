@@ -8,7 +8,7 @@
 //   nations.n<k>.{key, label, icon (our flag icon of it, "" none: its image), image.{kind, group, image},
 //     relations.r<j>.{self (j is k), kind ("ally", "neutral", "war"; "" another: its image), label, image},
 //     flown (the flag the ship would raise now), flag (it can be asked for now)}
-//   standingTitle; standing.s<n>.{nation (k), word (the game's), score (absent: none; the game's -100..100),
+//   standing.s<n>.{nation (k), word (the game's), score (absent: none; the game's -100..100),
 //     tone ("" neutral, "hostile", "good")}
 //   people.p<k>.{label, word (the game's), bar (0..100)}: the hero's standing with others than the nations
 //   flags (a flag can be chosen now); apply (absent: none).{label, can, reason}: raising the chosen flag

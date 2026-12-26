@@ -356,14 +356,15 @@ void TouchLegTrade_Figures(aref data, aref model, aref out)
 	aref figures;
 	makearef(figures, out.figures);
 	object figure;
-	string load = "CAPACITY";
-	if (CheckAttribute(data, "carry")) load = data.carry;
-	if (TouchLib_Figure(TouchLegLib_Label(model, load), &figure))
-		TouchLegTrade_Figure(figures, "carry", "", figure.value);
+	string load = TouchLegLib_Label(model, "CAPACITY");
+	if (CheckAttribute(data, "carry")) load = TouchLegTrade_Written(model, data.carry);
+	if (TouchLib_Figure(load, &figure)) TouchLegTrade_Figure(figures, "carry", "", figure.value);
 	// a person's load has its limit, a chest's is a bare weight that limits nothing
-	if (CheckAttribute(data, "held") && findSubStr(TouchLegLib_Label(model, data.held), "/", 0) >= 0)
+	string held = "";
+	if (CheckAttribute(data, "held")) held = TouchLegTrade_Written(model, data.held);
+	if (findSubStr(held, "/", 0) >= 0 && TouchLib_Figure(held, &figure))
 	{
-		TouchLegTrade_Figure(figures, "place", UiText("trade.theirs"), UiOneLine(TouchLegLib_Label(model, data.held)));
+		TouchLegTrade_Figure(figures, "place", UiText("trade.theirs"), figure.value);
 		return;
 	}
 	string place = UiOneLine(TouchLegLib_Label(model, "STORE_CAPACITY"));
@@ -389,6 +390,14 @@ void TouchLegTrade_Figures(aref data, aref model, aref out)
 	if (!TouchLegLib_Purse(model, &purse)) return;
 	aref at = TouchLegTrade_Figure(figures, "purse", "", purse.value);
 	at.currency = purse.currency;
+}
+
+// What the window writes in a text node, or beside its nodes in one of the game's own strings (GameInterface.strings).
+string TouchLegTrade_Written(aref model, string name)
+{
+	if (CheckAttribute(model, name)) return TouchLegLib_Label(model, name);
+	if (!CheckAttribute(&GameInterface, "strings." + name)) return "";
+	return GameInterface.strings.(name);
 }
 
 aref TouchLegTrade_Figure(aref figures, string kind, string label, string value)

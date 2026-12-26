@@ -40,12 +40,29 @@ void TouchReading_Button(aref actions, aref answer, string id, string variant, s
 	if (!sti(answer.can) && answer.reason == "") at.reason = refused;
 }
 
+// The window's sum is said on the answer that pays it, the last of `actions`, not in the text.
+void TouchReading_Sum(aref actions, string amount)
+{
+	if (amount == "") return;
+	aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
+	pay.sub = TouchReading_Signed(amount);
+	if (!TouchLib_StartsWith(amount, "-")) pay.sub = "+" + pay.sub;
+}
+
+// A sum of the game's account, a minus sign for its hyphen.
+string TouchReading_Signed(string sum)
+{
+	if (!TouchLib_StartsWith(sum, "-") || strlen(sum) == 1) return TouchLib_Quantity(sum);
+	return "−" + TouchLib_Quantity(TouchLib_Cut(sum, 1, strlen(sum)));
+}
+
 void TouchReading_Card(aref ui, aref game)
 {
 	aref look;
 	makearef(look, ui.look);
 	TouchReading.icon = look.icon;
 	TouchReading.title = game.title;
+	if (game.purse != "") TouchReading.purse = TouchLib_Quantity(game.purse);
 	string separator = " ";
 	if (sti(game.paragraphs)) separator = TouchLib_Newline();
 	TouchReading.text = TouchReading_Joined(game, separator);
@@ -53,7 +70,7 @@ void TouchReading_Card(aref ui, aref game)
 	for (int k = 0; k < TouchLib_Count(game, "facts"); k++)
 	{
 		aref fact = TouchLib_Item(game, "facts", k);
-		TouchReading.text = TouchReading.text + TouchLib_Newline() + fact.label + "  " + fact.value;
+		TouchReading.text = TouchReading.text + TouchLib_Newline() + fact.label + "  " + TouchReading_Signed(TouchLib_Trim(fact.value));
 	}
 	if (CheckAttribute(game, "turn"))
 	{
@@ -87,6 +104,7 @@ void TouchReading_Card(aref ui, aref game)
 	{
 		other = TouchLib_Item(game, "answers", chief);
 		TouchReading_Button(actions, other, "answer-" + GetAttributeName(other), look.accept, "", "");
+		TouchReading_Sum(actions, game.amount);
 	}
 	if (CheckAttribute(game, "accept"))
 	{
@@ -94,12 +112,7 @@ void TouchReading_Card(aref ui, aref game)
 		makearef(accept, game.accept);
 		TouchReading_Button(actions, accept, "ok", look.accept, TouchReading_Key(look, "acceptLabel"),
 		                    TouchReading_Key(look, "acceptRefused"));
-		// The window's sum is said on the answer that pays it, not in the text.
-		if (game.amount != "" && game.amount != "0")
-		{
-			aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
-			pay.sub = "−" + game.amount;
-		}
+		TouchReading_Sum(actions, game.amount);
 	}
 	UiModal("card", aside);
 }

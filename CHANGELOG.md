@@ -303,6 +303,12 @@
   перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
 - Интерфейс: нажатая кнопка, пока игра отвечает, не становится шире и не толкает соседнюю: знак ожидания стоит на поле
   рядом со словом.
+- Телефон, «Каждому своё»: в сундуке, при обыске и обмене с офицером в заголовке стоит вес: сколько вы несёте из
+  скольких, а при обмене — и сколько несёт он.
+- Телефон, Caribbean Legend: в расчёте с командой видны ваши деньги, а сумма стоит на кнопке, которая её платит;
+  атлас из одной карты показывает её во весь экран, без списка.
+- Телефон: на верфи и на экране корабля одни и те же показатели названы одним словом и записаны одинаково; «Сменить
+  флаг» не горит, когда выбран флаг, который уже поднят; длинные названия товаров не обрезаются.
 - Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 
@@ -378,6 +384,12 @@
   read 1.
 - Interface: a pressed button no longer grows and pushes its neighbour while the game answers: the waiting mark stands in
   the margin beside the word.
+- Phone, To Each His Own: the chest, a search and an exchange with an officer show the weight in the header: how much you
+  carry of what you can, and in an exchange what the officer carries too.
+- Phone, Caribbean Legend: the crew's payday shows your money, and the sum stands on the button that pays it; an atlas of
+  one map shows it on the whole screen, without a list.
+- Phone: the yard and the ship's screen call the same figures by one name and write them alike; "Change flag" is not lit
+  while the flag already flown is chosen; long names of goods are not cut.
 - Caribbean Legend: the best map of the archipelago is visible in every language: in German, French, Spanish and Polish
   it was black. Where the game has no picture in your language, its English one is shown.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower

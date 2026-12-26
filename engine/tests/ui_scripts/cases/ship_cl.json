@@ -1298,22 +1298,22 @@
       "icon": "caliber",
       "image": null,
       "label": "xxxxxx",
-      "rest": "",
-      "value": "12 / 16 xxxxxx"
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
      },
      {
       "icon": "money",
       "image": null,
       "label": "xxxxxxxxxx",
       "rest": "",
-      "value": "23  306 xxxx"
+      "value": "23 306 xxxx"
      },
      {
       "icon": "",
       "image": null,
       "label": "xxxx xxxxxxx",
-      "rest": "",
-      "value": "110 / 110"
+      "rest": " <common.of> 110",
+      "value": "110"
      },
      {
       "icon": "",
@@ -2629,22 +2629,22 @@
       "icon": "caliber",
       "image": null,
       "label": "xxxxxx",
-      "rest": "",
-      "value": "12 / 16 xxxxxx"
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
      },
      {
       "icon": "money",
       "image": null,
       "label": "xxxxxxxxxx",
       "rest": "",
-      "value": "23  306 xxxx"
+      "value": "23 306 xxxx"
      },
      {
       "icon": "",
       "image": null,
       "label": "xxxx xxxxxxx",
-      "rest": "",
-      "value": "110 / 110"
+      "rest": " <common.of> 110",
+      "value": "110"
      }
     ],
     "shipActions": [
@@ -2840,22 +2840,22 @@
       "icon": "caliber",
       "image": null,
       "label": "xxxxxx",
-      "rest": "",
-      "value": "12 / 16 xxxxxx"
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
      },
      {
       "icon": "money",
       "image": null,
       "label": "xxxxxxxxxx",
       "rest": "",
-      "value": "23  306 xxxx"
+      "value": "23 306 xxxx"
      },
      {
       "icon": "",
       "image": null,
       "label": "xxxx xxxxxxx",
-      "rest": "",
-      "value": "110 / 110"
+      "rest": " <common.of> 110",
+      "value": "110"
      },
      {
       "icon": "",
@@ -3186,22 +3186,22 @@
       "icon": "caliber",
       "image": null,
       "label": "xxxxxx",
-      "rest": "",
-      "value": "12 / 16 xxxxxx"
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
      },
      {
       "icon": "money",
       "image": null,
       "label": "xxxxxxxxxx",
       "rest": "",
-      "value": "23  306 xxxx"
+      "value": "23 306 xxxx"
      },
      {
       "icon": "",
       "image": null,
       "label": "xxxx xxxxxxx",
-      "rest": "",
-      "value": "110 / 110"
+      "rest": " <common.of> 110",
+      "value": "110"
      },
      {
       "icon": "",
@@ -3517,22 +3517,22 @@
       "icon": "caliber",
       "image": null,
       "label": "xxxxxx",
-      "rest": "",
-      "value": "12 / 16 xxxxxx"
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
      },
      {
       "icon": "money",
       "image": null,
       "label": "xxxxxxxxxx",
       "rest": "",
-      "value": "23  306 xxxx"
+      "value": "23 306 xxxx"
      },
      {
       "icon": "",
       "image": null,
       "label": "xxxx xxxxxxx",
-      "rest": "",
-      "value": "110 / 110"
+      "rest": " <common.of> 110",
+      "value": "110"
      },
      {
       "icon": "",

@@ -424,6 +424,15 @@ string TouchLib_ShipFigureIcon(string id)
 	return "";
 }
 
+// The name of a ship's figure by the same id: ours where a ship's own screen has its word for it, so that one figure
+// has one name in the yard and on that screen, else the game's.
+string TouchLib_ShipFigureLabel(string id, string label)
+{
+	if (id == "Capacity") return UiText("ship.tab_cargo");
+	if (id == "sCannons") return UiText("ship.caliber");
+	return label;
+}
+
 // A captain's ship skills {key (the game's skill: "Sailing"), label, icon, value, tone} as a sheet lists them: {icon, k,
 // v, tone}.
 void TouchLib_ShipSkills(aref skills, aref out)
