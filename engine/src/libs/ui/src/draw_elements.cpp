@@ -720,7 +720,9 @@ class ClampElement final : public ShadowedElement, public FitsText
 
     bool Settle() override
     {
-        const float laid = laid_width_;
+        // Texts are whole pixels wide, a box sized by one carries float error (313.99997 for 314): as many whole
+        // pixels. RmlUi rounds the room of a line up (LineBox), so a text that fits here is not wrapped there.
+        const float laid = std::round(laid_width_);
         const float height = Fills() ? laid_height_ : 0.0f;
         laid_width_ = -1.0f;
         FontKey font = laid_font_;

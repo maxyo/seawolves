@@ -56,6 +56,29 @@ static std::unique_ptr<Behavior> MakeTickProbe()
     return std::make_unique<TickProbe>();
 }
 
+// The pack's header row (six sections, the title, the free room) at 24 screen densities: the title's box is shrunk to
+// fit it, and the fractional edges leave float error in its width (313.99997 for 314 px).
+static std::string TitlesInHeaders()
+{
+    std::string rows;
+    for (int i = 0; i < 24; ++i)
+    {
+        const float ratio = 1.0f + 0.05f * static_cast<float>(i);
+        const auto px = [&](float dp) { return std::to_string(dp * ratio) + "px"; };
+        rows += "<div style=\"position: absolute; left: 0; top: 390dp; width: " + px(600) +
+                "; height: 5dp; box-sizing: border-box; display: flex; gap: " + px(6) + "; padding: 0 " + px(12) +
+                " 0 " + px(2) + "; font-size: " + px(21) + ";\"><div style=\"flex: 0 0 auto; width: " + px(48) +
+                ";\"/><div style=\"flex: 0 0 auto; display: flex;\">";
+        for (int section = 0; section < 6; ++section)
+            rows += "<div style=\"width: " + px(46) + ";\"/>";
+        rows += "</div><div style=\"display: flex; gap: " + px(10) + "; min-width: 0; flex: 0 1 auto; padding: 0 " +
+                px(8) + " 0 " + px(4) +
+                ";\"><ui-clamp class=\"boxed\" style=\"flex: 0 1 auto; min-width: 0;\" lines=\"2\" min-size=\"6\" "
+                "text=\"Relations\"/></div><div style=\"flex: 1 1 0; min-width: 0;\"/></div>";
+    }
+    return rows;
+}
+
 // The row, label, toast, pan-zoom, menu, header, hold-to-confirm and column components of the press checks.
 static void AddRowComponents(Json &components)
 {
@@ -160,7 +183,8 @@ static void WriteRowDocuments(const fs::path &pack)
         "display: flex; line-height: 20dp;\"><ui-clamp id=\"caption\" lines=\"2\" natural=\"2\" "
         "text=\"Num-ber\"/></div><div style=\"position: absolute; left: 500dp; top: 20dp; display: flex; "
         "font-size: 20.95px;\"><ui-clamp id=\"fraction\" lines=\"2\" min-size=\"6\" "
-        "text=\"Character\"/></div></body></rml>");
+        "text=\"Character\"/></div>" +
+            TitlesInHeaders() + "</body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
           "100%; } c-roomy { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 60px; "
@@ -676,6 +700,16 @@ struct PressRun
                    (fraction
                         ? fraction->GetInnerRML() + " at " + std::to_string(fraction->GetComputedValues().font_size())
                         : std::string("none")));
+        Rml::ElementList boxed;
+        for (int i = 0; i < context->GetNumDocuments(); ++i)
+            context->GetDocument(i)->GetElementsByClassName(boxed, "boxed");
+        const auto whole = [](Rml::Element *text) {
+            return text->GetInnerRML() == "Relations" && text->GetComputedValues().font_size() > 20.9f;
+        };
+        Expect(boxed.size() == 24 && std::all_of(boxed.begin(), boxed.end(), whole),
+               "a title in a box shrunk to fit it stays whole at every density (" +
+                   std::to_string(std::count_if(boxed.begin(), boxed.end(), whole)) + " of " +
+                   std::to_string(boxed.size()) + ")");
         // lines="fill": the whole lines the box has room for, more once it grows, none where not one fits.
         Rml::Element *box = nullptr;
         for (int i = 0; i < context->GetNumDocuments() && !box; ++i)
