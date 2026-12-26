@@ -84,6 +84,15 @@ evaluated from its data:
   blend is the twilight's. Its rotation speeds turn the upper, base and rain layers (WEATHER adds up the turn). The
   layers' textures come from `texture_library.json`'s default cloud preset.
 
+## The engine's changes to a game's data
+
+`src/libs/weather/data/games/<the game profile's key>/<the file's path in Resource>` holds the numbers the engine
+reads otherwise than the game's file gives them (`scene_data::AdjustGameData`): the sha256 of the exact files it is
+made for and a JSON merge patch of them, compiled in with the rest of `data/`. The game's folder is not touched. A
+file of another build keeps the game's numbers, with a warning in the log; a broken change is an error and none is
+laid. Caribbean Legend's `ini/time_of_day.json` lights the night on land brighter; the open sea's night is
+`atmosphere_sea.json`'s and stays.
+
 ## A game without the data
 
 A game that ships no `time_of_day.json` («Каждому своё») takes the engine's own (`src/libs/weather/data`, compiled

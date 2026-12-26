@@ -1184,6 +1184,42 @@ TEST_CASE("grass cover")
     CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
 }
 
+TEST_CASE("the engine's changes to a game's data file: all of them on the file they are made for, or none")
+{
+    const std::string game = R"({"night": {"light": 0.03, "sky": [1, 2, 3], "moon": "old"}, "day": 5})";
+    // sha256sum of that text
+    const std::string made_for =
+        R"("game_file_sha256": ["00", "A5A73BC0A85CB03838DD3921A2D3224F2E46DC47297048789CE27FCCB5E69021"])";
+    const auto lay = [&](const std::string &text, const std::string &changes, Report &report) {
+        return AdjustGameData(text, "{" + made_for + ", \"changes\": " + changes + "}", report);
+    };
+    Report report;
+    CHECK(lay(game, R"({"night": {"light": 1, "sky": [4, 5, 6]}})", report) ==
+          R"({"night":{"light":1,"sky":[4,5,6],"moon":"old"},"day":5})");
+    CHECK(report.ok());
+    // Another build's file: nothing is laid, and it is no error of the data.
+    CHECK_FALSE(lay(game + " ", R"({"night": {"light": 1}})", report));
+    CHECK(report.ok());
+    // A change that replaces nothing is an error, and the sound one beside it is not laid either.
+    for (const char *wrong :
+         {R"({"day": 6, "night": {"lamp": 1}})", R"({"day": 6, "night": {"light": "1"}})", R"({"day": 6, "night": 1})",
+          R"({"day": 6, "night": {"sky": [1, 2]}})", R"({"day": {"noon": 6}})", R"({"day": null})", "7"})
+    {
+        Report broken;
+        INFO(wrong);
+        CHECK_FALSE(lay(game, wrong, broken));
+        CHECK(broken.errors.size() == 1);
+    }
+    for (const char *wrong : {R"({"changes": {}})", R"({"game_file_sha256": []})", "{",
+                              R"({"game_file_sha256": [], "changes": {}, "game": "x"})"})
+    {
+        Report broken;
+        INFO(wrong);
+        CHECK_FALSE(AdjustGameData(game, wrong, broken));
+        CHECK(broken.errors.size() == 1);
+    }
+}
+
 TEST_CASE("sun shadows: the penumbra's numbers in the game's ranges, others refused")
 {
     Report report;

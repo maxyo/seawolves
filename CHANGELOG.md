@@ -349,11 +349,13 @@
   флаг» не горит, когда выбран флаг, который уже поднят; длинные названия товаров не обрезаются.
 - Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
-- ПК, «Каждому своё»: вода в главном меню теперь меняется вместе со всей картинкой: насыщенность, теплота цвета,
+- Вода в главном меню обеих игр теперь меняется вместе со всей картинкой: насыщенность, теплота цвета,
   свечение и другая обработка действуют и на неё, как в самой игре.
 - Caribbean Legend: яркие цветные поверхности на солнце и у огня сохраняют свой цвет, а не выгорают в плоский жёлтый:
   песок Сан-Андреса, светлые стены; пламя свечей, факелов и очагов больше не жёлто-зелёное, а свет ламп на освещённой
   стене не белеет.
+- Caribbean Legend: ночь на суше стала светлее, такой, какой она была в прошлой сборке игры: герой, стены и земля видны и
+  без фонаря. Ночь в открытом море прежняя.
 
 **English**
 
@@ -722,11 +724,13 @@
   and he stops. In a fight the same push aside or back is a dodge. The separate button is gone.
 - Interface: figures of a thousand and more are grouped the same way everywhere with a thin space; guns read «16 × 6 lb» and limits «up to 12 × 6 lb»;
   a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
-- PC, To Each His Own: the water in the main menu now changes with the rest of the picture: saturation, warmth, glow and
+- The water in the main menu of both games now changes with the rest of the picture: saturation, warmth, glow and
   the other processing cover it too, as they do in play.
 - Caribbean Legend: bright coloured surfaces in the sun and by a fire keep their colour instead of burning out to a flat
   yellow: the sand of San Andres, pale walls; the flames of candles, torches and hearths are no longer yellow-green, and
   a lamp's glow over a lit wall no longer turns it white.
+- Caribbean Legend: the night on land is brighter, as it was in the game's previous build: the hero, the walls and the
+  ground can be seen without a lantern. The night on the open sea is as before.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

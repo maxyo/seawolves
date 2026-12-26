@@ -1,0 +1,25 @@
+{
+  "game_file_sha256": ["B34A277A5F0B3C21AD22C0B78EDF8210D868553C946850B908948848E0891BCC"],
+  "changes": {
+    "presets": {
+      "night": {
+        "base_exposure": 1.0,
+        "camera": {
+          "contrast": 0.7,
+          "exposure_ev": 1.0,
+          "gamma": [1.0, 1.0, 1.0],
+          "lift": [0.0, 0.0, 0.0],
+          "saturation": 1.0
+        },
+        "ground_color": [1.0, 1.0, 1.0],
+        "ground_intensity": 1.0,
+        "light_color": [0.21, 0.41, 0.575],
+        "light_intensity": 0.1,
+        "shadow_strength": 1.0,
+        "sky_fill_color": [1.0, 1.0, 1.0],
+        "sky_fill_intensity": 4.0,
+        "sky_night_radiance": [0.027, 0.076, 0.14]
+      }
+    }
+  }
+}

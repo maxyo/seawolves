@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "default_environment.hpp"
+#include "game_profile.hpp"
 #include "string_compare.hpp"
 #include "v_file_service.h"
 
@@ -26,29 +27,17 @@ struct Files
     std::function<std::vector<std::string>(const std::string &folder)> json_in; // the *.json names in a folder
 };
 
-Files GameFiles()
+// A game's path under its resource folder; a path elsewhere as it is.
+std::string InResource(const std::string &path)
 {
-    Files files;
-    files.read = [](const std::string &file) -> std::optional<std::string> {
-        char *data = nullptr;
-        uint32_t size = 0;
-        if (!fio->LoadFile(file.c_str(), &data, &size))
-            return std::nullopt;
-        const std::unique_ptr<char[]> owned(data);
-        return std::string(data, size);
-    };
-    files.exists = [](const std::string &file) { return fio->_FileOrDirectoryExists(file.c_str()); };
-    files.json_in = [](const std::string &folder) {
-        return fio->_GetPathsOrFilenamesByMask(folder.c_str(), "*.json", false);
-    };
-    return files;
+    return path.starts_with("resource\\") ? path.substr(9) : path;
 }
 
 // The engine's own files by the game's path: "resource\\lighting\\Sea.json" is data/lighting/Sea.json.
 Files EngineFiles()
 {
     const auto own = [](const std::string &path) {
-        std::string name = path.starts_with("resource\\") ? path.substr(9) : path;
+        std::string name = InResource(path);
         std::ranges::replace(name, '\\', '/');
         return name;
     };
@@ -67,6 +56,46 @@ Files EngineFiles()
             if (name.starts_with(prefix) && name.find('/', prefix.size()) == std::string_view::npos)
                 names.emplace_back(name.substr(prefix.size()));
         return names;
+    };
+    return files;
+}
+
+// The game's `text` of `file` with the engine's changes to it (data/games/<the game profile's key>/), where there are
+// any: a game's folder is never written, so what the engine shows otherwise than the game's data says is laid here.
+std::string Adjusted(const Files &engine, const std::string &file, std::string text)
+{
+    const std::optional<std::string> adjustment =
+        engine.read(fmt::format("games\\{}\\{}", gameProfileFacts().key, InResource(file)));
+    if (!adjustment)
+        return text;
+    scene_data::Report report;
+    std::optional<std::string> adjusted = scene_data::AdjustGameData(text, *adjustment, report);
+    for (const std::string &error : report.errors)
+        spdlog::error("environment: the engine's changes to {}: {}", file, error);
+    if (!adjusted)
+    {
+        spdlog::warn("environment: the engine's changes to {} are NOT applied: {}; the game's own numbers stay", file,
+                     report.ok() ? "they are made for another build of the game" : "they are broken");
+        return text;
+    }
+    spdlog::info("environment: {} is read with the engine's changes", file);
+    return std::move(*adjusted);
+}
+
+Files GameFiles()
+{
+    Files files;
+    files.read = [engine = EngineFiles()](const std::string &file) -> std::optional<std::string> {
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (!fio->LoadFile(file.c_str(), &data, &size))
+            return std::nullopt;
+        const std::unique_ptr<char[]> owned(data);
+        return Adjusted(engine, file, std::string(data, size));
+    };
+    files.exists = [](const std::string &file) { return fio->_FileOrDirectoryExists(file.c_str()); };
+    files.json_in = [](const std::string &folder) {
+        return fio->_GetPathsOrFilenamesByMask(folder.c_str(), "*.json", false);
     };
     return files;
 }

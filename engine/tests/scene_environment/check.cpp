@@ -1,6 +1,6 @@
 // The scene environment's evaluation (src/libs/scene_environment) on data written here and on the engine's own data
 // (src/libs/weather/data); "[corpus]": every lighting and rain preset of the installed game in $STORM_GAME_DIR
-// evaluated for every hour (not run without a game that has a time of day).
+// evaluated for every hour (not run without a game that has a time of day), and the engine's changes to its data.
 #include "storm/environment/evaluate.hpp"
 
 #include <algorithm>
@@ -89,6 +89,14 @@ WeatherDay Weather(std::initializer_list<int> rain, float intensity, const std::
         rows[size_t(h)][5] = "1";
     }
     return ParseWeatherDay(rows, Fields(), pre_rain, [](const std::string &e) { FAIL(e); });
+}
+
+std::string ReadFile(const std::filesystem::path &path)
+{
+    std::ifstream in(path, std::ios::binary);
+    std::stringstream text;
+    text << in.rdbuf();
+    return text.str();
 }
 
 bool Finite(const glm::vec3 &v)
@@ -618,15 +626,9 @@ TEST_CASE("every preset of an installed game for every hour", "[.corpus]")
         std::puts("NOT_RUN: set STORM_GAME_DIR to an installed game with Resource/INI/time_of_day.json");
         std::exit(77);
     }
-    const auto read = [](const fs::path &path) {
-        std::ifstream in(path, std::ios::binary);
-        std::stringstream text;
-        text << in.rdbuf();
-        return text.str();
-    };
     scene_data::Report report;
-    const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(read(ini / "time_of_day.json"), report);
-    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(read(ini / "atmosphere.json"), report);
+    const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(ReadFile(ini / "time_of_day.json"), report);
+    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(ReadFile(ini / "atmosphere.json"), report);
     REQUIRE(report.ok());
     std::map<std::string, Hours> rain;
     std::vector<std::pair<std::string, Hours>> places;
@@ -638,7 +640,7 @@ TEST_CASE("every preset of an installed game for every hour", "[.corpus]")
             if (!entry.is_regular_file() || extension != ".json")
                 continue;
             scene_data::Report r;
-            const scene_data::LightingPreset preset = scene_data::ParseLightingPreset(read(entry.path()), r);
+            const scene_data::LightingPreset preset = scene_data::ParseLightingPreset(ReadFile(entry.path()), r);
             REQUIRE(r.ok());
             const std::optional<Hours> hours = CompleteHours(preset);
             INFO(entry.path().string());
@@ -799,15 +801,9 @@ TEST_CASE("the engine's own environment data")
 {
     namespace fs = std::filesystem;
     const fs::path root = STORM_ENGINE_ENVIRONMENT;
-    const auto read = [](const fs::path &file) {
-        std::ifstream in(file, std::ios::binary);
-        std::stringstream text;
-        text << in.rdbuf();
-        return text.str();
-    };
     scene_data::Report report;
-    const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(read(root / "ini/time_of_day.json"), report);
-    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(read(root / "ini/atmosphere.json"), report);
+    const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(ReadFile(root / "ini/time_of_day.json"), report);
+    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(ReadFile(root / "ini/atmosphere.json"), report);
     for (const std::string &error : report.errors)
         UNSCOPED_INFO(error);
     CHECK(report.errors.empty());
@@ -835,7 +831,7 @@ TEST_CASE("the engine's own environment data")
         {
             scene_data::Report preset_report;
             const scene_data::LightingPreset preset =
-                scene_data::ParseLightingPreset(read(entry.path()), preset_report);
+                scene_data::ParseLightingPreset(ReadFile(entry.path()), preset_report);
             INFO(entry.path().string());
             CHECK(preset_report.errors.empty());
             CHECK(preset_report.unknown_keys.empty());
@@ -870,6 +866,57 @@ TEST_CASE("the engine's own environment data")
                 CHECK((s.ambient.r > 0.0f && s.exposure > 0.0f && s.clouds >= 0.0f && s.clouds <= 1.0f));
             }
     }
+}
+
+TEST_CASE("the engine's changes to games' data are whole and lie on no other file")
+{
+    namespace fs = std::filesystem;
+    int files = 0;
+    for (const auto &entry : fs::recursive_directory_iterator(fs::path(STORM_ENGINE_ENVIRONMENT) / "games"))
+        if (entry.is_regular_file())
+        {
+            INFO(entry.path().string());
+            scene_data::Report report;
+            CHECK_FALSE(scene_data::AdjustGameData("{}", ReadFile(entry.path()), report));
+            CHECK(report.errors.empty());
+            ++files;
+        }
+    CHECK(files > 0);
+}
+
+TEST_CASE("Caribbean Legend's night on land is brighter by the engine's changes, its other hours stay", "[.corpus]")
+{
+    namespace fs = std::filesystem;
+    const char *root = std::getenv("STORM_GAME_DIR");
+    const std::string game = root ? ReadFile(fs::path(root) / "Resource/INI/time_of_day.json") : std::string();
+    scene_data::Report report;
+    const std::optional<std::string> adjusted = scene_data::AdjustGameData(
+        game, ReadFile(fs::path(STORM_ENGINE_ENVIRONMENT) / "games/caribbean_legend/ini/time_of_day.json"), report);
+    for (const std::string &error : report.errors)
+        UNSCOPED_INFO(error);
+    REQUIRE(report.ok());
+    if (!adjusted)
+    {
+        // no exit: the other case of "[corpus]" counts
+        std::puts("NOT_RUN: the night's changes are made for another build than the game in STORM_GAME_DIR");
+        return;
+    }
+    const scene_data::TimeOfDay before = scene_data::ParseTimeOfDay(game, report);
+    const scene_data::TimeOfDay after = scene_data::ParseTimeOfDay(*adjusted, report);
+    REQUIRE(report.ok());
+    // the fill of the sky by day or by night, as the picture shows it
+    const auto fill = [](const scene_data::TimeOfDay &tod, float hour, glm::vec3 State::*sky) {
+        Inputs in{tod};
+        in.sky = true;
+        in.hour = hour;
+        const State s = Evaluate(in);
+        return s.sky_fill * (s.*sky) * s.exposure;
+    };
+    const glm::vec3 was = fill(before, 0.0f, &State::sky_night);
+    const glm::vec3 now = fill(after, 0.0f, &State::sky_night);
+    CHECK((now.r > 1.5f * was.r && now.g > 1.5f * was.g && now.b > 1.2f * was.b));
+    for (const float hour : {7.5f, 12.0f, 18.0f, 19.0f})
+        CHECK(fill(before, hour, &State::sky_day) == fill(after, hour, &State::sky_day));
 }
 
 TEST_CASE("the wind's gusts come only while it rains")
