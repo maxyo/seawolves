@@ -264,6 +264,7 @@
   "yard.title": "Верфь",
   "yard.empty_slot": "Свободное место",
   "yard.class": "класс",
+  "yard.class_alone": "Класс",
   "yard.no_ships": "На верфи нет кораблей",
   "yard.ours": "Ваши корабли",
   "yard.offers": "На продажу",

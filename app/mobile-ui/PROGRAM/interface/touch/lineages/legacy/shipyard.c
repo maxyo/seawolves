@@ -157,7 +157,7 @@ void TouchLegShipyard_Place(aref row, aref at)
 // A ship's class as the window writes it: a later game writes the figure alone ("# 4"), said here with its word.
 string TouchLegShipyard_Class(string text)
 {
-	if (strlen(text) == 1) return UiText("yard.class") + " " + text;
+	if (strlen(text) == 1) return UiText("yard.class_alone") + " " + text;
 	return text;
 }
 

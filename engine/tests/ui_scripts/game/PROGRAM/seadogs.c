@@ -132,6 +132,7 @@ more";
 object Characters[32];
 object Colonies[30];
 object NullCharacter;
+int iPriceSailor = 23;
 object TestLocation;
 ref loadedLocation;
 

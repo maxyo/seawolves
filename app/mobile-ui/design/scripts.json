@@ -338,7 +338,7 @@
             ["KEY_STRS", "text"], ["CAPTION_STRS", "text"]
           ],
           "data": {
-            "aboard": "CREW_QTY QTY_CREW_QTY", "ashore": "CREW_QTY2 QTY_CREW_QTY2", "price": "TAVERN_PRICE QTY_TAVERN_PRICE",
+            "aboard": "CREW_QTY QTY_CREW_QTY", "ashore": "CREW_QTY2 QTY_CREW_QTY2",
             "effects": {"table": "TABLE_EFFECTS", "title": "HireEffects", "word": "E"}
           }
         }

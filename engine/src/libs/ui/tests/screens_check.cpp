@@ -4057,13 +4057,13 @@ static void Amounts(const std::string &models)
     Scripted(router);
     InterfaceModel model = Load(models, "hirecrew.json");
     for (Widget &widget : model.widgets)
-        if (widget.node == "TAVERN_PRICE")
+        if (widget.node == "CREW_QTY")
             widget.label = "\xE2\x80\x94";
     router.SetInterface(model);
     model.revision += 1;
     router.SetInterface(model);
-    Expect(!surface.errors.empty() && surface.errors[0].find("TAVERN_PRICE") != std::string::npos,
-           "a price caption without its number is an error line: " + Json(surface.errors).dump());
+    Expect(!surface.errors.empty() && surface.errors[0].find("CREW_QTY") != std::string::npos,
+           "a crew without its number is an error line: " + Json(surface.errors).dump());
 
     Expect(ParseDecimal("5.3\u202F") == 5.3 && ParseDecimal("\u202F150") == 150.0 &&
                ParseDecimal(" \u00A02.5\n") == 2.5,

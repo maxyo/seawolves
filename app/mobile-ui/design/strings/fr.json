@@ -264,6 +264,7 @@
   "yard.title": "Chantier naval",
   "yard.empty_slot": "Place libre",
   "yard.class": "classe",
+  "yard.class_alone": "Classe",
   "yard.no_ships": "Aucun navire au chantier",
   "yard.ours": "Vos navires",
   "yard.offers": "À vendre",

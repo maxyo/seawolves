@@ -580,6 +580,9 @@ int iHourWait = 12;
 // The craft's window: what it makes of the hero's things (alchemy.c, items/alchemy_utilite.c).
 ref currentItem;
 int maxQtyToCraft = 0;
+
+// The hire's price of a man (hirecrew.c).
+int iPriceSailor = 64;
 bool IsShipSafeReachable = true;
 bool xiOperationBusy = false;
 object TestTools;
