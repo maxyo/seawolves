@@ -67,7 +67,7 @@ class ModelArray
 
     // Create model
     int32_t CreateModel(const char *modelName, const char *technique, int32_t level, bool isVisible = true,
-                     void *pLights = nullptr);
+                        entid_t lights = invalid_entity);
     // Delete model
     void DeleteModel(int32_t modelIndex);
     // Find model index by name

@@ -71,7 +71,6 @@ Location::Location()
     lastLoadStaticModel = -1;
     srand(duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count() | 1);
     isPause = false;
-    lights = nullptr;
     curMessage = 0;
     for (int32_t i = 0; i < sizeof(message) / sizeof(DmgMessage); i++)
         message[i].alpha = 0.0f;
@@ -732,10 +731,13 @@ void Location::Realize(uint32_t delta_time)
     enemyBarsCount = 0;
 }
 
+Lights *Location::GetLights() const
+{
+    return static_cast<Lights *>(core.GetEntityPointer(lightsid));
+}
+
 void Location::Update(uint32_t delta_time)
 {
-    lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
-
     const uint32_t max_delta_time = 500;
     const auto maxDltTime = 0.1f;
     if (delta_time > max_delta_time)
@@ -853,10 +855,9 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
     case MSG_LOCATION_MODEL_LAMPS:
         if (lastLoadStaticModel < 0)
             return 0;
-        lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
-        if (!lights)
-            return 0;
-        return lights->AddLampModel(model.ID(lastLoadStaticModel));
+        if (auto *const lights = GetLights())
+            return lights->AddLampModel(model.ID(lastLoadStaticModel));
+        return 0;
     case MSG_LOCATION_MODEL_REFLECTION:
         if (lastLoadStaticModel < 0)
             return 0;
@@ -995,7 +996,7 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
         supervisor.DelSavePositions(false);
         break;
     case MSG_LOCATION_ADD_LIGHT: {
-        lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
+        auto *const lights = GetLights();
         if (!lights)
             return false;
         const std::string &name = message.String();
@@ -1055,8 +1056,7 @@ bool Location::CheckIfLocatorExists(const char *lName)
 
 int32_t Location::LoadStaticModel(const char *modelName, const char *tech, int32_t level, bool useDynamicLights)
 {
-    lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
-    const auto im = model.CreateModel(modelName, tech, level, true, useDynamicLights ? GetLights() : nullptr);
+    const auto im = model.CreateModel(modelName, tech, level, true, useDynamicLights ? lightsid : invalid_entity);
     if (im < 0)
         return -1;
     storm::sea::OfferSceneSurf(model.ModelsPath());
@@ -1091,7 +1091,7 @@ int32_t Location::LoadStaticModel(const char *modelName, const char *tech, int32
             if (part->geo && part->geo->LostBakedLight())
             {
                 core.Trace("Location: model %s has no baked colours for this hour: lit by the lights around it", modelName);
-                core.Send_Message(model.RealizerID(im), "lip", 1, mdl->GetId(), GetLights());
+                core.Send_Message(model.RealizerID(im), "lii", 1, mdl->GetId(), lightsid);
                 break;
             }
         }
@@ -1410,7 +1410,7 @@ void Location::DeleteObjectContainer(const std::string &name)
 
 void Location::AddPropLighting(entid_t prop, const storm::location::ObjectInstance &placement)
 {
-    lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
+    auto *const lights = GetLights();
     if (!lights)
         return;
     storm::location::PropLightingRules rules;
@@ -1450,8 +1450,8 @@ void Location::AddPropLighting(entid_t prop, const storm::location::ObjectInstan
 
 void Location::RemovePropLighting(entid_t prop)
 {
-    if (auto *l = static_cast<Lights *>(core.GetEntityPointer(lightsid)))
-        l->DelLightsOf(prop);
+    if (auto *const lights = GetLights())
+        lights->DelLightsOf(prop);
     if (const auto found = propFlames_.find(prop); found != propFlames_.end())
     {
         for (const auto flame : found->second)
@@ -1583,7 +1583,7 @@ bool Location::LoadJumpPatch(const char *modelName)
     patchJump = -1;
     if (!modelName || !modelName[0])
         return false;
-    patchJump = model.CreateModel(modelName, "", 0, false, nullptr);
+    patchJump = model.CreateModel(modelName, "", 0, false);
     return patchJump >= 0;
 }
 
@@ -1615,7 +1615,7 @@ bool Location::MessageEx(const char *name, MESSAGE &message)
 {
     if (storm::iEquals(name, "DelAllLights"))
     {
-        lights->DelAllLights();
+        GetLights()->DelAllLights();
     }
     else if (storm::iEquals(name, "AddFlys"))
     {

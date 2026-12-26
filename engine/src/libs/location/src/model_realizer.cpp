@@ -13,7 +13,6 @@ extern int32_t iCausticTex[32];
 
 LocModelRealizer::LocModelRealizer()
 {
-    lights = nullptr;
     bShow = true;
 }
 
@@ -41,6 +40,7 @@ void LocModelRealizer::Realize(uint32_t delta_time) const
     {
         BOOL bLight0Enable;
         uint32_t dwLighting;
+        auto *const lights = static_cast<Lights *>(core.GetEntityPointer(lights_));
         if (lights)
         {
             rs->GetRenderState(D3DRS_LIGHTING, &dwLighting);
@@ -99,7 +99,7 @@ uint64_t LocModelRealizer::ProcessMessage(MESSAGE &message)
     {
     case 1:
         eid_model = message.EntityID();
-        lights = (Lights *)message.Pointer();
+        lights_ = message.EntityID();
         break;
     case 2:
         bShow = message.Long() != 0;

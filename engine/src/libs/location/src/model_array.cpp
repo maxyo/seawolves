@@ -30,7 +30,8 @@ ModelArray::~ModelArray()
 }
 
 // Create model
-int32_t ModelArray::CreateModel(const char *modelName, const char *technique, int32_t level, bool isVisible, void *pLights)
+int32_t ModelArray::CreateModel(const char *modelName, const char *technique, int32_t level, bool isVisible,
+                                entid_t lights)
 {
     if (!modelName || !modelName[0])
         return -1;
@@ -59,7 +60,7 @@ int32_t ModelArray::CreateModel(const char *modelName, const char *technique, in
         core.EraseEntity(id);
         return -1;
     }
-    core.Send_Message(idModelRealizer, "lip", 1, id, pLights);
+    core.Send_Message(idModelRealizer, "lii", 1, id, lights);
     core.AddToLayer(REALIZE, idModelRealizer, level);
     core.Send_Message(idModelRealizer, "ll", 2, isVisible);
     auto *m = static_cast<MODEL *>(core.GetEntityPointer(id));

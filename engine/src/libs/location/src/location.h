@@ -123,6 +123,7 @@ class Location : public Entity
         return model.StillSignature();
     }
 
+    // The location's lights, looked up by id at every use
     Lights *GetLights() const;
 
     VRenderer *GetRS() const;
@@ -275,7 +276,6 @@ class Location : public Entity
     entid_t blood{};
 
     entid_t lightsid{};
-    Lights *lights; // Pointer for the current frame
 
     entid_t loceffectsid{};
 
@@ -323,11 +323,6 @@ inline VRenderer *Location::GetRS() const
 inline bool Location::VisibleTest(const glm::vec3 &p1, const glm::vec3 &p2)
 {
     return model.VisibleTest(p1, p2);
-}
-
-inline Lights *Location::GetLights() const
-{
-    return lights;
 }
 
 // Trace the ray through the location
