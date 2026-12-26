@@ -48,6 +48,7 @@ class Files final : public VFILE_SERVICE
     bool LoadFile(const char *, char **, uint32_t *) override { Unmodelled(); }
     std::unique_ptr<INIFILE> CreateIniFile(const char *, bool) override { Unmodelled(); }
     std::unique_ptr<INIFILE> OpenIniFile(const char *) override { Unmodelled(); }
+    std::unique_ptr<INIFILE> OpenIniText(const char *, std::string) override { Unmodelled(); }
     void ScanResourcePaths() override { Unmodelled(); }
     uint64_t GetPathFingerprint(const std::filesystem::path &) override { Unmodelled(); }
     // clang-format on
