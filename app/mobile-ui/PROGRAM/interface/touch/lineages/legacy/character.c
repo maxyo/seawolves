@@ -288,6 +288,13 @@ bool TouchLegCharacter_GameOn(int slot)
 	return UiGameInt("nCurScrollNum") == slot;
 }
 
+// Whether the game holds `row` of its chooser (character_all.c nCurScrollOfficerNum): taken in its next frame too, and
+// ACCEPT_ADD_OFFICER appoints that one, whichever row the list shows chosen.
+bool TouchLegCharacter_ChooserOn(aref row)
+{
+	return row.value == "1" && UiGameInt("nCurScrollOfficerNum") == sti(row.index);
+}
+
 // The selected post of the list (its slot), -1 none.
 int TouchLegCharacter_PostShown(aref model)
 {
@@ -477,9 +484,11 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 	}
 	if (kind == "post")
 	{
-		if (window == "remove" || window == "assign") { TouchLegCharacter_Step("", "", ""); return false; }
+		// A window of the post opened is the game's answer, its refusal ("message") too: the player's to read.
+		bool opened = TouchLegCharacter.step.stage == "open";
+		if (window == "remove" || window == "assign" || (opened && window != "")) { TouchLegCharacter_Step("", "", ""); return false; }
 		if (window != "") return TouchLegCharacter_CloseWindow(model);
-		if (TouchLegCharacter_PostShown(model) != sti(what) || TouchLegCharacter.step.stage == "open") return false;
+		if (TouchLegCharacter_PostShown(model) != sti(what) || opened) return false;
 		// The game opens the post it holds, which it takes from the list in its next frame (ProcessFrame), a change
 		// no model shows: built again until it has.
 		if (!TouchLegCharacter_GameOn(sti(what)))
@@ -507,6 +516,11 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 			return false;
 		}
 		if (row.value != "1") return false;
+		if (!TouchLegCharacter_ChooserOn(row))
+		{
+			UiRebuild();
+			return true;
+		}
 		TouchLegCharacter_Step("", "", "");
 		if (!UiOffers("ACCEPT_ADD_OFFICER", "press")) UiError("character: the post chooser refuses its row " + what);
 		UiSend("ACCEPT_ADD_OFFICER", "press", "");
@@ -631,7 +645,7 @@ void TouchAdpCharacter_Assign(aref ui, int candidate)
 	TouchLegCharacter_Step("assign", candidate, "");
 	TouchLegCharacter.step.character = TouchLegLib_ListCharacter("PASSENGERSLIST", row);
 	TouchLegCharacter.step.post = TouchLegCharacter_PostShown(model);
-	if (row.value == "1")
+	if (TouchLegCharacter_ChooserOn(row))
 	{
 		TouchLegCharacter_Step("", "", "");
 		UiSend("ACCEPT_ADD_OFFICER", "press", "");

@@ -733,6 +733,8 @@ object TestPassengers;
 // The window's current slot of its list (character_all.c, shipyard.c), which it opens, dismisses and deals with: the
 // first, unless a case's `game` gives another.
 int nCurScrollNum = 0;
+// ... and of its chooser of officers, which it appoints.
+int nCurScrollOfficerNum = 0;
 
 int GetMainCharacterIndex()
 {

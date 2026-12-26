@@ -1199,7 +1199,8 @@
     }
    ],
    "game": {
-    "nCurScrollNum": 2
+    "nCurScrollNum": 2,
+    "nCurScrollOfficerNum": 1
    },
    "props": {
     "card": {
@@ -1631,6 +1632,235 @@
    ],
    "calls": [
     "send OK_BUTTON_ERROR press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the game refuses the post it was asked to open with its notice: left for the player, not closed for them",
+   "capability": "character",
+   "like": 0,
+   "game": {
+    "nCurScrollNum": 2
+   },
+   "props": {
+    "card": {
+     "actions": [],
+     "energy": {
+      "text": "100",
+      "value": 100
+     },
+     "facts": [],
+     "health": {
+      "text": "60",
+      "value": 100
+     },
+     "lines": [
+      {
+       "k": "Authority",
+       "v": "49 / 100"
+      }
+     ],
+     "portrait": {
+      "texture": "portrait:201",
+      "uv": ""
+     },
+     "roles": "Captain",
+     "sub": "Rank 1",
+     "title": "Hero"
+    },
+    "dialog": null,
+    "headerSection": "hero",
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
+     "columns": [
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "5"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "2"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "7"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "cannon",
+         "id": "ship:Cannons",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "3"
+        }
+       ]
+      }
+     ],
+     "words": [
+      {
+       "added": "",
+       "id": "special:Strength",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Perception",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "7"
+      }
+     ]
+    },
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "tabs": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "Officers",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "Passengers",
+       "selected": false
+      }
+     ],
+     "title": "<hero.subjects>"
+    },
+    "tab": "skills",
+    "tabs": [
+     {
+      "badge": "",
+      "id": "skills",
+      "label": "<hero.tab_skills>",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "id": "perks1",
+      "label": "Personal",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "perks2",
+      "label": "Ship",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "officers",
+      "label": "<hero.tab_officers>",
+      "selected": false
+     }
+    ],
+    "title": ""
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-tabs",
+     "select",
+     "officers"
+    ],
+    [
+     "build"
+    ],
+    [
+     "post-2",
+     "",
+     ""
+    ],
+    [
+     "shows",
+     {
+      "node": "TEXT_ERROR",
+      "type": "text",
+      "label": "No fighter is changed here",
+      "index": 0
+     }
+    ],
+    [
+     "shows",
+     {
+      "node": "OK_BUTTON_ERROR",
+      "type": "button",
+      "label": "Ok",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ],
+    [
+     "answer",
+     "applied"
+    ]
+   ],
+   "calls": [
+    "rebuild",
+    "send CHARACTERS_SCROLL#2 activate 2:2",
     "hold"
    ]
   },

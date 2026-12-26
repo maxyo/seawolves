@@ -8,6 +8,8 @@ object PlayerProfile;
 // The current slot of the open window's list (character_all.h; the ships of the yard, the posts of the skills): the
 // first, unless a case's `game` gives it.
 int nCurScrollNum = 0;
+// ... and of its chooser of officers, which it appoints.
+int nCurScrollOfficerNum = 0;
 
 #event_handler("GameTick", "GameTick");
 

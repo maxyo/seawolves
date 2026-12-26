@@ -457,6 +457,9 @@
 - Орудия: дальность, урон и перезарядка стоят рядом с весом, а число орудий в трюме и в магазине больше не прячется под затемнением.
 - Герой в «Каждому своё»: в сведениях по портрету назван опыт до следующего ранга, прежде там стояли числа без подписи.
 - Сделки: описание вещи идёт строками, как его пишет игра; характеристики пушки стоят одной строкой.
+- Исправлено: на пост назначался не тот офицер, которого выбрали в списке, если выбран был не первый.
+- Исправлено: когда игра не даёт сменить абордажников, касание поста показывает её сообщение, а не проходит молча.
+- Caribbean Legend: окно найма матросов открывается и тогда, когда после загрузки игры его открыли раньше других.
 
 **English**
 
@@ -935,6 +938,9 @@
 - Guns: range, damage and reload stand beside the weight, and how many the hold and the store have is no longer hidden under the fade.
 - The hero in To Each His Own: the sheet under the portrait names the experience towards the next rank instead of bare numbers.
 - Deals: a thing's description keeps the game's own lines; a gun's figures stand in one line.
+- Fixed: a post was given to another officer than the one chosen in the list, unless the first one was chosen.
+- Fixed: when the game does not let you change boarders, a tap on the post shows its message instead of doing nothing.
+- Caribbean Legend: the crew hiring window opens even when it is the first window opened after a game is loaded.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

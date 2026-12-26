@@ -1443,6 +1443,53 @@ TEST_CASE("a post is opened only once the game holds it")
     CHECK(held.front() == "send CHARACTERS_SCROLL#2 activate 1:2");
 }
 
+// The chooser likewise (nCurScrollOfficerNum): its button appoints the officer the game holds, whichever row the list
+// shows chosen.
+TEST_CASE("an officer is appointed only once the game holds them")
+{
+    Vm vm;
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const Json fixture = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/character.json"));
+    storm::ui::InterfaceModel model;
+    REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(4).at("model").dump(), model));
+    const auto spec = PackScreen("hero");
+    const auto &screen = Screen(vm, "character");
+    Calls calls(*spec);
+    const auto choose = [&](int row) {
+        for (auto &widget : model.widgets)
+            if (widget.node == "PASSENGERSLIST")
+                widget.value = widget.index == row ? "1" : "0";
+        calls.widgets = model.widgets;
+    };
+    const auto build = [&](int held, const char *answer) {
+        SetGame(Json{{"game", {{"nCurScrollOfficerNum", held}}}});
+        calls.calls.clear();
+        calls.answer = answer;
+        port.Build(screen, calls.Admitted(screen), calls);
+        calls.first = false;
+        return calls.calls;
+    };
+    const auto tap = [&] {
+        calls.calls.clear();
+        port.Event(screen, "candidate-31", "", "", calls);
+        return calls.calls;
+    };
+    using Sent = std::vector<std::string>;
+    choose(0);
+    build(0, "");
+    CHECK(tap() == Sent{"send PASSENGERSLIST#1 select ", "hold"});
+    // The list shows the second chosen, the game still holds the first: the button would appoint the first.
+    choose(1);
+    CHECK(build(0, "applied") == Sent{"rebuild", "await"});
+    CHECK(build(1, "applied") == Sent{"send ACCEPT_ADD_OFFICER press ", "await"});
+    // Tapped while the list shows them and the game does not hold them yet: chosen again, not appointed.
+    build(0, "");
+    CHECK(tap() == Sent{"send PASSENGERSLIST#1 select ", "hold"});
+    build(1, "");
+    CHECK(tap() == Sent{"send ACCEPT_ADD_OFFICER press ", "hold"});
+}
+
 TEST_CASE("the trade book's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("tradebook", "tradebook");
