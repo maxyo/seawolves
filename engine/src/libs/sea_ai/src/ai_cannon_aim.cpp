@@ -66,17 +66,36 @@ entid_t AICannonAim::FireCamera()
     return fireCamera_;
 }
 
+AICannonAim::Aimed AICannonAim::CurrentBoard()
+{
+    VDATA *answer = core.Event("GetCurBort");
+    const char *board = nullptr, *locator = nullptr;
+    if (!answer || !answer->IsArray() || !answer->Get(board, 0) || !board || !answer->Get(locator, 1) || !locator)
+        throw std::runtime_error("sea AI: GetCurBort gave no board and camera place for the aiming camera");
+    return {board, locator};
+}
+
+bool AICannonAim::Resume()
+{
+    const auto [board, locator] = CurrentBoard();
+    const auto *bort = ship_->GetCannonController()->FindBort(board);
+    if (!bort)
+    {
+        spdlog::error("sea AI: a save made in the aiming camera aims board '{}', which the ship has not", board);
+        return false;
+    }
+    core.Send_Message(core.GetEntityId("SEA_CAMERAS"), "liasf", AI_CAMERAS_SET_CAMERA, FireCamera(),
+                      ship_->GetACharacter(), locator.c_str(), bort->fFireDir);
+    Enter();
+    return true;
+}
+
 void AICannonAim::Enter()
 {
-    // GetCurBort answers {board, camera locator}.
-    VDATA *answer = core.Event("GetCurBort");
-    const char *board = nullptr;
-    if (!answer || !answer->IsArray() || !answer->Get(board, 0) || !board)
-        throw std::runtime_error("sea AI: GetCurBort gave no board for the aiming camera");
+    const std::string board = CurrentBoard().board;
     auto *bort = ship_->GetCannonController()->FindBort(board);
     if (!bort)
-        throw std::runtime_error(std::string("sea AI: the aiming camera aims board '") + board +
-                                 "', which the ship has not");
+        throw std::runtime_error("sea AI: the aiming camera aims board '" + board + "', which the ship has not");
     board_ = board;
 
     ATTRIBUTES *a = crosshair_;

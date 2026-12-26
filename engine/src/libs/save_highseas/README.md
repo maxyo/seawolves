@@ -85,7 +85,9 @@ game's layout into this engine's: an eight-digit byte count and the bytes, befor
   of -1 announces a second one and, when that is not 0, two more fields per board; versions 2 and 5 add one word and
   four;
 - the player's aim: from version 4 the game keeps its whole aim, this engine its target only, which starts anew;
-- the fire camera, of which this engine keeps nothing, and the goods afloat after the forts, which it does not save.
+- the fire camera, of which this engine keeps nothing: a save made in the aiming view (the player's aim says so) goes on
+  in it, looking along the board the scripts name;
+- the goods afloat after the forts, which this engine does not save.
 
 The forts come last with one cannon per locator of the loaded model, uncounted: they pass unread.
 

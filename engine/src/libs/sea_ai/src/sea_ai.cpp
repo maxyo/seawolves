@@ -425,6 +425,10 @@ void SEA_AI::Load(const char *pStr)
     if (AIFort::pAIFort)
         AIFort::pAIFort->Load(&SL);
     Helper.Init();
+
+    for (auto *ship : AIShip::AIShips)
+        if (ship->GetCameraController())
+            ship->GetCameraController()->ResumeAimingCamera();
 }
 
 uint32_t SEA_AI::AttributeChanged(ATTRIBUTES *pAttribute)

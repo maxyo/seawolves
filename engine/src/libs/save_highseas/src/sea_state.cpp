@@ -171,7 +171,7 @@ class Converter
         Buffer(kScreen);
         Copy(5 * kWord);
         CopyPointer("character");
-        // This engine's fire camera stands where the aim puts it and keeps nothing.
+        // This engine's fire camera keeps nothing: the player's aim, saved with his ship, puts it on its board again.
         Buffer(kTriangle, false);
         Skip(9 * kWord + 2 * kVector);
         Buffer(kScreen, false);

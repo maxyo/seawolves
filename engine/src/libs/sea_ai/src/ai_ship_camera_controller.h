@@ -55,6 +55,8 @@ class AIShipCameraController
     // AI_MESSAGE_FIRE_CAMERA_RESET: the broadside aim takes the board the scripts name (GetCurBort); _EXIT: it is left.
     void EnterAimingCamera();
     void LeaveAimingCamera();
+    // Once the whole sea is read: a save made in the aiming camera goes on in it.
+    void ResumeAimingCamera();
 
     AIShipCameraController(AIShip *);
     ~AIShipCameraController();

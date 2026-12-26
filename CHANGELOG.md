@@ -529,6 +529,8 @@
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
 - Исправлено: если файл анимации персонажа или модели предмета у него в руках не читается, игра больше не вылетает —
   предмета просто не видно.
+- Caribbean Legend: сохранения, сделанные игрой из Steam на компьютере, видны в списке со своей картинкой и загружаются,
+  в том числе в море.
 
 **English**
 
@@ -1082,6 +1084,7 @@
   inside its frame.
 - Fixed: when a character's animation file, or the model of a thing it carries, cannot be read, the game no longer
   crashes; the thing is simply not seen.
+- Caribbean Legend: saves made by the Steam game on a computer are listed with their picture and load, at sea too.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

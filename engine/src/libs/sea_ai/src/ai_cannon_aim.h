@@ -26,6 +26,9 @@ class AICannonAim
 
     // The board the scripts name (GetCurBort) becomes the aimed one; the camera learns its turn limits.
     void Enter();
+    // The same for a save made in the aiming camera, which keeps neither the camera nor its aim: the camera looks along
+    // the board the scripts name. False, said in the log, for a ship without that board.
+    bool Resume();
     // The aiming camera is left: its reticle off, the target dropped.
     void Leave();
     // The character of the ship or fort the aim is on, nullptr outside the aiming camera.
@@ -44,6 +47,13 @@ class AICannonAim
     bool Fire();
 
   private:
+    // What the scripts answer to GetCurBort: the board and the camera's locator on the ship.
+    struct Aimed
+    {
+        std::string board, locator;
+    };
+    static Aimed CurrentBoard();
+
     struct Ball
     {
         glm::vec3 pos{};

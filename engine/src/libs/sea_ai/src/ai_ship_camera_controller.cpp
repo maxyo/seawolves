@@ -234,6 +234,19 @@ void AIShipCameraController::EnterAimingCamera()
         ship->SetAimingView(true);
 }
 
+void AIShipCameraController::ResumeAimingCamera()
+{
+    // Without a FIRE_CAMERA the scripts' camera inside the ship is the deck's, which its own state restores.
+    if (isCameraOutside() || !core.GetEntityPointer(core.GetEntityId("FIRE_CAMERA")))
+        return;
+    if (!aim_)
+        aim_ = std::make_unique<AICannonAim>(GetAIShip(), pACrosshair);
+    if (!aim_->Resume())
+        return;
+    if (SHIP_BASE *ship = GetAIShip()->GetShipBasePointer())
+        ship->SetAimingView(true);
+}
+
 void AIShipCameraController::LeaveAimingCamera()
 {
     if (!aim_)
