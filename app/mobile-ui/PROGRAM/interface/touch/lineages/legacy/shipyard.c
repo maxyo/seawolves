@@ -166,10 +166,10 @@ void TouchLegShipyard_Place(aref row, aref at)
 	if (!free) TouchLegLib_Image(row, image);
 }
 
-// A ship's class as the window writes it: a later game writes the figure alone ("# 4"), said here with its word.
+// A ship's class as the window writes it: a later game writes the figure alone ("# 4"), said here with its word, the two on one line.
 string TouchLegShipyard_Class(string text)
 {
-	if (strlen(text) == 1) return UiText("yard.class_alone") + " " + text;
+	if (strlen(text) == 1) return UiText("yard.class_alone") + " " + text;
 	return text;
 }
 

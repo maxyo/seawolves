@@ -87,7 +87,7 @@ static void CheckProps()
     ship.skills[1] = 8;
     const Json p = SpyglassProps(ship, hud);
     Expect(p["empty"] == false && p["nation"] == "nation-spain" &&
-               p["sub"] == "<menu.nation_spain> · галеон, 2 <yard.class>",
+               p["sub"] == "<menu.nation_spain> · галеон, 2\xC2\xA0<yard.class>",
            "ship: flag, nation · type, class");
     Expect(p["bars"].size() == 1 && p["bars"][0]["value"] == 64, "only the bars the telescope shows");
     Expect(p["facts"].size() == 1 && p["facts"][0]["v"] == "32 <common.of> 36", "cannons «32 из 36»");

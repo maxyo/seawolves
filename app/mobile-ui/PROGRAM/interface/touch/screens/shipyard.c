@@ -224,7 +224,7 @@ void TouchShipyard_Offers(aref game, aref view)
 		              selected = offer.selected, disabled = !sti(offer.can) || CheckAttribute(game, "window"),
 		              reason = offer.reason};
 		if (offer.meta != "" && offer.guns != "") row.meta = row.meta + " · ";
-		if (offer.meta != "") row.meta = row.meta + UiText("yard.class") + " " + offer.meta;
+		if (offer.meta != "") row.meta = row.meta + UiText("yard.class") + " " + offer.meta;
 		aref at = TouchLib_Add(offers, "o");
 		CopyAttributes(at, &row);
 		aref image;
@@ -277,7 +277,7 @@ void TouchShipyard_Detail(aref game, aref view)
 	makearef(detail, view.detail);
 	detail.title = card.name;
 	detail.sub = card.type;
-	if (card.rank != "") detail.sub = detail.sub + " · " + UiText("yard.class") + " " + card.rank;
+	if (card.rank != "") detail.sub = detail.sub + " · " + UiText("yard.class") + " " + card.rank;
 	detail.about = card.text != "";
 	if (card.text != "")
 	{

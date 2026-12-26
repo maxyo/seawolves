@@ -68,7 +68,7 @@ void TouchShip_Card(aref game, aref view)
 	makearef(ship, game.ship);
 	card.title = ship.name;
 	card.sub = ship.type;
-	if (ship.rank != "") card.sub = ship.type + " · " + UiText("yard.class") + " " + ship.rank;
+	if (ship.rank != "") card.sub = ship.type + " · " + UiText("yard.class") + " " + ship.rank;
 	card.captain = UiText("ship.captain") + " " + ship.captain;
 	if (sti(ship.companion)) card.captain = UiText("ship.companion") + " " + ship.captain;
 	card.rename = ship.rename;

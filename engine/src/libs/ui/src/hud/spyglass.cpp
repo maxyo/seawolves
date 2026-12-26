@@ -55,7 +55,7 @@ Json SpyglassProps(const Spyglass &s, Hud &hud)
         props["nation"] = "";
     std::string type = fort ? hud.Text("spy.fort") : s.type;
     if (s.ship_class > 0)
-        type += (type.empty() ? "" : ", ") + std::to_string(s.ship_class) + " " + hud.Text("yard.class");
+        type += (type.empty() ? "" : ", ") + std::to_string(s.ship_class) + "\xC2\xA0" + hud.Text("yard.class");
     if (!type.empty())
         sub += (sub.empty() ? "" : " · ") + type;
     props["sub"] = sub;
