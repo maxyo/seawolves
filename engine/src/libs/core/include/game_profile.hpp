@@ -97,6 +97,9 @@ struct GameProfileFacts
     // characters for every game.
     bool text_positions_in_characters;
     StateModel state_model;
+    // The language whose pictures the game shows where it ships none in the player's (Caribbean Legend ships its maps
+    // in Russian, English and Chinese only); empty: a game that ships them in every language it has.
+    std::string_view pictures_language;
 };
 
 namespace profile_rows
@@ -130,9 +133,11 @@ inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
      false,
      NumberModel::Narrow,
      false,
-     StateModel::Storm},
+     StateModel::Storm,
+     {}},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas,
+     "english"},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

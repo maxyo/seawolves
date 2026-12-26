@@ -126,6 +126,19 @@ std::optional<std::string> ResolveTextureFile(std::string_view name,
     }
 }
 
+std::optional<std::string> TextureNameInLanguage(std::string_view name, std::string_view language,
+                                                 std::string_view other)
+{
+    const std::string wanted = Lower(language);
+    if (wanted.empty() || other.empty() || wanted == Lower(other))
+        return std::nullopt;
+    size_t start = 0;
+    for (size_t end; (end = name.find_first_of("\\/", start)) != std::string_view::npos; start = end + 1)
+        if (Lower(name.substr(start, end - start)) == wanted)
+            return std::string(name.substr(0, start)).append(other).append(name.substr(end));
+    return std::nullopt;
+}
+
 namespace
 {
 // "Resource\\Textures\\Ships\\Rig1.tga.tx" -> "rig1": the file part without .tx and one image extension.

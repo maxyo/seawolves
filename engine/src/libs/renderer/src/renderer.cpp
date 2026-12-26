@@ -19,8 +19,8 @@
 #include "android_render_resolution.hpp"
 #include "auto_preset.hpp"
 #include "bench.hpp"
-#include "../../xinterface/src/string_service.h"
 #endif
+#include "../../xinterface/src/string_service.h"
 
 #include "app_events.hpp"
 #include "app_ui_names.hpp"
@@ -2143,7 +2143,8 @@ void Renderer::FindTextureInTree(const std::string &name)
 {
     // A location's lightmaps are its own light set's (lighting\<set>\...): never another folder's.
     if (textureFiles_.contains(name) ||
-        storm::iEquals(std::string_view(name).substr(0, 9), std::string_view("lighting\\")) || TextureFile(name))
+        storm::iEquals(std::string_view(name).substr(0, 9), std::string_view("lighting\\")) || TextureFile(name) ||
+        FindTextureInPicturesLanguage(name))
         return;
     storm::texture::TextureTree::Found found = Tree().Find(name);
     if (found.file)
@@ -2155,6 +2156,24 @@ void Renderer::FindTextureInTree(const std::string &name)
              !storm::render::KnownMissingGameTexture(name.c_str()))
         spdlog::error("texture {}: not where it is named, and {} folders hold that name: {}", name,
                       found.folders.size(), fmt::join(found.folders, ", "));
+}
+
+bool Renderer::FindTextureInPicturesLanguage(const std::string &name)
+{
+    const std::string_view pictures = storm::gameProfileFacts().pictures_language;
+    if (pictures.empty())
+        return false;
+    auto *strings = static_cast<VSTRSERVICE *>(core.GetService("STRSERVICE"));
+    const char *language = strings ? strings->GetLanguage() : nullptr;
+    if (!language) // no language yet: nothing of the game's is drawn in one
+        return false;
+    const std::optional<std::string> other = storm::texture::TextureNameInLanguage(name, language, pictures);
+    std::optional<std::string> file = other ? TextureFile(*other) : std::nullopt;
+    if (!file)
+        return false;
+    spdlog::warn("texture {}: the game has none in {}, its {} one is shown", name, language, pictures);
+    textureFiles_.emplace(name, std::move(*file));
+    return true;
 }
 
 int32_t Renderer::FindLoadedTexture(const std::string &name, uint32_t hash, uint32_t pixels) const

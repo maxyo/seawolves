@@ -280,6 +280,18 @@ void test_names()
     CHECK(resolved("resource\\skins\\ships\\canvas.tga") == "resource\\skins\\ships\\canvas.dds");
     CHECK(resolved("resource\\skins\\ships\\wall.dds") == "none"); // not another folder's file of that name
 
+    // The folder of a language, in any case and at any depth; a file's own name is not a folder.
+    const auto inEnglish = [](const char *name, const char *language) {
+        return TextureNameInLanguage(name, language, "english").value_or("none");
+    };
+    CHECK(inEnglish("INTERFACES\\MAPS\\GERMAN\\MAP_GOOD.TGA", "German") ==
+          "INTERFACES\\MAPS\\english\\MAP_GOOD.TGA");
+    CHECK(inEnglish("german/map.tga", "german") == "english/map.tga");
+    CHECK(inEnglish("maps\\germany\\map.tga", "german") == "none");
+    CHECK(inEnglish("maps\\german", "german") == "none");
+    CHECK(inEnglish("maps\\english\\map.tga", "english") == "none");
+    CHECK(inEnglish("maps\\\\map.tga", "") == "none");
+
     // A name in no folder it names: the one folder of the game's textures that holds its base name.
     const TextureTree tree({"resource\\textures\\buildings\\dirtK2.dds",
                             "resource\\textures\\Ships\\Other\\Rig1.tga.tx",
