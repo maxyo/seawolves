@@ -1292,6 +1292,7 @@ TEST_CASE("the map screen's script gives the pack screen the props and actions o
 TEST_CASE("the character screen's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("hero", "character");
+    CheckCases("hero", "character_cl");
 }
 
 // The game takes the list's current slot into its own (nCurScrollNum) a frame after a selection, and opens the post it

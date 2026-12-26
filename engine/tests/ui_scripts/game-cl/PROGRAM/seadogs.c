@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[32];
+object Interfaces[33];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -46,6 +46,7 @@ void Main()
 	Interfaces[29].IniFile = "RESOURCE\INI\INTERFACES\encyclopedia.ini";
 	Interfaces[30].IniFile = "RESOURCE\INI\INTERFACES\itemsbox.ini";
 	Interfaces[31].IniFile = "RESOURCE\INI\INTERFACES\boal_dice.ini";
+	Interfaces[32].IniFile = "RESOURCE\INI\INTERFACES\abilities.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -57,6 +58,7 @@ void Main()
 	TestNationsWindow();
 	TestAlchemyWindow();
 	TestDiceWindow();
+	TestAbilitiesWindow();
 }
 
 // The shipyard's scroll of our ships (its FillShipsScroll): the class alone, no price; a free place is its captain only.
@@ -694,4 +696,152 @@ void TestDiceWindow()
 	}
 	DiceState.Hero.Result.Type = "";
 	DiceState.Comp.Result.Type = "";
+}
+
+// The skills' window (abilities.c): its list's current slot, the posts of the list, the perks it draws. A perk the hero
+// has is in his TestPerks; the others cost their `cost` points, some a rank, some another perk.
+int nCurScrollNum = -1;
+object ChrPerksList;
+
+void TestPerk(string id, string base, int cost)
+{
+	ChrPerksList.list.(id).BaseType = base;
+	ChrPerksList.list.(id).cost = cost;
+}
+
+void TestAbilitiesWindow()
+{
+	TestPerk("fasthands", "self", 1);
+	TestPerk("ammorig", "self", 2);
+	ChrPerksList.list.ammorig.condition.fasthands = "";
+	TestPerk("chance", "self", 1);
+	ChrPerksList.list.chance.rank = 5;
+	TestPerk("flagEng", "self", 0);
+	Characters[1].rank = 1;
+	Characters[2].rank = 3;
+	Characters[3].rank = 2;
+	Characters[1].chr_ai.energy = 100;
+	Characters[1].reputation.authority = "Unknown";
+	Characters[1].perks.FreePoints_self = 0;
+	Characters[1].perks.FreePoints_ship = 0;
+	Characters[1].TestPerks.fasthands = 1;
+	// (the free posts' captions; the two people's are the items' own)
+	string roles[8] = {"Boatswain", "Gunner", "Surgeon", "Purser", "Carpenter", "Fighter", "Fighter", "Fighter"};
+	for (int n = 0; n < 8; n++)
+	{
+		string pic = "pic" + (n + 3);
+		GameInterface.CHARACTERS_SCROLL.(pic).str1 = "#" + roles[n];
+	}
+}
+
+int GetMainCharacterIndex()
+{
+	return 1;
+}
+
+int GetMoneyForOfficerFull(ref chr)
+{
+	return 1500;
+}
+
+int LAi_GetCharacterHP(ref chr)
+{
+	return 60;
+}
+
+int LAi_GetCharacterMaxHP(ref chr)
+{
+	return 60;
+}
+
+int LAi_GetCharacterMaxEnergy(ref chr)
+{
+	return 100;
+}
+
+int GetSkillValue(ref chr, string type, string skill)
+{
+	return 10;
+}
+
+string GetSkillNameByIdx(int k)
+{
+	return "";
+}
+
+string GetOfficerTypeByNum(int slot)
+{
+	string posts[10] = {"", "navigator", "boatswain", "cannoner", "doctor", "treasurer", "carpenter", "fighter", "fighter", "fighter"};
+	if (slot > 9) return "";
+	return posts[slot];
+}
+
+int GetPassengersQuantity(ref chr)
+{
+	return 1;
+}
+
+int GetPassenger(ref chr, int k)
+{
+	return 3;
+}
+
+void DelBakSkillAttr(ref chr)
+{
+}
+
+int GetFreePoints_SelfRate(ref chr)
+{
+	return 11;
+}
+
+int GetFreePoints_ShipRate(ref chr)
+{
+	return 11;
+}
+
+int GetPerkPrice(ref perk)
+{
+	return sti(perk.cost);
+}
+
+bool GetOfficersPerkUsing(ref chr, string perk)
+{
+	return false;
+}
+
+string GetConvertStrB(string key, string file)
+{
+	return key;
+}
+
+string GetPerkDescribe(aref perk, ref chr)
+{
+	return "What " + GetAttributeName(perk) + " does";
+}
+
+// The game's two answers about a perk: whether it is given now, and whether its window offers it to this person at all.
+bool CanTakePerk(ref chr, aref perk, ref reason)
+{
+	string id = GetAttributeName(perk);
+	string points = "FreePoints_" + perk.BaseType;
+	if (CheckAttribute(chr, "TestPerks." + id)) reason = "alreadyHave";
+	else if (CheckAttribute(perk, "rank") && sti(chr.rank) < sti(perk.rank)) reason = "notEnoughRank";
+	else if (sti(chr.perks.(points)) < GetPerkPrice(perk)) reason = "notEnoughPoints";
+	else if (CheckAttribute(perk, "condition.fasthands") && !CheckAttribute(chr, "TestPerks.fasthands")) reason = "perksRequired";
+	return reason == "";
+}
+
+bool CouldTakePerk(ref chr, ref perk, ref reason)
+{
+	return findSubStr(GetAttributeName(perk), "flag", 0) != 0;
+}
+
+string GetCharPerkInterfaceState(ref chr, aref perk)
+{
+	string reason = "";
+	CanTakePerk(chr, perk, &reason);
+	if (reason == "alreadyHave") return "active";
+	if (reason == "") return "available";
+	return "locked";
 }
