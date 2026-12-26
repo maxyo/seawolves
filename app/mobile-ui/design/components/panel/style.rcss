@@ -34,3 +34,5 @@ c-panel.tone-parchment.framed { border: 1dp @{color.inkMuted/.55}; }
 /* aged: the sheet itself is drawn by ui-paper (torn edge, fibres, foxing, shadow) */
 c-panel.aged { color: @{color.inkAged}; decorator: none; shadow: none; overflow: visible; }
 c-panel.aged > .inner, c-panel.aged > .title { z-index: 3; }
+/* what scrolls ends on the paper, clear of the torn edge (its bites are 2.6 dp deep) */
+c-panel.aged > .inner { margin: 4dp 0; }

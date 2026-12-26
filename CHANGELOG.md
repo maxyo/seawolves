@@ -496,6 +496,8 @@
 - Таблица навыков: характеристики стоят над своими навыками, а на узком экране — по три в ряд; на низком экране видны
   все навыки.
 - «Мысли вслух»: между листом действий и разговором больше не вспыхивает управление.
+- Картинки в окнах и портрет героя появляются сразу, без кадра с пустой заглушкой.
+- Уроки и длинные тексты: при прокрутке строки больше не вылезают за рваный край бумаги.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
 - Исправлено: если файл анимации персонажа или модели предмета у него в руках не читается, игра больше не вылетает —
@@ -1016,6 +1018,8 @@
 - The table of skills: the characteristics stand over their own skills, three a row on a narrow screen; on a low screen
   every skill is seen.
 - "Thinking aloud": the controls no longer flash between the list of actions and the talk.
+- Pictures in the windows and the hero's portrait are there at once, without a frame of an empty placeholder.
+- Lessons and long texts: scrolled lines no longer run past the torn edge of the paper.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays
   inside its frame.
