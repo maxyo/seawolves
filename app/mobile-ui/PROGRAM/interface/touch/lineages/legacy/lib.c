@@ -409,6 +409,12 @@ bool TouchLegLib_Reached(aref model, string row, aref out)
 void TouchLegLib_Confirm(aref model, int amount, string row)
 {
 	TouchLegLib_Offer(model, amount, row);
+	TouchLegLib_Accept(model, row);
+}
+
+// The window's OK for the amount it holds.
+void TouchLegLib_Accept(aref model, string row)
+{
 	object press = {node = TouchLegLib_Ok(model), verb = "press", value = "", guard = row};
 	UiSendTo(&press);
 }
