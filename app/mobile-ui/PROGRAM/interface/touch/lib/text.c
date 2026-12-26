@@ -79,19 +79,163 @@ string TouchLib_Sum(string text)
 	return TouchLib_Cut(text, 0, to);
 }
 
-// 1500 -> "1 500".
-string TouchLib_Thousands(int value)
+// The thousands separator: a thin no-break space, as the templates' num writes it.
+string TouchLib_Thin()
 {
-	string digits = "" + abs(value);
+	return " ";
+}
+
+// "1500" -> "1 500": the digits of a whole number grouped by thousands.
+string TouchLib_Group(string digits)
+{
 	string out = "";
 	int size = strlen(digits);
 	for (int i = 0; i < size; i++)
 	{
-		if (i > 0 && (size - i) % 3 == 0) out += " ";
+		if (i > 0 && (size - i) % 3 == 0) out += TouchLib_Thin();
 		out += strcut(digits, i, i);
 	}
-	if (value < 0) return "-" + out;
 	return out;
+}
+
+// 1500 -> "1 500".
+string TouchLib_Thousands(int value)
+{
+	if (value < 0) return "-" + TouchLib_Group("" + abs(value));
+	return TouchLib_Group("" + value);
+}
+
+// The length in bytes of the space at `at` (plain, no-break, narrow no-break: the games write their thousands with any),
+// 0 for none.
+int TouchLib_Gap(string text, int at)
+{
+	string gaps[3] = {" ", " ", " "};
+	for (int n, string gap: gaps)
+	{
+		int size = strlen(gap);
+		if (at + size <= strlen(text) && TouchLib_Cut(text, at, at + size) == gap) return size;
+	}
+	return 0;
+}
+
+// Where the group of thousands at `at` ends, a gap and exactly three digits ("1" then " 579"), -1 for none.
+int TouchLib_GroupEnd(string text, int at)
+{
+	int gap = TouchLib_Gap(text, at);
+	int from = at + gap;
+	int size = strlen(text);
+	if (gap == 0 || from + 3 > size) return -1;
+	if (!TouchLib_Digit(text, from) || !TouchLib_Digit(text, from + 1) || !TouchLib_Digit(text, from + 2)) return -1;
+	if (from + 3 < size && TouchLib_Digit(text, from + 3)) return -1;
+	return from + 3;
+}
+
+// The quantities of a game text grouped by thousands, whatever way the game wrote them: "2553 / 1579" -> "2 553 / 1 579",
+// "23 824" in our space: every whole number of four digits or more, but not the tail of a decimal. For a text of
+// figures: a year or a date written in it is a number too.
+string TouchLib_Grouped(string text)
+{
+	string out = "";
+	int size = strlen(text);
+	int i = 0;
+	while (i < size)
+	{
+		if (!TouchLib_Digit(text, i))
+		{
+			out += strcut(text, i, i);
+			i++;
+			continue;
+		}
+		int end = i;
+		while (end < size && TouchLib_Digit(text, end)) end++;
+		string digits = TouchLib_Cut(text, i, end);
+		int next = TouchLib_GroupEnd(text, end);
+		while (next >= 0)
+		{
+			digits += TouchLib_Cut(text, next - 3, next);
+			end = next;
+			next = TouchLib_GroupEnd(text, end);
+		}
+		bool tail = i > 1 && findSubStr(".,", strcut(text, i - 1, i - 1), 0) >= 0 && TouchLib_Digit(text, i - 2);
+		if (tail) out += TouchLib_Cut(text, i, end);
+		else out += TouchLib_Group(digits);
+		i = end;
+	}
+	return out;
+}
+
+// A quantity of a game text as the screens write it: grouped by thousands, the decimal mark of the language, a dash
+// for the game's "-" of a value it has none of.
+string TouchLib_Quantity(string text)
+{
+	if (TouchLib_Trim(text) == "-") return "—";
+	return UiDecimal(TouchLib_Grouped(text));
+}
+
+// The game's guns, "6 фунт / 12" (the calibre, then the count): the count first, "12 × 6 фунт"; a text without a
+// slash is the calibre alone and stays as it is.
+// The guns as the game writes them here: "6 фунт / 12", the calibre, then the count. Another "a / b" (a calibre against its
+// largest, a count against its room) is not this.
+bool TouchLib_IsGuns(string text)
+{
+	int slash = findSubStr(text, "/", 0);
+	if (slash < 0) return false;
+	string count = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+	return count != "" && count == "" + sti(count);
+}
+string TouchLib_Guns(string text)
+{
+	if (!TouchLib_IsGuns(text)) return text;
+	int slash = findSubStr(text, "/", 0);
+	return TouchLib_FillTwo(UiText("common.guns"), TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text))),
+	                        TouchLib_Trim(TouchLib_Cut(text, 0, slash)));
+}
+
+// What the ship takes, "до 12 × 6 фунт": the count of the guns ("" not known) of the biggest calibre.
+string TouchLib_GunsUpTo(string caliber, string count)
+{
+	if (count == "") return UiFill(UiText("common.caliber_up_to"), caliber);
+	return TouchLib_FillTwo(UiText("common.guns_up_to"), count, caliber);
+}
+
+// The game's limit of the guns, "6 фунт / 12" (the biggest calibre, the count of ports), as the screens write it.
+string TouchLib_GunsLimit(string text)
+{
+	int slash = findSubStr(text, "/", 0);
+	return TouchLib_GunsUpTo(TouchLib_Trim(TouchLib_Cut(text, 0, slash)), TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text))));
+}
+
+// A crew as the game writes it for a ship, "40 : 9 / 40" (aboard : the least / the most) as out.{men, least, most}; false
+// for another text.
+bool TouchLib_CrewFigure(string text, aref out)
+{
+	int colon = findSubStr(text, ":", 0);
+	int slash = findSubStr(text, "/", 0);
+	if (colon < 0 || slash < colon) return false;
+	out.men = TouchLib_Trim(TouchLib_Cut(text, 0, colon));
+	out.least = TouchLib_Trim(TouchLib_Cut(text, colon + 1, slash));
+	out.most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+	return true;
+}
+
+// The separator of a line of items: a space, the dot, and a no-break space after it, so that a line never ends with the dot
+// and the dot goes with the item after it.
+string TouchLib_Bullet()
+{
+	return " · ";
+}
+
+// A factor the game writes with a latin x, "x1.5", as "×1.5"; any other text as it is.
+string TouchLib_Multiplier(string text)
+{
+	if (strlen(text) > 1 && strcut(text, 0, 0) == "x" && TouchLib_Digit(text, 1)) return "×" + TouchLib_Cut(text, 1, strlen(text));
+	return text;
+}
+
+// 64 -> "64%": the percent as the language writes it.
+string TouchLib_Percent(int value)
+{
+	return UiFill(UiText("common.percent"), "" + value);
 }
 
 // A caption with a figure, "Трюм:\n189 / 199" or "Дедвейт: 189 / 700": out.label (without its colon) and out.value
@@ -253,6 +397,6 @@ string TouchLib_Difference(string text, string other)
 		while (TouchLib_EndsWith(shown, "0")) shown = TouchLib_Cut(shown, 0, strlen(shown) - 1);
 		if (TouchLib_EndsWith(shown, ".")) shown = TouchLib_Cut(shown, 0, strlen(shown) - 1);
 	}
-	if (now > was) return "+" + UiDecimal(shown);
-	return "−" + UiDecimal(shown);
+	if (now > was) return "+" + TouchLib_Quantity(shown);
+	return "−" + TouchLib_Quantity(shown);
 }

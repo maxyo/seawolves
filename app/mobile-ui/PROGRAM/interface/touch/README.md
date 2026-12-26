@@ -237,7 +237,7 @@ actions; a window with nothing to show says so.
 Look here before writing one; a helper earns its place with three sites (or two large ones), takes data (node names,
 keys), not flags that switch behaviours, and computes nothing the game computes.
 - `lib/text.c`: `TouchLib_Newline`, `Cut`, `StartsWith`, `EndsWith`, `Trim`, `AfterColon`, `Figure` (a caption's
-  label and value), `FindDigit`, `Thousands`, `FillTwo`, `Counted` (a count with its word), `Unpad` (a mark at the
+  label and value), `FindDigit`, `Thousands` (a number), `Grouped` (the numbers of a text), `Quantity` (a figure of a table: grouped, a lone dash an em dash), `Guns` / `GunsUpTo` / `GunsLimit` (guns as count × calibre), `Percent`, `Multiplier`, `Bullet`, `FillTwo`, `Counted` (a count with its word), `Unpad` (a mark at the
   ends of its lines off).
 - `lib/hud.c`: `TouchLib_Reading` (a prop as a reading), `TouchLib_TimeScale` (the time acceleration button).
 - `lib/list.c`: entries (`Add`, `Count`, `Item`, `Selected`, `Find` (by a field's value), `Current`: of a list the game always marks one of,

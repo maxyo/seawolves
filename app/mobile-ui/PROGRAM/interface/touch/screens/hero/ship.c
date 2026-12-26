@@ -42,7 +42,7 @@ aref TouchShip_Figure(aref game, string key)
 aref TouchShip_Paper(aref papers, string icon, string label, string value, string rest)
 {
 	aref paper = TouchLib_Add(papers, "p");
-	object line = {icon = icon, image = "", label = label, value = UiDecimal(value), rest = UiDecimal(rest)};
+	object line = {icon = icon, image = "", label = label, value = TouchLib_Quantity(value), rest = TouchLib_Quantity(rest)};
 	CopyAttributes(paper, &line);
 	return paper;
 }
@@ -53,9 +53,9 @@ void TouchShip_Gauge(aref view, string icon, string label, string kind, int now,
 	aref gauges;
 	makearef(gauges, view.gauges);
 	aref gauge = TouchLib_Add(gauges, "g");
-	object line = {icon = icon, label = label, kind = kind, text = now, rest = unit, value = TouchShip_Percent(now, most),
+	object line = {icon = icon, label = label, kind = kind, text = TouchLib_Thousands(now), rest = unit, value = TouchShip_Percent(now, most),
 	               low = false};
-	if (most >= 0) line.rest = " " + UiText("common.of") + " " + most + unit;
+	if (most >= 0) line.rest = " " + UiText("common.of") + " " + TouchLib_Thousands(most) + unit;
 	CopyAttributes(gauge, &line);
 }
 
@@ -114,12 +114,7 @@ void TouchShip_ShipActions(aref game, aref view)
 	makearef(actions, view.shipActions);
 	if (CheckAttribute(game, "guns.text"))
 	{
-		// "6 lb / 12": the calibre and the count of the fitted guns
-		string fitted = game.guns.text;
-		int slash = findSubStr(fitted, "/", 0);
-		if (slash >= 0)
-			fitted = TouchLib_Trim(TouchLib_Cut(fitted, slash + 1, strlen(fitted))) + " × " + TouchLib_Trim(TouchLib_Cut(fitted, 0, slash));
-		object guns = {id = "ship-guns", label = game.guns.label, sub = fitted, disabled = !sti(game.guns.can), busy = false};
+		object guns = {id = "ship-guns", label = game.guns.label, sub = TouchLib_Guns(game.guns.text), disabled = !sti(game.guns.can), busy = false};
 		aref gunsAt = TouchLib_Add(actions, "a");
 		CopyAttributes(gunsAt, &guns);
 		UiOn("ship-guns", "");
@@ -161,9 +156,7 @@ void TouchShip_Papers(aref game, aref view)
 	}
 	if (CheckAttribute(game, "guns.caliber"))
 	{
-		string ports = "";
-		if (game.guns.most != "") ports = " × " + game.guns.most;
-		TouchShip_Paper(papers, "caliber", UiText("ship.caliber"), UiText("ship.up_to") + " " + game.guns.caliber, ports);
+		TouchShip_Paper(papers, "caliber", UiText("ship.caliber"), TouchLib_GunsUpTo(game.guns.caliber, game.guns.most), "");
 	}
 	for (k = 0; k < TouchLib_Count(game, "facts"); k++)
 	{
@@ -558,7 +551,7 @@ void TouchShip_Sheet(aref game, aref view)
 	sheet.title = cannons.title;
 	string limit = "";
 	if (CheckAttribute(game, "guns.caliber"))
-		limit = UiText("ship.caliber") + " " + UiText("ship.up_to") + " " + game.guns.caliber;
+		limit = UiText("ship.caliber") + " " + TouchLib_GunsUpTo(game.guns.caliber, game.guns.most);
 	sheet.subtitle = limit;
 	if (cannons.fitted != "")
 	{

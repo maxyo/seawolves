@@ -106,7 +106,7 @@ void TouchHudWorldMap_Details(aref view, aref map)
 	if (food >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.food"); row.v = food + days; }
 	if (rum >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.rum"); row.v = rum + days; }
 	if (sti(facts.medicine) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.medicine"); row.v = facts.medicine + days; }
-	if (sti(map.morale) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.morale"); row.v = map.morale + "%"; }
+	if (sti(map.morale) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.morale"); row.v = TouchLib_Percent(sti(map.morale)); }
 	int flag = sti(map.flag);
 	if (flag >= 0)
 	{

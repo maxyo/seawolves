@@ -1193,6 +1193,26 @@
     ]
    ],
    "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
     "card": {
      "about": false,
      "captain": "<ship.captain> Hero",
@@ -1211,8 +1231,8 @@
       "kind": "health",
       "label": "<ship.hull>",
       "low": false,
-      "rest": " <common.of> 4000",
-      "text": "3000",
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
       "value": 75
      },
      {
@@ -1238,7 +1258,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780",
+      "rest": " <common.of> 6 780",
       "text": "496",
       "value": 7
      }
@@ -1392,26 +1412,6 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
-     }
-    ],
-    "alerts": [
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:LAND_TARGET/town"
-      },
-      "text": "[ShipAlert.txt:where_is_my_ship_header]",
-      "title": "[ShipAlert.txt:where_is_my_ship_text]",
-      "wrong": false
-     },
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:GOODS/food"
-      },
-      "text": "[ShipAlert.txt:low_food_text]",
-      "title": "[ShipAlert.txt:low_food_header]",
-      "wrong": true
      }
     ]
    },
@@ -2533,6 +2533,17 @@
     ]
    ],
    "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     }
+    ],
     "card": {
      "about": false,
      "captain": "<ship.captain> Hero",
@@ -2551,8 +2562,8 @@
       "kind": "health",
       "label": "<ship.hull>",
       "low": false,
-      "rest": " <common.of> 4000",
-      "text": "3000",
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
       "value": 75
      },
      {
@@ -2578,7 +2589,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780",
+      "rest": " <common.of> 6 780",
       "text": "496",
       "value": 7
      }
@@ -2683,17 +2694,6 @@
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
      }
-    ],
-    "alerts": [
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:LAND_TARGET/town"
-      },
-      "text": "[ShipAlert.txt:where_is_my_ship_header]",
-      "title": "[ShipAlert.txt:where_is_my_ship_text]",
-      "wrong": false
-     }
     ]
    },
    "modals": [],
@@ -2735,6 +2735,26 @@
     "xi_refCharacter.index": 2
    },
    "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
     "card": {
      "about": false,
      "captain": "<ship.companion> Officer",
@@ -2753,8 +2773,8 @@
       "kind": "health",
       "label": "<ship.hull>",
       "low": false,
-      "rest": " <common.of> 4000",
-      "text": "3000",
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
       "value": 75
      },
      {
@@ -2780,7 +2800,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780",
+      "rest": " <common.of> 6 780",
       "text": "496",
       "value": 7
      }
@@ -2968,26 +2988,6 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
-     }
-    ],
-    "alerts": [
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:LAND_TARGET/town"
-      },
-      "text": "[ShipAlert.txt:where_is_my_ship_header]",
-      "title": "[ShipAlert.txt:where_is_my_ship_text]",
-      "wrong": false
-     },
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:GOODS/food"
-      },
-      "text": "[ShipAlert.txt:low_food_text]",
-      "title": "[ShipAlert.txt:low_food_header]",
-      "wrong": true
      }
     ]
    },
@@ -3061,6 +3061,26 @@
     "xi_refCharacter.index": 2
    },
    "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
     "card": {
      "about": false,
      "captain": "<ship.companion> Officer",
@@ -3099,8 +3119,8 @@
       "kind": "health",
       "label": "<ship.hull>",
       "low": false,
-      "rest": " <common.of> 4000",
-      "text": "3000",
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
       "value": 75
      },
      {
@@ -3126,7 +3146,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780",
+      "rest": " <common.of> 6 780",
       "text": "496",
       "value": 7
      }
@@ -3314,26 +3334,6 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
-     }
-    ],
-    "alerts": [
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:LAND_TARGET/town"
-      },
-      "text": "[ShipAlert.txt:where_is_my_ship_header]",
-      "title": "[ShipAlert.txt:where_is_my_ship_text]",
-      "wrong": false
-     },
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:GOODS/food"
-      },
-      "text": "[ShipAlert.txt:low_food_text]",
-      "title": "[ShipAlert.txt:low_food_header]",
-      "wrong": true
      }
     ]
    },
@@ -3400,6 +3400,26 @@
     "xi_refCharacter.index": 2
    },
    "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
     "card": {
      "about": false,
      "captain": "<ship.companion> Officer",
@@ -3430,8 +3450,8 @@
       "kind": "health",
       "label": "<ship.hull>",
       "low": false,
-      "rest": " <common.of> 4000",
-      "text": "3000",
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
       "value": 75
      },
      {
@@ -3457,7 +3477,7 @@
       "kind": "brass",
       "label": "<ship.tab_cargo>",
       "low": false,
-      "rest": " <common.of> 6780",
+      "rest": " <common.of> 6 780",
       "text": "496",
       "value": 7
      }
@@ -3645,26 +3665,6 @@
       },
       "meta": "Trait heading SHIP_PERK2",
       "title": "Trait name"
-     }
-    ],
-    "alerts": [
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:LAND_TARGET/town"
-      },
-      "text": "[ShipAlert.txt:where_is_my_ship_header]",
-      "title": "[ShipAlert.txt:where_is_my_ship_text]",
-      "wrong": false
-     },
-     {
-      "image": {
-       "kind": "atlas",
-       "texture": "atlas:GOODS/food"
-      },
-      "text": "[ShipAlert.txt:low_food_text]",
-      "title": "[ShipAlert.txt:low_food_header]",
-      "wrong": true
      }
     ]
    },

@@ -736,7 +736,7 @@
               },
               "gun": {
                 "f0": {"attr": "dmg_min", "to": "dmg_max", "key": "items.damage", "digits": 0, "better": 1},
-                "f1": {"attr": "accuracy", "key": "items.accuracy", "unit": "items.percent", "digits": 0, "better": 1},
+                "f1": {"attr": "accuracy", "key": "items.accuracy", "unit": "common.percent", "digits": 0, "better": 1},
                 "f2": {"attr": "chargespeed", "key": "items.reload", "unit": "items.seconds", "digits": 0, "better": -1}
               }
             },

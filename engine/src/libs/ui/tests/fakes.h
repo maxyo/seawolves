@@ -303,7 +303,8 @@ struct FakeSurface final : storm::ui::screens::Surface
     size_t answered = 0;                    // actions[0, answered) have had the engine's answer
     mutable std::vector<std::string> shown; // "<tone> (<source>): <text>", as the host logs them
     std::string language;
-    std::map<std::string, std::string> texts; // "<key>" for a key not in it
+    // "<key>" for a key not in it; the percent the way the pack writes it in the languages that write it tight
+    std::map<std::string, std::string> texts = {{"common.percent", "{1}%"}};
     storm::ui::TextRequest text;
     double now = 0.0;
 
@@ -518,6 +519,8 @@ struct FakeMount final : storm::ui::hud::Mount
     }
     std::string Text(const std::string &key) override
     {
+        if (key == "common.percent")
+            return "{1}%";
         return marked_texts ? "<" + key + ">" : key;
     }
     void Log(const std::string &line) override

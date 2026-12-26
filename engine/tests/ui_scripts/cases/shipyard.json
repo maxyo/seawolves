@@ -876,7 +876,7 @@
        "id": "sell",
        "label": "Продать",
        "reason": "",
-       "sub": "11 575",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -886,7 +886,7 @@
        "id": "guns",
        "label": "Пушки",
        "reason": "",
-       "sub": "6 фунт / 12",
+       "sub": "<common.guns> 12",
        "variant": "secondary"
       },
       {
@@ -972,8 +972,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 6 фунт",
-       "v": "12"
+       "rest": "",
+       "v": "<common.guns_up_to> 12"
       }
      ],
      "image": null,
@@ -995,7 +995,7 @@
       "metaTone": "",
       "selected": true,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": false,
@@ -1019,7 +1019,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": false,
@@ -1029,7 +1029,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": false,
@@ -1039,7 +1039,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": null,
@@ -1975,14 +1975,14 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "<yard.gives_back> 9 405",
+       "sub": "<yard.gives_back> 9 405",
        "variant": "primary"
       }
      ],
      "compared": "",
      "deal": {
       "k": "<yard.for_ship> Марта",
-      "v": "11 575"
+      "v": "11 575"
      },
      "facts": [
       {
@@ -2045,8 +2045,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 3 фунт",
-       "v": "0"
+       "rest": "",
+       "v": "<common.guns_up_to> 0"
       }
      ],
      "image": null,
@@ -2068,7 +2068,7 @@
       "metaTone": "gold",
       "selected": false,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": false,
@@ -2092,7 +2092,7 @@
       "reason": "",
       "selected": true,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": false,
@@ -2102,7 +2102,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": false,
@@ -2112,7 +2112,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": null,
@@ -3059,14 +3059,14 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "<yard.gives_back> 9 405",
+       "sub": "<yard.gives_back> 9 405",
        "variant": "primary"
       }
      ],
      "compared": "",
      "deal": {
       "k": "<yard.for_ship> Марта",
-      "v": "11 575"
+      "v": "11 575"
      },
      "facts": [
       {
@@ -3129,8 +3129,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 3 фунт",
-       "v": "0"
+       "rest": "",
+       "v": "<common.guns_up_to> 0"
       }
      ],
      "image": null,
@@ -3152,7 +3152,7 @@
       "metaTone": "gold",
       "selected": false,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": true,
@@ -3176,7 +3176,7 @@
       "reason": "",
       "selected": true,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": true,
@@ -3186,7 +3186,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": true,
@@ -3196,7 +3196,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": {
@@ -4178,7 +4178,7 @@
        "id": "sell",
        "label": "Продать",
        "reason": "",
-       "sub": "11 575",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -4188,7 +4188,7 @@
        "id": "guns",
        "label": "Пушки",
        "reason": "",
-       "sub": "6 фунт / 12",
+       "sub": "<common.guns> 12",
        "variant": "secondary"
       },
       {
@@ -4274,8 +4274,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 6 фунт",
-       "v": "12"
+       "rest": "",
+       "v": "<common.guns_up_to> 12"
       }
      ],
      "image": null,
@@ -4297,7 +4297,7 @@
       "metaTone": "",
       "selected": true,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": true,
@@ -4321,7 +4321,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": true,
@@ -4331,7 +4331,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": true,
@@ -4341,7 +4341,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": {
@@ -5282,7 +5282,7 @@
        "id": "sell",
        "label": "Продать",
        "reason": "",
-       "sub": "11 575",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -5292,7 +5292,7 @@
        "id": "guns",
        "label": "Пушки",
        "reason": "",
-       "sub": "6 фунт / 12",
+       "sub": "<common.guns> 12",
        "variant": "secondary"
       },
       {
@@ -5378,8 +5378,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 6 фунт",
-       "v": "12"
+       "rest": "",
+       "v": "<common.guns_up_to> 12"
       }
      ],
      "image": null,
@@ -5401,7 +5401,7 @@
       "metaTone": "",
       "selected": true,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": true,
@@ -5425,7 +5425,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": true,
@@ -5435,7 +5435,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": true,
@@ -5445,7 +5445,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": {
@@ -7129,7 +7129,7 @@
        "id": "sell",
        "label": "Продать",
        "reason": "",
-       "sub": "11 575",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -7139,7 +7139,7 @@
        "id": "guns",
        "label": "Пушки",
        "reason": "",
-       "sub": "6 фунт / 12",
+       "sub": "<common.guns> 12",
        "variant": "secondary"
       },
       {
@@ -7225,8 +7225,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 6 фунт",
-       "v": "12"
+       "rest": "",
+       "v": "<common.guns_up_to> 12"
       }
      ],
      "image": null,
@@ -7248,7 +7248,7 @@
       "metaTone": "",
       "selected": true,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": true,
@@ -7272,7 +7272,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": true,
@@ -7282,7 +7282,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": true,
@@ -7292,7 +7292,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": {
@@ -7358,7 +7358,7 @@
       },
       {
        "k": "Лояльность",
-       "v": "-"
+       "v": "—"
       },
       {
        "k": "Вес",
@@ -8417,7 +8417,7 @@
        "id": "sell",
        "label": "Продать",
        "reason": "",
-       "sub": "11 575",
+       "sub": "11 575",
        "variant": "secondary"
       },
       {
@@ -8427,7 +8427,7 @@
        "id": "guns",
        "label": "Пушки",
        "reason": "",
-       "sub": "6 фунт / 12",
+       "sub": "<common.guns> 12",
        "variant": "secondary"
       },
       {
@@ -8513,8 +8513,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 6 фунт",
-       "v": "12"
+       "rest": "",
+       "v": "<common.guns_up_to> 12"
       }
      ],
      "image": null,
@@ -8536,7 +8536,7 @@
       "metaTone": "",
       "selected": true,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": true,
@@ -8560,7 +8560,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": true,
@@ -8570,7 +8570,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": true,
@@ -8580,7 +8580,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": {
@@ -8784,7 +8784,7 @@
       "metaTone": "",
       "selected": false,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": false,
@@ -8808,7 +8808,7 @@
       "reason": "",
       "selected": false,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": false,
@@ -8818,7 +8818,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": false,
@@ -8828,7 +8828,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": null,
@@ -8990,7 +8990,7 @@
        "id": "primary",
        "label": "Купить",
        "reason": "",
-       "sub": "2 170",
+       "sub": "2 170",
        "variant": "primary"
       }
      ],
@@ -9060,8 +9060,8 @@
        "icon": "caliber",
        "k": "Вооружение",
        "low": false,
-       "rest": "× 3 фунт",
-       "v": "0"
+       "rest": "",
+       "v": "<common.guns_up_to> 0"
       }
      ],
      "image": null,
@@ -9083,7 +9083,7 @@
       "metaTone": "",
       "selected": false,
       "title": "Марта",
-      "value": "11 575"
+      "value": "11 575"
      },
      {
       "disabled": false,
@@ -9107,7 +9107,7 @@
       "reason": "",
       "selected": true,
       "title": "Шлюпка",
-      "value": "2 170"
+      "value": "2 170"
      },
      {
       "disabled": false,
@@ -9117,7 +9117,7 @@
       "reason": "",
       "selected": false,
       "title": "Тендер",
-      "value": "5 607"
+      "value": "5 607"
      },
      {
       "disabled": false,
@@ -9127,7 +9127,7 @@
       "reason": "",
       "selected": false,
       "title": "Кеч",
-      "value": "23 824"
+      "value": "23 824"
      }
     ],
     "sheet": null,

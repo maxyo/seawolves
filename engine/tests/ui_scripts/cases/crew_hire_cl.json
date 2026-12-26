@@ -443,7 +443,7 @@
       "k": "<ship.morale>"
      }
     ],
-    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
+    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
     "subject": {"label": "Удача", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 5"},
     "title": "<crew.title>"
    },
@@ -925,7 +925,7 @@
       "k": "<ship.morale>"
      }
     ],
-    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
+    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
     "subject": {"label": "Удача", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 5"},
     "title": "<crew.title>"
    },
@@ -1396,7 +1396,7 @@
       "k": "<ship.morale>"
      }
     ],
-    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
+    "stats": [{"icon": "money", "tone": "gold", "value": "85 240"}],
     "subject": {"label": "Удача", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 5"},
     "title": "<crew.title>"
    },

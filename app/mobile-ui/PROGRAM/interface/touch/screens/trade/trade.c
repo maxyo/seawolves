@@ -186,6 +186,8 @@ void TouchTrade_List(aref game, aref look, aref captions, aref deal, aref view)
 	list.empty = UiText("trade.empty");
 	list.quick = "";
 	if (sti(look.quick)) list.quick = "hand";
+	list.foot = game.foot;
+	list.footIcon = game.footOf;
 	TouchTrade_Filters(game, look, captions, list);
 	string key = "";
 	if (sti(sorting.by) >= 0) key = TouchTrade_Keys[sti(sorting.by)];
@@ -262,9 +264,9 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	makearef(facts, at.facts);
 	if (CheckAttribute(row, "type")) TouchLib_Fact(facts, "", row.type.word, row.type.tone);
 	string weight = "";
-	if (row.weight != "") weight = UiDecimal(row.weight);
+	if (row.weight != "") weight = TouchLib_Quantity(row.weight);
 	string about = UiDecimal(row.about);
-	if (weight != "" && about != "") weight += " · " + about; // the cannons' range, damage and reload
+	if (weight != "" && about != "") weight += TouchLib_Bullet() + about; // the cannons' range, damage and reload
 	// goods sold by the piece have their figures for a pack
 	string pack = "";
 	if (sti(row.pack) > 1 && (weight != "" || sti(game.money))) pack = UiFill(UiText("trade.per_units"), row.pack);
@@ -385,11 +387,11 @@ void TouchTrade_Stats(aref game, aref look, aref view)
 				icon = look.carryIcon;
 				label = "";
 			}
-			aref at = TouchLib_Stat(stats, label, UiDecimal(figure.value), icon);
+			aref at = TouchLib_Stat(stats, label, TouchLib_Quantity(figure.value), icon);
 			if (dealing && CheckAttribute(&TouchTrade, "figures." + kind))
 			{
-				at.value = UiDecimal(TouchTrade.figures.(kind));
-				at.preview = UiDecimal(figure.value);
+				at.value = TouchLib_Quantity(TouchTrade.figures.(kind));
+				at.preview = TouchLib_Quantity(figure.value);
 				at.previewTone = "neutral";
 			}
 		}
@@ -490,7 +492,7 @@ string TouchTrade_Sub(aref game, aref deal)
 	if (weight != "" && game.unit != "")
 	{
 		if (sub != "") sub += " · ";
-		sub += UiDecimal(weight) + game.unit;
+		sub += TouchLib_Quantity(weight) + game.unit;
 	}
 	string note = deal.note;
 	if (note == "") return sub;

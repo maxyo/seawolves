@@ -240,13 +240,13 @@
      "disabled": false,
      "label": "<sails.apply>",
      "reason": "",
-     "sub": "1 250"
+     "sub": "1 250"
     },
     "stats": [
      {
       "icon": "money",
       "tone": "gold",
-      "value": "12 480"
+      "value": "12 480"
      }
     ],
     "title": "Выбрать символику на парус"
@@ -515,7 +515,7 @@
      "disabled": false,
      "label": "<sails.remove>",
      "reason": "",
-     "sub": "1 250"
+     "sub": "1 250"
     },
     "stats": [
      {

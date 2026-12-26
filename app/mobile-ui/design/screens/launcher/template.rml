@@ -4,7 +4,7 @@
 <t-if test="len(notices) > 0"><div class="ln-notices"><t-for each="notices" as="n"><t-if test="opt(n.dismiss)"><c-notice tone="{{n.tone}}" text="{{n.text}}"><c-icon-button id="{{n.dismiss}}" icon="close" label="{{ tr('common.close') }}" look="bare"/></c-notice><t-else/><c-notice tone="{{n.tone}}" lead="{{opt(n.lead)}}" text="{{n.text}}"/></t-if><t-if test="opt(n.action)"><div class="ln-act"><c-button id="{{n.action.id}}" label="{{n.action.label}}" variant="secondary"/></div></t-if></t-for></div></t-if>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if></div>
 <t-if test="view == 'busy'"><div class="ln-work" style="left: {{ 24 + safe.left }}dp; right: {{ 24 + safe.right }}dp; bottom: {{ 8 + safe.bottom }}dp;">
-<div class="ln-line"><div class="ln-stage">{{busy.title}}</div><t-if test="busy.percent >= 0"><div class="ln-percent">{{busy.percent}}%</div></t-if></div>
+<div class="ln-line"><div class="ln-stage">{{busy.title}}</div><t-if test="busy.percent >= 0"><div class="ln-percent">{{ replace(tr('common.percent'), '{1}', busy.percent) }}</div></t-if></div>
 <c-bar label="" text="" value="{{ busy.percent >= 0 ? busy.percent : 0 }}" kind="brass" height="12" mode="{{ busy.percent >= 0 ? 'menu' : 'indeterminate' }}"/>
 <div class="ln-line foot"><div class="ln-status">{{busy.status}}</div><t-if test="cancel"><c-button id="cancel" label="{{cancel.label}}" variant="quiet" disabled="{{ cancel.disabled ? 1 : 0 }}" busy="{{ cancel.busy ? 1 : 0 }}"/></t-if></div>
 </div><t-else/><div class="ln-foot" style="left: {{ 8 + safe.left }}dp; right: {{ 16 + safe.right }}dp; bottom: {{ 12 + safe.bottom }}dp;">
@@ -20,7 +20,7 @@
 <c-panel pad="0" gap="0"><div class="ln-scroll rows"><div class="ln-label"><c-label text="{{setup.prompt}}"/></div>
 <c-list-row id="folder" icon="load" title="{{setup.folder}}" chevron="1"/>
 <c-list-row id="archive" icon="archive" title="{{setup.archive}}" meta="{{setup.archiveMeta}}" meta-lines="2" chevron="1"/>
-<c-list-row id="library" icon="jolly-roger" title="{{setup.library}}" chevron="1"/>
+<c-list-row id="library" icon="download" title="{{setup.library}}" chevron="1"/>
 <div class="ln-dock"><c-button id="help" label="{{setup.help}}" variant="ghost"/></div></div></c-panel>
 </div>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>

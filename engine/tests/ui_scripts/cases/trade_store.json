@@ -584,7 +584,7 @@
        "word": "<trade.sell>"
       },
       {
-       "amount": "1 840",
+       "amount": "1 840",
        "off": false,
        "place": "<trade.in_store>",
        "price": "5",
@@ -658,6 +658,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -901,7 +903,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {
@@ -1594,7 +1596,7 @@
        "word": "<trade.sell>"
       },
       {
-       "amount": "1 840",
+       "amount": "1 840",
        "off": false,
        "place": "<trade.in_store>",
        "price": "5",
@@ -1668,6 +1670,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -1911,7 +1915,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {

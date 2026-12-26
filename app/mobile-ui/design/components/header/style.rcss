@@ -101,7 +101,7 @@ c-header > .subject > .arrow.off.pressed { background-color: transparent; }
 c-header > .stat + .stat { margin-left: 10dp; }
 c-header > .stat { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; flex: 0 0 auto; line-height: 1.12; font-size: @{spec.font.stat}dp; font-effect: shadow(0dp 1dp @{color.black/.8}); }
 c-header > .stat.big { font-size: @{spec.font.statBig}dp; }
-c-header > .stat > .stat-label { font-size: @{spec.font.label}dp; letter-spacing: 0.03em; color: @{color.textSecond}; }
+c-header > .stat > .stat-label { margin-bottom: 3dp; font-size: @{spec.font.label}dp; letter-spacing: 0.03em; color: @{color.textSecond}; }
 c-header > .stat > .stat-row { display: flex; flex-direction: row; align-items: center; gap: 5dp; }
 c-header > .stat > .stat-row > .stat-value { white-space: nowrap; color: @{color.text}; }
 c-header > .stat > .stat-row > .stat-value.tone-gold { color: @{color.brass}; }

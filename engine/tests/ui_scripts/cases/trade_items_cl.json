@@ -908,6 +908,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -1125,7 +1127,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "200 000"
+      "value": "200 000"
      }
     ],
     "subject": null,

@@ -1726,7 +1726,7 @@
      "opens": [],
      "points": {
       "free": "1",
-      "next": "340 / 1 000",
+      "next": "340 / 1 000",
       "nudge": false,
       "value": 34
      },
@@ -3644,7 +3644,7 @@
       },
       {
        "k": "<hero.salary>",
-       "v": "1 500 <hero.per_month>"
+       "v": "1 500 <hero.per_month>"
       }
      ],
      "image": {
@@ -5277,7 +5277,7 @@
         "kind": "portrait",
         "texture": "atlas:FACE128_15/face"
        },
-       "meta": "<hero.rank_short> 6 · 1 200 <hero.per_month>",
+       "meta": "<hero.rank_short> 6 · 1 200 <hero.per_month>",
        "name": "Mary Read",
        "value": "Grappling 14"
       },
@@ -5288,7 +5288,7 @@
         "kind": "portrait",
         "texture": "atlas:FACE128_19/face"
        },
-       "meta": "<hero.rank_short> 5 · 1 000 <hero.per_month>",
+       "meta": "<hero.rank_short> 5 · 1 000 <hero.per_month>",
        "name": "Calico Jack",
        "value": "Grappling 19"
       }
@@ -7051,7 +7051,7 @@
        "after": " <hero.per_month>",
        "k": "<hero.salary>",
        "tone": "gold",
-       "v": "2 350"
+       "v": "2 350"
       }
      ],
      "portrait": {
@@ -8950,7 +8950,7 @@
      "facts": [
       {
        "k": "Деньги",
-       "v": "1 000"
+       "v": "1 000"
       },
       {
        "k": "Вес",
@@ -8980,7 +8980,7 @@
        "after": " <hero.per_month>",
        "k": "<hero.salary>",
        "tone": "gold",
-       "v": "2 350"
+       "v": "2 350"
       }
      ],
      "portrait": {

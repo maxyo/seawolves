@@ -121,7 +121,7 @@ void TouchTransfer_Stats(aref game, aref view)
 	aref stats;
 	makearef(stats, view.stats);
 	if (sti(game.ours.room) >= 0)
-		TouchLib_Stat(stats, game.ours.name, game.ours.room + " " + UiText("transfer.free"), "");
+		TouchLib_Stat(stats, game.ours.name, TouchLib_Thousands(sti(game.ours.room)) + " " + UiText("transfer.free"), "");
 	if (sti(game.theirs.vacant))
 	{
 		aref at = TouchLib_Stat(stats, game.theirs.name, UiText("transfer.no_captain"), "");
@@ -130,7 +130,7 @@ void TouchTransfer_Stats(aref game, aref view)
 	else
 	{
 		if (sti(game.theirs.room) >= 0)
-			TouchLib_Stat(stats, game.theirs.name, game.theirs.room + " " + UiText("transfer.free"), "");
+			TouchLib_Stat(stats, game.theirs.name, TouchLib_Thousands(sti(game.theirs.room)) + " " + UiText("transfer.free"), "");
 	}
 	if (GetAttributesNum(stats) == 0) view.stats = "";
 }
@@ -224,7 +224,7 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	if (row.weight == "") return;
 	aref facts;
 	makearef(facts, chosen.facts);
-	string weight = UiDecimal(row.weight);
+	string weight = TouchLib_Quantity(row.weight);
 	if (pack > 1) weight += " " + UiFill(UiText("trade.per_units"), row.pack);
 	TouchLib_Fact(facts, "weight", weight, "");
 }
@@ -253,8 +253,8 @@ void TouchTransfer_Ships(aref game, aref view)
 		at.k = figure.label;
 		at.icon = TouchLib_ShipFigureIcon(key);
 		if (at.icon == "") at.icon = "ship";
-		TouchTransfer_Cell(at, UiDecimal(figure.ours), "");
-		TouchTransfer_Cell(at, UiDecimal(figure.theirs), tone);
+		TouchTransfer_Cell(at, key, figure.ours, "");
+		TouchTransfer_Cell(at, key, figure.theirs, tone);
 	}
 }
 
@@ -266,9 +266,21 @@ void TouchTransfer_Heads(aref game, aref view, string ours, string theirs)
 	view.heads.h1.sub = theirs;
 }
 
-void TouchTransfer_Cell(aref row, string text, string tone)
+// A cell of the compare for the ship's figure `key`: the crew as the hiring screen writes it, the guns count first.
+void TouchTransfer_Cell(aref row, string key, string text, string tone)
 {
-	object cell = {text = text, sub = "", tone = tone, kind = "", bar = 0};
+	object cell = {text = TouchLib_Quantity(text), sub = "", tone = tone, kind = "", bar = 0};
+	object crew;
+	if (key == "Crew" && TouchLib_CrewFigure(text, &crew))
+	{
+		cell.text = TouchLib_Thousands(UiAmount(crew.men, "the crew aboard"));
+		cell.sub = TouchLib_Limits(UiAmount(crew.least, "the least crew"), UiAmount(crew.most, "the most crew"));
+	}
+	if (TouchLib_IsGuns(text))
+	{
+		if (key == "CannonType") cell.text = TouchLib_Guns(text);
+		if (key == "sCannons") cell.text = TouchLib_GunsLimit(text);
+	}
 	aref cells;
 	makearef(cells, row.cells);
 	aref at = TouchLib_Add(cells, "c");
@@ -319,7 +331,7 @@ void TouchTransfer_Prize(aref game, aref view, bool brief)
 		int percent = makeint(now * 100.0 / whole + 0.5);
 		at = TouchLib_Add(facts, "f");
 		at.k = figure.label;
-		at.v = percent + " %";
+		at.v = TouchLib_Percent(percent);
 		if (key == "Crew") at.v = now + " / " + makeint(whole);
 		at.tone = "";
 		if (percent < 50) at.tone = "danger";
