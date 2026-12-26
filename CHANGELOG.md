@@ -322,6 +322,8 @@
   перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
 - Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
+- ПК, «Каждому своё»: вода в главном меню теперь меняется вместе со всей картинкой: насыщенность, теплота цвета,
+  свечение и другая обработка действуют и на неё, как в самой игре.
 
 **English**
 
@@ -660,6 +662,8 @@
   and he stops. In a fight the same push aside or back is a dodge. The separate button is gone.
 - Interface: figures of a thousand and more are grouped the same way everywhere with a thin space; guns read «16 × 6 lb» and limits «up to 12 × 6 lb»;
   a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
+- PC, To Each His Own: the water in the main menu now changes with the rest of the picture: saturation, warmth, glow and
+  the other processing cover it too, as they do in play.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
