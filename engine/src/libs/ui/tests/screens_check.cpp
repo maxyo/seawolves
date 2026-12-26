@@ -2421,9 +2421,14 @@ static void Hero(const std::string &models)
     assign.revision += 1;
     Row(assign, "PASSENGERSLIST", 1)->value = "1";
     router.SetInterface(assign);
+    Expect(surface.Last().find("ACCEPT_ADD_OFFICER") == std::string::npos,
+           "not accepted while the game holds the row chosen before: " + surface.Last());
+    ScriptGame::Get().Set("nCurScrollOfficerNum", "1");
+    router.Tick();
     ExpectEqual(surface.Last(), "widget:lscchar_all\tACCEPT_ADD_OFFICER\t-1\tpress",
                 "then accepted by the game's button");
     AnswerAll(router, surface, true);
+    ScriptGame::Get().Set("nCurScrollOfficerNum", "0");
 
     model.revision = assign.revision + 1;
     router.SetInterface(model);
