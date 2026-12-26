@@ -361,8 +361,9 @@ aref TouchLegTrade_Words(aref ui)
 }
 
 string TouchLegTrade_Buttons[2] = {"DELBODY_BUTTON", "SKULL_BUTTON"};
-// Those that move every good of the list at once.
-string TouchLegTrade_Whole[4] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_ALL_BUTTON", "LOOT_GOODS_BUTTON"};
+// Those that move the goods of the whole list at once.
+string TouchLegTrade_Whole[5] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_ALL_BUTTON", "LOOT_GOODS_BUTTON",
+                                 "DROP_ITEMS_BUTTON"};
 
 // The place's buttons, and its take-all: a chest's is hidden by the game, and the engine runs it in one script call.
 void TouchLegTrade_Places(aref model, aref out)
@@ -390,6 +391,20 @@ void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole)
 	at.whole = whole;
 	at.supplies = node == "SELL_ALL_BUTTON"; // the game's other sale leaves the ship her supplies
 	TouchLegLib_Button(model, node, at);
+	// Caribbean Legend's «Сбросить» of a chest puts there every item of ours the chest already holds some of
+	if (node == "DROP_ITEMS_BUTTON") at.label = UiText("trade.put_same");
+}
+
+// What the line under the list is about: the games write it of the chosen good, one the ship lives on.
+string TouchLegTrade_FootOf()
+{
+	int k = TouchLegTrade_Selected();
+	if (k < 0) return "food";
+	aref at = TouchLegTrade_At(k);
+	object supplies = {Food = "food", Rum = "rum", Medicament = "medicine"};
+	string good = Goods[sti(at.good)].name;
+	if (!CheckAttribute(&supplies, good)) return "food";
+	return supplies.(good);
 }
 
 // The header's figures as the game writes them: what we carry ("Трюм:\n189 / 199", during a deal the game's figure
@@ -718,6 +733,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegTrade_Places(model, out);
 	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
 	out.footOf = "food";
+	if (sti(data.goods)) out.footOf = TouchLegTrade_FootOf();
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	object set;

@@ -96,6 +96,11 @@
 - Caribbean Legend, торговля вещами: на узком экране все пять разделов на виду, строкой над столбцами.
 - Торговля: верхняя строка, пока сделка не заключена, показывает нынешние трюм, склад и деньги — одинаково в обеих
   играх; цена и вес сделки стоят на её кнопке.
+- Торговля: рядом с тем, на сколько хватит рома, стоит значок рома, а не хлеба, в том числе у контрабандистов «Каждому
+  своё»; в описаниях вещей дробные числа — с запятой.
+- Caribbean Legend: в сундуке кнопка «Сбросить» стоит под списком и названа по делу — «Сложить такие же» (кладёт то,
+  что в сундуке уже есть). Обмен между кораблями: полная команда пишется как «96 / 96», длинное имя корабля — в две
+  строки, а не обрезано.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -445,6 +450,11 @@
 - Caribbean Legend, items trade: on a narrow screen all five categories are in sight, in a line over the columns.
 - Trade: until a deal is made the top line shows the present hold, storage and money, the same way in both games; the
   deal's price and weight stand on its button.
+- Trade: how long the ship's rum lasts is marked with rum, not bread, at the smugglers of To Each His Own too;
+  fractions in item descriptions follow the language.
+- Caribbean Legend: a chest's reset button stands under the list and says what it does: "Stow what matches" puts there
+  what the chest already holds some of. Ships' exchange: a full crew is written "96 / 96", and a long ship name takes
+  two lines instead of being cut.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

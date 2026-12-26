@@ -189,7 +189,7 @@
           "interface": "storage",
           "nodes": [
             "@goods-head", "@goods-box", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"],
-            ["STORAGE_INFO", "text"], "@qty-window"
+            ["STORAGE_INFO", "text"], ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 4, "packWeight": -1, "items": false,
@@ -200,7 +200,8 @@
           "capability": "trade_contraband",
           "interface": "contraband",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": 6, "packWeight": 7, "items": false,
@@ -212,7 +213,7 @@
           "interface": "colonycapture",
           "nodes": [
             "@goods-head", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"], ["OUR_GOLD", "text"], ["ANDROID_LOOT", "fact"],
-            "@qty-window"
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 4, "packWeight": 5, "items": false,
@@ -254,7 +255,8 @@
           "capability": "trade_cannons",
           "interface": "cannons",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
@@ -1444,7 +1446,7 @@
             "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
             ["TABSTR_*", "text"], ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], ["OTHER_NAME", "text"],
             ["MAIN_CHARACTER_WEIGHT", "text"], ["OTHER_WEIGHT", "text"], ["LEFTSCROLLBUTTON", "button"],
-            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
+            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["DROP_ITEMS_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
             ["OTHER_TABLE_CAPTION", "text"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"],
             "@item-figures", ["KEY_STRS", "text"], "@qty-window"
           ],

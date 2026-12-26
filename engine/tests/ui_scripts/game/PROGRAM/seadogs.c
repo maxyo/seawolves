@@ -1145,6 +1145,7 @@ void TestGoodsOrder()
 	TestHero.TransferGoods.Marsh.Powder = 400;
 	GameInterface.Strings.CurCompanion = "Люггер 'Ласточка'";
 	Goods[33].name = "Powder";
+	Goods[30].name = "Rum";
 	iCurGoodIndex = 33;
 }
 

@@ -5349,6 +5349,353 @@
     ]
    ],
    "calls": ["send REMOVE_ACCEPT_OFFICER press ", "send REMOVE_CANCEL_OFFICER press ", "hold"]
+  },
+  {
+   "name": "a full crew is one number of the game too: written as the pair",
+   "like": 1,
+   "with": [
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 0,
+     "rowId": "Hull",
+     "value": "0",
+     "label": "Корпус\t540 / 900",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Корпус"}, {"column": 1, "text": "540 / 900"}, {"column": 2, "text": "2100 / 2400"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 1,
+     "rowId": "Crew",
+     "value": "0",
+     "label": "Команда\t96 человек\t140 человек",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Команда"}, {"column": 1, "text": "96 человек"}, {"column": 2, "text": "140 человек"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 2,
+     "rowId": "Rig",
+     "value": "0",
+     "label": "Паруса\tГафельные\tПрямые",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Паруса"}, {"column": 1, "text": "Гафельные"}, {"column": 2, "text": "Прямые"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 3,
+     "rowId": "Capacity",
+     "value": "0",
+     "label": "Трюм\t52\t<1 / 130",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Трюм"}, {"column": 1, "text": "52"}, {"column": 2, "text": "<1 / 130"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 4,
+     "rowId": "MaxSpeed",
+     "value": "0",
+     "label": "Макс. скорость\t13.8 узлов\t12.2 узла",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"column": 0, "text": "Макс. скорость"},
+      {"column": 1, "text": "13.8 узлов"},
+      {"column": 2, "text": "12.2 узла"}
+     ]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 5,
+     "rowId": "Speed",
+     "value": "0",
+     "label": "Скорость\t12.1 узлов\t9.4 узлов",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Скорость"}, {"column": 1, "text": "12.1 узлов"}, {"column": 2, "text": "9.4 узлов"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 6,
+     "rowId": "Maneuver",
+     "value": "0",
+     "label": "Манёвренность\tХорошая\tСредняя",
+     "actions": ["select", "activate"],
+     "cells": [{"column": 0, "text": "Манёвренность"}, {"column": 1, "text": "Хорошая"}, {"column": 2, "text": "Средняя"}]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 7,
+     "rowId": "sCannons",
+     "value": "0",
+     "label": "Калибр\t6 / 8 фунтов\t12 / 18 фунтов",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"column": 0, "text": "Калибр"},
+      {"column": 1, "text": "6 / 8 фунтов"},
+      {"column": 2, "text": "12 / 18 фунтов"}
+     ]
+    },
+    {
+     "node": "TABLE_OTHER",
+     "type": "choice",
+     "index": 8,
+     "rowId": "CannonType",
+     "value": "0",
+     "label": "Пушки\t8 / 10 орудий\t11 / 16 орудий",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"column": 0, "text": "Пушки"},
+      {"column": 1, "text": "8 / 10 орудий"},
+      {"column": 2, "text": "11 / 16 орудий"}
+     ]
+    }
+   ],
+   "capability": "transfer",
+   "game": {"sMessageMode": "", "bTransferMode": 0, "xi_refCharacter.chr_ai.hp": 0},
+   "props": {
+    "actions": [],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": null,
+    "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
+    "prize": {
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "", "v": "140 / 140"}],
+     "image": null,
+     "sub": "Бриг · <yard.class> 4",
+     "title": "Святая Урсула"
+    },
+    "rows": [],
+    "sheet": null,
+    "ships": false,
+    "stats": [
+     {"label": "Удача", "value": "0 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": true},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": false}
+    ],
+    "title": "Грабёж"
+   },
+   "modals": [],
+   "events": [["header", "tab", "3"]],
+   "calls": ["rebuild"],
+   "after": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-0",
+      "label": "Назначить капитана",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-1",
+      "label": "Обменять корабль",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {"busy": false, "disabled": false, "id": "action-2", "label": "Ограбить", "reason": "", "variant": "secondary"},
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-3",
+      "label": "Снять пушки",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "chosen": null,
+    "crew": null,
+    "deal": null,
+    "dealing": false,
+    "heads": [{"sub": "Шхуна · <yard.class> 5", "title": "Удача"}, {"sub": "Бриг · <yard.class> 4", "title": "Святая Урсула"}],
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "Удача", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "Святая Урсула", "sort": "", "sortable": true}
+     ],
+     "label": "Товары",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["100", "340"],
+       "disabled": false,
+       "id": "tr1",
+       "image": null,
+       "name": "Ядра",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["80", "0"],
+       "disabled": false,
+       "id": "tr2",
+       "image": null,
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["210", "520"],
+       "disabled": false,
+       "id": "tr3",
+       "image": null,
+       "name": "Провиант",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "modal": null,
+    "primary": null,
+    "prize": {"facts": [], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Святая Урсула"},
+    "rows": [
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "540 / 900", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "2 100 / 2 400", "tone": "ok"}
+      ],
+      "icon": "hull",
+      "k": "Корпус"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "96 / 96 человек", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "140 / 140 человек", "tone": "ok"}
+      ],
+      "icon": "crew",
+      "k": "Команда"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "Гафельные", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "Прямые", "tone": ""}
+      ],
+      "icon": "sail-full",
+      "k": "Паруса"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "52 / 52", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "<1 / 130", "tone": "ok"}
+      ],
+      "icon": "capacity",
+      "k": "Трюм"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "13,8 узлов", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "12,2 узла", "tone": "danger"}
+      ],
+      "icon": "speed",
+      "k": "Макс. скорость"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "12,1 узлов", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "9,4 узлов", "tone": "danger"}
+      ],
+      "icon": "speed",
+      "k": "Скорость"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "Хорошая", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "Средняя", "tone": ""}
+      ],
+      "icon": "maneuver",
+      "k": "Манёвренность"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "6 / 8 фунтов", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "12 / 18 фунтов", "tone": ""}
+      ],
+      "icon": "caliber",
+      "k": "Калибр"
+     },
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "", "text": "8 / 10 орудий", "tone": ""},
+       {"bar": 0, "kind": "", "sub": "", "text": "11 / 16 орудий", "tone": ""}
+      ],
+      "icon": "cannon",
+      "k": "Пушки"
+     }
+    ],
+    "sheet": null,
+    "ships": true,
+    "stats": [
+     {"label": "Удача", "value": "0 <transfer.free>"},
+     {"label": "Святая Урсула", "tone": "danger", "value": "<transfer.no_captain>"}
+    ],
+    "tabs": [
+     {"disabled": false, "id": "page-0", "label": "Товары", "selected": false},
+     {"disabled": false, "id": "page-1", "label": "Орудия", "selected": false},
+     {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false},
+     {"id": "ships", "label": "<transfer.ships>", "selected": true}
+    ],
+    "title": "Грабёж"
+   }
   }
  ]
 }

@@ -344,7 +344,7 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (open)
 	{
 		TouchTrade.known.name = row.name;
-		TouchTrade.known.text = game.deal.text;
+		TouchTrade.known.text = UiDecimal(game.deal.text);
 	}
 	at.text = "";
 	at.described = true;
