@@ -473,7 +473,12 @@ void TouchLegMap_Follow()
 	string at = TouchLegMap.point;
 	DeleteAttribute(&TouchLegMap, "point");
 	if (answer != "applied") return;
-	if (!UiOffers("MAP", "point")) UiError("map: the game let its colony go but offers no point on the map");
+	if (!UiOffers("MAP", "point"))
+	{
+		// The colony is closed and the map is whole: only the player's point is lost, so the window stays ours.
+		Trace("map: the game let its colony go but offers no point on the map; the point " + at + " is dropped");
+		return;
+	}
 	UiSend("MAP", "point", at);
 	UiAwait();
 }
