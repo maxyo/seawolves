@@ -19,7 +19,7 @@
   <div style="width: 180dp; height: 64dp"><c-tile image='{"kind":"token","icon":"tavern","enamel":"teal"}' label="Таверна"/></div>
   <div style="width: 180dp; height: 64dp"><c-tile image='{"kind":"token","icon":"sabre","enamel":"red"}' label="Абордаж" sub="×3" selected="1"/></div>
   <div style="width: 180dp; height: 64dp"><c-tile image='{"kind":"token","icon":"lock","enamel":"iron"}' label="Закрыто" disabled="1"/></div>
-  <div style="width: 180dp; height: 64dp"><c-tile image='{"kind":"token","icon":"rum","enamel":"parchment"}' label="Ром" sub="60"/></div>
+  <div style="width: 180dp; height: 64dp"><c-tile image='{"kind":"token","icon":"rum","enamel":"iron"}' label="Ром" sub="60"/></div>
 </div>
 <div class="g-row g-wood">
   <div style="width: 104dp; height: 92dp"><c-tile icon="sabre" label="Клинок" sub="надето" layout="column"/></div>

@@ -95,7 +95,7 @@ void TouchReading_Card(aref ui, aref game)
 		TouchReading_Button(actions, accept, "ok", look.accept, TouchReading_Key(look, "acceptLabel"),
 		                    TouchReading_Key(look, "acceptRefused"));
 		// The window's sum is said on the answer that pays it, not in the text.
-		if (game.amount != "")
+		if (game.amount != "" && game.amount != "0")
 		{
 			aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
 			pay.sub = "−" + game.amount;
