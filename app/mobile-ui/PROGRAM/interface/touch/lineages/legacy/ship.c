@@ -225,6 +225,7 @@ void TouchLegShip_Cannons(aref ui, aref model, ref chr, aref out)
 		TouchLegShip_Calibre(model, TouchLib_Item(model, "CANNONS_TABLE.rows", k), TouchLib_Add(calibres, "c"));
 	if (CheckAttribute(ui, "data.places"))
 	{
+		TouchLegShip_Chosen(ui, cannons);
 		TouchLegShip_Places(ui, model, chr, cannons);
 		return;
 	}
@@ -248,6 +249,20 @@ void TouchLegShip_Cannons(aref ui, aref model, ref chr, aref out)
 	}
 	TouchLegLib_ButtonAs(model, "CANNONS_SET_ALL", cannons, "fit");
 	TouchLegLib_ButtonAs(model, "CANNONS_REMOVE_ALL", cannons, "remove");
+}
+
+// The guns such a window sets are the good of its global data.chosen, whichever row its table says: before a row is
+// chosen it holds the guns the ship has, which the hold may not have.
+void TouchLegShip_Chosen(aref ui, aref cannons)
+{
+	int good = UiGameInt(ui.data.chosen);
+	cannons.chosen = false;
+	for (int k = 0; k < TouchLib_Count(cannons, "calibres"); k++)
+	{
+		aref calibre = TouchLib_Item(cannons, "calibres", k);
+		calibre.selected = sti(calibre.key) == good;
+		if (sti(calibre.selected)) cannons.chosen = true;
+	}
 }
 
 // A window that fits a whole place of the ship at once (the binding's data.places.<key>.{set: the place's button, text:
@@ -278,14 +293,20 @@ void TouchLegShip_Places(aref ui, aref model, ref chr, aref cannons)
 		string text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, place.text)));
 		string named = XI_ConvertString(GetAttributeValue(GetAttributeN(borts, 0)));
 		if (TouchLib_StartsWith(text, named)) text = TouchLib_Trim(TouchLib_Cut(text, strlen(named), strlen(text)));
-		bool can = UiOffers(set, "press");
+		bool offered = UiOffers(set, "press");
+		bool can = offered && sti(cannons.chosen);
+		// A place full of the chosen guns: the game's button would take them off, which «off» says in words.
+		if (can && now == most)
+		{
+			string first = GetAttributeValue(GetAttributeN(borts, 0));
+			can = sti(chr.Ship.Cannons.(first).Type) != sti(Goods[UiGameInt(ui.data.chosen)].CannonIdx);
+		}
 		object fitted = {key = GetAttributeName(place), label = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, set))), text = text,
 		                 now = now, most = most, can = can};
 		aref at = TouchLib_Add(from, "p");
 		CopyAttributes(at, &fitted);
-		if (now <= 0) continue;
 		at.off.label = XI_ConvertString(ui.data.off.word);
-		at.off.can = can;
+		at.off.can = offered && now > 0;
 	}
 }
 

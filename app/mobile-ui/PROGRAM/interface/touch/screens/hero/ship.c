@@ -615,14 +615,18 @@ void TouchShip_Sheet(aref game, aref view)
 		spot.count = place.now + " / " + place.most;
 		spot.set = stock > 0 && sti(place.can);
 		if (sti(spot.set)) UiOn(spot.id, "");
-		if (!CheckAttribute(place, "off")) continue;
 		spot.off.id = "unfit-" + place.key;
 		spot.off.label = place.off.label;
 		spot.off.disabled = !sti(place.off.can);
-		UiOn(spot.off.id, "");
+		spot.off.none = sti(place.now) <= 0;
+		if (sti(place.now) > 0) UiOn(spot.off.id, "");
 	}
 	sheet.placesHint = "";
-	if (stock > 0 && TouchLib_Count(cannons, "places") > 0) sheet.placesHint = UiText("ship.place_guns");
+	if (stock > 0 && TouchLib_Count(cannons, "places") > 0)
+	{
+		if (sti(cannons.chosen)) sheet.placesHint = UiText("ship.place_guns");
+		else sheet.placesHint = UiText("ship.choose_guns");
+	}
 	// What acts on the calibres stands under them, the way out under the sides.
 	aref actions, from2;
 	makearef(actions, sheet.stockActions);

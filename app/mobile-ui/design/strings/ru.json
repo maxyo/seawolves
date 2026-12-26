@@ -752,6 +752,7 @@
   "ship.in_hold": "В трюме",
   "ship.no_spare_guns": "Подходящих орудий в трюме нет. Орудия продаёт верфь.",
   "ship.guns_fitted": "Установлены:",
+  "ship.choose_guns": "Выберите орудия в трюме",
   "ship.place_guns": "Нажмите место, чтобы поставить выбранные орудия",
   "ship.no_guns_there": "Орудий нет",
   "items.unavailable": "Недоступно",

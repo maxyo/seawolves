@@ -752,6 +752,7 @@
   "ship.in_hold": "En cale",
   "ship.no_spare_guns": "Aucun canon adapté en cale. Le chantier naval vend des canons.",
   "ship.guns_fitted": "Montés :",
+  "ship.choose_guns": "Choisissez des canons dans la cale",
   "ship.place_guns": "Touchez un emplacement pour monter les canons choisis",
   "ship.no_guns_there": "Aucun canon",
   "items.unavailable": "Indisponible",

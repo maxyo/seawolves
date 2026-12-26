@@ -35,7 +35,8 @@
 //     good of the guns), label, sub, image, count, selected, can}, sides.s<k>.{key ("bow", "port", "starboard",
 //     "stern"), now, most, can, text (the game's words of the side, "" none)}, places.p<k> (a window that fits a whole
 //     place at once has these for the sides).{key, label, text (the guns there as the game describes them, "" none),
-//     now, most, can (the chosen guns can be set), off (absent: no guns there).{label, can}}, fit, remove, ok (absent:
+//     now, most, can (the chosen guns can be set), off.{label, can (false: no guns there)}}, chosen (with places:
+//     guns of the hold are chosen), fit, remove, ok (absent:
 //     none).{label, can, reason}}
 extern void TouchAdpShip_State(aref ui, aref out);
 extern void TouchAdpShip_Ship(aref ui, int ship);              // ships s<k>

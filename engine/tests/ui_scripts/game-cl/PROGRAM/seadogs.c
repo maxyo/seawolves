@@ -116,7 +116,8 @@ void TestJournal(ref hero, string word)
 }
 
 // The goods: the item trade weighs pieces as Items[] write them (no goods); the ship's supplies are five goods.
-object Goods[5];
+object Goods[11];
+int currentCannonGoodIdx = -1; // the guns chosen in the ship's window
 
 int GetGoodWeightByType(int good, int quantity)
 {
@@ -411,8 +412,10 @@ void TestShip()
 		string bort = borts[b];
 		Characters[1].Ship.Cannons.Borts.(bort).qty = fitted[b];
 		Characters[1].TestPorts.(bort) = ports[b];
+		Characters[1].Ship.Cannons.(bort).Type = 3;
 	}
 	GameInterface.CANNONS_TABLE.tr1.index = 10;
+	Goods[10].CannonIdx = 3;
 	// The supplies' goods as the window's table keeps them by cell (TABLE_SUPPLIES tr<row>.td<column>.userdata).
 	string supplyIds[5] = {"Balls", "Bombs", "Grapes", "Knippels", "Powder"};
 	for (int g = 0; g < 5; g++)
