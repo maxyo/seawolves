@@ -93,6 +93,7 @@
 - Сундук и обмен: «Взять все вещи» гаснет, когда брать нечего; описание вещи больше не пропадает на миг при смене
   раздела. «Каждому своё»: песо не стоят в разделах, к которым не относятся, а раздел оружия и зелий отмечен обоими
   значками.
+- Caribbean Legend, торговля вещами: на узком экране все пять разделов на виду, строкой над столбцами.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -439,6 +440,7 @@
 - Chest and exchange: "Take all items" dims when there is nothing to take; an item's description no longer vanishes
   for a moment on a change of tab. To Each His Own: pesos no longer stand in tabs they do not belong to, and the tab
   of weapons and potions has both marks.
+- Caribbean Legend, items trade: on a narrow screen all five categories are in sight, in a line over the columns.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

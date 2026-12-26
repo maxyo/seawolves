@@ -200,4 +200,13 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list.dense .tl-head > .tl-hq { margin-left: -6dp; }
 }
 
+/* five categories beside three figure columns: a line of their own over the captions, none is pushed out of sight */
+@media (max-width: @{spec.pricedCrowdBelow}dp) {
+    c-trade-list.prices.crowded .tl-head { flex-wrap: wrap; height: auto; row-gap: 0; }
+    c-trade-list.prices.crowded .tl-chipbox { flex: 0 0 100%; margin: 0; }
+    c-trade-list.prices.crowded .tl-chipbox + .tl-hcol { margin-left: auto; }
+    c-trade-list.prices.crowded .tl-hcol { height: 40dp; }
+    c-trade-list.prices.crowded .tl-chipfade { display: none; }
+}
+
 c-trade-list .tl-expand { box-sizing: border-box; padding: 0 @{spec.padRight}dp 8dp 68dp; }
