@@ -2,7 +2,7 @@
 // Crew hire from the interface hirecrew: the ships' scroll SHIPS_SCROLL, the two crews CREW_QTY / CREW_QTY2 with
 // their tables, the amount window QTY_* (its edit takes the amount: ChangeQTY_EDIT clamps it and puts it on both
 // crews at once, its OK confirms). Implements contracts/crew.c.
-// data: aboard, ashore, price (the candidates of the nodes of both crews and of a man's price, the first the window
+// data: aboard, ashore (the candidates of the nodes of both crews, the first the window
 // has: TEHO writes them beside the tables, Caribbean Legend in its amount window); effects.{table (the
 // window's table, where it has one, of what draws men or keeps them away: a cell's effectID, icon1 the arrow of its strength), title (the
 // string key of its heading, <title>_descr its text), word (the prefix of an effect's string key)}.
@@ -56,7 +56,8 @@ void TouchAdpCrew_State(aref ui, aref out)
 		UiError("crew: the game kept no crews before the amount (NullCharacter.TavernBak)");
 	out.base = TouchLegCrew_Kept("Hero");
 	out.baseAshore = TouchLegCrew_Kept("Tavern");
-	out.price = TouchLegCrew_Figure(model, ui.data.price);
+	// the window writes the price into a sentence that may have a figure of its own ("Hire price per 1 sailor 224 pesos")
+	out.price = UiGameInt("iPriceSailor");
 	string result = TouchLegLib_Label(model, "QTY_Result");
 	out.cost = 0;
 	if (UiHasAmount(result)) out.cost = UiAmount(result, "QTY_Result");

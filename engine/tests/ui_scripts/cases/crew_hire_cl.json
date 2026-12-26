@@ -107,7 +107,7 @@
       "node": "QTY_TAVERN_PRICE",
       "type": "text",
       "index": 0,
-      "label": "Цена за матроса: 64 песо",
+      "label": "Hire price per 1 sailor 64 pesos",
       "value": "1",
       "enabled": true,
       "actions": []
@@ -579,7 +579,7 @@
       "node": "QTY_TAVERN_PRICE",
       "type": "text",
       "index": 0,
-      "label": "Цена за матроса: 64 песо",
+      "label": "Hire price per 1 sailor 64 pesos",
       "value": "1",
       "enabled": true,
       "actions": []
@@ -1050,7 +1050,7 @@
       "node": "QTY_TAVERN_PRICE",
       "type": "text",
       "index": 0,
-      "label": "Цена за матроса: 64 песо",
+      "label": "Hire price per 1 sailor 64 pesos",
       "value": "1",
       "enabled": true,
       "actions": []
