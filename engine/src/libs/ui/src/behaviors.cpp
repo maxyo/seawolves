@@ -1131,6 +1131,13 @@ class PanZoomBehavior final : public Behavior
                ClosestWith(pointer.target, nullptr, "data-zoom");
     }
 
+    // A tap on the picture where it answers one; the markers come and go with the game.
+    void Taps(ComponentElement &self, std::vector<Tap> &taps) const override
+    {
+        if (Rml::Element *port = FindWith(&self, "data-panzoom"); port && port->HasAttribute("data-points"))
+            taps.push_back({port, "point", "0,0", false});
+    }
+
     bool Down(ComponentElement &self, const Pointer &pointer) override
     {
         Rml::Element *port = FindWith(&self, "data-panzoom");
@@ -1240,6 +1247,8 @@ class PanZoomBehavior final : public Behavior
             self.Emit("marker", std::string(nearest->id)); // a copy: the answer may rebuild the markers
             return;
         }
+        if (!port->HasAttribute("data-points"))
+            return; // a picture to look at: only its markers answer
         const Rml::Vector2f at = (finger - offset_) / scale_;
         if (at.x < 0.0f || at.y < 0.0f || at.x > base_.x || at.y > base_.y)
             return;
