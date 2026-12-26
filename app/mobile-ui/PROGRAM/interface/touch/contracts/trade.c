@@ -9,7 +9,7 @@
 //   rows.r<k>.{key, name, image.{kind, group, image}, own, other (amounts), ownText, otherText (as the game writes
 //     them), can (a deal can be opened), reason (why not), selected, pack (the pieces a price and weight are for),
 //     weight (one pack's or piece's, as written; "" none), buy, sell (a pack's prices; absent: not traded so),
-//     buyText, sellText (as written), about (what the game's further columns say of it, "" nothing),
+//     buyText, sellText (as written), about.a<k>.text (what the game's further columns say of it),
 //     type.{word, tone, profit ("buy", "sell": the price that pays here, "" neither)} (absent: plain goods),
 //     stray (absent: none): the game keeps the row in a tab it does not belong to}
 //   deal (absent: none open).{row (k), edit (an amount can be set), confirm (it can be confirmed), reason, title, text,

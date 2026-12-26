@@ -302,7 +302,9 @@ aref TouchLegTrade_Fresh(aref data, aref columns, string node, aref headers, are
 	aref image;
 	makearef(image, at.image);
 	TouchLegLib_Picture(row, sti(columns.name), image);
-	at.about = TouchLegTrade_About(columns, headers, row);
+	aref about;
+	makearef(about, at.about);
+	TouchLegTrade_About(columns, headers, row, about);
 	return at;
 }
 
@@ -334,10 +336,9 @@ void TouchLegTrade_Amounts(aref columns, aref row, aref at)
 
 // The game's further columns of a row as "caption value" (the cannons' range, damage and reload): the binding's
 // data.details, none without it.
-string TouchLegTrade_About(aref data, aref headers, aref row)
+void TouchLegTrade_About(aref data, aref headers, aref row, aref about)
 {
-	string about = "";
-	if (!CheckAttribute(data, "details")) return about;
+	if (!CheckAttribute(data, "details")) return;
 	aref details;
 	makearef(details, data.details);
 	for (int i = 0; i < GetAttributesNum(details); i++)
@@ -346,10 +347,9 @@ string TouchLegTrade_About(aref data, aref headers, aref row)
 		int column = sti(GetAttributeValue(detail));
 		string cell = TouchLegLib_Cell(row, column);
 		if (cell == "") continue;
-		if (about != "") about += TouchLib_Bullet();
-		about += UiOneLine(headers.("c" + column)) + " " + TouchLib_Multiplier(cell); // no-break: a figure stays with its caption
+		aref said = TouchLib_Add(about, "a");
+		said.text = UiOneLine(headers.("c" + column)) + " " + TouchLib_Multiplier(cell); // no-break: a figure stays with its caption
 	}
-	return about;
 }
 
 // Our short words of the game's category tabs by position (the binding's data).

@@ -94,7 +94,7 @@ c-trade-list .tl-title { font-size: @{type.title}dp; font-family: "@{font.carved
 c-trade-list .tl-facts { text-align: left; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
 c-trade-list .tl-fact { flex: 0 0 auto; max-width: 100%; display: flex; flex-direction: row; align-items: center; gap: 3dp; }
 /* a word with a tone is a mark as short as a figure; a fact in words stands beside the figures while it has a line's room there, else under them at the full width */
-c-trade-list .tl-fact.words { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+c-trade-list .tl-fact.words { flex: 0 1 auto; min-width: 0; line-height: 1.2; }
 c-trade-list .tl-fact.tone-gold { color: @{color.brass}; }
 c-trade-list .tl-fact.tone-ok { color: @{color.ok}; }
 c-trade-list .tl-fact.tone-danger { color: @{color.danger}; }
