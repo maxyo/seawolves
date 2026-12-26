@@ -2558,6 +2558,191 @@
    "calls": [
     "deal commerce:contraband:item:0:owner:1:role:0 0..50 answer 30"
    ]
-  }
+  },
+{
+ "name": "all of a good taken at a tap: the window shows its OK only once an amount is set",
+ "like": 1,
+ "without": [
+  [
+   "QTY_BUYSELL_BUTTON",
+   ""
+  ]
+ ],
+ "props": {
+  "actions": [],
+  "chosen": {
+   "described": false,
+   "facts": [
+    {
+     "icon": "weight",
+     "v": "0,1"
+    }
+   ],
+   "id": "commerce:storage:item:0:owner:1:role:0",
+   "image": {
+    "kind": "item",
+    "texture": "atlas:GOODS/Balls"
+   },
+   "name": "Ядра",
+   "sides": [
+    {
+     "off": true,
+     "price": "5",
+     "word": "<trade.in_hold>"
+    },
+    {
+     "off": false,
+     "price": "900",
+     "word": "<trade.in_storage>"
+    }
+   ],
+   "text": "Ядра — товар для проверки."
+  },
+  "deal": {
+   "all": true,
+   "disabled": false,
+   "label": "<trade.in_hold>",
+   "lessLabel": "<trade.give>",
+   "max": 905,
+   "min": 0,
+   "moreLabel": "<trade.take>",
+   "moreReason": "<trade.limit>",
+   "origin": 5,
+   "reason": "",
+   "summary": "-",
+   "surface": "wood",
+   "value": 11,
+   "zones": true,
+   "ceiling": 905,
+   "floor": 0,
+   "lessReason": "<trade.limit>"
+  },
+  "list": {
+   "cols": [
+    {
+     "icon": "",
+     "iconTone": "",
+     "label": "<trade.head_hold>",
+     "sort": "",
+     "sortable": true
+    },
+    {
+     "icon": "",
+     "iconTone": "",
+     "label": "<trade.head_storage>",
+     "sort": "",
+     "sortable": true
+    }
+   ],
+   "empty": "<trade.empty>",
+   "filters": [
+    {
+     "label": "<common.all>",
+     "selected": true
+    },
+    {
+     "label": "<trade.in_hold>",
+     "selected": false
+    },
+    {
+     "label": "<trade.in_storage>",
+     "selected": false
+    }
+   ],
+   "foot": "",
+   "footIcon": "food",
+   "quick": "hand",
+   "rows": [
+    {
+     "cells": [
+      "5",
+      "900"
+     ],
+     "disabled": false,
+     "id": "commerce:storage:item:0:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Balls"
+     },
+     "meta": "",
+     "metaTone": "",
+     "name": "Ядра",
+     "quick": true,
+     "reason": "",
+     "selected": true
+    },
+    {
+     "cells": [
+      "0",
+      "300"
+     ],
+     "disabled": false,
+     "id": "commerce:storage:item:1:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Bombs"
+     },
+     "meta": "",
+     "metaTone": "",
+     "name": "Бомбы",
+     "quick": true,
+     "reason": "",
+     "selected": false
+    }
+   ]
+  },
+  "primary": {
+   "busy": false,
+   "disabled": true,
+   "label": "<trade.take>",
+   "reason": "",
+   "sub": ""
+  },
+  "stats": [
+   {
+    "icon": "capacity",
+    "value": "2 / 40"
+   },
+   {
+    "label": "Склад",
+    "value": "12 / 500"
+   }
+  ],
+  "subject": null,
+  "title": "<trade.storage>"
+ },
+ "events": [
+  [
+   "goods",
+   "quick",
+   "commerce:storage:item:0:owner:1:role:0"
+  ],
+  [
+   "shows",
+   {
+    "node": "QTY_BUYSELL_BUTTON",
+    "type": "button",
+    "label": "Погрузить",
+    "index": -1,
+    "actions": [
+     "press"
+    ]
+   }
+  ],
+  [
+   "answer",
+   "applied"
+  ]
+ ],
+ "calls": [
+  "deal commerce:storage:item:0:owner:1:role:0 0..905 answer 11",
+  "send QTY_EDIT edit 0 @commerce:storage:item:0:owner:1:role:0",
+  "send QTY_EDIT edit 900 @commerce:storage:item:0:owner:1:role:0",
+  "hold",
+  "send QTY_BUYSELL_BUTTON press  @commerce:storage:item:0:owner:1:role:0",
+  "await",
+  "deal commerce:storage:item:0:owner:1:role:0 0..905 answer 11"
  ]
+}
+]
 }

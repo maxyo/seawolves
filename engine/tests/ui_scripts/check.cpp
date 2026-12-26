@@ -1123,6 +1123,16 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
                         widget.images.at(0).image = event[2].get<std::string>();
                 continue;
             }
+            // ["shows", widget]: the game's window shows one more widget.
+            if (event.size() == 2 && event[0] == "shows")
+            {
+                Json one = window;
+                one["widgets"] = Json::array({event[1]});
+                storm::ui::InterfaceModel more;
+                REQUIRE(storm::ui::ParseInterfaceModel(one.dump(), more));
+                calls.widgets.push_back(more.widgets.at(0));
+                continue;
+            }
             // ["answer", what]: the build of the game's answer to the hold (UiAnswer), on the same model.
             if (event.size() == 2 && event[0] == "answer")
             {

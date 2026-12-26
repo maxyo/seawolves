@@ -262,7 +262,10 @@ void HostImpl::Show(const std::string &tag, const Json &props)
     if (!mounted || mounted->GetTagName() != tag)
     {
         if (mounted)
-            document_->RemoveChild(mounted);
+        {
+            ForgetCaptures();
+            taken_off_.push_back(document_->RemoveChild(mounted));
+        }
         Rml::ElementPtr created = document_->CreateElement(tag);
         created->SetId("screen");
         mounted = document_->AppendChild(std::move(created));
@@ -279,7 +282,7 @@ void HostImpl::Show(const std::string &tag, const Json &props)
 void HostImpl::Hide()
 {
     changed_ = true;
-    captures_.clear();
+    ForgetCaptures();
     if (screen_root_ && document_)
     {
         document_->Close();

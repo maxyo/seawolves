@@ -164,14 +164,27 @@ void HostImpl::Apply(TouchPhase phase, int pointer, float x, float y, double tim
         down.position = down.start;
         component->PointerDown(down);
     }
+    // The answer to the tap may end this capture (a sheet of the HUD that closes): nothing of it is read after it.
+    const bool exclusive = capture.exclusive;
+    const Pointer ended = capture.pointer;
     if (component && !capture.deferred)
-        component->PointerUp(capture.pointer, phase == TouchPhase::Cancel);
-    if (!capture.exclusive && pointer == scroll_pointer_)
+        component->PointerUp(ended, phase == TouchPhase::Cancel);
+    if (!exclusive && pointer == scroll_pointer_)
     {
         scroll_.Up(time, phase == TouchPhase::Cancel);
         scroll_pointer_ = -1;
     }
     captures_.erase(pointer);
+}
+
+// The fingers down reach nothing of the screen any more; each keeps its entry (a touch in progress reads its own).
+void HostImpl::ForgetCaptures()
+{
+    for (auto &[pointer, capture] : captures_)
+    {
+        capture.component = {};
+        capture.deferred = false;
+    }
 }
 
 // A tap that travels this far is a drag (a scroll), no longer a press.
@@ -233,8 +246,8 @@ void HostImpl::MoveTo(Capture &capture, int pointer, Rml::Vector2f at, double ti
         return;
     if (scrolling || (at - capture.pointer.start).SquaredMagnitude() > Slop() * Slop())
     {
-        component->PointerUp(capture.pointer, true); // the press is withdrawn
         capture.component = {};
+        component->PointerUp(capture.pointer, true); // the press is withdrawn
     }
     else
         component->PointerMove(capture.pointer);

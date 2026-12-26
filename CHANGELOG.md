@@ -136,6 +136,9 @@
 - Сундук и обмен: «Взять все вещи» гаснет, когда брать нечего; описание вещи больше не пропадает на миг при смене
   раздела. «Каждому своё»: песо не стоят в разделах, к которым не относятся, а раздел оружия и зелий отмечен обоими
   значками.
+- Caribbean Legend, склад и грабёж: «взять всё» одним касанием у строки товара действует; прежде экран сменялся общим
+  видом, а игра могла закрыться.
+- Экран, чей обработчик касания не справился, сменяется общим видом и больше не роняет игру.
 - Caribbean Legend, торговля вещами: на узком экране все пять разделов на виду, строкой над столбцами.
 - Торговля: верхняя строка, пока сделка не заключена, показывает нынешние трюм, склад и деньги — одинаково в обеих
   играх; цена и вес сделки стоят на её кнопке.
@@ -576,6 +579,9 @@
 - Chest and exchange: "Take all items" dims when there is nothing to take; an item's description no longer vanishes
   for a moment on a change of tab. To Each His Own: pesos no longer stand in tabs they do not belong to, and the tab
   of weapons and potions has both marks.
+- Caribbean Legend, storage and looting: taking all of a good with the one tap at its row works; it used to drop the
+  screen to the generic layout, and the game could close.
+- A screen whose tap handler fails gives way to the generic layout and no longer takes the game down.
 - Caribbean Legend, items trade: on a narrow screen all five categories are in sight, in a line over the columns.
 - Trade: until a deal is made the top line shows the present hold, storage and money, the same way in both games; the
   deal's price and weight stand on its button.

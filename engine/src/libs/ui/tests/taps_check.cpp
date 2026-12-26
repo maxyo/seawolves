@@ -25,7 +25,7 @@ static fs::path MakePack(const fs::path &base, const fs::path &font, const fs::p
     const fs::path pack = CopyPack(base, "taps", font);
     Json components = Json::parse(Read(pack / "components.json"));
     components["components"].push_back(Json::parse(R"({
-        "tag": "c-row", "behaviors": ["press"],
+        "tag": "c-row", "behaviors": ["press", "columns"],
         "props": {"title": {"type": "text", "default": ""}, "action": {"type": "text", "default": ""}},
         "template": "<div style=\"display: block; height: 40dp;\">{{title}}<t-if test=\"action\"><div data-action=\"action\" data-value=\"{{action}}\" style=\"display: block; width: 40dp; height: 40dp;\"></div></t-if></div>"})"));
     Json screen = {
@@ -39,13 +39,31 @@ static fs::path MakePack(const fs::path &base, const fs::path &font, const fs::p
                          "<c-row title=\"fact\" style=\"display: block; pointer-events: none;\"/></div>"}};
     // The props of the application's s-shipyard, whose shapes its script screen's view is read by.
     const Json app = Json::parse(Read(app_pack / "components.json"));
+    Json generic = {{"tag", "s-generic"}, {"props", Json::object()}, {"template", "<div>window</div>"}};
     for (const Json &component : app.at("components"))
-        if (component.at("tag") == "s-shipyard")
-            screen["props"] = component.at("props");
+        for (Json *drawn : {&screen, &generic})
+            if (component.at("tag") == drawn->at("tag"))
+                (*drawn)["props"] = component.at("props");
     components["components"].push_back(screen);
+    components["components"].push_back(generic);
     std::ofstream(pack / "components.json") << components.dump();
     return pack;
 }
+
+// The attached scripts, whose handler fails at the first tap.
+class FailingPort final : public ScriptPort
+{
+  public:
+    void Build(const ScriptScreen &screen, const std::vector<const Widget *> &widgets, ScriptCall &call) override
+    {
+        ScriptGame::Get().Port().Build(screen, widgets, call);
+    }
+    void Event(const ScriptScreen &, const std::string &, const std::string &, const std::string &,
+               ScriptCall &) override
+    {
+        throw std::runtime_error("bad row in a handler");
+    }
+};
 
 struct Result
 {
@@ -54,7 +72,7 @@ struct Result
 
 // Opens the captain picker with rows drawn as `row`, then taps the second candidate.
 static Result Run(const fs::path &base, const fs::path &font, const fs::path &models, const fs::path &app_pack,
-                  const std::string &row, bool drawn = true)
+                  const std::string &row, bool drawn = true, ScriptPort &port = ScriptGame::Get().Port())
 {
     Result result;
     const fs::path pack = MakePack(base, font, app_pack, row);
@@ -86,7 +104,7 @@ static Result Run(const fs::path &base, const fs::path &font, const fs::path &mo
             host->Frame();
         }
     };
-    host->SetScriptScreens(ScriptGame::Get().Screens(), &ScriptGame::Get().Port());
+    host->SetScriptScreens(ScriptGame::Get().Screens(), &port);
     host->ExpectInterface();
     host->SetInterface(Load(models.string(), "shipyard-captain.json"));
     frames(0.2);
@@ -99,8 +117,13 @@ static Result Run(const fs::path &base, const fs::path &font, const fs::path &mo
     {
         const Rml::Vector2f at = rows[1]->GetAbsoluteOffset(Rml::BoxArea::Border) + Rml::Vector2f(100.0f, 20.0f);
         host->Touch(TouchPhase::Down, 1, at.x, at.y, clock);
+        host->Touch(TouchPhase::Down, 2, at.x, at.y + 40.0f, clock); // another finger on the next row
         frames(1.0 / 60.0);
         host->Touch(TouchPhase::Up, 1, at.x, at.y, clock);
+        if (&port != &ScriptGame::Get().Port()) // the row under it is gone with its screen
+            host->Touch(TouchPhase::Up, 2, at.x, at.y + 40.0f, clock);
+        else
+            host->Touch(TouchPhase::Cancel, 2, at.x, at.y + 40.0f, clock);
         frames(0.1);
     }
     host.reset();
@@ -154,6 +177,15 @@ int main(int argc, char **argv)
                unbound.errors[0].find("threw in its view: Component <s-shipyard>") != std::string::npos &&
                unbound.errors[0].find("'sheet.text' is not defined") != std::string::npos,
            "a screen its components cannot draw fails its opening, once: " + List(unbound.errors));
+
+    // A handler that throws: the generic layout takes the screen's place in the middle of the tap, whose component
+    // lives until the tap is over.
+    FailingPort failing;
+    const Result thrown = Run(base, font, models, app_pack, "id=\"{{o.id}}\"", true, failing);
+    Expect(thrown.errors.size() == 1 && thrown.errors[0].find("bad row in a handler") != std::string::npos,
+           "a tap whose handler throws fails the opening once, the other finger's tap reaches nothing: " +
+               List(thrown.errors));
+    Expect(thrown.actions.empty(), "and sends nothing: " + List(thrown.actions));
 
     if (failures)
     {

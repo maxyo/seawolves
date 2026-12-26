@@ -5,7 +5,7 @@
 // columns, as data's): a good of both lists is one row. Implements contracts/trade.c.
 
 // The game's step a deal is at while the screen waits for the answer: "open" (row key's window comes a frame after
-// its selection; `side`: a switch waiting for it), "quick" (then all of their stack is taken), "again" (a confirmed
+// its selection; `side`: a switch waiting for it), "quick" (then all of their stack is taken), "whole" (all of it is set, its OK comes), "again" (a confirmed
 // deal closed key's window: it opens again), "side" (the switch binds a frame after the selector moved to `side`),
 // "settle" (its rows come the frame after; the goods `name` that were open open again).
 object TouchLegTrade;
@@ -780,9 +780,16 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 		TouchLegTrade_Step("", "", "", -1);
 		if (side >= 0) return TouchLegTrade_Switch(ui, side); // a side chosen while it was on its way
 		row = TouchLib_Item(out, "rows", open);
-		if (step == "open" || row.key != asked || !sti(out.deal.edit) || !sti(out.deal.confirm)) return false;
-		aref model = TouchLegLib_Model(ui);
-		TouchLegLib_Confirm(model, sti(row.other), asked);
+		if (step == "open" || row.key != asked) return false;
+		return TouchLegTrade_Fetch(ui, sti(row.other), asked);
+	}
+	if (step == "whole")
+	{
+		TouchLegTrade_Step("", "", "", -1);
+		if (open < 0 || !sti(out.deal.confirm)) return false;
+		row = TouchLib_Item(out, "rows", open);
+		if (row.key != asked) return false;
+		TouchLegLib_Accept(TouchLegLib_Model(ui), asked);
 		return true;
 	}
 	// "again": the row of the confirmed deal, still selected; "settle": the goods of the old side's deal, else the row
@@ -866,14 +873,31 @@ void TouchAdpTrade_Offer(aref ui, int amount)
 
 void TouchAdpTrade_Take(aref ui, int row)
 {
-	aref model = TouchLegLib_Model(ui);
 	if (TouchLegTrade_Open(ui) == row)
 	{
-		TouchLegLib_Confirm(model, TouchLegTrade_Theirs(ui, row), TouchLegTrade_Key(ui, row));
+		TouchLegTrade_Fetch(ui, TouchLegTrade_Theirs(ui, row), TouchLegTrade_Key(ui, row));
 		return;
 	}
 	TouchLegTrade_Cancel(ui);
 	if (TouchLegTrade_Activate(ui, row)) TouchLegTrade.step = "quick";
+}
+
+// The open window takes `amount` and its OK; true when they are on their way. Caribbean Legend's window shows its OK only
+// for an amount set: there it is pressed in the step "whole", once the window answered.
+bool TouchLegTrade_Fetch(aref ui, int amount, string key)
+{
+	aref model = TouchLegLib_Model(ui);
+	if (!UiOffers(TouchLegLib_Edit(model), "edit")) return false;
+	string ok = TouchLegLib_Ok(model);
+	if (ok != "")
+	{
+		if (!UiOffers(ok, "press")) return false;
+		TouchLegLib_Confirm(model, amount, key);
+		return true;
+	}
+	TouchLegLib_Offer(model, amount, key);
+	TouchLegTrade_Step("whole", key, "", -1);
+	return true;
 }
 
 // A side chosen while a row's window is on its way waits for it: the game hides its window on a switch but keeps it

@@ -17,7 +17,9 @@ c-trade-list .tl-caption { flex: 1 1 0; min-width: 0; overflow: hidden; text-ove
    sets the common min-width), right-aligned, never narrower than colMin. */
 c-trade-list .tl-hcol { flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: @{spec.colMin}dp; text-align: right; white-space: nowrap; }
 /* Icon headers retain their captions for long-press explanations; numbers set column widths. */
-c-trade-list .tl-hrow { display: flex; flex-direction: row; align-items: center; gap: 3dp; }
+c-trade-list .tl-hrow { position: relative; display: flex; flex-direction: row; align-items: center; }
+/* the sort's arrow hangs under its caption: a sort takes no width from the filters */
+c-trade-list .tl-sort { position: absolute; left: 0; right: 0; top: 100%; display: flex; flex-direction: row; justify-content: center; }
 /* a caption never outgrows its numbers by much: the game's long ones («Товара в магазине») take two lines, the name column keeps the width */
 c-trade-list .tl-hrow > ui-clamp { max-width: 76dp; text-align: right; line-height: 1.15; }
 c-trade-list .tl-hcol.sorted { color: @{color.brass}; }

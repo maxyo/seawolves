@@ -305,7 +305,7 @@ void HostImpl::RemoveHudElement(Rml::Element *layer, Rml::Element *mounted)
     for (const auto &pointer : held)
         Touch(TouchPhase::Cancel, pointer.first, pointer.second.x, pointer.second.y);
     hud_made_.erase(mounted->GetId());
-    layer->RemoveChild(mounted);
+    taken_off_.push_back(layer->RemoveChild(mounted));
 }
 
 const ComponentSpec *HostImpl::PackComponent(const std::string &tag) const
