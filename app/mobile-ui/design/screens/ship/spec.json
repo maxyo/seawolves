@@ -1,6 +1,6 @@
 {
   "tag": "s-ship",
-  "doc": "Hero section «Корабль» (interface ship), filled by the script interface/touch/screens/hero/ship.c through the shapes of its json props: three tabs over the one game window. «Обзор»: the ship's picture with her name, type and captain, the gauges of her state (hull, sails, crew, hold) over the guns and the exchange, her papers (the game's other figures, the traits a tap reads); «Команда»: the crew, its quality, food and upkeep, the morale over its raise and the shares; «Трюм»: the goods, the chosen one in the dock over the deadweight, with the game's overboard window as its amount once open. The guns' window is a sheet, the game's questions are dialogs.",
+  "doc": "Hero section «Корабль» (interface ship), filled by the script interface/touch/screens/hero/ship.c through the shapes of its json props: three tabs over the one game window. «Обзор»: the ship's picture with her name, type and captain, the gauges of her state (hull, sails, crew, hold) over the guns and the exchange, her papers (the game's other figures, the traits a tap reads); «Команда»: the crew, its quality, food and upkeep, the morale over its raise and the shares; «Трюм»: the goods, the chosen one in the dock over the deadweight, with the game's overboard window as its amount once open. The guns' window is a sheet, so is the choice of another captain for a companion's ship (the button at the captain's name); the game's questions are dialogs.",
   "props": {
     "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
@@ -9,7 +9,7 @@
     "tab": {"type": "text", "default": "overview"},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "empty": {"type": "text", "default": ""},
-    "card": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "captain": "text", "rename": "bool", "about": "bool", "image": {"$of": "c-row-image.image"}}}},
+    "card": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "captain": "text", "rename": "bool", "recaptain": "bool", "about": "bool", "image": {"$of": "c-row-image.image"}}}},
     "gauges": {"type": "json", "default": [], "shape": [{"icon": "text", "label": "text", "kind": "text", "text": "text", "rest": "text", "value": "int", "mark": "int", "low": "bool"}]},
     "shipActions": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "sub": "text", "disabled": "bool", "busy": "bool"}]},
     "papers": {"type": "json", "default": [], "shape": [{"icon": "text", "image": {"$of": "c-row-image.image"}, "label": "text", "value": "text", "rest": "text"}]},
@@ -30,6 +30,7 @@
                     "shape": [{"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "dialog": {"type": "json", "default": null, "shape": {"$null": {"kind": "text", "title": "text", "text": "text", "groups": [{"items": {"$of": "c-kv.items"}}], "actions": {"$of": "c-dialog.actions"}}}},
     "sheet": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "subtitle": "text", "calibres": {"label": "text", "count": "text", "empty": "text", "rows": {"$of": "c-table.rows"}}, "sides": [{"id": "text", "name": "text", "q": {"value": "int", "min": "int", "max": "int", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}}], "placesHint": "text", "places": [{"id": "text", "title": "text", "text": "text", "count": "text", "set": "bool", "off": {"id": "text", "label": "text", "disabled": "bool", "none": "bool"}}], "stockActions": {"$of": "c-dialog.actions"}, "actions": {"$of": "c-dialog.actions"}}}},
+    "captains": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "width": "int", "candidates": {"$of": "c-captain-picker.candidates"}, "empty": "text", "name": "text", "facts": {"$of": "c-captain-picker.facts"}, "skills": {"$of": "c-captain-picker.skills"}, "actions": {"$of": "c-captain-picker.actions"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

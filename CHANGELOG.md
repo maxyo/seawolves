@@ -460,6 +460,7 @@
 - Исправлено: на пост назначался не тот офицер, которого выбрали в списке, если выбран был не первый.
 - Исправлено: когда игра не даёт сменить абордажников, касание поста показывает её сообщение, а не проходит молча.
 - Caribbean Legend: окно найма матросов открывается и тогда, когда после загрузки игры его открыли раньше других.
+- Caribbean Legend: в окне корабля можно сменить капитана на корабле компаньона — кнопка рядом с его именем.
 
 **English**
 
@@ -941,6 +942,7 @@
 - Fixed: a post was given to another officer than the one chosen in the list, unless the first one was chosen.
 - Fixed: when the game does not let you change boarders, a tap on the post shows its message instead of doing nothing.
 - Caribbean Legend: the crew hiring window opens even when it is the first window opened after a game is loaded.
+- Caribbean Legend: the ship window lets you give a companion's ship another captain, by the button at the captain's name.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

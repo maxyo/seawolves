@@ -3,7 +3,8 @@
 // its name EDIT_BOX, the figures TABLE_OTHER, the crew TABLE_CREW and CREW_MORALE_TEXT, the hold TABLE_LIST, the food
 // and upkeep lines, and the windows the game opens over them: the good's QTY_WINDOW (ChangeQTY_EDIT takes the amount
 // out of the hold while it is set, iShipQty keeps what there was), the question REMOVE_OFFICER_WINDOW (the morale's
-// price, the exchange), the shares' PARTITION_WINDOW and the guns' CANNONS_WINDOW. A window is open while its nodes
+// price, the exchange), the shares' PARTITION_WINDOW, the guns' CANNONS_WINDOW and Caribbean Legend's captain choice
+// CHANGE_CAPTAIN_WINDOW. A window is open while its nodes
 // are in the model. The ship's own lines (its card, figures and crew) are read by contracts/ship_figures.c (a part each set replaces).
 // Implements contracts/ship.c.
 
@@ -12,7 +13,7 @@ string TouchLegShip_Sides[4] = {"bow", "port", "starboard", "stern"};
 string TouchLegShip_Letters[4] = {"F", "L", "R", "B"};
 string TouchLegShip_Borts[4] = {"cannonf", "cannonl", "cannonr", "cannonb"};
 // CANNONS_OK last: a guns window without a way out of its own is left by its «done».
-string TouchLegShip_Closers[9] = {"QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
+string TouchLegShip_Closers[10] = {"CANCEL_CHANGE_CAPTAIN", "QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
                                   "PARTITION_EXIT_BTN", "REMOVE_CANCEL_OFFICER", "REMOVE_EXIT_BTN", "REMOVE_OK_OFFICER", "CANNONS_OK"};
 
 // The captain whose ship the window shows.
@@ -38,6 +39,7 @@ void TouchAdpShip_State(aref ui, aref out)
 		// The game offers the exchange (its other refusals are its own question); a game that cannot say offers none.
 		if (sti(ui.data.optional.ship_change) && TouchAdpShipChange_Offered(chr))
 			out.ship.exchange = TouchLegShip_Current(model) >= 0;
+		if (sti(ui.data.optional.ship_change)) out.ship.recaptain = TouchAdpShipChange_Captain(chr);
 		// A window without the squadron's list shows its one ship.
 		if (TouchLib_Count(model, "SHIPS_SCROLL.rows") == 0)
 		{
@@ -52,7 +54,17 @@ void TouchAdpShip_State(aref ui, aref out)
 	TouchLegShip_Goods(model, out);
 	TouchLegShip_Drop(model, out);
 	TouchLegShip_Question(model, out);
+	TouchLegShip_Captains(model, out);
 	TouchLegShip_Cannons(ui, model, chr, out);
+}
+
+void TouchLegShip_Captains(aref model, aref out)
+{
+	if (!CheckAttribute(model, "CANCEL_CHANGE_CAPTAIN")) return;
+	object nodes = {title = "CHANGE_CAPTAIN_WINDOW_CAPTION", facts = "TABLE_SMALLOTHER2", skills = "TABLE_SMALLSKILL2", accept = "ACCEPT_CHANGE_CAPTAIN"};
+	aref captains;
+	makearef(captains, out.captains);
+	TouchLegLib_OfficersOf(model, &nodes, captains);
 }
 
 // k of the squadron's ship shown, -1 when its row offers no exchange (ShipChange is the row's activate).
@@ -373,6 +385,22 @@ void TouchAdpShip_Exchange(aref ui)
 	TouchLegLib_Act(model, "SHIPS_SCROLL", k, "activate");
 }
 
+// The press of the captain's portrait opens the choice.
+void TouchAdpShip_Recaptain(aref ui)
+{
+	UiSend("MAIN_CHARACTER_PICTURE", "press", "");
+}
+
+void TouchAdpShip_Candidate(aref ui, int candidate)
+{
+	TouchLegLib_Choose(TouchLegLib_Model(ui), "PASSENGERSLIST", candidate);
+}
+
+void TouchAdpShip_Appoint(aref ui)
+{
+	UiSend("ACCEPT_CHANGE_CAPTAIN", "press", "");
+}
+
 void TouchAdpShip_Guns(aref ui)
 {
 	TouchAdpShipFigures_Guns(ui, TouchLegLib_Model(ui));
@@ -411,7 +439,7 @@ void TouchAdpShip_Accept(aref ui)
 void TouchAdpShip_Close(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
-	for (int k = 0; k < 9; k++)
+	for (int k = 0; k < 10; k++)
 	{
 		string node = TouchLegShip_Closers[k];
 		if (CheckAttribute(model, node))

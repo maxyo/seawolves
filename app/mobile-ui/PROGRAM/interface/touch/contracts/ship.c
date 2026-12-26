@@ -10,7 +10,7 @@
 //   ships.s<k>.{key, label, selected, can}: the squadron's ships, the one shown selected
 //   ship (absent: its captain has none).{name, type, rank (its class, "" none), captain, companion (not the hero's
 //     own ship), image (absent: none), about (the game describes the ship: About), rename (the game takes a new name), exchange (the game offers the exchange
-//     with the hero's ship)}
+//     with the hero's ship), recaptain (it gives the ship another captain)}
 //   figures.f<k>.{key ("hull", "sails", "speed", "turn", "upwind", "capacity"), label, now, most (-1: none written)}
 //   written.r<k>.{image (the game's picture, "" none), icon (ours, "" none), label, value}: the ship's lines as the window writes them in
 //     words of its own, where it does not write them as figures
@@ -31,6 +31,7 @@
 //     be set), mine (absent: none).{label, can, reason}, ok.{can, reason}}
 //   question (absent: none asked).{kind ("question", "shares"), title, text, lines.l<k>.{text} (the shares' lines),
 //     accept.{label, can, reason}}
+//   captains (absent: the captain choice closed): title, and the choice as TouchLib_Captains takes it
 //   cannons (absent: the guns' window closed).{title, fitted, stock.{label, count}, calibres.c<k>.{key (the game's
 //     good of the guns), label, sub, image, count, selected, can}, sides.s<k>.{key ("bow", "port", "starboard",
 //     "stern"), now, most, can, text (the game's words of the side, "" none)}, places.p<k> (a window that fits a whole
@@ -43,6 +44,9 @@ extern void TouchAdpShip_Ship(aref ui, int ship);              // ships s<k>
 extern void TouchAdpShip_About(aref ui, aref out);              // out.{title, text}: the game's words of the ship
 extern void TouchAdpShip_Rename(aref ui, string title);        // in a tap: the player names the ship in the game's field
 extern void TouchAdpShip_Exchange(aref ui);
+extern void TouchAdpShip_Recaptain(aref ui);                   // the captain choice opened
+extern void TouchAdpShip_Candidate(aref ui, int candidate);    // captains candidates c<k> chosen
+extern void TouchAdpShip_Appoint(aref ui);                     // the chosen one appointed
 extern void TouchAdpShip_Guns(aref ui);                        // the guns' window opened
 extern void TouchAdpShip_Morale(aref ui);
 extern void TouchAdpShip_Training(aref ui);

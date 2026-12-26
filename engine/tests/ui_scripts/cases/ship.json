@@ -846,6 +846,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -1831,6 +1832,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -2841,6 +2843,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -3868,6 +3871,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -4987,6 +4991,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -6283,6 +6288,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -7395,6 +7401,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"
@@ -8361,6 +8368,7 @@
       "kind": "item",
       "texture": "interfaces/ships/Sloop"
      },
+     "recaptain": false,
      "rename": true,
      "sub": "Sloop · <yard.class> 6",
      "title": "Swallow"

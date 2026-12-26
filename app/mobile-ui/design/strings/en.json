@@ -725,6 +725,7 @@
   "ship.tab_crew": "Crew",
   "ship.tab_cargo": "Hold",
   "ship.captain": "captain",
+  "ship.change_captain": "Change the captain",
   "ship.companion": "companion",
   "ship.squadron": "Squadron",
   "ship.exchange": "Exchange",

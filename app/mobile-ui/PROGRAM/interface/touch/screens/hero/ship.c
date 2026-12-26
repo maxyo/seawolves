@@ -4,7 +4,8 @@
 // exchange, her papers (the game's other figures); the guns' window is a sheet (a calibre from the hold fitted on every
 // side, or the guns of a side one arrow press per gun); «Команда»: the crew and its quality, food and upkeep, the
 // morale over its raise and the shares; «Трюм»: the goods, the chosen one in the dock over the deadweight, with the
-// game's overboard window as its amount once open. The game's questions are dialogs with its own words.
+// game's overboard window as its amount once open. The game's questions are dialogs with its own words;
+// a companion's captain is changed by the button at the captain's name, in the shipyard's captain sheet.
 
 #event_handler("UiBuild", "TouchShip_Build");
 #event_handler("UiTap", "TouchShip_Tap");
@@ -72,6 +73,8 @@ void TouchShip_Card(aref game, aref view)
 	if (sti(ship.companion)) card.captain = UiText("ship.companion") + " " + ship.captain;
 	card.rename = ship.rename;
 	card.about = ship.about;
+	card.recaptain = CheckAttribute(ship, "recaptain") && sti(ship.recaptain);
+	if (sti(card.recaptain)) UiOn("ship-captain", "");
 	// An empty picture is none; the adapter gives one only when the game draws the ship.
 	card.image = "";
 	TouchLib_Copy(card, "image", ship, "image");
@@ -652,6 +655,19 @@ void TouchShip_Sheet(aref game, aref view)
 	UiModal("sheet", "sheet-close");
 }
 
+// The captain choice of a companion's ship, the shipyard's sheet: ✕, the scrim and back are the game's «Cancel».
+void TouchShip_Captains(aref game, aref view)
+{
+	if (!CheckAttribute(game, "captains")) return;
+	aref from, captains;
+	makearef(from, game.captains);
+	makearef(captains, view.captains);
+	captains.title = from.title;
+	TouchLib_Captains(from, captains);
+	UiOn("captains-close", "");
+	UiModal("captains", "captains-close");
+}
+
 // The squadron's ships in the header, none for a ship alone.
 void TouchShip_Subject(aref game, aref view, int shown, bool open)
 {
@@ -687,7 +703,8 @@ int TouchShip_Shown(aref game)
 
 bool TouchShip_Window(aref game)
 {
-	return CheckAttribute(game, "drop") || CheckAttribute(game, "question") || CheckAttribute(game, "cannons");
+	return CheckAttribute(game, "drop") || CheckAttribute(game, "question") || CheckAttribute(game, "cannons") ||
+	       CheckAttribute(game, "captains");
 }
 
 void TouchShip_Build()
@@ -767,6 +784,7 @@ void TouchShip_Build()
 	if (tab == "cargo") TouchShip_Cargo(game, view);
 	TouchShip_Dialog(game, view);
 	TouchShip_Sheet(game, view);
+	TouchShip_Captains(game, view);
 	UiOn("header-back", "");
 	UiOn("window-close", "");
 	UiShow(view);
@@ -787,7 +805,8 @@ void TouchShip_Tap()
 		UiHold();
 		return;
 	}
-	if (id == "header-back" || id == "window-close" || id == "dialog-close" || id == "sheet-close")
+	if (id == "header-back" || id == "window-close" || id == "dialog-close" || id == "sheet-close" ||
+	    id == "captains-close")
 	{
 		if (window) { TouchAdpShip_Close(ui); UiHold(); return; }
 		if (id == "header-back") TouchAdpShip_Leave(ui);
@@ -909,7 +928,19 @@ void TouchShip_Tap()
 		UiHold();
 		return;
 	}
+	if (TouchLib_StartsWith(id, "candidate-"))
+	{
+		int person = TouchLib_Find(game, "captains.candidates", "key", TouchLib_Cut(id, 10, strlen(id)));
+		if (person < 0) return; // the captain tapped is no longer listed
+		aref chosen = TouchLib_Item(game, "captains.candidates", person);
+		if (sti(chosen.selected)) return;
+		TouchAdpShip_Candidate(ui, person);
+		UiHold();
+		return;
+	}
 	if (id == "ship-guns") TouchAdpShip_Guns(ui);
+	else if (id == "ship-captain") TouchAdpShip_Recaptain(ui);
+	else if (id == "sheet-ok") TouchAdpShip_Appoint(ui);
 	else if (id == "ship-exchange") TouchAdpShip_Exchange(ui);
 	else if (id == "crew-shares") TouchAdpShip_Shares(ui);
 	else if (id == "crew-morale") TouchAdpShip_Morale(ui);

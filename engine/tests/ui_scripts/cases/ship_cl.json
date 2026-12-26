@@ -1222,7 +1222,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -2553,7 +2554,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -2699,7 +2701,7 @@
    "modals": [],
    "calls": [
     "rebuild",
-     "read Trait name: What the trait does\nMore of SHIP_PERK2"
+    "read Trait name: What the trait does\nMore of SHIP_PERK2"
    ]
   },
   {
@@ -2764,7 +2766,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": true
     },
     "empty": "",
     "gauges": [
@@ -2997,10 +3000,432 @@
      "ship-exchange",
      "",
      ""
+    ],
+    [
+     "ship-captain",
+     "",
+     ""
     ]
    ],
    "calls": [
     "send SHIPS_SCROLL#1 activate 1:1",
+    "hold",
+    "send MAIN_CHARACTER_PICTURE press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the choice of another captain for a companion's ship: a tap chooses, the game's appoint and cancel",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 0,
+     "rowId": "1:0",
+     "label": "Удача",
+     "value": "0",
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "SHIPS_SCROLL",
+     "type": "choice",
+     "index": 1,
+     "rowId": "1:1",
+     "label": "Ласточка",
+     "value": "1",
+     "actions": [
+      "select",
+      "activate"
+     ]
+    },
+    {
+     "node": "CHANGE_CAPTAIN_WINDOW_CAPTION",
+     "type": "text",
+     "label": "Another captain",
+     "index": 0
+    },
+    {
+     "node": "PASSENGERSLIST",
+     "type": "choice",
+     "label": "Passenger",
+     "index": 1,
+     "rowId": "",
+     "value": "0",
+     "actions": [
+      "select"
+     ]
+    },
+    {
+     "node": "OFFICER_NAME",
+     "type": "text",
+     "label": "Passenger",
+     "index": 0
+    },
+    {
+     "node": "TABLE_SMALLOTHER2",
+     "type": "choice",
+     "label": "x",
+     "value": "0",
+     "index": 0,
+     "rowId": "Rank",
+     "actions": [
+      "select"
+     ],
+     "cells": [
+      {
+       "text": ""
+      },
+      {
+       "text": "Rank"
+      },
+      {
+       "text": "7"
+      }
+     ]
+    },
+    {
+     "node": "ACCEPT_CHANGE_CAPTAIN",
+     "type": "button",
+     "label": "Appoint",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANCEL_CHANGE_CAPTAIN",
+     "type": "button",
+     "label": "Cancel",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "game": {
+    "xi_refCharacter.index": 2
+   },
+   "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.companion> Officer",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx",
+     "recaptain": true
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-exchange",
+      "label": "<ship.exchange>",
+      "sub": ""
+     }
+    ],
+    "subject": {
+     "label": "Ласточка",
+     "list": true,
+     "next": false,
+     "open": false,
+     "prev": true,
+     "rows": [
+      {
+       "icon": "ship",
+       "id": "1:0",
+       "image": null,
+       "label": "Удача",
+       "meta": "",
+       "selected": false
+      },
+      {
+       "icon": "ship",
+       "id": "1:1",
+       "image": null,
+       "label": "Ласточка",
+       "meta": "",
+       "selected": true
+      }
+     ],
+     "sub": "2 <common.of> 2",
+     "title": "<ship.squadron>"
+    },
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ],
+    "captains": {
+     "title": "Another captain",
+     "width": 720,
+     "name": "Passenger",
+     "empty": "",
+     "candidates": [
+      {
+       "id": "candidate-3",
+       "title": "Passenger",
+       "image": null,
+       "selected": false,
+       "disabled": false,
+       "reason": ""
+      }
+     ],
+     "facts": [
+      {
+       "k": "Rank",
+       "v": "7"
+      }
+     ],
+     "skills": [],
+     "actions": [
+      {
+       "id": "sheet-ok",
+       "label": "Appoint",
+       "variant": "primary",
+       "disabled": false,
+       "reason": "",
+       "busy": false
+      }
+     ]
+    }
+   },
+   "modals": [
+    "captains captains-close"
+   ],
+   "events": [
+    [
+     "candidate-3",
+     "",
+     ""
+    ],
+    [
+     "sheet-ok",
+     "",
+     ""
+    ],
+    [
+     "captains-close",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send PASSENGERSLIST#1 select ",
+    "hold",
+    "send ACCEPT_CHANGE_CAPTAIN press ",
+    "hold",
+    "send CANCEL_CHANGE_CAPTAIN press ",
     "hold"
    ]
   },
@@ -3090,7 +3515,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": true
     },
     "dialog": {
      "actions": [
@@ -3429,7 +3855,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": true
     },
     "dialog": {
      "actions": [
@@ -3826,7 +4253,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -4143,7 +4571,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -4516,7 +4945,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -4810,7 +5240,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [
@@ -5202,7 +5633,8 @@
      },
      "rename": true,
      "sub": "xxxxx · <yard.class> 3",
-     "title": "xxxxx"
+     "title": "xxxxx",
+     "recaptain": false
     },
     "empty": "",
     "gauges": [

@@ -836,7 +836,14 @@ void TouchLegLib_Facts(aref model, string table, int label, aref out)
 // (cleared while nobody is chosen), the game's «Назначить» (absent without ACCEPT_ADD_OFFICER).
 void TouchLegLib_Officers(aref model, aref out)
 {
-	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "OFFICERS_WINDOW_CAPTION")));
+	object nodes = {title = "OFFICERS_WINDOW_CAPTION", facts = "TABLE_SMALLOTHER", skills = "TABLE_SMALLSKILL", accept = "ACCEPT_ADD_OFFICER"};
+	TouchLegLib_OfficersOf(model, &nodes, out);
+}
+
+// The same choice in a window whose nodes have other names: nodes.{title, facts, skills, accept}.
+void TouchLegLib_OfficersOf(aref model, aref nodes, aref out)
+{
+	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, nodes.title)));
 	out.name = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "OFFICER_NAME")));
 	aref candidates;
 	makearef(candidates, out.candidates);
@@ -855,15 +862,15 @@ void TouchLegLib_Officers(aref model, aref out)
 	{
 		aref facts;
 		makearef(facts, out.facts);
-		TouchLegLib_Facts(model, "TABLE_SMALLOTHER", 1, facts);
+		TouchLegLib_Facts(model, nodes.facts, 1, facts);
 		aref skills;
 		makearef(skills, out.skills);
-		TouchLegLib_ShipSkills(model, "TABLE_SMALLSKILL", skills);
+		TouchLegLib_ShipSkills(model, nodes.skills, skills);
 	}
-	if (!CheckAttribute(model, "ACCEPT_ADD_OFFICER")) return;
+	if (!CheckAttribute(model, nodes.accept)) return;
 	aref appoint;
 	makearef(appoint, out.appoint);
-	TouchLegLib_Button(model, "ACCEPT_ADD_OFFICER", appoint);
+	TouchLegLib_Button(model, nodes.accept, appoint);
 }
 
 // A slider's position as 0..100 of its range.

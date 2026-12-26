@@ -725,6 +725,7 @@
   "ship.tab_crew": "Команда",
   "ship.tab_cargo": "Трюм",
   "ship.captain": "капитан",
+  "ship.change_captain": "Сменить капитана",
   "ship.companion": "компаньон",
   "ship.squadron": "Эскадра",
   "ship.exchange": "Обмен",

@@ -380,6 +380,22 @@ ref GetMainCharacter()
 	return &Characters[1];
 }
 
+bool IsMainCharacter(ref chr)
+{
+	return sti(chr.index) == 1;
+}
+
+bool GetRemovable(ref chr)
+{
+	return true;
+}
+
+// the officer has a ship of the squadron
+bool IsCompanion(ref chr)
+{
+	return sti(chr.index) == 2;
+}
+
 bool GetShipRemovable(ref chr)
 {
 	return true;

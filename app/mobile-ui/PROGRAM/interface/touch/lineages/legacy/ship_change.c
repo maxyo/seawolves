@@ -6,3 +6,9 @@ bool TouchAdpShipChange_Offered(ref chr)
 {
 	return IsShipChangeOffered(chr);
 }
+
+// This game's ship window has no such choice.
+bool TouchAdpShipChange_Captain(ref chr)
+{
+	return false;
+}
