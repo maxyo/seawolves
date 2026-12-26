@@ -391,6 +391,7 @@
 - Caribbean Legend: на верфи под листом ремонта больше не торчит лишняя полоска «Итого»; в сравнении кораблей команда
   написана одинаково у обоих.
 - Caribbean Legend, планшет: в настройках разделы идут одной колонкой, без пустой половины слева.
+- Телефон, «Нации»: репутация у всех четырёх держав читается сразу, последняя строка не уходит в затемнение.
 
 **English**
 
@@ -799,6 +800,7 @@
 - Caribbean Legend: no loose "Total" strip under the shipyard's repair sheet; the crew is written alike for both ships
   in their comparison.
 - Caribbean Legend on a tablet: the sections of the settings stand in one column, with no empty half at the left.
+- Phone, nations: the standing with all four powers reads at once, the last row is not under the fade.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
