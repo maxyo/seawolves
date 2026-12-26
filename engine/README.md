@@ -154,14 +154,6 @@ The player finds them in the game's own options screen, among the rows the engin
 settings of `engine.ini` outside the table: `screen_size` (`screen_x`, `screen_y`), `run_in_background`,
 `sound_in_background`, and `pirate_frequency`.
 
-F8 opens the engine's settings screen over the game (`src/libs/renderer/src/settings_screen.cpp`, Dear ImGui drawn as
-the last interface view): one row per option of the table in the order below, worded in the six languages of the
-interface (`settings_texts.cpp`; the game's language from its string service, else English), a value the device cannot
-draw greyed (the effects' own support test), an option the game does not have greyed with the reason. A change is kept
-through `SetGraphicsOption` as the natives keep it. While the screen is open the game gets no input and its time
-stands still. Its font is `fonts/NotoSerif-Regular.ttf` beside the engine; without it the screen says so in the log and
-stays closed.
-
 The table is `src/libs/renderer/src/graphics_options.cpp`; `tests/script_graphics` fails when this copy differs and
 prints the current one.
 

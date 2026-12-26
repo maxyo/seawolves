@@ -60,6 +60,16 @@ def load(root: Path):
     return listed
 
 
+def check_options(root: Path, listed):
+    """Every graphics option of the engine (its table in engine/README.md) is in the list."""
+    table = (root.resolve().parents[1] / 'engine/README.md').read_text(encoding='utf-8').split('| option | values |', 1)
+    names = re.findall(r'^\| `(\w+)` \|', table[-1].split('\n\n', 1)[0], re.M)
+    if not names:
+        raise SettingsError('engine/README.md: no table of the graphics options')
+    if missing := [name for name in names if name not in listed['settings']]:
+        raise SettingsError(f'settings.json: no words for the engine\'s {", ".join(missing)}')
+
+
 def heading(listed, name):
     value = listed['headings'][name]
     return listed['settings'][value]['label'] if isinstance(value, str) else value
@@ -308,6 +318,7 @@ def collect(root: Path):
 
 def main():
     if sys.argv[1:] == ['--check']:
+        check_options(ROOT, load(ROOT))
         collect(ROOT)
         return
     if len(sys.argv) != 4 or sys.argv[1] != 'layer':

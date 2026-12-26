@@ -1,5 +1,4 @@
 #include "script_graphics.hpp"
-#include "settings_texts.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -230,42 +229,4 @@ TEST_CASE("script_graphics.picture_tone")
     CHECK(effect({.exposure = -2.0f}, "fx_exposure") == 3000);
     CHECK(effect({}, "fx_offset") == 1000);
     CHECK(effect({.offset = -0.2f}, "fx_offset") == 800);
-}
-
-TEST_CASE("script_graphics.settings_texts")
-{
-    // The desktop's settings screen words every option of the table and every value it offers, in each language.
-    namespace texts = settings_texts;
-    const auto worded = [](const texts::Words &words) {
-        return std::ranges::all_of(words, [](const char *word) { return word && *word; });
-    };
-    for (const GraphicsOption &option : GraphicsOptions())
-    {
-        INFO(option.name);
-        const texts::OptionText *text = texts::Find(option.name);
-        REQUIRE(text);
-        REQUIRE(text->group);
-        CHECK(worded(*text->group));
-        CHECK(worded(text->label));
-        if (option.kind == OptionKind::Choice || !text->values.empty())
-            for (const int value : option.choices)
-            {
-                INFO(value);
-                const auto shown = std::ranges::find(text->values, value, &texts::ValueText::value);
-                REQUIRE(shown != text->values.end());
-                CHECK(worded(shown->words));
-            }
-    }
-    for (const texts::OptionText &text : texts::Options())
-    {
-        INFO(text.option);
-        CHECK(FindGraphicsOption(text.option));
-    }
-    const texts::ScreenWords &screen = texts::Screen();
-    for (const texts::Words *words : {&screen.title, &screen.restart, &screen.unsupported, &screen.old_games,
-                                      &screen.done, &screen.keys, &screen.off, &screen.on})
-        CHECK(worded(*words));
-    CHECK(texts::FromGameLanguage("russian") == texts::Russian);
-    CHECK(texts::FromGameLanguage("English") == texts::English);
-    CHECK(texts::FromGameLanguage("klingon") == texts::kLanguages);
 }

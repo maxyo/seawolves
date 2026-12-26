@@ -43,11 +43,6 @@
 - Caribbean Legend: в новой сборке реки и водопады в городах (Картахена, Порт-оф-Спейн, Сан-Андрес, Исла-Мона) и в
   джунглях — это вода: она течёт, покрыта рябью, пенится на перепадах, и сквозь неё видно дно.
 - Острова с моря: листья пальм и доски домов больше не стянуты между собой лишними полосками.
-- ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
-  море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
-  сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
-  недоступные на этом компьютере значения и настройки, которых нет в этой игре, показаны серыми с причиной. Мышь и
-  клавиатура; закрывается по F8 или Escape, время игры на это время стоит.
 - ПК, «Каждому своё»: графические и другие настройки движка — в экране настроек самой игры, на вкладках «Графика»,
   «Свет и тени» и «Дополнительно» рядом с прежними «Общими»: экран и сглаживание, текстуры, вода, тени, свет, цвет.
   Там же разрешение экрана, работа и звук в фоне. Изменение видно сразу, «Ok» его сохраняет, «Отмена» возвращает как
@@ -165,11 +160,6 @@
 - Caribbean Legend: in the new build the rivers and falls in towns (Cartagena, Port of Spain, San Andres, Isla Mona) and
   in the jungle are water: it flows, ripples, foams down the drops and lets the bottom show through.
 - Islands from the sea: palm leaves and the boards of houses are no longer tied together by stray strips.
-- PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
-  menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's
-  language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;
-  values this computer cannot draw and options this game does not have are greyed with the reason. Mouse and
-  keyboard; F8 or Escape closes it, and the game's time stands still meanwhile.
 - PC, To Each His Own: the engine's graphics and other settings are in the game's own options screen, on the tabs
   «Graphics», «Light and shadow» and «More» beside the former «General»: display and anti-aliasing, textures, water,
   shadows, light, colour. The screen resolution and running and sounding in the background are there too. A change

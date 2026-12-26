@@ -9,7 +9,6 @@
 #include "projection.hpp"
 #include "graphics_options.hpp"
 #include "lods.hpp"
-#include "settings_screen.hpp"
 #include "script_graphics.hpp"
 #include <platform/android_ui.hpp>
 #include <platform/android_runtime.hpp>
@@ -3977,9 +3976,6 @@ void SyncSceneDetail()
 
 void Renderer::RunStart()
 {
-#ifndef __ANDROID__
-    storm::render::settings_screen::Frame();
-#endif
     SyncSceneDetail();
     cameraShake_.Advance(static_cast<float>(core.GetDeltaTime()) * 0.001f);
     cameraShakeScale_ = 1.0f;
