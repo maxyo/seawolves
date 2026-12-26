@@ -1,10 +1,12 @@
 // A draw that is not a material (an unlit fixed-function quad of a known colour) into the scene picture of a game lit
 // by its hours is written as that colour's light times the exposure in the encoding the material programs write
 // (fx_scene_out.sh): what the composite expands it to is the light the game's camera takes. Into another target, or
-// in a game whose picture holds its display colours, the colour is written as it is. Real GPU readback.
+// in a game whose picture holds its display colours, the colour is written as it is. Where a game's camera takes the
+// scene, what the display gets is the camera's own output for that light, also past white. Real GPU readback.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "storm/environment/state.hpp"
+#include "storm/fx/color_lut.hpp"
 #include "storm/fx/sky_model.hpp"
 #include "storm/render/effects.hpp"
 
@@ -37,19 +39,22 @@ int channel(uint32_t argb, int shift)
     return static_cast<int>((argb >> shift) & 0xFF);
 }
 
-bool same(uint32_t a, uint32_t b)
+bool same(uint32_t a, uint32_t b, int near)
 {
     for (int shift = 0; shift < 24; shift += 8)
-        if (std::abs(channel(a, shift) - channel(b, shift)) > 1)
+        if (std::abs(channel(a, shift) - channel(b, shift)) > near)
             return false;
     return true;
 }
 
-// kColor's light times `exposure` as the material programs write it: sqrt(fxCompressHdr(light * exposure)).
+// kColor's light times `exposure` as the material programs write it without a game's camera: sqrt(fxCompressHdr(light *
+// exposure)), a light past the picture's white scaled down to it with its hue.
 uint32_t encoded(float exposure)
 {
     const glm::vec3 c(channel(kColor, 16) / 255.0f, channel(kColor, 8) / 255.0f, channel(kColor, 0) / 255.0f);
-    const glm::vec3 e = glm::sqrt(glm::clamp(fx::CompressHdr(c * c, exposure), 0.0f, 1.0f)) * 255.0f + 0.5f;
+    glm::vec3 held = fx::CompressHdr(c * c, exposure);
+    held /= std::max(1.0f, std::max(held.x, std::max(held.y, held.z)));
+    const glm::vec3 e = glm::sqrt(held) * 255.0f + 0.5f;
     return 0xFF000000u | uint32_t(e.x) << 16 | uint32_t(e.y) << 8 | uint32_t(e.z);
 }
 // A light already times the exposure (the device's fog colour) as the material programs write it.
@@ -140,8 +145,51 @@ int main()
             }
             return shown;
         };
-        const auto expect = [&](const char *what, uint32_t shown, uint32_t expected) {
-            const bool pass = same(shown, expected);
+        // `light` (times the exposure) in the scene under a game's camera, through the post chain: what the display
+        // gets. `glow`, `layers`: that many additive draws of it, by its alpha, over the first.
+        const auto shown_by_camera = [&](const environment::State &environment, uint32_t color, uint32_t glow = 0,
+                                         int layers = 0) {
+            uint32_t shown = 0;
+            // The settings switch at a Present: some frames under the new ones.
+            for (int settled = 0; settled < 4; settled = render::CurrentEffects().pending ? 0 : settled + 1)
+            {
+                render::SetSceneEnvironment(environment);
+                check(d.BeginScene(), "BeginScene");
+                check(d.Clear(0, nullptr, D3DCLEAR_TARGET, 0x00000000, 1.0f, 0), "Clear");
+                D3DMATRIX projection{}; // a perspective one: such a draw makes the frame a 3D scene
+                projection.m[0][0] = projection.m[1][1] = projection.m[2][2] = projection.m[2][3] = 1.0f;
+                projection.m[3][2] = -0.1f;
+                d.SetTransform(D3DTS_PROJECTION, &projection);
+                d.SetRenderState(D3DRS_FOGENABLE, FALSE);
+                const float quad[][4] = {{-1, -1, 1, 0}, {-1, 1, 1, 0}, {1, 1, 1, 0},
+                                         {-1, -1, 1, 0}, {1, 1, 1, 0},  {1, -1, 1, 0}};
+                d.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+                d.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+                for (int layer = 0; layer <= layers; ++layer)
+                {
+                    d.SetRenderState(D3DRS_ALPHABLENDENABLE, layer > 0);
+                    float vertices[6][4];
+                    std::memcpy(vertices, quad, sizeof(quad));
+                    for (auto &v : vertices)
+                        std::memcpy(&v[3], layer > 0 ? &glow : &color, 4);
+                    check(d.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, vertices, sizeof(vertices[0])), "Draw");
+                }
+                d.scene_complete();
+                check(d.EndScene(), "EndScene");
+                shim::Surface *picture = nullptr;
+                check(d.GetRenderTarget(0, &picture), "GetRenderTarget(picture)");
+                check(d.GetRenderTargetData(picture, readback), "GetRenderTargetData");
+                picture->Release();
+                D3DLOCKED_RECT locked;
+                check(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
+                std::memcpy(&shown, static_cast<uint8_t *>(locked.pBits) + kSize / 2 * locked.Pitch + kSize / 2 * 4, 4);
+                readback->UnlockRect();
+                check(d.Present(), "Present");
+            }
+            return shown;
+        };
+        const auto expect = [&](const char *what, uint32_t shown, uint32_t expected, int near = 1) {
+            const bool pass = same(shown, expected, near);
             std::printf("%s: %s: %06x, expected %06x\n", pass ? "ok" : "FAIL", what, shown & 0xFFFFFF,
                         expected & 0xFFFFFF);
             ok &= pass;
@@ -161,6 +209,42 @@ int main()
         hours.exposure = 1.5f;
         expect("a fogged pixel of a game lit by its hours", draw(back, hours, kFog), encoded_light(kFog));
         expect("a fogged pixel of the scripts' weather", draw(back, environment::State{}, kFog), kFog);
+
+        // A warm light past the display's white (pale sand in the sun) reaches a game's camera with its hue: clipped by
+        // the channel in the 8-bit scene, its red and green came out equal.
+        for (const std::string &error :
+             render::ConfigureEffects(2, {{"fx_bloom", 0}, {"fx_smaa", 0}, {"fx_dither", 0}, {"fx_grade", 0}}).errors)
+            std::printf("configure: %s\n", error.c_str());
+        hours.exposure = 4.0f;
+        hours.grade = environment::CameraGrade{.by_luminance = true};
+        constexpr uint32_t kSand = 0xFFF8D9AB;
+        const auto light_of = [&](uint32_t color) {
+            const glm::vec3 c(channel(color, 16) / 255.0f, channel(color, 8) / 255.0f, channel(color, 0) / 255.0f);
+            return c * c * hours.exposure;
+        };
+        const auto meant = [&](glm::vec3 light) {
+            const glm::vec3 display = fx::AcesCameraTransform(light, fx::AcesCamera{.by_luminance = true});
+            uint32_t argb = 0xFF000000u;
+            for (int i = 0; i < 3; ++i)
+                argb |= uint32_t(255.0f * (1.055f * std::pow(display[i], 1.0f / 2.4f) - 0.055f) + 0.5f) << (16 - 8 * i);
+            return argb;
+        };
+        expect("sunlit sand under a game's camera", shown_by_camera(hours, kSand), meant(light_of(kSand)), 4);
+
+        // Three layers of a warm glow at half strength over a lit wall: each is a screen in the picture, so the wall
+        // stays warm; added, red and green both reached white there and the camera got 16 times its white in both.
+        constexpr uint32_t kWall = 0xFFB08050, kGlow = 0x80C08040;
+        const auto brightest = [](glm::vec3 v) { return std::max(v.x, std::max(v.y, v.z)); };
+        const auto held = [&](uint32_t color) {
+            const glm::vec3 l = light_of(color);
+            return glm::sqrt(l / (1.0f + 0.9375f * brightest(l)));
+        };
+        glm::vec3 picture = held(kWall);
+        for (int i = 0; i < 3; ++i)
+            picture += held(kGlow) * (128.0f / 255.0f) * (1.0f - picture);
+        picture *= picture;
+        expect("a warm glow over a lit wall under a game's camera", shown_by_camera(hours, kWall, kGlow, 3),
+               meant(picture / (1.0f - 0.9375f * brightest(picture))), 4);
 
         target->Release();
         readback->Release();

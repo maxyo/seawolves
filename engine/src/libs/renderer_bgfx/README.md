@@ -367,14 +367,22 @@ once each.
   be read leaves the model's own material and is an ERROR.
 - Light and exposure: the scene environment's (`environment::State`, render::SetSceneEnvironment): its direct light as surfaces take it (`environment::SurfaceLight`),
   the sky's fill above and the ground's below, linear in scene units, plus the emission times its factor; the sum times
-  its exposure is compressed into the 8-bit target by the inverse of the composite's expansion (`fx_tonemap.sh`
-  `fxCompressHdr`): up to a luminance of 3 the post chain gives it back, and on «Низкая» (no post
-  chain) the compression is the tone curve.
+  its exposure is compressed into the 8-bit target by the inverse of the composite's expansion (`fx_scene_out.sh`
+  `fxSceneCompress`). Where the post chain takes the scene with a game's camera (`Device::scene_out` y,
+  `Host::draws_camera`) the scale is by the brightest channel (`fx_camera_range.sh`): any light up to 16, the end of
+  the camera's table, comes back with its hue. Elsewhere it is by the luminance (`fx_tonemap.sh` `fxCompressHdr`): up
+  to a luminance of 3, less for a coloured light, which past that keeps its hue at the picture's white; on «Низкая» (no
+  post chain) that compression is the tone curve. The device's fog colour and the light the sea's foam takes from the reflection
+  stay in the luminance's range and are carried over where the scene is in the camera's (`fxSceneFromTone`,
+  `fxSceneToTone`).
 - What a fragment that is not a material writes into the scene picture (`fx/shaders/include/fx_scene_out.sh`, one
-  rule: the fixed-function family and the ports through `ff_finish.sh`, halos, Effekseer): while the target is the
+  rule: the fixed-function family and the ports through `ff_finish.sh`, Effekseer): while the target is the
   scene of a game lit by its hours (`Device::scene_out`), its colour is a display colour whose square is light, written
   times the exposure and compressed as the materials write; the fixed-function device's lights come in scene units
-  for it. Elsewhere, and for a game lit by its scripts' weather, the colour is written as it is.
+  for it. A draw that adds (halos, Effekseer's Add, a fixed-function blend with a destination factor of one) is a
+  screen where the scene is in the camera's range (`fxSceneAdded`, `Device::screens_scene`): near white one step of
+  that picture is a great deal of light, so a plain addition turns a warm glow over a lit wall white-yellow. It
+  approximates the sum of the lights (the original adds in a half-float target) and costs no pass and no format. Elsewhere, and for a game lit by its scripts' weather, the colour is written as it is.
 - Grass of a game lit by its hours: the grass port's draws into its scene take the port's lit pair
   (`shim::ShaderPort::lit_vertex` / `lit_fragment`, `Lighting::prepare_port`; `vs_port_grass_lit.sc`, `fs_port_grass.sc`)
   instead of the grass technique's fixed-function stages: lit as Caribbean Legend lights its grass cards, the albedo

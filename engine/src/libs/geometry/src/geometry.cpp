@@ -521,8 +521,8 @@ const storm::scene_data::TextureLibrary &GEOMETRY::TextureLibrary()
 {
     using storm::scene_data::TextureKind;
     constexpr const char *kFile = "resource\\texture_library.json";
-    // The kinds something draws: Grass, SAIL (its normal map), Blood (its albedo).
-    constexpr std::array kDrawn = {TextureKind::Grass, TextureKind::Sail, TextureKind::Blood};
+    // The kinds something draws: Grass, SAIL (its normal map), ROPE, Blood (its albedo).
+    constexpr std::array kDrawn = {TextureKind::Grass, TextureKind::Sail, TextureKind::Rope, TextureKind::Blood};
     if (texture_library_)
         return *texture_library_;
     texture_library_.emplace();
@@ -650,12 +650,11 @@ void GEOM_SERVICE_R::DeclareEmissionMap(GEOS::ID texture)
         storm::render::DeclareEmissionMap(RenderService->GetTextureFromID(texture));
 }
 
-std::optional<storm::fx::HaloEmitter> GEOM_SERVICE_R::MeasureHaloEmitter(
-    GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength)
+bool GEOM_SERVICE_R::MeasureHaloSurface(GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles,
+                                        std::optional<storm::fx::HaloSurface> &surface)
 {
-    if (!RenderService || texture < 0)
-        return std::nullopt;
-    return storm::render::MeasureHaloEmitter(RenderService->GetTextureFromID(texture), triangles, strength);
+    return RenderService && texture >= 0 &&
+           storm::render::MeasureHaloSurface(RenderService->GetTextureFromID(texture), triangles, surface);
 }
 
 std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(

@@ -774,7 +774,9 @@ void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode
     fs[3][2] = static_cast<float>(stage_count);
     set_uniform(U_FS, &fs[0][0], 4);
     set_uniform(U_LOD_FADE, lod_fade_, 1);
-    set_uniform(U_SCENE_OUT, scene_out().data(), 1);
+    std::array<float, 4> out = scene_out();
+    out[2] = rs[D3DRS_SRCBLEND] == D3DBLEND_SRCALPHA && screens_scene() ? 1.0f : 0.0f;
+    set_uniform(U_SCENE_OUT, out.data(), 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -800,7 +802,12 @@ uint64_t Device::render_state_bits(D3DPRIMITIVETYPE type, bool *stencil, uint32_
     }
     if (rs[D3DRS_ALPHABLENDENABLE])
     {
-        if (rs[D3DRS_SEPARATEALPHABLENDENABLE])
+        const bool separate = rs[D3DRS_SEPARATEALPHABLENDENABLE];
+        if (screens_scene())
+            bits |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR,
+                                                   blend_factor(rs[separate ? D3DRS_SRCBLENDALPHA : D3DRS_SRCBLEND]),
+                                                   blend_factor(rs[separate ? D3DRS_DESTBLENDALPHA : D3DRS_DESTBLEND]));
+        else if (separate)
             bits |= BGFX_STATE_BLEND_FUNC_SEPARATE(blend_factor(rs[D3DRS_SRCBLEND]), blend_factor(rs[D3DRS_DESTBLEND]),
                                                    blend_factor(rs[D3DRS_SRCBLENDALPHA]),
                                                    blend_factor(rs[D3DRS_DESTBLENDALPHA]));
@@ -2090,14 +2097,17 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     // An instanced draw stays out of it: the backdrop's copy has no instance data.
     const bool backdrop = !instances && effects_host.sea_backdrop(*this, layout, vs_port);
     const bool pre = bgfx::isValid(prepass), moved = bgfx::isValid(velocity);
-    const bool copies = backdrop || pre || moved;
+    // A lamp whose surface shines: its copy into the glows' atlas, the draw's last.
+    const bool glows = !instances && !layout.skinned && !vs_port &&
+                       effects_host.lighting().place_surface_halo(*this, uniforms[U_PROJ].last.data());
+    const bool copies = backdrop || pre || moved || glows;
     bgfx::submit(view_id, handle, 0, copies || mirrored ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (mirrored)
         submit_mirror(handle, copies, layout.skinned);
     if (pre)
-        submit_prepass(prepass, state, backdrop || moved, sway);
+        submit_prepass(prepass, state, backdrop || moved || glows, sway);
     if (moved)
-        submit_velocity(velocity, state, backdrop, sway);
+        submit_velocity(velocity, state, backdrop || glows, sway);
     // The pre copies of later draws must not reach this one: they go to a new view pair, run after this view.
     if (split_after)
         view_dirty = true;
@@ -2106,8 +2116,10 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     effects::SceneCoverDrawSubmitted(state.opaque_coverage,
                                      !s.rs[D3DRS_ALPHABLENDENABLE] || s.rs[D3DRS_BLENDOP] == D3DBLENDOP_ADD);
     if (backdrop)
-        effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, false);
-    effects_host.lighting().submit_halo(view_id, scene_out());
+        effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, glows);
+    if (glows)
+        effects_host.lighting().copy_surface_halo(*this, bits & BGFX_STATE_PT_MASK);
+    effects_host.lighting().submit_halo();
     view_has_content = true;
     render::PerfCounters &counters = perf();
     ++counters.draws;

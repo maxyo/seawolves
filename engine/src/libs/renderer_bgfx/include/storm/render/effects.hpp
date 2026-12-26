@@ -270,13 +270,13 @@ void SetEffectsSway(const EffectsSway *sway);
 // A texture the game ships as a material's normal or rma map: its mips are averaged as numbers, not as colour.
 // Before its first draw (one drawn as colour first keeps its colour mips: an error names it).
 void DeclareMaterialMap(shim::BaseTexture *texture);
-// A texture the game ships as a material's emission: its colours stay readable for MeasureHaloEmitter. Before its first
-// draw, which may drop them.
+// A texture the game ships as a material's emission: its colours stay readable for MeasureHaloSurface. Before its
+// first draw, which may drop them.
 void DeclareEmissionMap(shim::BaseTexture *texture);
-// What shines of a lamp of these triangles whose material has the declared emission map `texture` at `strength`; null
-// when the map's colours cannot be read.
-std::optional<fx::HaloEmitter> MeasureHaloEmitter(shim::BaseTexture *texture,
-                                                  std::span<const fx::HaloTriangle> triangles, float strength);
+// What shines of a lamp of these triangles whose material has the declared emission map `texture`
+// (fx::MeasureHaloSurface). False: the map's colours cannot be read.
+bool MeasureHaloSurface(shim::BaseTexture *texture, std::span<const fx::HaloTriangle> triangles,
+                        std::optional<fx::HaloSurface> &surface);
 
 // Renderer, whenever its camera moves: the game's Renderer keeps the device camera-relative (the D3D view has no
 // translation; every world matrix and D3D light is shifted by minus the camera position, for float precision far
@@ -462,9 +462,9 @@ struct EffectsPointLight
 };
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights);
 
-// The glows of this frame's lights whose type has one (Caribbean Legend's lights.ini "PointLight" types), drawn at
-// once into the game picture by the current camera: `centre` absolute world. Called by the location's lights while
-// the scene draws (Lights::Realize).
+// The glows of this frame's lights whose type has one (Caribbean Legend's lights.ini "PointLight" types), seen by the
+// current camera: `centre` absolute world. Called by the location's lights while the scene draws (Lights::Realize);
+// drawn when the frame's world is complete.
 void DrawEffectsHalos(std::span<const EffectsHalo> halos);
 // The light types (lights.ini sections) the place's schedule leaves unlit this frame: a lamp object whose prefab names
 // such a type (EffectsHalo::group) shows no glow. Set by the location's lights every frame; none: every type lit.

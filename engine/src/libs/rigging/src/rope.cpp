@@ -27,6 +27,7 @@ ROPE::ROPE()
     mat.Diffuse.r = 1.f;
     mat.Diffuse.g = 1.f;
     mat.Diffuse.b = 1.f;
+    mat.Diffuse.a = 1.f;
     mat.Ambient.r = 1.f;
     mat.Ambient.g = 1.f;
     mat.Ambient.b = 1.f;
@@ -85,7 +86,10 @@ void ROPE::SetDevice()
 
     LoadIni();
 
-    texl = RenderService->TextureCreate(TextureName);
+    // The rope preset's albedo takes the place of rigging.ini's texture.
+    texl = material_.Load(storm::scene_data::TextureKind::Rope, "ropes");
+    if (texl < 0)
+        texl = RenderService->TextureCreate(TextureName);
 }
 
 void ROPE::Execute(uint32_t Delta_Time)
@@ -124,16 +128,21 @@ void ROPE::Realize(uint32_t Delta_Time)
     if (RenderService->TechniqueExecuteStart("ShipRope"))
     {
         SetMovedVertexes(drawn);
+        const storm::rigging::Material::Drawing lit(material_);
         for (auto i = 0; i < groupQuantity; i++)
             if (drawn(gdata[i]))
             {
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->SetLightAndFog(true);
+                if (material_.format().lit())
+                    static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->SetLights();
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[i].pMatWorld));
                 const storm::render::PreviousWorld moved(gdata[i].motion.Track(*gdata[i].pMatWorld));
 
                 RenderService->TextureSet(0, texl);
                 RenderService->SetMaterial(mat);
-                RenderService->DrawBuffer(vBuf, sizeof(ROPEVERTEX), iBuf, 0, nVert, gdata[i].st, gdata[i].nt);
+                RenderService->DrawBuffer(vBuf, material_.format().stride(), iBuf, 0, nVert, gdata[i].st, gdata[i].nt);
+                if (material_.format().lit())
+                    static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->UnSetLights();
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->RestoreLightAndFog();
             }
         while (RenderService->TechniqueExecuteNext())
@@ -145,14 +154,14 @@ void ROPE::Realize(uint32_t Delta_Time)
 // The vertices of the groups that are drawn and have moved since theirs were set
 template <class DRAWN> void ROPE::SetMovedVertexes(const DRAWN &drawn)
 {
-    vertBuf = nullptr;
+    vertBuf = {};
     for (auto i = 0; i < groupQuantity; i++)
     {
         auto &group = gdata[i];
         if (!group.moved || !drawn(group))
             continue;
         if (!vertBuf)
-            vertBuf = static_cast<ROPEVERTEX *>(RenderService->LockVertexBuffer(vBuf));
+            vertBuf = storm::rigging::Vertices(RenderService->LockVertexBuffer(vBuf), material_.format());
         if (!vertBuf)
             return;
         for (auto n = 0; n < group.ropeQuantity; n++)
@@ -162,7 +171,7 @@ template <class DRAWN> void ROPE::SetMovedVertexes(const DRAWN &drawn)
                 SetVertexes(rope);
             else if (rope->len != 0.f) // set all vertex to point(0,0,0)
                 for (auto idx = rope->sv; idx < rope->sv + rope->nv; idx++)
-                    vertBuf[idx].pos = glm::vec3(0.f);
+                    vertBuf.SetPosition(idx, glm::vec3(0.f));
         }
         group.moved = false;
     }
@@ -387,7 +396,7 @@ void ROPE::SetIndex() const
 
 void ROPE::SetVertexes()
 {
-    vertBuf = static_cast<ROPEVERTEX *>(RenderService->LockVertexBuffer(vBuf));
+    vertBuf = storm::rigging::Vertices(RenderService->LockVertexBuffer(vBuf), material_.format());
     if (vertBuf)
     {
         for (int rn = 0; rn < ropeQuantity; rn++)
@@ -395,7 +404,7 @@ void ROPE::SetVertexes()
             {
                 Move(rlist[rn], 0.f);
                 SetVertexes(rlist[rn]);
-                SetTextureGrid(rlist[rn]);
+                SetFixedAttributes(rlist[rn]);
             }
         for (int gn = 0; gn < groupQuantity; gn++)
             gdata[gn].moved = false;
@@ -426,7 +435,7 @@ void ROPE::SetVertexes(const ROPEDATA *pr) const
     glm::vec3 sag;
     if (pr->bMakeWave)
         sag = storm::rigging::RopeSag(pr->ropeWave, MIN_DEEP_MUL, VAR_DEEP_MUL, VAR_ROTATE_ANGL, pr->nowDeep, pr->nowRot);
-    storm::rigging::SetRopeVertices(vertBuf + pr->sv, pr->shipBeg, pr->shipEnd, pr->cv, pr->pos, pr->segquant,
+    storm::rigging::SetRopeVertices(vertBuf, pr->sv, pr->shipBeg, pr->shipEnd, pr->cv, pr->pos, pr->segquant,
                                     pr->bMakeWave ? &sag : nullptr);
 }
 
@@ -753,7 +762,8 @@ void ROPE::FirstRun()
                 VERTEX_BUFFER_RELEASE(RenderService, vBuf);
                 INDEX_BUFFER_RELEASE(RenderService, iBuf);
             }
-            vBuf = RenderService->CreateVertexBuffer(ROPEVERTEX_FORMAT, nVert * sizeof(ROPEVERTEX), D3DUSAGE_WRITEONLY);
+            vBuf = RenderService->CreateVertexBuffer(material_.format().fvf(), nVert * material_.format().stride(),
+                                                      D3DUSAGE_WRITEONLY);
             iBuf = RenderService->CreateIndexBuffer(nIndx * 2);
 
             if (vBuf >= 0 && iBuf >= 0)
@@ -772,17 +782,18 @@ void ROPE::FirstRun()
     wRopeLast = ropeQuantity;
 }
 
-void ROPE::SetTextureGrid(ROPEDATA *pv) const
+void ROPE::SetFixedAttributes(ROPEDATA *pv) const
 {
     int iv = pv->sv;
 
     const float tvMax = sqrtf(storm::math::lengthSquared(storm::math::transformPoint(*pv->eMatWorld, pv->pEnd) - storm::math::transformPoint(*pv->bMatWorld, pv->pBeg)));
 
-    vertBuf[iv].tu = 0.f;
-    vertBuf[iv].tv = 0.f;
+    vertBuf.SetUv(iv, 0.f, 0.f);
+    vertBuf.SetUv(iv + pv->nv - 1, 1.f, tvMax);
 
-    vertBuf[iv + pv->nv - 1].tu = 1.f;
-    vertBuf[iv + pv->nv - 1].tv = tvMax;
+    // The ends are points: lit from beyond them.
+    vertBuf.SetNormal(iv, -pv->cv);
+    vertBuf.SetNormal(iv + pv->nv - 1, pv->cv);
 
     // Set begin segment point and delta point
     iv++;
@@ -792,12 +803,11 @@ void ROPE::SetTextureGrid(ROPEDATA *pv) const
     {
         for (int i = 0; i < ROPE_EDGE; i++)
         {
-            if (i <= ROPE_EDGE / 2)
-                vertBuf[iv + i].tu = static_cast<float>(i) / static_cast<float>((ROPE_EDGE / 2));
-            else
-                vertBuf[iv + i].tu =
-                    1.f - static_cast<float>(i - ROPE_EDGE / 2) / static_cast<float>((ROPE_EDGE + 1) / 2);
-            vertBuf[iv + i].tv = tv;
+            const float tu = i <= ROPE_EDGE / 2
+                                 ? static_cast<float>(i) / static_cast<float>(ROPE_EDGE / 2)
+                                 : 1.f - static_cast<float>(i - ROPE_EDGE / 2) / static_cast<float>((ROPE_EDGE + 1) / 2);
+            vertBuf.SetUv(iv + i, tu, tv);
+            vertBuf.SetNormal(iv + i, pv->pos[i]);
         }
         iv += ROPE_EDGE;
         tv += dtv;
@@ -958,7 +968,8 @@ void ROPE::DoSTORM_DELETE()
         INDEX_BUFFER_RELEASE(RenderService, iBuf);
 
         if (nVert > 0)
-            vBuf = RenderService->CreateVertexBuffer(ROPEVERTEX_FORMAT, nVert * sizeof(ROPEVERTEX), D3DUSAGE_WRITEONLY);
+            vBuf = RenderService->CreateVertexBuffer(material_.format().fvf(), nVert * material_.format().stride(),
+                                                      D3DUSAGE_WRITEONLY);
         if (nIndx > 0)
             iBuf = RenderService->CreateIndexBuffer(nIndx * 6);
 

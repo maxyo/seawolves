@@ -52,6 +52,9 @@ bool SupportsRenderTarget(bgfx::TextureFormat::Enum format);
 bool SupportsTemporal();
 // The format of SMAA's edge target: RG8 where it renders, else RGBA8.
 bgfx::TextureFormat::Enum SmaaEdgeFormat();
+// The format of a target of linear light in 0..1 and above, without alpha: RG11B10F where it renders, else RGBA8 (said
+// once).
+bgfx::TextureFormat::Enum LightFormat();
 
 inline constexpr uint32_t kClampLinear = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP | BGFX_SAMPLER_W_CLAMP;
 inline constexpr uint32_t kClampPoint =

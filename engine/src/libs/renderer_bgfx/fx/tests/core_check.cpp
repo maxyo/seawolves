@@ -32,6 +32,7 @@
 #include "storm/fx/shadow_model.hpp"
 #include "storm/fx/cloud_cubes.hpp"
 #include "storm/fx/sky_model.hpp"
+#include "shader_scalars.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -50,6 +51,11 @@
 
 using namespace storm::fx;
 
+namespace shader
+{
+#include "../shaders/include/fx_camera_range.sh"
+} // namespace shader
+
 namespace
 {
 float Max3Of(glm::vec3 v)
@@ -60,6 +66,30 @@ float Max3Of(glm::vec3 v)
 bool Near(float a, float b, float eps)
 {
     return std::fabs(a - b) <= eps;
+}
+
+// A light brighter than the scene picture's 8 bits hold comes back out of it for a game's camera with its hue.
+void CheckCameraRange()
+{
+    // The picture holds what the camera's table takes, no more and no less.
+    CHECK(Near(std::log2(static_cast<float>(FX_CAMERA_WHITE)), kAcesLutLog2Max, 1e-5f));
+    AcesCamera camera;
+    camera.by_luminance = true;
+    const auto held = [](glm::vec3 light) {
+        const glm::vec3 c = glm::sqrt(light * shader::fxCameraCompress(Max3Of(light)));
+        const glm::vec3 bytes = glm::round(glm::min(c, glm::vec3(1.0f)) * 255.0f) / 255.0f;
+        const glm::vec3 back = bytes * bytes;
+        return back * shader::fxCameraExpand(Max3Of(back));
+    };
+    // Sunlit pale sand, a white wall, red cloth, a lamp's flame, a dim leaf; the display's difference, gamma encoded.
+    for (const glm::vec3 light :
+         {glm::vec3{3.8f, 2.9f, 1.8f}, glm::vec3{4.6f, 4.5f, 4.2f}, glm::vec3{2.2f, 0.25f, 0.2f},
+          glm::vec3{12.0f, 5.0f, 1.2f}, glm::vec3{0.06f, 0.1f, 0.02f}})
+    {
+        const glm::vec3 seen = glm::pow(AcesCameraTransform(held(light), camera), glm::vec3(1.0f / 2.2f));
+        const glm::vec3 meant = glm::pow(AcesCameraTransform(light, camera), glm::vec3(1.0f / 2.2f));
+        CHECK(Max3Of(glm::abs(seen - meant)) < 3.0f / 255.0f);
+    }
 }
 
 // The shader's own helper on the CPU, over GLM's GLSL types and functions.
@@ -2944,7 +2974,7 @@ void CheckInteriorLight()
     CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }
 
-// A lamp's glow by its emission map: a torch whose flame is a small place of its atlas glows by that place.
+// A lamp's glow: what of its surface shines by its emission map and where that lies in the picture; a point's shape.
 void CheckHaloShape()
 {
     // A 1 x 1 m square, half a metre of it up from the bottom white on the map, the rest black.
@@ -2954,30 +2984,42 @@ void CheckHaloShape()
     std::fill_n(map.srgb.begin(), 8 * 4 * 3, uint8_t(255));
     const HaloTriangle square[] = {{{glm::vec3{0, 0, 0}, {1, 0, 0}, {1, 1, 0}}, {glm::vec2{0, 0}, {1, 0}, {1, 1}}},
                                    {{glm::vec3{0, 0, 0}, {1, 1, 0}, {0, 1, 0}}, {glm::vec2{0, 0}, {1, 1}, {0, 1}}}};
-    const HaloEmitter lit = MeasureHaloEmitter(square, map, 2.0f);
-    CHECK(Near(lit.area, 1.0f, 0.02f)); // half a square metre at twice the light
-    CHECK(Near(lit.variance, (1.0f / 12.0f + 0.25f / 12.0f) / 3.0f, 2e-3f));
+    const std::optional<HaloSurface> lit = MeasureHaloSurface(square, map);
+    // What shines is the half of the square the map lights, not the square.
+    CHECK(lit && glm::distance(lit->lo, glm::vec3(0.0f)) < 0.01f && Near(lit->hi.x, 1.0f, 0.01f) && lit->hi.y > 0.45f &&
+          lit->hi.y < 0.65f && lit->hi.z == 0.0f);
     std::ranges::fill(map.srgb, uint8_t(0));
-    CHECK(MeasureHaloEmitter(square, map, 2.0f).area == 0.0f);
+    CHECK(!MeasureHaloSurface(square, map));
+
+    // A lamp of 1 m, 10 m ahead of a camera of 90 degrees: a tenth of the picture and 3.5 of the glow's size round it.
+    const HaloSurface lamp{glm::vec3(-0.5f), glm::vec3(0.5f)};
+    const auto ahead = [](float x, float z) {
+        return std::array<float, 16>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, x, 0, z, z};
+    };
+    const std::optional<HaloRegion> middle = SurfaceHaloRegion(lamp, ahead(0.0f, 10.0f), 0.2f, {1.0f, 1.0f});
+    CHECK(middle && Near(middle->deviation.x, 0.02f, 1e-6f) && Near(middle->hi.x, 0.5f / 9.5f + 0.07f, 1e-5f) &&
+          Near(middle->lo.y, -middle->hi.x, 1e-6f));
+    // Past the picture's side only what is in it counts; behind the camera there is none.
+    const std::optional<HaloRegion> side = SurfaceHaloRegion(lamp, ahead(10.0f, 10.0f), 0.2f, {1.0f, 1.0f});
+    CHECK(side && Near(side->hi.x, 1.07f, 1e-5f) && side->lo.x < 1.0f - 0.07f);
+    CHECK(!SurfaceHaloRegion(lamp, ahead(20.0f, 10.0f), 0.2f, {1.0f, 1.0f}));
+    CHECK(!SurfaceHaloRegion(lamp, ahead(0.0f, -10.0f), 0.2f, {1.0f, 1.0f}));
     const auto glow = [](const HaloShape &h, float d) {
         return h.core * std::exp(-h.core_rate * d * d) + h.wide * std::exp(-h.wide_rate * d * d);
     };
-    // Without a map: round a point, whatever the lamp's surface.
-    const HaloShape point = MakeHaloShape(0.74f, std::nullopt);
+    // Round a point.
+    const HaloShape point = MakeHaloShape(0.74f);
     CHECK(Near(glow(point, 0.0f), 1.16f, 1e-6f));
     CHECK(Near(glow(point, 0.74f), std::exp(-3.0f) + 0.16f * std::exp(-0.5f), 1e-6f));
-    // A flame of 0.01 m2 in a glow of 0.74 m: hardly any light beside it. The glow holds the light the camera sees of
-    // the surface (a quarter of its area) times 0.85 + 0.22, however wide it is.
-    const HaloShape torch = MakeHaloShape(0.74f, HaloEmitter{0.01f, 0.0012f});
-    CHECK(glow(torch, 0.0f) < 0.01f);
-    CHECK(glow(torch, 0.0f) > 0.002f);
-    for (const float size : {0.16f, 0.74f})
-    {
-        const HaloShape h = MakeHaloShape(size, HaloEmitter{0.01f, 0.0012f});
-        const float whole = glm::pi<float>() * (h.core / h.core_rate + h.wide / h.wide_rate);
-        CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
-    }
-    CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+    // Far off, narrower than a texel of its target, a glow is drawn wider and as much fainter: the same light.
+    const HaloShape far = HaloAtLeast(point, 0.5f);
+    CHECK(Near(far.core_rate, 2.0f, 1e-5f) && Near(far.core / far.core_rate, point.core / point.core_rate, 1e-5f));
+    CHECK(Near(far.wide_rate, point.wide_rate, 1e-6f) && Near(far.wide, point.wide, 1e-6f));
+    // A candelabrum's three candles, each near its neighbour, glow as one, in their middle; two ends of a stand apart.
+    const std::array<glm::vec3, 3> candles{{{0.0f, 0.4f, 0.0f}, {0.2f, 0.4f, 0.0f}, {-0.2f, 0.4f, 0.0f}}};
+    const std::vector<glm::vec3> one = HaloPoints(candles, 0.25f), apart = HaloPoints(candles, 0.1f);
+    CHECK((one.size() == 1 && glm::distance(one[0], glm::vec3(0.0f, 0.4f, 0.0f)) < 1e-6f));
+    CHECK((apart.size() == 3 && HaloPoints({}, 0.25f).empty()));
 }
 
 void CheckLampShadows()
@@ -4404,6 +4446,7 @@ int main()
     CheckSettings();
     CheckLut();
     CheckToneCurve();
+    CheckCameraRange();
     CheckSky();
     CheckLighting();
     CheckSupport();

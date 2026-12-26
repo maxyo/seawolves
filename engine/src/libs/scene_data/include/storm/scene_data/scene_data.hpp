@@ -129,6 +129,9 @@ inline bool TerrainSource(const ModelMaterial &material, bool location_geometry)
     return !material.terrain_blending && material.terrain_source.value_or(location_geometry);
 }
 
+// Whether a model's locators of this group are lights (Caribbean Legend lights a prop's locators by these groups).
+bool IsLightGroup(std::string_view group);
+
 // An object's look in one of a prefab's "texture_presets" (the variant a placement names): the maps it puts in place of
 // its material's; an absent one keeps the material's.
 struct PresetMaterial
@@ -303,7 +306,8 @@ struct TextureLibrary
     }
 };
 TextureLibrary ParseTextureLibrary(std::string_view json, Report &report);
-// The preset of `kind` that sails and blood take: its `default`, the only one Caribbean Legend 2.0 has; null: none.
+// The preset of `kind` that sails, ropes and blood take: its `default`, the only one Caribbean Legend 2.0 has; null:
+// none.
 const TexturePreset *DefaultPreset(const TextureLibrary &library, TextureKind kind);
 
 // ---- lighting preset --------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 $input v_uv
-// Scene (+ bloom, + sun shafts) -> tone curve -> colour grade. Variants: FX_BLOOM, FX_TONEMAP; FX_ACES: the table is a
+// Scene (+ bloom, + sun shafts) -> tone curve -> colour grade -> lamp glows. Variants: FX_BLOOM, FX_TONEMAP; FX_ACES: the table is a
 // game's ACES camera (color_lut.hpp AcesCamera), indexed by the log2 of the scene's light.
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
@@ -8,6 +8,8 @@ SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxBloomTex, 1);
 SAMPLER3D(s_fxLut, 2);
 SAMPLER2D(s_fxShaftTex, 3); // the sun shafts (post_chain.cpp SubmitShafts): the root of an eighth of their light
+SAMPLER2D(s_fxGlowTex, 4);  // the lamps' glows (halos.hpp): linear light of the shown picture
+uniform vec4 u_fxGlow;      // x: 1 with glows in the frame
 uniform vec4 u_fxShaftColor;
 uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength (FX_ACES: the share the bloom replaces), z: bloom
                        // intensity, w: exposure
@@ -20,8 +22,10 @@ void main()
     float shaft = texture2D(s_fxShaftTex, v_uv).r;
     vec3 shaft_light = u_fxShaftColor.rgb * (shaft * shaft * 8.0);
 #ifdef FX_ACES
-    vec3 lin = fxDecode(c) + shaft_light;
-    vec3 light = fxExpandLdr(lin);
+    vec3 light = fxExpandCamera(fxDecode(c));
+    // The shafts' light is made for the tone curve's range: what it adds there.
+    vec3 toned = fxCompressHdr(light);
+    light += fxExpandLdr(toned + shaft_light) - fxExpandLdr(toned);
 #ifdef FX_BLOOM
     light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif
@@ -41,6 +45,17 @@ void main()
 #endif
 #endif
     c = texture3D(s_fxLut, c * u_fxLut.x + vec3_splat(u_fxLut.y)).rgb;
+    // The glows lie over the picture as the display shows it, in its linear light, as a screen: over the dark a glow is
+    // as bright as its number, near white it gives way and keeps its hue.
+    if (u_fxGlow.x > 0.5)
+    {
+        vec3 glow = texture2D(s_fxGlowTex, v_uv).rgb;
+        if (max(glow.r, max(glow.g, glow.b)) > 0.0)
+        {
+            vec3 shown = fxSrgbDecode(c);
+            c = fxSrgbEncode(clamp(shown + glow - shown * glow, 0.0, 1.0));
+        }
+    }
     // Dither: keeps smooth gradients free of banding.
     c += vec3_splat((fxNoise(gl_FragCoord.xy + vec2_splat(u_fxDither.y)) - 0.5) * u_fxDither.x);
     gl_FragColor = vec4(c, 1.0);

@@ -1,7 +1,7 @@
 $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_normal, v_position, v_matDiffuse, v_matAmbient
 // The material programs: a game's own materials (renderer_bgfx/README.md, "Materials"), lit by the sun with its
 // shadow, the point lights, the place's lamps with theirs and the ambient of the lit programs, in linear light, the sum
-// times the scene's exposure compressed into the picture as the post chain expands it again (fxCompressHdr). Compiled
+// times the scene's exposure compressed into the picture as the post chain expands it again (fxSceneCompress). Compiled
 // only as the pbr families' variants (shaders/ff_programs.cmake), which define FX_FF_PBR and FX_LIGHT_SPECULAR.
 // FX_FF_PAINT (a painted ground): its slots and roads (ff_painted.sh).
 // FX_FF_LAYER (a layered material): the base and three layers blended by the mask, each its own albedo, rma and normal.
@@ -534,7 +534,7 @@ void main()
         color += emission * emission * u_fxPbr[1].y;
     }
 #endif
-    color = fxCompressHdr(color * u_fxPbr[1].x);
+    color = fxSceneCompress(color * u_fxPbr[1].x);
     gl_FragColor = ffFinish(vec4(sqrt(clamp(color, 0.0, 1.0)), albedo.a));
     FF_SLOPE_DEPTH();
 }

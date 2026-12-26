@@ -1,7 +1,7 @@
 // The shape of a rope between its ends: a point, rings of vertices along its sagging line, a point.
 #pragma once
 
-#include "storm_glm.h"
+#include "rigging_vertices.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -16,13 +16,13 @@ inline glm::vec3 RopeSag(float wave, float min_deep, float var_deep, float var_t
     return {depth * std::sin(var_turn * std::sin(turn)), depth, 0.0f};
 }
 
-// Writes the positions of 2 + (segments + 1) * Edges vertices. `joint` is the step from an end to its ring's centre,
-// `ring` the vertices about that centre; `sag` is null for a rope that does not sway.
-template <class Vertex, size_t Edges>
-void SetRopeVertices(Vertex *vertex, const glm::vec3 &begin, const glm::vec3 &end, const glm::vec3 &joint,
-                     const glm::vec3 (&ring)[Edges], int segments, const glm::vec3 *sag)
+// Writes the positions of 2 + (segments + 1) * Edges vertices from `vertex` on. `joint` is the step from an end to its
+// ring's centre, `ring` the vertices about that centre; `sag` is null for a rope that does not sway.
+template <size_t Edges>
+void SetRopeVertices(const Vertices &vertices, uint32_t vertex, const glm::vec3 &begin, const glm::vec3 &end,
+                     const glm::vec3 &joint, const glm::vec3 (&ring)[Edges], int segments, const glm::vec3 *sag)
 {
-    (vertex++)->pos = begin;
+    vertices.SetPosition(vertex++, begin);
     glm::vec3 centre = begin + joint;
     const glm::vec3 step = (end - centre - joint) / static_cast<float>(segments);
     const glm::vec3 bend = sag ? *sag * (4.f / static_cast<float>(segments * segments)) : glm::vec3(0.0f);
@@ -32,9 +32,9 @@ void SetRopeVertices(Vertex *vertex, const glm::vec3 &begin, const glm::vec3 &en
         if (sag)
             at += bend * static_cast<float>(segment * (segments - segment));
         for (const glm::vec3 &offset : ring)
-            (vertex++)->pos = at + offset;
+            vertices.SetPosition(vertex++, at + offset);
         centre += step;
     }
-    vertex->pos = end;
+    vertices.SetPosition(vertex, end);
 }
 } // namespace storm::rigging

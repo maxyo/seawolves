@@ -122,7 +122,7 @@ vec3 seaFog(vec3 color, float land, vec4 fog, float exponent)
 vec4 seaFinishAt(vec4 water, float land, vec4 scene, vec4 fog, float exponent, vec4 raw, vec2 uv0, vec2 fragCoord)
 {
     vec3 fogged = seaFog(water.rgb, land, fog, exponent) - scene.a * seaFog(vec3_splat(0.0), land, fog, exponent);
-    vec3 color = fxEncode(fxCompressHdr(fxExpandLdr(fxDecode(max(fogged, vec3_splat(0.0)))) + scene.rgb));
+    vec3 color = fxEncode(fxSceneCompress(fxSceneExpand(fxDecode(max(fogged, vec3_splat(0.0)))) + scene.rgb));
     return ffFinishAt(vec4(color, water.a), vec4(u_ffFs[1].w > 4.5 ? 0.0 : 1.0, raw.yzw), uv0, vec3_splat(0.0),
                       fragCoord);
 }
@@ -268,7 +268,7 @@ vec3 seaLookSky(vec3 dir, float radius)
         }
         c *= 0.2;
     }
-    return fxExpandLdr(fxDecode(c));
+    return fxSceneExpand(fxDecode(c));
 }
 
 // What the reflection cube holds towards `dir` (s_seaReflection: its depth along the face's axis): xyz the surface
@@ -908,7 +908,7 @@ void main()
         vec3 shipColor = u_seaWake[4].rgb * u_seaFx[0].x;
         if (u_seaWake[5].w > 0.5)
         {
-            vec3 above = textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb;
+            vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb);
             shipColor = mix(u_seaWake[10].rgb, u_seaWake[4].rgb, shipFresh) * (above + 3.1831 * u_seaWake[2].rgb);
             float bubbles = clamp(shipBubbles * u_seaWake[4].w * u_seaWake[10].w, 0.0, 1.0) *
                             mix(0.46, 1.0, clamp(dot(n, e), 0.0, 1.0)) * 0.72 * v_texcoord0.w;
@@ -946,13 +946,13 @@ void main()
             vec3 relief = seaReliefNormal(normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.82)), atDx, atDy, swashGradient, 1.0);
             vec3 l = u_seaFx[1].xyz;
             vec3 sun = u_seaWake[2].rgb * (max(dot(relief, l), 0.0) / max(l.y, 1.0e-3));
-            vec3 swashColor = u_seaSwash[3].rgb * (textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb + 3.1831 * sun);
+            vec3 swashColor = u_seaSwash[3].rgb * (fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb) + 3.1831 * sun);
             float cover = clamp(swash, 0.0, 1.0);
             color = mix(color, swashColor, cover);
             behind *= 1.0 - cover;
             scene *= 1.0 - cover;
         }
-        r0 = vec4(fxEncode(fxCompressHdr(max(color - scene.rgb, vec3_splat(0.0)))), behind);
+        r0 = vec4(fxEncode(fxSceneCompress(max(color - scene.rgb, vec3_splat(0.0)))), behind);
         water = fxEncode(fxCompressHdr(body * seaBodyGain(1.0)));
     }
     if (wake.x > 0.0)
@@ -967,14 +967,14 @@ void main()
         streak = clamp((0.55 * streak + 0.45 * fine - 0.15) / 0.6, 0.0, 1.0);
         float lace = seaWakeLace(streak, wake.x);
         float aerated = seaWakeAerated(wake.x);
-        vec3 above = textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb;
+        vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb);
         float above_grey = dot(above, vec3(0.3, 0.5, 0.2));
         vec3 sun = u_seaWake[2].rgb;
         vec3 white = vec3(seaFoamLight(above.r, above_grey, sun.r), seaFoamLight(above.g, above_grey, sun.g),
                           seaFoamLight(above.b, above_grey, sun.b));
         // The aerated water: the water's own colour, paler, never brighter than the foam on it.
-        r0.rgb = mix(r0.rgb, min(mix(water * 1.6 + 0.25 * white, white, 0.25), white), aerated);
-        r0.rgb = mix(r0.rgb, white * (0.8 + 0.2 * streak), lace);
+        r0.rgb = mix(r0.rgb, fxSceneFromTone(min(mix(water * 1.6 + 0.25 * white, white, 0.25), white)), aerated);
+        r0.rgb = mix(r0.rgb, fxSceneFromTone(white * (0.8 + 0.2 * streak)), lace);
         r0.a *= (1.0 - aerated) * (1.0 - lace);
         scene *= (1.0 - aerated) * (1.0 - lace);
     }
@@ -984,11 +984,11 @@ void main()
     {
         // The water mixes the scene behind it in linear light, as the game's colours expect: the blend of the encoded
         // picture (destination * alpha) brightens the water's own colour wherever it is not black.
-        vec3 scene = fxExpandLdr(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
-        vec3 mixed = fxExpandLdr(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
+        vec3 scene = fxSceneExpand(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
+        vec3 mixed = fxSceneExpand(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
         if (u_seaFx[0].y > 0.5)
             mixed = mix(scene, mixed, gap < 0.0 ? 1.0 : clamp(gap * u_seaFx[2].w, 0.0, 1.0));
-        gl_FragColor = vec4(fxEncode(fxCompressHdr(mixed)), 0.0);
+        gl_FragColor = vec4(fxEncode(fxSceneCompress(mixed)), 0.0);
     }
     else if (u_seaFx[0].y > 0.5)
     {

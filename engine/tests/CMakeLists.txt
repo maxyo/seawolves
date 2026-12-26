@@ -275,7 +275,7 @@ storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp
     ${src}/libs/location/src/land_protocol.cpp ${src}/libs/core/src/message.cpp
     INCLUDES ${src}/libs/location/src ${src}/libs/object_container/include ${util_include} ${glm_headers} ${fmt_headers}
              ${storm_json_SOURCE_DIR}/include ${src}/libs/core/include ${src}/libs/shared_headers/include ${src}/libs/renderer_bgfx/include
-    DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
+    DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} LIBS scene_data CATCH2)
 storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LABELS game)
 # Caribbean Legend's dynamic objects registry (location/src/dynamic_objects.cpp) over invented prefabs, and the
 # character's interaction sessions.
@@ -650,7 +650,8 @@ storm_host_check(sail_normals.picture SOURCES picture_check.cpp INCLUDES ${src}/
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
-storm_host_check(rope_shape INCLUDES ${src}/libs/rigging/src ${src}/libs/math/include ${glm_headers}
+storm_host_check(rope_shape INCLUDES ${src}/libs/rigging/src ${src}/libs/math/include
+    ${src}/libs/renderer_bgfx/include ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(foam_square INCLUDES ${src}/libs/sea_foam/src ${src}/libs/math/include ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
@@ -659,6 +660,8 @@ storm_host_check(hull_water_height INCLUDES ${src}/libs/ship/src ${src}/libs/mat
 storm_host_check(particle_curves SOURCES check.cpp ${src}/libs/particles/src/system/data_source/data_graph.cpp
     INCLUDES ${src}/libs/particles/src ${src}/libs/core/include ${util_include} ${fmt_headers}
     DEFINES FMT_HEADER_ONLY OPTIONS -O1 ${asan_strict} CATCH2)
+storm_host_check(rigging_vertices SOURCES check.cpp INCLUDES ${src}/libs/rigging/src ${src}/libs/math/include
+    ${src}/libs/renderer_bgfx/include ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 # The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).
 add_library(sea_tree_objects OBJECT "${src}/libs/sea/src/sea_tree.cpp")
 target_include_directories(sea_tree_objects PRIVATE ${src}/libs/sea/src ${glm_headers} ${fmt_headers})

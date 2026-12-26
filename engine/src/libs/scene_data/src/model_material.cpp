@@ -1,5 +1,6 @@
 // Per-model sidecar materials: Resource/Models/**/<model>.json next to <model>.gm.
 #include "json_reader.hpp"
+#include "string_compare.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -369,6 +370,15 @@ std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material, bool
         if (present)
             keys.emplace_back(key);
     return keys;
+}
+
+bool IsLightGroup(std::string_view group)
+{
+    static constexpr std::array<std::string_view, 20> kGroups{
+        "light",          "candles",       "candles_medium", "chandeliers", "heaters",   "fireglows",    "torchlightes",
+        "torchlightes_o", "fonar",         "lamp",           "handledlamp", "fonarwall", "ship_lantern", "blueteleport",
+        "redteleport",    "greenteleport", "magsteleport",   "incas_light", "incas_sky", "outside"};
+    return std::ranges::any_of(kGroups, [&](std::string_view g) { return storm::iEquals(g, group); });
 }
 
 } // namespace storm::scene_data

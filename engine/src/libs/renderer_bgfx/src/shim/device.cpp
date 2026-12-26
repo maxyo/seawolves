@@ -663,6 +663,14 @@ void Device::scene_complete()
     auto &host = effects::Host::instance();
     host.temporal().scene_complete(*this); // the camera's motion vectors, from the scene's depth
     scene_done = true;
+    process_scene();
+    host.lighting().forget_halos();
+}
+
+// The post chain over the finished scene, or the scene as it is where there is none.
+void Device::process_scene()
+{
+    auto &host = effects::Host::instance();
     // A scaled scene is upscaled straight onto the parked display-size picture; a display-size one ping-pongs.
     const bool scaled = held_color != nullptr;
     if (!(host.post_active() || scaled) || !Context::instance().ready())
@@ -769,9 +777,21 @@ uint16_t Device::effects_view(bool fresh)
 
 std::array<float, 4> Device::scene_out() const
 {
-    const environment::State &env = effects::Host::instance().environment();
+    const effects::Host &host = effects::Host::instance();
+    const environment::State &env = host.environment();
     const bool scene = view_color && lane_of(*view_color) == ViewSchedule::Lane::Scene;
-    return {scene && !env.legacy_materials ? env.exposure : 0.0f, 0.0f, 0.0f, 0.0f};
+    return {scene && !env.legacy_materials ? env.exposure : 0.0f, !scene_done && host.draws_camera() ? 1.0f : 0.0f,
+            0.0f, 0.0f};
+}
+
+bool Device::screens_scene() const
+{
+    const DWORD *rs = s.rs;
+    if (!rs[D3DRS_ALPHABLENDENABLE] || rs[D3DRS_BLENDOP] != D3DBLENDOP_ADD || rs[D3DRS_DESTBLEND] != D3DBLEND_ONE ||
+        (rs[D3DRS_SRCBLEND] != D3DBLEND_ONE && rs[D3DRS_SRCBLEND] != D3DBLEND_SRCALPHA))
+        return false;
+    const std::array<float, 4> out = scene_out();
+    return out[0] > 0.0f && out[1] > 0.0f;
 }
 
 uint16_t Device::effects_target_view(const char *name, std::initializer_list<uint16_t> writes,

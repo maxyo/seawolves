@@ -17,6 +17,8 @@
 #include "effects/town_light.hpp"
 #include "effects/ff_programs.hpp"
 #include "storm/fx/halos.hpp"
+#include "storm/fx/surface_halos.hpp"
+#include "storm/fx/post_chain.hpp"
 #include "storm/fx/lighting.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/sky_model.hpp"
@@ -327,11 +329,19 @@ class Lighting
     {
         return terrain_clip_;
     }
-    // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
-    void submit_halo(uint16_t view, const std::array<float, 4> &scene_out);
-    // The glows of lights (render::DrawEffectsHalos), world space, at once into the device's current view when it
-    // draws the game picture.
-    void draw_halos(shim::Device &device, std::span<const render::EffectsHalo> halos);
+    // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), joins the frame's.
+    void submit_halo();
+    // Of that draw, before its submit: its lamp glows by its shining surface (fx::SurfaceHalos) and `projection` (the
+    // backend's, as the draw's) sees it; the draw then keeps its buffers for copy_surface_halo(), its last submit.
+    bool place_surface_halo(shim::Device &device, const float *projection);
+    void copy_surface_halo(shim::Device &device, uint64_t primitive);
+    // The glows of lights (render::DrawEffectsHalos), world space, seen by the device's camera, join the frame's when
+    // it draws into the game picture.
+    void add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos);
+    // The end of the scene (Device::scene_complete): the glows for the post chain's composite (they are light of the
+    // shown picture, not of the scene); the frame's are done.
+    void give_halos(fx::PostChain::Frame &frame);
+    void forget_halos();
     // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow
     // of such a type is not drawn.
     void set_unlit_groups(std::span<const std::string> groups)
@@ -549,6 +559,7 @@ class Lighting
     // Right before every bgfx::frame() (Context::set_before_frame): frame uniforms that depend on the frame's casters.
     void before_frame()
     {
+        forget_halos(); // of a frame whose world never ended
         lamps_.before_frame();
     }
     void end_frame();
@@ -787,16 +798,14 @@ class Lighting
     ViewToVolume visibility_transform_;
     bgfx::UniformHandle u_coverage_ = BGFX_INVALID_HANDLE;
     Counts frame_{}, last_frame_{};
-    struct PendingHalo
-    {
-        std::array<float, 3> centre; // view space
-        fx::HaloShape shape;
-        std::array<float, 3> color; // at the exposure
-        std::array<float, 16> projection;
-    };
-    std::optional<PendingHalo> halo_pending_;
-    std::vector<std::string> unlit_groups_; // the glow of the draw prepare() took last
+    std::vector<fx::Halo> halo_pending_; // the glows of the draw prepare() took last
+    std::vector<fx::Halo> frame_halos_;
+    std::optional<fx::SurfaceHalos::Lamp> surface_halo_pending_; // likewise, of a lamp whose surface shines
+    uint16_t surface_halo_view_ = UINT16_MAX;                    // this frame's view of their copies
+    bool surface_halo_depth_logged_ = false;
+    std::vector<std::string> unlit_groups_;
     fx::Halos halos_;
+    fx::SurfaceHalos surface_halos_;
     uint32_t census_frames_ = 0, logged_parallax_ = 0;
     std::array<uint32_t, kParallaxMisses> logged_miss_{};
     // The parallax's coverage by texture (census()): each texture drawn, its class, whether it drew with the parallax

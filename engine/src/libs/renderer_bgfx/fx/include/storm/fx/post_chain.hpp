@@ -4,6 +4,8 @@
 #pragma once
 
 #include "storm/fx/color_lut.hpp"
+#include "storm/fx/halos.hpp"
+#include "storm/fx/surface_halos.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/temporal_upscale.hpp"
 
@@ -20,7 +22,7 @@ class PostChain
 {
   public:
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
-    static constexpr uint16_t kMaxViews = 26 + TemporalUpscale::kMaxViews;
+    static constexpr uint16_t kMaxViews = 29 + TemporalUpscale::kMaxViews;
 
     // The sun shafts' sky: the scene target (`scene`, gamma encoded) copied in `view` right after the sky is drawn into
     // it, before any other world draw, at the shafts' size. The next Submit's shafts take a pixel as open sky by how
@@ -89,6 +91,10 @@ class PostChain
             glm::vec3 color{1.0f};
         };
         std::optional<Shafts> shafts;
+        // The lamps' glows (Settings::lamp_halos, with the scene's depth), laid over the composite's picture.
+        Halos *halos = nullptr;
+        std::span<const Halo> glows;
+        SurfaceHalos *surface_halos = nullptr; // the lamps whose own surface shines, copied already
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background; the temporal upscaler keeps no history.
         bool scene_cut = false;
@@ -121,6 +127,9 @@ class PostChain
     // `budget` of them; `budget` is reduced by the number created. True once all of them exist. A settings switch
     // prepares them while the previous settings are still drawn, so the first frame of the new ones links nothing.
     bool Prepare(const Settings &settings, int &budget);
+    // A frame with a game's camera (Frame::aces) is composited by it under these settings: its scene then holds its
+    // light in the camera's range (fx_scene_out.sh).
+    static bool DrawsCamera(const Settings &settings);
     // Uses the programs of `owner` (the game's chain): another chain on the same device (the GPU self-test) then
     // links nothing of its own.
     void SharePrograms(const PostChain &owner)
@@ -150,6 +159,7 @@ class PostChain
     void SubmitFsr(const Settings &settings, const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current,
                    bool upscale, bool temporal, bool then_sharpen);
     void SubmitLensFlare(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
+    bool SubmitGlows(const Frame &frame, bgfx::ViewId &view);
     bool SubmitShafts(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
     struct Target
     {
@@ -201,12 +211,15 @@ class PostChain
     // The shown share of the source: the grid's column sums (kShaftShareColumns x 1), then the share (1 x 1).
     static constexpr uint16_t kShaftShareColumns = 128;
     Target shaft_columns_{}, shaft_share_{};
+    Target glows_{};                                  // the lamps' glows, half the scene's size
+    bool glows_drawn_ = false;                        // this frame's composite lays glows_ over its picture
     Target shaft_world_{};                            // CaptureWorld, the scene's size
     uint32_t shaft_world_submit_ = UINT32_MAX;        // submits_ when CaptureWorld last wrote shaft_world_
     uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
-    bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
+    bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts, or the glows, of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
-    bool reported_depth_ = false, reported_sky_ = false;
+    bool reported_depth_ = false, reported_sky_ = false, reported_glow_depth_ = false;
+    bgfx::UniformHandle s_glows_ = BGFX_INVALID_HANDLE, u_glow_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, s_shaft_sky_ = BGFX_INVALID_HANDLE,
                         u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_up_ = BGFX_INVALID_HANDLE,
                         u_shaft_view_ = BGFX_INVALID_HANDLE, u_shaft_blur_ = BGFX_INVALID_HANDLE,

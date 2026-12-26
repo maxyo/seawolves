@@ -301,10 +301,10 @@ class Service final : public GEOM_SERVICE
     void DeclareEmissionMap(GEOS::ID) override
     {
     }
-    std::optional<storm::fx::HaloEmitter> MeasureHaloEmitter(GEOS::ID, std::span<const storm::fx::HaloTriangle>,
-                                                             float) override
+    bool MeasureHaloSurface(GEOS::ID, std::span<const storm::fx::HaloTriangle>,
+                            std::optional<storm::fx::HaloSurface> &) override
     {
-        return std::nullopt;
+        return false;
     }
     std::vector<std::array<std::array<std::string, 3>, 3>> layer_sets; // the files of each set asked for
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(

@@ -772,6 +772,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
     }
     else if (settings_.scene_grading)
         frame.scene_grade = fx::SceneGrade(sky_state(), env_.overcast, weather ? 0.0f : 1.0f);
+    lighting_.give_halos(frame);
     frame.scene_cut = scene_cut_pending_;
     scene_cut_pending_ = false;
     frame.temporal = temporal_.upscale_input(targets.temporal_depth, targets.projection);
@@ -1209,13 +1210,14 @@ void DeclareEmissionMap(storm::shim::BaseTexture *texture)
         store->emission = effects::texture_level(*store, kLevel);
 }
 
-std::optional<fx::HaloEmitter> MeasureHaloEmitter(storm::shim::BaseTexture *texture,
-                                                  std::span<const fx::HaloTriangle> triangles, float strength)
+bool MeasureHaloSurface(storm::shim::BaseTexture *texture, std::span<const fx::HaloTriangle> triangles,
+                        std::optional<fx::HaloSurface> &surface)
 {
     const shim::TexStore *store = shim::store_of(texture);
     if (!store || !store->emission)
-        return std::nullopt;
-    return fx::MeasureHaloEmitter(triangles, *store->emission, strength);
+        return false;
+    surface = fx::MeasureHaloSurface(triangles, *store->emission);
+    return true;
 }
 
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
@@ -1410,7 +1412,7 @@ void SetEffectsUnlitLightTypes(std::span<const std::string> types)
 void DrawEffectsHalos(std::span<const EffectsHalo> halos)
 {
     if (shim::Device *device = shim::Device::current)
-        effects::Host::instance().lighting().draw_halos(*device, halos);
+        effects::Host::instance().lighting().add_halos(*device, halos);
 }
 
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights)

@@ -101,6 +101,7 @@ void VANT_BASE::Realize(uint32_t Delta_Time)
         if (!bDraw)
             return;
 
+        const storm::rigging::Material::Drawing lit(material_);
         // draw nature vants
         glm::vec3 cp, ca;
         float pr;
@@ -114,7 +115,7 @@ void VANT_BASE::Realize(uint32_t Delta_Time)
 
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[gn].pMatWorld));
                 const storm::render::PreviousWorld moved(gdata[gn].motion.Track(*gdata[gn].pMatWorld));
-                RenderService->DrawBuffer(vBuf, sizeof(VANTVERTEX), iBuf, 0, nVert, gdata[gn].sIndx, gdata[gn].nIndx);
+                RenderService->DrawBuffer(vBuf, material_.format().stride(), iBuf, 0, nVert, gdata[gn].sIndx, gdata[gn].nIndx);
 
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[gn].shipEI))->UnSetLights();
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[gn].shipEI))->RestoreLightAndFog();
@@ -360,7 +361,7 @@ void VANT_BASE::SetVertexes() const
     uint32_t iv;
     glm::vec3 uPos, lPos, rPos;
 
-    auto *pv = static_cast<VANTVERTEX *>(RenderService->LockVertexBuffer(vBuf));
+    const storm::rigging::Vertices pv(RenderService->LockVertexBuffer(vBuf), material_.format());
     if (pv)
     {
         for (int vn = 0; vn < vantQuantity; vn++)
@@ -377,88 +378,32 @@ void VANT_BASE::SetVertexes() const
             vlist[vn]->pLeftStart = vlist[vn]->pLeftOld = lPos;
             vlist[vn]->pUpStart = vlist[vn]->pUpOld = uPos;
 
-            glm::vec3 horzDirect = storm::math::normalizeOrZero(rPos - lPos);
-            glm::vec3 vertDirect = storm::math::normalizeOrZero((rPos + lPos) * .5f - uPos);
+            PlaceVertices(pv, *vlist[vn], uPos, lPos, rPos);
+
             // Set angles point
-            pv[iv].pos = uPos;
-            pv[iv + 3].pos = pv[iv + 1].pos =
-                uPos - horzDirect * (upWidth * .5f) + vertDirect * upHeight * (1.f - fBalkHeight);
-            pv[iv + 4].pos = pv[iv + 2].pos =
-                uPos + horzDirect * (upWidth * .5f) + vertDirect * upHeight * (1.f - fBalkHeight);
-            pv[iv + 5].pos = lPos;
-            pv[iv + 6].pos = rPos;
-            //
-            pv[iv].tu = (treangXl + treangXr) * .5f;
-            pv[iv].tv = treangYu;
-            pv[iv + 1].tu = treangXl;
-            pv[iv + 1].tv = treangYd;
-            pv[iv + 2].tu = treangXr;
-            pv[iv + 2].tv = treangYd;
-            //
+            pv.SetUv(iv, (treangXl + treangXr) * .5f, treangYu);
+            pv.SetUv(iv + 1, treangXl, treangYd);
+            pv.SetUv(iv + 2, treangXr, treangYd);
             const float fh = sqrtf(storm::math::lengthSquared((rPos + lPos) * .5f - uPos));
-            auto ftmp = static_cast<float>(static_cast<int>(fh / hRopeHeight + .5f));
-            pv[iv + 3].tu = ropeXl;
-            pv[iv + 3].tv = 0.f;
-            pv[iv + 4].tu = ropeXr;
-            pv[iv + 4].tv = 0.f;
-            pv[iv + 5].tu = ropeXl;
-            pv[iv + 5].tv = ftmp;
-            pv[iv + 6].tu = ropeXr;
-            pv[iv + 6].tv = ftmp;
+            const auto rungs = static_cast<float>(static_cast<int>(fh / hRopeHeight + .5f));
+            pv.SetUv(iv + 3, ropeXl, 0.f);
+            pv.SetUv(iv + 4, ropeXr, 0.f);
+            pv.SetUv(iv + 5, ropeXl, rungs);
+            pv.SetUv(iv + 6, ropeXr, rungs);
             iv += 7;
 
             // set beam points
-            glm::vec3 tvec = uPos - horzDirect * (upWidth * .5f) + vertDirect * upHeight;
-            pv[iv].pos = tvec - vertDirect * upHeight * fBalkHeight;
-            pv[iv + 1].pos = tvec + vlist[vn]->pos[0] * fBalkWidth;
-            pv[iv + 2].pos = tvec + vlist[vn]->pos[VANT_EDGE / 2] * fBalkWidth;
-            tvec += horzDirect * upWidth;
-            pv[iv + 3].pos = tvec - vertDirect * upHeight * fBalkHeight;
-            pv[iv + 4].pos = tvec + vlist[vn]->pos[0] * fBalkWidth;
-            pv[iv + 5].pos = tvec + vlist[vn]->pos[VANT_EDGE / 2] * fBalkWidth;
-            //
-            pv[iv].tu = pv[iv + 1].tu = pv[iv + 2].tu = treangXl;
-            pv[iv + 3].tu = pv[iv + 4].tu = pv[iv + 5].tu = treangXr;
-            pv[iv].tv = pv[iv + 3].tv = balkYu;
-            pv[iv + 1].tv = pv[iv + 2].tv = pv[iv + 4].tv = pv[iv + 5].tv = balkYd;
+            for (i = 0; i < 6; i++)
+                pv.SetUv(iv + i, i < 3 ? treangXl : treangXr, i % 3 == 0 ? balkYu : balkYd);
             iv += 6;
 
-            // Set up ropes points
-            glm::vec3 sp = uPos - horzDirect * (.5f * upWidth) + vertDirect * upHeight;
-            glm::vec3 dp = horzDirect * (upWidth / static_cast<float>(ROPE_QUANT - 1));
+            // Set up and down ropes points
             const float dtmp = (vRopeXr - vRopeXl) / static_cast<float>(VANT_EDGE);
-            for (i = 0; i < ROPE_QUANT; i++)
+            for (i = 0; i < 2 * ROPE_QUANT; i++)
             {
                 for (j = 0; j <= VANT_EDGE; j++)
-                {
-                    if (j == VANT_EDGE)
-                        pv[iv + j].pos = sp + vlist[vn]->pos[0];
-                    else
-                        pv[iv + j].pos = sp + vlist[vn]->pos[j];
-                    pv[iv + j].tu = vRopeXl + dtmp * static_cast<float>(j);
-                    pv[iv + j].tv = 0.f;
-                }
+                    pv.SetUv(iv + j, vRopeXl + dtmp * static_cast<float>(j), i < ROPE_QUANT ? 0.f : fh / vRopeHeight);
                 iv += VANT_EDGE + 1;
-                sp += dp;
-            }
-
-            // Set down ropes points
-            sp = lPos;
-            dp = (rPos - lPos) / static_cast<float>(ROPE_QUANT - 1);
-            ftmp = fh / vRopeHeight;
-            for (i = 0; i < ROPE_QUANT; i++)
-            {
-                for (j = 0; j <= VANT_EDGE; j++)
-                {
-                    if (j == VANT_EDGE)
-                        pv[iv + j].pos = sp + vlist[vn]->pos[0];
-                    else
-                        pv[iv + j].pos = sp + vlist[vn]->pos[j];
-                    pv[iv + j].tu = vRopeXl + dtmp * static_cast<float>(j);
-                    pv[iv + j].tv = ftmp;
-                }
-                iv += VANT_EDGE + 1;
-                sp += dp;
             }
         }
 
@@ -759,13 +704,61 @@ void VANTZ::LoadIni()
     VantId = 2;
 }
 
+void VANT_BASE::PlaceVertices(const storm::rigging::Vertices &vertices, const VANTDATA &vant, const glm::vec3 &uPos,
+                              const glm::vec3 &lPos, const glm::vec3 &rPos) const
+{
+    const glm::vec3 horzDirect = storm::math::normalizeOrZero(rPos - lPos);
+    const glm::vec3 vertDirect = storm::math::normalizeOrZero((rPos + lPos) * .5f - uPos);
+    const glm::vec3 half = horzDirect * (upWidth * .5f);
+    const glm::vec3 drop = vertDirect * upHeight * (1.f - fBalkHeight);
+    uint32_t iv = vant.sv;
+
+    // Set angles point: a flat net, seen and lit from both sides
+    const glm::vec3 net[7] = {uPos, uPos - half + drop, uPos + half + drop, uPos - half + drop, uPos + half + drop,
+                              lPos, rPos};
+    for (const glm::vec3 &position : net)
+    {
+        vertices.SetPosition(iv, position);
+        vertices.SetNormal(iv++, glm::cross(horzDirect, vertDirect));
+    }
+
+    // set beam points
+    for (const glm::vec3 &side : {-half, half})
+    {
+        const glm::vec3 beam = uPos + side + vertDirect * upHeight;
+        vertices.SetPosition(iv, uPos + side + drop);
+        vertices.SetNormal(iv++, -vertDirect);
+        for (const int edge : {0, VANT_EDGE / 2})
+        {
+            vertices.SetPosition(iv, beam + vant.pos[edge] * fBalkWidth);
+            vertices.SetNormal(iv++, vant.pos[edge]);
+        }
+    }
+
+    // Set up ropes points, then down ones
+    const glm::vec3 starts[2] = {uPos - half + vertDirect * upHeight, lPos};
+    const glm::vec3 steps[2] = {horzDirect * (upWidth / static_cast<float>(ROPE_QUANT - 1)),
+                                (rPos - lPos) / static_cast<float>(ROPE_QUANT - 1)};
+    for (int end = 0; end < 2; end++)
+    {
+        glm::vec3 sp = starts[end];
+        for (int i = 0; i < ROPE_QUANT; i++)
+        {
+            for (int j = 0; j <= VANT_EDGE; j++)
+            {
+                vertices.SetPosition(iv, sp + vant.pos[j % VANT_EDGE]);
+                vertices.SetNormal(iv++, vant.pos[j % VANT_EDGE]);
+            }
+            sp += steps[end];
+        }
+    }
+}
+
 void VANT_BASE::doMove()
 {
-    int j, i;
-    uint32_t iv;
     glm::vec3 uPos, lPos, rPos;
 
-    auto *pv = static_cast<VANTVERTEX *>(RenderService->LockVertexBuffer(vBuf));
+    const storm::rigging::Vertices pv(RenderService->LockVertexBuffer(vBuf), material_.format());
     if (pv)
     {
         for (int vn = 0; vn < vantQuantity; vn++)
@@ -775,7 +768,6 @@ void VANT_BASE::doMove()
                 if (!storm::loading::active) bYesDeleted = true;
                 continue;
             }
-            glm::vec3 vtmp, htmp;
             uPos = storm::math::inverseTransformPoint(*gdata[vlist[vn]->HostGroup].pMatWorld, storm::math::transformPoint(*vlist[vn]->pUpMatWorld, vlist[vn]->pUp));
             lPos = storm::math::inverseTransformPoint(*gdata[vlist[vn]->HostGroup].pMatWorld, storm::math::transformPoint(*vlist[vn]->pDownMatWorld, vlist[vn]->pLeft));
             rPos = storm::math::inverseTransformPoint(*gdata[vlist[vn]->HostGroup].pMatWorld, storm::math::transformPoint(*vlist[vn]->pDownMatWorld, vlist[vn]->pRight));
@@ -794,63 +786,7 @@ void VANT_BASE::doMove()
                 vlist[vn]->pLeftOld = lPos;
                 vlist[vn]->pUpOld = uPos;
 
-                glm::vec3 horzDirect = storm::math::normalizeOrZero(rPos - lPos);
-                glm::vec3 vertDirect = storm::math::normalizeOrZero((rPos + lPos) * .5f - uPos);
-
-                iv = vlist[vn]->sv;
-
-                // Set angles point
-                pv[iv].pos = uPos;
-                htmp = horzDirect * (upWidth * .5f);
-                vtmp = vertDirect * upHeight * (1.f - fBalkHeight);
-                pv[iv + 3].pos = pv[iv + 1].pos = uPos - htmp + vtmp;
-                pv[iv + 4].pos = pv[iv + 2].pos = uPos + htmp + vtmp;
-                pv[iv + 5].pos = lPos;
-                pv[iv + 6].pos = rPos;
-                iv += 7;
-
-                // set beam points
-                glm::vec3 tvec = uPos - htmp + vertDirect * upHeight;
-                pv[iv].pos = uPos - htmp + vtmp;
-                pv[iv + 1].pos = tvec + vlist[vn]->pos[0] * fBalkWidth;
-                pv[iv + 2].pos = tvec + vlist[vn]->pos[VANT_EDGE / 2] * fBalkWidth;
-                tvec += horzDirect * upWidth;
-                pv[iv + 3].pos = uPos + htmp + vtmp;
-                pv[iv + 4].pos = tvec + vlist[vn]->pos[0] * fBalkWidth;
-                pv[iv + 5].pos = tvec + vlist[vn]->pos[VANT_EDGE / 2] * fBalkWidth;
-                iv += 6;
-
-                // Set up ropes points
-                glm::vec3 sp = uPos - horzDirect * (.5f * upWidth) + vertDirect * upHeight;
-                glm::vec3 dp = horzDirect * (upWidth / static_cast<float>(ROPE_QUANT - 1));
-                for (i = 0; i < ROPE_QUANT; i++)
-                {
-                    for (j = 0; j <= VANT_EDGE; j++)
-                    {
-                        if (j == VANT_EDGE)
-                            pv[iv + j].pos = sp + vlist[vn]->pos[0];
-                        else
-                            pv[iv + j].pos = sp + vlist[vn]->pos[j];
-                    }
-                    iv += VANT_EDGE + 1;
-                    sp += dp;
-                }
-
-                // Set down ropes points
-                sp = lPos;
-                dp = (rPos - lPos) / static_cast<float>(ROPE_QUANT - 1);
-                for (i = 0; i < ROPE_QUANT; i++)
-                {
-                    for (j = 0; j <= VANT_EDGE; j++)
-                    {
-                        if (j == VANT_EDGE)
-                            pv[iv + j].pos = sp + vlist[vn]->pos[0];
-                        else
-                            pv[iv + j].pos = sp + vlist[vn]->pos[j];
-                    }
-                    iv += VANT_EDGE + 1;
-                    sp += dp;
-                }
+                PlaceVertices(pv, *vlist[vn], uPos, lPos, rPos);
             }
         }
 
@@ -874,7 +810,8 @@ void VANT_BASE::FirstRun()
     {
         VERTEX_BUFFER_RELEASE(RenderService, vBuf);
         INDEX_BUFFER_RELEASE(RenderService, iBuf);
-        vBuf = RenderService->CreateVertexBuffer(VANTVERTEX_FORMAT, nVert * sizeof(VANTVERTEX), D3DUSAGE_WRITEONLY);
+        vBuf = RenderService->CreateVertexBuffer(material_.format().fvf(), nVert * material_.format().stride(),
+                                                 D3DUSAGE_WRITEONLY);
         iBuf = RenderService->CreateIndexBuffer(nIndx * 6);
         SetVertexes();
         SetIndex();
@@ -1004,7 +941,8 @@ void VANT_BASE::DoSTORM_DELETE()
         groupQuantity = ngn;
         VERTEX_BUFFER_RELEASE(RenderService, vBuf);
         INDEX_BUFFER_RELEASE(RenderService, iBuf);
-        vBuf = RenderService->CreateVertexBuffer(VANTVERTEX_FORMAT, nVert * sizeof(VANTVERTEX), D3DUSAGE_WRITEONLY);
+        vBuf = RenderService->CreateVertexBuffer(material_.format().fvf(), nVert * material_.format().stride(),
+                                                 D3DUSAGE_WRITEONLY);
         iBuf = RenderService->CreateIndexBuffer(nIndx * 6);
         SetVertexes();
         SetIndex();

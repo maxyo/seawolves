@@ -4,7 +4,7 @@ $input v_wpos
 // times the scene's exposure, compressed into the picture as the material programs are. fx::ClearSkyRadiance is its CPU
 // side; change both together.
 #include "fx_common.sh"
-#include "fx_tonemap.sh"
+#include "fx_scene_out.sh"
 
 SAMPLER2D(s_fxSunDisc, 1); // the game's sun and moon sprites (fx::Sky::SetDiscs)
 SAMPLER2D(s_fxMoonDisc, 2);
@@ -728,5 +728,5 @@ void main()
 
     // Alpha: what the clouds let through here of the clear sky, its disc and its halo (the sun shafts' source,
     // fs_fx_shaft_mask.sc).
-    gl_FragColor = vec4(fxEncode(fxCompressHdr(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), clamp(passed, 0.0, 1.0));
+    gl_FragColor = vec4(fxEncode(fxSceneCompress(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), clamp(passed, 0.0, 1.0));
 }

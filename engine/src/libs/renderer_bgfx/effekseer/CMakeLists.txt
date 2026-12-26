@@ -78,7 +78,8 @@ set_target_properties(storm_effekseer_material_compiler PROPERTIES POSITION_INDE
 
 # efk_scene_out.sh with what it includes, as a C++ string for the materials' fragment shaders (the one output function
 # of every Effekseer draw; efkbgfx's shaders include the same files). glslang reads it without an includer.
-set(efk_scene_out_files "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_tonemap.sh"
+set(efk_scene_out_files "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_camera_range.sh"
+    "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_tonemap.sh"
     "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_scene_out.sh" "${CMAKE_CURRENT_LIST_DIR}/shaders/efk_scene_out.sh")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${efk_scene_out_files})
 set(efk_scene_out_text "")
