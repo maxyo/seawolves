@@ -432,14 +432,17 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 	if (GetAttributesNum(tabs) == 0) DeleteAttribute(out, "tabs");
 }
 
-// Our mark of each tab, `data`.<key>.<the tab's button>; "" for one we do not know.
+// Our mark of each tab, `data`.<key>.<the tab's button>, and a second one for a tab of two kinds of things, `data`.<key>Too;
+// "" for one we do not know.
 void TouchLegLib_TabIcons(aref data, string key, aref out)
 {
 	for (int n = 0; n < TouchLib_Count(out, "tabs"); n++)
 	{
 		aref tab = TouchLib_Item(out, "tabs", n);
 		tab.icon = "";
+		tab.iconToo = "";
 		if (CheckAttribute(data, key + "." + tab.id)) tab.icon = data.(key).(tab.id);
+		if (CheckAttribute(data, key + "Too." + tab.id)) tab.iconToo = data.(key + "Too").(tab.id);
 	}
 }
 

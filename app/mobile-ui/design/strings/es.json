@@ -42,6 +42,7 @@
   "trade.no_room": "No hay sitio en la bodega",
   "trade.no_carry": "Demasiado peso",
   "trade.no_room_there": "Allí no hay sitio",
+  "trade.nothing_there": "Aquí no hay nada que tomar",
   "trade.no_give": "Esto no se puede entregar",
   "trade.no_sell": "Aquí no compran esto",
   "trade.no_buy": "Aquí no se vende",

@@ -89,6 +89,10 @@
 - Таверна: увольнение ниже наименьшей команды корабля подтверждается удержанием красной кнопки, а цена матроса при
   увольнении гаснет: она только для найма.
 - Магазин и контрабандист: под ценой написано, за сколько штук она.
+- Торговля, сундук, склад: после смены отбора справа всегда товар из списка, а при пустом списке — ничего.
+- Сундук и обмен: «Взять все вещи» гаснет, когда брать нечего; описание вещи больше не пропадает на миг при смене
+  раздела. «Каждому своё»: песо не стоят в разделах, к которым не относятся, а раздел оружия и зелий отмечен обоими
+  значками.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -430,6 +434,11 @@
 - Tavern: dismissing below the ship's least crew is confirmed by holding a red button, and the price of a sailor dims
   while dismissing: it is for hiring only.
 - Store and smugglers: the price says how many pieces it is for.
+- Trade, chest and storage: after a change of filter the right side always shows a good of the list, and nothing when
+  the list is empty.
+- Chest and exchange: "Take all items" dims when there is nothing to take; an item's description no longer vanishes
+  for a moment on a change of tab. To Each His Own: pesos no longer stand in tabs they do not belong to, and the tab
+  of weapons and potions has both marks.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

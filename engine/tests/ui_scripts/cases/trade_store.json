@@ -2492,6 +2492,368 @@
    "modals": [],
    "events": [],
    "calls": ["deal commerce:store:item:0:owner:1:role:0 0..240 answer 200"]
+  },
+  {
+   "name": "a filter without the row of the open deal: the first good it shows is chosen",
+   "like": 1,
+   "with": [],
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 20"}],
+     "id": "commerce:store:item:0:owner:1:role:0",
+     "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+     "name": "Ядра",
+     "sides": [
+      {
+       "amount": "200",
+       "off": true,
+       "pack": "<trade.per_units> 20",
+       "place": "<trade.in_hold>",
+       "price": "3",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "1 840",
+       "off": false,
+       "pack": "<trade.per_units> 20",
+       "place": "<trade.in_store>",
+       "price": "5",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Чугунные ядра для корабельных орудий."
+    },
+    "deal": {
+     "all": true,
+     "ceiling": 2040,
+     "disabled": false,
+     "floor": 0,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "lessReason": "<trade.limit>",
+     "max": 2040,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "<trade.limit>",
+     "origin": 200,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 300,
+     "zones": true
+    },
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.head_hold>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_store>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_sell>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_buy>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"label": "<common.all>", "selected": true},
+      {"icon": "capacity", "label": "<trade.in_hold>", "selected": false},
+      {"icon": "commerce", "label": "<trade.profitable>", "selected": false}
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "",
+     "rows": [
+      {
+       "cells": ["200", "1840", {"bold": true, "text": "3", "tone": ""}, {"bold": true, "text": "5", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:0:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Ядра",
+       "quick": false,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["100", "1260", {"bold": true, "text": "4", "tone": ""}, {"bold": true, "text": "6", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:1:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Картечь",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["60", "940", {"bold": true, "text": "5", "tone": ""}, {"bold": true, "text": "8", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:2:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["0", "520", {"bold": true, "text": "9", "tone": ""}, {"bold": true, "text": "14", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:3:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Бомбы",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["0", "380", {"bold": true, "text": "22", "tone": "ok"}, {"bold": true, "text": "31", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:5:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"},
+       "meta": "<trade.import>",
+       "metaTone": "gold",
+       "name": "Парусина",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["40", "700", {"bold": true, "text": "8", "tone": ""}, {"bold": true, "text": "12", "tone": "ok"}],
+       "disabled": false,
+       "id": "commerce:store:item:6:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Planks"},
+       "meta": "<trade.export>",
+       "metaTone": "ok",
+       "name": "Доски",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["15", "300", {"bold": true, "text": "28", "tone": ""}, {"bold": true, "text": "40", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:26:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Ром",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["320", "2100", {"bold": true, "text": "2", "tone": ""}, {"bold": true, "text": "3", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:4:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Food"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Провиант",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.buy>", "reason": "", "sub": ""},
+    "stats": [{"icon": "capacity", "value": "189 / 199"}, {"icon": "money", "tone": "gold", "value": "1 500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Мартиника: магазин"
+   },
+   "modals": [],
+   "events": [["goods", "filter", "2"], ["build"]],
+   "calls": [
+    "deal commerce:store:item:0:owner:1:role:0 0..2040 answer 300",
+    "rebuild",
+    "send QTY_CANCEL_BUTTON press  @commerce:store:item:0:owner:1:role:0",
+    "send TABLE_LIST#4 activate commerce:store:item:5:owner:1:role:0",
+    "hold"
+   ]
+  },
+  {
+   "name": "a filter that shows nothing: the dock is empty and the amount set goes back to nothing",
+   "like": 1,
+   "with": [],
+   "without": [
+    ["TABLE_LIST", "commerce:store:item:5:owner:1:role:0"],
+    ["TABLE_LIST", "commerce:store:item:4:owner:1:role:0"],
+    ["TABLE_LIST", "commerce:store:item:6:owner:1:role:0"]
+   ],
+   "after": {
+    "actions": [],
+    "chosen": null,
+    "deal": null,
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.head_hold>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_store>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_sell>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_buy>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"label": "<common.all>", "selected": false},
+      {"icon": "capacity", "label": "<trade.in_hold>", "selected": false},
+      {"icon": "commerce", "label": "<trade.profitable>", "selected": true}
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "",
+     "rows": []
+    },
+    "primary": null,
+    "stats": [{"icon": "capacity", "value": "189 / 199"}, {"icon": "money", "tone": "gold", "value": "1 500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Мартиника: магазин"
+   },
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 20"}],
+     "id": "commerce:store:item:0:owner:1:role:0",
+     "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+     "name": "Ядра",
+     "sides": [
+      {
+       "amount": "200",
+       "off": true,
+       "pack": "<trade.per_units> 20",
+       "place": "<trade.in_hold>",
+       "price": "3",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "1 840",
+       "off": false,
+       "pack": "<trade.per_units> 20",
+       "place": "<trade.in_store>",
+       "price": "5",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Чугунные ядра для корабельных орудий."
+    },
+    "deal": {
+     "all": true,
+     "ceiling": 2040,
+     "disabled": false,
+     "floor": 0,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "lessReason": "<trade.limit>",
+     "max": 2040,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "<trade.limit>",
+     "origin": 200,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 300,
+     "zones": true
+    },
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.head_hold>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_store>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_sell>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_buy>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"label": "<common.all>", "selected": true},
+      {"icon": "capacity", "label": "<trade.in_hold>", "selected": false},
+      {"icon": "commerce", "label": "<trade.profitable>", "selected": false}
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "",
+     "rows": [
+      {
+       "cells": ["200", "1840", {"bold": true, "text": "3", "tone": ""}, {"bold": true, "text": "5", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:0:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Ядра",
+       "quick": false,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["100", "1260", {"bold": true, "text": "4", "tone": ""}, {"bold": true, "text": "6", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:1:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Картечь",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["60", "940", {"bold": true, "text": "5", "tone": ""}, {"bold": true, "text": "8", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:2:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Книппели",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["0", "520", {"bold": true, "text": "9", "tone": ""}, {"bold": true, "text": "14", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:3:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Бомбы",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["15", "300", {"bold": true, "text": "28", "tone": ""}, {"bold": true, "text": "40", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:store:item:26:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Ром",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.buy>", "reason": "", "sub": ""},
+    "stats": [{"icon": "capacity", "value": "189 / 199"}, {"icon": "money", "tone": "gold", "value": "1 500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Мартиника: магазин"
+   },
+   "modals": [],
+   "events": [["goods", "filter", "2"], ["build"]],
+   "calls": [
+    "deal commerce:store:item:0:owner:1:role:0 0..2040 answer 300",
+    "rebuild",
+    "send QTY_EDIT edit 0 @commerce:store:item:0:owner:1:role:0",
+    "send QTY_EDIT edit 0 @commerce:store:item:0:owner:1:role:0",
+    "hold"
+   ]
   }
  ]
 }

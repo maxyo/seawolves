@@ -42,6 +42,7 @@
   "trade.no_room": "No room in the hold",
   "trade.no_carry": "Too heavy to carry",
   "trade.no_room_there": "No room there",
+  "trade.nothing_there": "There is nothing here to take",
   "trade.no_give": "This cannot be given away",
   "trade.no_sell": "They do not buy this here",
   "trade.no_buy": "Not sold here",

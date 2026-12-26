@@ -603,6 +603,8 @@ void Main()
 	Items[3].Weight = 0.5;
 	for (int i = 4; i < 7; i++) Items[i].Weight = 0.0;
 	Items[5].Weight = 0.45;
+	for (int item = 0; item < 7; item++) Items[item].id = "chest_item" + item;
+	Items[4].id = "Gold";
 	for (int a = 0; a < 5; a++)
 	{
 		string score = "score" + a;

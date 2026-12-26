@@ -663,22 +663,24 @@ int TouchLegTrade_Room(aref model)
 	return room;
 }
 
-// The game's take-all stays pressable when the other side has nothing. Known in the tabs that list all of that side
-// (the binding's `theirs`): in the others the rows are only a part of it.
-bool TouchLegTrade_Bare(aref data, aref out)
+// To Each His Own keeps the money row in every tab: it strays into one that lists what a side holds when that side
+// has none, and into one of other things (the binding's strays.<tab>: "own", "other", "any").
+void TouchLegTrade_Strays(aref data, aref out)
 {
 	for (int t = 0; t < TouchLib_Count(out, "tabs"); t++)
 	{
 		aref tab = TouchLib_Item(out, "tabs", t);
-		if (sti(tab.selected) && !CheckAttribute(data, "theirs." + tab.id)) return false;
+		if (!sti(tab.selected) || !CheckAttribute(data, "strays." + tab.id)) continue;
+		string side = data.strays.(tab.id);
+		for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
+		{
+			aref place = TouchLegTrade_At(k);
+			if (Items[sti(place.good)].id != "Gold") continue;
+			aref row = TouchLib_Item(out, "rows", k);
+			if (side == "any") row.stray = true;
+			else if (sti(row.(side)) == 0) row.stray = true;
+		}
 	}
-	if (!CheckAttribute(data, "theirs")) return false;
-	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
-	{
-		aref row = TouchLib_Item(out, "rows", k);
-		if (sti(row.other) > 0) return false;
-	}
-	return true;
 }
 
 void TouchAdpTrade_State(aref ui, aref out)
@@ -710,12 +712,12 @@ void TouchAdpTrade_State(aref ui, aref out)
 	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegLib_TabIcons(data, "tabIcons", out);
+	TouchLegTrade_Strays(data, out);
 	TouchLegTrade_Figures(data, model, out);
 	if (open >= 0) TouchLegTrade_Reasons(out);
 	TouchLegTrade_Places(model, out);
 	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
 	out.footOf = "food";
-	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	object set;

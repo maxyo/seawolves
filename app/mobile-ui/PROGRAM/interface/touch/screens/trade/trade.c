@@ -7,7 +7,8 @@
 #event_handler("UiTap", "TouchTrade_Tap");
 
 // The screen's state while its window is open: its filter, its sort, the row whose deal was last asked for without a tap
-// (.opened, "" none), the row whose reach was asked for (.asked, "" once it is known), the adapter's state of the last build in .game (the taps act on what that build showed) and the
+// (.opened, "" none), the row whose reach was asked for (.asked, "" once it is known),
+// the description of the last open deal (.known.{name, text}, absent before one), the adapter's state of the last build in .game (the taps act on what that build showed) and the
 // header's figures as they were with no amount set in .figures.
 object TouchTrade;
 object TouchTrade_View;
@@ -82,6 +83,11 @@ void TouchTrade_Opening(aref ui, aref game)
 	int k = TouchLib_Selected(game, "rows");
 	if (k < 0) return;
 	aref row = TouchLib_Item(game, "rows", k);
+	if (!TouchTrade_Shown(game, row))
+	{
+		TouchTrade_Aside(ui, game);
+		return;
+	}
 	if (!CheckAttribute(game, "deal"))
 	{
 		if (sti(game.waits) || !sti(row.can) || TouchTrade.opened == row.key) return;
@@ -100,6 +106,38 @@ void TouchTrade_Opening(aref ui, aref game)
 		}
 	}
 	TouchTrade.opened = row.key;
+}
+
+// The list does not show the row the game has selected: the first one it shows is chosen instead. With none to choose
+// the dock is empty, and an amount set before does not stay in the game's window unseen.
+void TouchTrade_Aside(aref ui, aref game)
+{
+	if (sti(game.waits)) return;
+	object order;
+	TouchTrade_Order(game, &order);
+	for (int n = 0; n < GetAttributesNum(&order); n++)
+	{
+		aref row = GetAttributeN(&order, n);
+		if (!sti(row.can) || !TouchTrade_Shown(game, row)) continue;
+		if (TouchTrade.opened == row.key) return;
+		TouchTrade.opened = row.key;
+		TouchAdpTrade_Deal(ui, sti(row.k));
+		UiHold();
+		return;
+	}
+	if (!CheckAttribute(game, "deal")) return;
+	if (!sti(game.deal.edit) || sti(game.deal.amount) == 0) return;
+	TouchAdpTrade_Offer(ui, 0);
+	UiHold();
+}
+
+// k of the row the dock shows, -1 none.
+int TouchTrade_Docked(aref game)
+{
+	int k = TouchLib_Selected(game, "rows");
+	if (k < 0) return -1;
+	if (!TouchTrade_Shown(game, TouchLib_Item(game, "rows", k))) return -1;
+	return k;
 }
 
 // Goods were moved: the game closed its window, the row it selects then opens again.
@@ -132,7 +170,7 @@ void TouchTrade_Captions(aref look, aref out)
 // window answers to each move; the total, weight and note are the game's for that amount.
 void TouchTrade_Deal(aref ui, aref game, aref deal)
 {
-	if (!CheckAttribute(game, "deal")) return;
+	if (!CheckAttribute(game, "deal") || TouchTrade_Docked(game) < 0) return;
 	int k = sti(game.deal.row);
 	aref row = TouchLib_Item(game, "rows", k);
 	bool money = sti(game.money);
@@ -203,7 +241,7 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 }
 
 // The goods list: its head (the name, the sortable amount and price columns, the filters or the game's tabs) and the
-// rows in the chosen order and filter; the selected one is the dock's whatever the filter.
+// rows in the chosen order and filter; the selected one is the dock's.
 void TouchTrade_List(aref game, aref look, aref captions, aref deal, aref view)
 {
 	aref list;
@@ -224,18 +262,15 @@ void TouchTrade_List(aref game, aref look, aref captions, aref deal, aref view)
 	list.foot = game.foot;
 	list.footIcon = game.footOf;
 	TouchTrade_Filters(game, look, captions, list);
-	string key = "";
-	if (sti(sorting.by) >= 0) key = TouchTrade_Keys[sti(sorting.by)];
 	object order;
-	aref rows;
-	makearef(rows, game.rows);
-	TouchLib_Order(rows, key, sti(sorting.descending), &order);
+	TouchTrade_Order(game, &order);
 	aref shown;
 	makearef(shown, list.rows);
 	for (int n = 0; n < GetAttributesNum(&order); n++)
 	{
 		aref row = GetAttributeN(&order, n);
-		if (TouchTrade_Shown(game, row)) TouchTrade_Row(game, look, row, TouchLib_Add(shown, "r"));
+		if (!TouchTrade_Shown(game, row)) continue;
+		TouchTrade_Row(game, look, row, TouchLib_Add(shown, "r"));
 		if (sti(row.selected)) TouchTrade_Chosen(game, look, captions, deal, row);
 	}
 	if (GetAttributesNum(shown) == 0) list.rows = "";
@@ -244,8 +279,19 @@ void TouchTrade_List(aref game, aref look, aref captions, aref deal, aref view)
 	if (sti(look.quick)) UiOn("goods", "quick");
 }
 
+// The rows in the chosen order, each with its k.
+void TouchTrade_Order(aref game, aref out)
+{
+	string key = "";
+	if (sti(TouchTrade.sort.by) >= 0) key = TouchTrade_Keys[sti(TouchTrade.sort.by)];
+	aref rows;
+	makearef(rows, game.rows);
+	TouchLib_Order(rows, key, sti(TouchTrade.sort.descending), out);
+}
+
 bool TouchTrade_Shown(aref game, aref row)
 {
+	if (CheckAttribute(row, "stray")) return false;
 	int filter = sti(TouchTrade.filter);
 	if (filter == 1) return sti(row.own) > 0;
 	if (filter != 2) return true;
@@ -292,9 +338,21 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	at.id = row.key;
 	at.name = row.name;
 	TouchLib_Copy(at, "image", row, "image");
+	// The game writes the description into the window it opens a frame or more after its row is chosen: the row keeps the
+	// one it had, another has the look of the last.
+	bool open = CheckAttribute(game, "deal");
+	if (open)
+	{
+		TouchTrade.known.name = row.name;
+		TouchTrade.known.text = game.deal.text;
+	}
 	at.text = "";
-	at.described = !CheckAttribute(game, "deal");
-	if (!sti(at.described)) at.text = game.deal.text;
+	at.described = true;
+	if (CheckAttribute(&TouchTrade, "known"))
+	{
+		if (TouchTrade.known.name == row.name) at.text = TouchTrade.known.text;
+		at.described = !open && TouchTrade.known.text != "";
+	}
 	aref facts;
 	makearef(facts, at.facts);
 	if (CheckAttribute(row, "type")) TouchLib_Fact(facts, "", row.type.word, row.type.tone);
@@ -307,7 +365,7 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (weight != "" && pack != "") weight += " " + pack;
 	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
 	if (about != "") TouchLib_Fact(facts, "", about, ""); // the cannons' range, damage and reload
-	if (!sti(at.described))
+	if (open)
 	{
 		// what the open window says of an item: its figures under the game's pictures, then what kind of thing it is
 		for (int n = 0; n < TouchLib_Count(game, "deal.stats"); n++)
@@ -379,6 +437,7 @@ void TouchTrade_Filters(aref game, aref look, aref captions, aref list)
 		at.id = tab.id;
 		at.disabled = !sti(tab.can);
 		if (tab.icon != "") at.icon = tab.icon;
+		if (tab.iconToo != "") at.iconToo = tab.iconToo;
 	}
 	if (CheckAttribute(game, "tabs")) return;
 	int filter = sti(TouchTrade.filter);
@@ -486,7 +545,6 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		return;
 	}
 	bool takeAll = CheckAttribute(game, "takeAll");
-	if (takeAll) takeAll = game.takeAll.label != "" || TouchTrade_AnyThere(game);
 	if (takeAll)
 	{
 		// in our words, also over the game's «Взять всё»: the slider's end takes all of one row, this all the rows
@@ -498,11 +556,17 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 			all.busy = false;
 			all.reason = "";
 		}
+		// the game's own stays pressable when there is nothing to take
+		if (!TouchTrade_AnyThere(game))
+		{
+			all.disabled = true;
+			all.reason = UiText("trade.nothing_there");
+		}
 		CopyAttributes(primary, &all);
 		UiOn("primary", "");
 		return;
 	}
-	int k = TouchLib_Selected(game, "rows");
+	int k = TouchTrade_Docked(game);
 	if (k < 0) return;
 	aref row = TouchLib_Item(game, "rows", k);
 	if (!sti(row.can)) return;
@@ -590,8 +654,7 @@ void TouchTrade_Tap()
 	if (id != "goods") UiError("trade: no tap of " + id);
 	if (verb == "info")
 	{
-		// the text is the open deal's, which the game may have closed since the frame the player tapped
-		if (CheckAttribute(game, "deal")) UiRead(game.deal.title, game.deal.text);
+		UiRead(TouchTrade.known.name, TouchTrade.known.text);
 		return;
 	}
 	if (verb == "change" || verb == "commit") return; // the deal is not open yet

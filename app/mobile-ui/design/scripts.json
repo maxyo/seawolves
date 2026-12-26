@@ -180,8 +180,8 @@
             "owners": "CHARACTERS_SCROLL",
             "carry": "MyCharacterWeightStr", "held": "ToCharacterWeightStr",
             "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"},
-            "tabIcons": {"TABBTN_4": "swords"},
-            "theirs": {"TABBTN_1": true, "TABBTN_3": true}
+            "tabIcons": {"TABBTN_4": "swords"}, "tabIconsToo": {"TABBTN_4": "potion"},
+            "strays": {"TABBTN_2": "own", "TABBTN_3": "other", "TABBTN_4": "any"}
           }
         },
         {
@@ -1452,7 +1452,7 @@
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
             "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT", "panel": true,
-            "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }

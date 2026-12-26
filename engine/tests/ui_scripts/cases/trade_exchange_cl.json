@@ -961,8 +961,8 @@
     "primary": {
      "busy": false,
      "disabled": true,
-     "label": "<trade.give>",
-     "reason": "",
+     "label": "<trade.take_items>",
+     "reason": "<trade.nothing_there>",
      "sub": ""
     },
     "stats": [
@@ -1889,9 +1889,9 @@
     },
     "primary": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "label": "<trade.take_items>",
-     "reason": "",
+     "reason": "<trade.nothing_there>",
      "sub": ""
     },
     "stats": [
