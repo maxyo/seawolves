@@ -60,13 +60,15 @@ void TouchLegLib_Next(aref ui, aref model, aref out)
 // CONFIRM_WINDOW_MB_YES/NO with CONFIRM_WINDOW_STRINGS, CONFIRM_EXIT_YES/NO with CONFIRM_EXIT_TEXT (whose "no"
 // caption is not the answer's), CONFIRM_YES/NO with CONFIRM_TEXT, a notice CONFIRM_YES1 with CONFIRM_TEXT (one answer,
 // no "no"), the popup a later game's scripts make over any window (OK_ / CANCEL_BUTTON_CONFIRMATION_POPUP with
-// TEXT_ or RICH_TEXT_CONFIRMATION_POPUP). False while none is open.
+// TEXT_ or RICH_TEXT_CONFIRMATION_POPUP) and its notice (OK_BUTTON_ERROR with TEXT_ERROR, one answer). False while none
+// is open.
 bool TouchLegLib_Question(aref model, aref out)
 {
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_WINDOW_MB_YES", "CONFIRM_WINDOW_MB_NO", "CONFIRM_WINDOW_STRINGS", true)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_EXIT_YES", "CONFIRM_EXIT_NO", "CONFIRM_EXIT_TEXT", false)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_YES", "CONFIRM_NO", "CONFIRM_TEXT", true)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_YES1", "", "CONFIRM_TEXT", true)) return true;
+	if (TouchLegLib_QuestionOf(model, out, "OK_BUTTON_ERROR", "", "TEXT_ERROR", true)) return true;
 	string popupText = "TEXT_CONFIRMATION_POPUP";
 	if (CheckAttribute(model, "RICH_TEXT_CONFIRMATION_POPUP")) popupText = "RICH_TEXT_CONFIRMATION_POPUP";
 	return TouchLegLib_QuestionOf(model, out, "OK_BUTTON_CONFIRMATION_POPUP", "CANCEL_BUTTON_CONFIRMATION_POPUP", popupText, true);

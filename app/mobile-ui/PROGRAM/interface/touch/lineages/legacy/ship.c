@@ -187,6 +187,7 @@ void TouchLegShip_Question(aref model, aref out)
 		out.question.kind = "question";
 		out.question.title = "";
 		out.question.text = TouchLib_Trim(UiPlainText(said.question));
+		if (asked.no == "") { out.question.kind = "message"; return; } // its notice
 		accept = asked.yes;
 	}
 	// a refusal with nothing to choose (Caribbean Legend's REMOVE_OK_OFFICER alone): its text and the way out
@@ -419,7 +420,7 @@ void TouchAdpShip_Close(aref ui)
 		}
 	}
 	object asked;
-	if (TouchLegLib_Question(model, &asked) && asked.no != "") { UiSend(asked.no, "press", ""); return; }
+	if (TouchLegLib_Question(model, &asked)) { UiSend(TouchLegLib_Reply(model, asked.no == ""), "press", ""); return; }
 	UiError("ship: no window to close");
 }
 
