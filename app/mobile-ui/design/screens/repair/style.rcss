@@ -7,8 +7,10 @@ s-repair .rp-part { flex: 1 0 auto; display: flex; flex-direction: row; align-it
 /* a tablet: the lines stay near each other */
 @media (min-height: 560dp) { s-repair .rp-part { max-height: 120dp; } }
 s-repair .rp-part:last-child { border-bottom-width: 0; }
-s-repair .rp-part.off { opacity: @{material.disabledOpacity}; }
 s-repair .rp-q { flex: 1 1 0; min-width: 0; }
+/* a sound part: what it is, nothing to set */
+s-repair .rp-name { font-size: @{type.body}dp; line-height: 1.2; color: @{color.textSecond}; }
+s-repair .rp-now { font-size: @{type.caption}dp; line-height: 1.2; color: @{color.textMuted}; }
 /* what a whole repair takes, against the edge the header's stock stands at */
 s-repair .rp-takes { flex: 0 0 140dp; text-align: right; }
 s-repair .rp-count { font-size: @{type.body}dp; line-height: 1.2; font-weight: bold; white-space: nowrap; color: @{color.text}; }

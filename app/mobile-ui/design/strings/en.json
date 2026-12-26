@@ -413,6 +413,8 @@
   "repair.this_ship": "Whole ship",
   "repair.whole": "needed in all",
   "repair.sound": "sound",
+  "repair.all_sound": "The ships are sound: nothing to repair",
+  "repair.choose": "First choose what to repair",
   "repair.hull_first": "The hull is too weak to carry the masts: repair it first",
   "transfer.title": "Exchange",
   "transfer.cargo": "Cargo",

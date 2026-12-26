@@ -413,6 +413,8 @@
   "repair.this_ship": "Navire entier",
   "repair.whole": "en tout",
   "repair.sound": "en bon état",
+  "repair.all_sound": "Les navires sont intacts : rien à réparer",
+  "repair.choose": "Choisissez d’abord quoi réparer",
   "repair.hull_first": "La coque est trop faible pour les mâts : réparez-la d’abord",
   "transfer.title": "Échange",
   "transfer.cargo": "Cargaison",

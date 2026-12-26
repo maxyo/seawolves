@@ -326,6 +326,8 @@
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 - Телефон, Caribbean Legend: в окне отдыха после «До ночи» и «До утра» выбор часов снова пишет верное время конца
   отдыха, а не прежнее.
+- Телефон: в ремонте своими силами целая часть корабля показана без ползунка, а неяркая кнопка по касанию говорит,
+  почему чинить нельзя.
 
 **English**
 
@@ -667,6 +669,8 @@
   a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
 - Phone, Caribbean Legend: in the rest window, choosing hours after “Until night” or “Until morning” writes the right
   end of the rest again, not the former one.
+- Phone: in the self repair a sound part of the ship has no slider, and a dim button says on a tap why nothing can be
+  repaired.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

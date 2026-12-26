@@ -412,7 +412,6 @@
     ],
     "parts": [
      {
-      "disabled": false,
       "icon": "hull",
       "id": "hull",
       "note": "<repair.whole>",
@@ -435,10 +434,10 @@
        "value": 75
       },
       "short": true,
-      "takes": "<repair.planks> 50"
+      "takes": "<repair.planks> 50",
+      "sound": null
      },
      {
-      "disabled": false,
       "icon": "sail-furled",
       "id": "masts",
       "note": "<repair.whole>",
@@ -460,10 +459,10 @@
        "value": 2
       },
       "short": false,
-      "takes": "<repair.planks> 12"
+      "takes": "<repair.planks> 12",
+      "sound": null
      },
      {
-      "disabled": false,
       "icon": "sail-full",
       "id": "sails",
       "note": "<repair.whole>",
@@ -486,7 +485,8 @@
        "value": 48
       },
       "short": true,
-      "takes": "<repair.sailcloth> 21"
+      "takes": "<repair.sailcloth> 21",
+      "sound": null
      }
     ],
     "primary": {
@@ -620,7 +620,6 @@
     ],
     "parts": [
      {
-      "disabled": false,
       "icon": "hull",
       "id": "hull",
       "note": "<repair.whole>",
@@ -643,10 +642,10 @@
        "value": 75
       },
       "short": true,
-      "takes": "<repair.planks> 50"
+      "takes": "<repair.planks> 50",
+      "sound": null
      },
      {
-      "disabled": false,
       "icon": "sail-furled",
       "id": "masts",
       "note": "<repair.whole>",
@@ -668,10 +667,10 @@
        "value": 2
       },
       "short": false,
-      "takes": "<repair.planks> 12"
+      "takes": "<repair.planks> 12",
+      "sound": null
      },
      {
-      "disabled": false,
       "icon": "sail-full",
       "id": "sails",
       "note": "<repair.whole>",
@@ -694,7 +693,8 @@
        "value": 48
       },
       "short": true,
-      "takes": "<repair.sailcloth> 21"
+      "takes": "<repair.sailcloth> 21",
+      "sound": null
      }
     ],
     "primary": {
@@ -749,6 +749,124 @@
     "hold",
     "toast <repair.hull_first>"
    ]
+  },
+  {
+   "name": "the game finds nothing to mend in the squadron: every part is sound, a figure short of the whole too, and the dim buttons say it",
+   "like": 0,
+   "with": [
+    {
+     "node": "REPAIR_ALL_SQUADRON",
+     "type": "button",
+     "label": "Все корабли!",
+     "index": -1,
+     "enabled": false,
+     "actions": []
+    },
+    {
+     "node": "REPAIR_ALL_SHIP",
+     "type": "button",
+     "label": "Это судно",
+     "index": -1,
+     "enabled": false,
+     "actions": []
+    },
+    {
+     "node": "REPAIR_OK",
+     "type": "button",
+     "label": "Oк",
+     "index": -1,
+     "enabled": false,
+     "actions": []
+    }
+   ],
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "all-ship",
+      "label": "<repair.this_ship>",
+      "reason": "<repair.all_sound>",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "all-all",
+      "label": "<repair.all_ships>",
+      "reason": "<repair.all_sound>",
+      "variant": "secondary"
+     }
+    ],
+    "parts": [
+     {
+      "icon": "hull",
+      "id": "hull",
+      "note": "<repair.sound>",
+      "q": null,
+      "short": false,
+      "sound": {
+       "label": "Корпус судна",
+       "value": "<common.percent> 62"
+      },
+      "takes": ""
+     },
+     {
+      "icon": "sail-furled",
+      "id": "masts",
+      "note": "<repair.sound>",
+      "q": null,
+      "short": false,
+      "sound": {
+       "label": "Мачты и рангоут",
+       "value": "2 <common.of> 3"
+      },
+      "takes": ""
+     },
+     {
+      "icon": "sail-full",
+      "id": "sails",
+      "note": "<repair.sound>",
+      "q": null,
+      "short": false,
+      "sound": {
+       "label": "Паруса и такелаж",
+       "value": "<common.percent> 48"
+      },
+      "takes": ""
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<repair.do>",
+     "reason": "<repair.all_sound>",
+     "sub": "6 <save.hours> · <repair.planks> 16"
+    },
+    "stats": [
+     {
+      "icon": "planks",
+      "label": "<repair.planks>",
+      "value": "40"
+     },
+     {
+      "icon": "sailcloth",
+      "label": "<repair.sailcloth>",
+      "value": "0"
+     }
+    ],
+    "subject": {
+     "label": "Корабль 1",
+     "list": false,
+     "next": true,
+     "prev": false,
+     "sub": "1 <common.of> 2"
+    },
+    "title": "<repair.title>"
+   },
+   "modals": [],
+   "events": [],
+   "calls": []
   }
  ]
 }
