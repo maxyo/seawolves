@@ -575,7 +575,7 @@ void TouchHudLand_Build()
 		UiShow(view);
 		return;
 	}
-	TouchHudLand_Location(view);
+	if (!TouchLib_GameTask(view)) TouchHudLand_Location(view);
 	view.log = true;
 	view.elements.hero.disabled = melee;
 	UiOn("hero", "click");

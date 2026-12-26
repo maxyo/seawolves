@@ -378,6 +378,23 @@ struct GameNotes
     bool operator==(const GameNotes &) const = default;
 };
 
+// Channel "gameTask": the list of tasks the game's scripts keep over a gameplay (a tutorial's exercise): its heading,
+// its steps in order, each with the count the game writes beside it ("1/3") and whether the game has it for finished,
+// and how far the running one is. Nothing to show: no steps.
+struct GameTask
+{
+    struct Step
+    {
+        std::string text, count;
+        bool done = false;
+        bool operator==(const Step &) const = default;
+    };
+    std::string title;
+    std::vector<Step> steps;
+    int percent = -1; // 0…100; -1 without a progress bar
+    bool operator==(const GameTask &) const = default;
+};
+
 } // namespace storm::ui::hud
 
 namespace storm::ui
@@ -385,7 +402,7 @@ namespace storm::ui
 // The channels' names in the fixture format, by the index of the state's type.
 inline constexpr const char *kHudChannels[] = {"gameplay",    "combat",       "vitals",   "worldInfo", "contextAction",
                                                "reloadPlace", "landCommands", "ship",     "seaOrders", "seaQuickAction",
-                                               "worldMap",    "presentation", "spyglass", "gameNotes"};
+                                               "worldMap",    "presentation", "spyglass", "gameNotes", "gameTask"};
 static_assert(std::size(kHudChannels) == std::variant_size_v<HudState>);
 inline const char *HudChannel(const HudState &state)
 {

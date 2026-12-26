@@ -11,6 +11,19 @@ aref TouchLib_Reading(aref at, string field, string reading, string as)
 	return value;
 }
 
+// The list of tasks the game keeps over the gameplay (its tutorial's exercise), where the layout has its place; whether
+// there is one now.
+bool TouchLib_GameTask(aref view)
+{
+	object task;
+	UiState("gameTask", &task);
+	if (TouchLib_Count(&task, "steps") == 0) return false;
+	aref card;
+	makearef(card, view.elements.task);
+	CopyAttributes(card, &task);
+	return true;
+}
+
 // The game's time acceleration in four steps: the "time" button shows the scale the engine runs at (`scale`, the
 // state's figure), a tap asks for the next of x1, x2, x4, x8 (the game's scripts clamp it to their limits). Offered
 // when the gameplay binds all four; returns the control a tap sends, "" for no button.

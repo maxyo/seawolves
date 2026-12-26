@@ -247,6 +247,12 @@ inline void publishGameNotes(const storm::ui::hud::GameNotes &notes)
     if (changed(gameNotesPublished, notes))
         ui::state(notes);
 }
+inline std::optional<storm::ui::hud::GameTask> gameTaskPublished;
+inline void publishGameTask(const storm::ui::hud::GameTask &task)
+{
+    if (changed(gameTaskPublished, task))
+        ui::state(task);
+}
 // A passing line of the game's event log (Log_Info and alike): the portable UI shows it as
 // a toast (the HUD's top-centre log over a free game). Every line goes; the UI counts a
 // repeat of a shown one («×2») instead of stacking it.

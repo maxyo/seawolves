@@ -48,6 +48,8 @@ void Hud::Set(const HudState &state)
                 states.presentation = value;
             else if constexpr (std::is_same_v<T, GameNotes>)
                 states.game_notes = value;
+            else if constexpr (std::is_same_v<T, GameTask>)
+                states.game_task = value;
             else
                 states.spyglass = value;
         },
@@ -895,6 +897,24 @@ std::string ReadGameNotes(const Json &state, GameNotes &out)
     return {};
 }
 
+std::string ReadGameTask(const Json &state, GameTask &out)
+{
+    const auto steps = state.is_object() ? state.find("steps") : state.end();
+    if (!state.is_object() || steps == state.end() || !steps->is_array())
+        return "expected an object with a list of steps";
+    out.title = Text(state, "title").value_or("");
+    for (const Json &source : *steps)
+    {
+        const auto text = source.is_object() ? Text(source, "text") : std::nullopt;
+        if (!text)
+            return "a step has no text";
+        out.steps.push_back({*text, Text(source, "count").value_or(""), Flag(source, "done").value_or(false)});
+    }
+    if (const auto percent = Whole(state, "percent"))
+        out.percent = static_cast<int>(std::min<uint64_t>(*percent, 100));
+    return {};
+}
+
 } // namespace
 
 void AddStateConsumers(std::vector<std::unique_ptr<screens::StateConsumer>> &consumers)
@@ -913,6 +933,7 @@ void AddStateConsumers(std::vector<std::unique_ptr<screens::StateConsumer>> &con
     consumers.push_back(std::make_unique<Consumer<Presentation, ReadPresentation>>(app::channel::presentation));
     consumers.push_back(std::make_unique<Consumer<Spyglass, ReadSpyglass>>("spyglass"));
     consumers.push_back(std::make_unique<Consumer<GameNotes, ReadGameNotes>>("gameNotes"));
+    consumers.push_back(std::make_unique<Consumer<GameTask, ReadGameTask>>("gameTask"));
 }
 
 } // namespace storm::ui::hud

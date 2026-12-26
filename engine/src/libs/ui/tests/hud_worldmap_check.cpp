@@ -94,6 +94,10 @@ static void CheckScene()
            "the details read the compass in words: " + rows.dump());
     bench.Press("compass", "toggle", "0");
     Expect(!mount.Has("details"), "a second tap hides them");
+    bench.Set("gameTask", Json::parse(R"({"title": "Паруса", "steps": [{"text": "Поставьте паруса"}]})"));
+    Expect(mount.Has("task") && !mount.Has("details"), "the game's task where the details stand");
+    bench.Set("gameTask", Json{{"steps", Json::array()}});
+    Expect(!mount.Has("task"), "no task, no plate");
 
     // helm, lever, camera are held
     bench.Press("helm", "change", "70");

@@ -28,7 +28,8 @@
       "fire",
       "aim",
       "target",
-      "range"
+      "range",
+      "task"
     ],
     "sea-battle": [
       "fleet",
@@ -57,7 +58,8 @@
       "fire",
       "aim",
       "target",
-      "range"
+      "range",
+      "task"
     ],
     "land": [
       "move",
@@ -78,7 +80,8 @@
       "abilities-1",
       "weapon",
       "swap",
-      "quests"
+      "quests",
+      "task"
     ],
     "land-combat": [
       "move",
@@ -104,7 +107,8 @@
       "abilities",
       "abilities-1",
       "abilities-2",
-      "quests"
+      "quests",
+      "task"
     ],
     "world-map": [
       "fleet",
@@ -120,7 +124,8 @@
       "sail",
       "context",
       "attack",
-      "storm"
+      "storm",
+      "task"
     ],
     "menu": [
       "pause"

@@ -422,7 +422,7 @@ class ScriptScene final : public Scene, private ScriptCall
         deck_.clear();
         band_view_ = {};
         if (const std::optional<ViewNode> band = view.Field("band"))
-            band_view_ = {Value(*band, "after"), Split(Value(*band, "row")), Value(*band, "under")};
+            band_view_ = {Value(*band, "after"), Split(Value(*band, "row")), Split(Value(*band, "under"))};
         if (const std::optional<ViewNode> elements = view.Field("elements"))
             for (size_t i = 0; i < elements->Size(); ++i)
             {
@@ -1223,9 +1223,12 @@ class ScriptScene final : public Scene, private ScriptCall
                 row_bottom = std::max(row_bottom, bottom);
                 layer_width = button.layer_width / button.density;
             }
-            Placement map;
-            if (shown.elements.contains(band_view_.under) && hud_.Measure(band_view_.under, "", map))
-                map_left = x0(map);
+            for (const std::string &id : band_view_.under)
+            {
+                Placement beside;
+                if (shown.elements.contains(id) && hud_.Measure(id, "", beside))
+                    map_left = map_left > 0.0f ? std::min(map_left, x0(beside)) : x0(beside);
+            }
             const float column_right = columns ? x0(last) + last.width / last.density : 0.0f;
             if (row_left > 0.0f && map_left > 0.0f && layer_width > 0.0f)
             {
@@ -1585,7 +1588,7 @@ class ScriptScene final : public Scene, private ScriptCall
     {
         std::string after;
         std::vector<std::string> row;
-        std::string under;
+        std::vector<std::string> under;
     } band_view_;
     struct Band
     {

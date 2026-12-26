@@ -22,6 +22,11 @@
   <c-hud-plate id="hp-expand" plate="1" expandable="1" title="Приборы" style="width: 150dp"><div>Курс 130°</div></c-hud-plate>
   <c-hud-plate plate="1" expandable="1" expanded="1" title="Приборы" style="width: 150dp"><div>Курс 130°</div><div>Ветер 82%</div><div>Провиант 18 дн.</div></c-hud-plate>
 </div>
+<div class="g-note">task: задание игры (обучение) — заголовок, шаги со счётом, сделанный притушен; с полосой</div>
+<div class="g-row g-scene" style="align-items: flex-start; gap: 20dp">
+  <c-hud-plate variant="task" align="right" title="Атакуйте врага" style="width: 300dp" steps='[{"text":"Нанесите удар","count":"3/3","done":true},{"text":"Совершите выпад","count":"1/3","done":false},{"text":"Нанесите пробивающий удар","count":"0/1","done":false}]'/>
+  <c-hud-plate variant="task" align="right" title="Поворот корабля" percent="40" style="width: 300dp" steps='[{"text":"Нажмите A и D для поворота корабля","count":"","done":false}]'/>
+</div>
 <div class="g-note">officers (суша: герой и офицеры, круглый портрет, здоровье и энергия дугами вокруг): ряд (3) · колонка 6 с переносом (max-height 160) · fleet (эскадра: круглая картинка корабля, корпус · команда · паруса дугами вокруг): колонка (3, один под огнём) · колонка 7 с переносом (max-height 248) · ряд · max 2. Картинки берутся из файлов игры; без них остаётся заглушка.</div>
 <div class="g-row g-scene" style="align-items: flex-start; gap: 20dp">
   <c-hud-plate variant="officers" direction="row" pad="0" style="width: 170dp" officers='[{"name":"Шарль де Мор","texture":"INTERFACES/PORTRAITS/128/face_201","uv":"","bars":[{"kind":"health","value":84},{"kind":"energy","value":62}],"tap":true},{"name":"Тичингиту","texture":"INTERFACES/PORTRAITS/128/face_205","uv":"","bars":[{"kind":"health","value":40},{"kind":"energy","value":70}],"tap":true},{"name":"Лонгвэй","texture":"","uv":"","bars":[{"kind":"health","value":12},{"kind":"energy","value":20}],"tap":true}]'/>

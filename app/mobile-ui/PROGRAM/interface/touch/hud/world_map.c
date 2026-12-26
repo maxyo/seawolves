@@ -231,6 +231,8 @@ void TouchHudWorldMap_Build()
 	if (CheckAttribute(map, "timeScale")) TouchHudWorldMap.next = TouchLib_TimeScale(view, play, map.timeScale);
 	TouchHudWorldMap_Fleet(view, map);
 	TouchHudWorldMap_Compass(view, map);
+	// The details the player opened stand where the task does.
+	if (!sti(TouchHudWorldMap.details)) TouchLib_GameTask(view);
 	TouchHudWorldMap_Commands(view, map);
 	UiShow(view);
 }

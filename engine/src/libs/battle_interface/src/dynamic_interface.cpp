@@ -2,6 +2,7 @@
 #include <platform/android_hud_presenter.hpp>
 #include <platform/android_ui.hpp>
 #include "game_message_target.hpp"
+#include "game_task.hpp"
 #endif
 #include "dynamic_interface.h"
 
@@ -57,6 +58,34 @@ const char *PassingLine(ATTRIBUTES *root)
     ATTRIBUTES *texts = root->GetAttribute("lifetime") ? root->GetAttributeClass("texts") : nullptr;
     return texts && texts->GetAttributesNum() == 1 ? texts->GetAttributeClass(0u)->GetAttribute("text") : nullptr;
 }
+
+// The list of tasks a group writes (Caribbean Legend's tutorial). The touch interface shows it in the HUD in its place.
+storm::ui::hud::GameTask TaskOf(ATTRIBUTES *root)
+{
+    std::vector<GameTaskLine> lines;
+    ATTRIBUTES *texts = root->GetAttributeClass("texts");
+    for (uint32_t i = 0; texts && i < texts->GetAttributesNum(); ++i)
+    {
+        ATTRIBUTES *text = texts->GetAttributeClass(i);
+        const char *value = text->GetAttribute("text");
+        GameTaskLine line{.text = value ? value : "", .color = text->GetAttributeAsDword("color", 0xFFFFFFFF)};
+        int32_t x = 0;
+        BIUtils::ReadPosFromAttr(text, "pos", x, line.y, 0, 0);
+        const int32_t align = BIUtils::GetAlignmentFromAttr(text, "align", PR_ALIGN_LEFT);
+        line.place = align == PR_ALIGN_CENTER  ? GameTaskLine::Place::Center
+                     : align == PR_ALIGN_RIGHT ? GameTaskLine::Place::Right
+                                               : GameTaskLine::Place::Left;
+        lines.push_back(std::move(line));
+    }
+    storm::ui::hud::GameTask task = ReadGameTask(std::move(lines));
+    // How far the running step is: the one image of the group that carries a share.
+    ATTRIBUTES *images = root->GetAttributeClass("images");
+    for (uint32_t i = 0; images && i < images->GetAttributesNum(); ++i)
+        if (ATTRIBUTES *image = images->GetAttributeClass(i); image->GetAttribute("fraction"))
+            task.percent =
+                static_cast<int>(std::lround(std::clamp(image->GetAttributeAsFloat("fraction"), 0.0f, 1.0f) * 100.0f));
+    return task;
+}
 #endif
 
 } // namespace
@@ -70,6 +99,7 @@ DynamicInterfaceService::~DynamicInterfaceService()
         instance_ = nullptr;
 #ifdef STORM_TOUCH_UI
         storm::android::publishGameNotes({});
+        storm::android::publishGameTask({});
 #endif
     }
     groups_.clear();
@@ -171,6 +201,17 @@ void DynamicInterfaceService::Draw(Host host, ATTRIBUTES *hostRoot, const char *
         instance_->DrawHost(instance_->host_bits_[static_cast<int>(host)], hostRoot, except);
 }
 
+#ifdef STORM_TOUCH_UI
+// A list of tasks is a group the scripts register over every gameplay and rewrite on request; what goes over the
+// whole screen (announcements, notifications) they register for the log.
+bool DynamicInterfaceService::TaskList(const Group &group) const
+{
+    const uint32_t gameplays = host_bits_[0] | host_bits_[1] | host_bits_[2];
+    return !group.implicit && !group.every_frame && (group.hosts & gameplays) == gameplays &&
+           group.root->GetAttributeClass("texts");
+}
+#endif
+
 void DynamicInterfaceService::CollectHostGroups(uint32_t host, ATTRIBUTES *hostRoot)
 {
     std::set<std::string> present;
@@ -211,6 +252,7 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
 #ifdef STORM_TOUCH_UI
     storm::ui::hud::GameNotes notes;
     std::vector<std::string> lines;
+    storm::ui::hud::GameTask task;
 #endif
     for (auto &[layer, group] : drawn)
     {
@@ -222,6 +264,14 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
         if (const char *line = group->implicit ? nullptr : PassingLine(group->root))
         {
             lines.emplace_back(line);
+            continue;
+        }
+        if (TaskList(*group))
+        {
+            if (group->refresh)
+                group->task = TaskOf(group->root);
+            group->refresh = false;
+            task = group->task;
             continue;
         }
 #endif
@@ -246,6 +296,8 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
         for (const std::string &line : passing_.Update(std::move(lines)))
             storm::android::publishGameMessage(line, storm::android::gameMessageTarget());
     }
+    else
+        storm::android::publishGameTask(task); // of the gameplay whose host is drawn
 #endif
 }
 

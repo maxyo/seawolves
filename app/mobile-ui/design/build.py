@@ -1333,7 +1333,9 @@ def check_hud_overlap(layout, notice_spec, rest_specs):
                 boxes.append((element, hud_rect(placed, width, height, where, notice_spec)))
             # a band that follows a list begins right of its last column; under its minimum width
             # it drops under the top row (sea.cpp FollowFleet, notice spec "band")
+            # (under a status it keeps clear of the buttons there too)
             rects = {e["id"]: r for e, r in boxes}
+            under_status = {}
             for k, (element, r) in enumerate(boxes):
                 after = rects[element["follows"]][2] + 8 if element.get("follows") in rects else 0
                 r = (max(r[0], after), r[1], r[2], r[3])
@@ -1341,6 +1343,7 @@ def check_hud_overlap(layout, notice_spec, rest_specs):
                 if band and r[2] - r[0] < band["min"]:
                     drop = band["dropped"]
                     r = (max(drop["left"], after), drop["top"], width - drop["right"], drop["top"] + r[3] - r[1])
+                    under_status[element["id"]] = width - drop["underStatus"]
                 boxes[k] = (element, r)
             def meet(p, q):
                 return p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
@@ -1357,8 +1360,12 @@ def check_hud_overlap(layout, notice_spec, rest_specs):
                 for s, rs in statuses:
                     if not meet(ra, rs):
                         continue
-                    pushed = (ra[0], rs[3] + 8, ra[2], rs[3] + 8 + ra[3] - ra[1])
+                    pushed = (ra[0], rs[3] + 8, under_status.get(a["id"], ra[2]), rs[3] + 8 + ra[3] - ra[1])
                     for b, rb in boxes:
+                        if b["id"] in s.get("replaces", []) or s["id"] in b.get("replaces", []):
+                            continue  # never shown beside the status
+                        if a["id"] in b.get("under", []) or (b.get("props", {}).get("floating") and not b.get("clear")):
+                            continue  # the lines come and go over a resting stick, as below
                         if b is not a and not b.get("toastsBelow") and meet(pushed, rb):
                             found.append(f"{width}x{height} {name}: {a['id']} under {s['id']} overlaps {b['id']}")
 

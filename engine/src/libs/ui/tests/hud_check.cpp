@@ -219,6 +219,13 @@ struct ConsumersRun
                     "worldInfo: the engine's lines");
         bench.Feed("worldInfo", Json{{"text", "x"}});
         Expect(states.world_info.empty() && bench.LastErrorHas("state channel worldInfo"), "worldInfo: only a string");
+        bench.Feed("gameTask",
+                   Json::parse(R"({"title": "a", "percent": 250, "steps": [{"text": "b", "done": true}]})"));
+        Expect(states.game_task.percent == 100 && states.game_task.steps.size() == 1 && states.game_task.steps[0].done,
+               "gameTask: the game's steps");
+        bench.Feed("gameTask", Json{{"steps", Json::array({Json{{"count", "1/3"}}})}});
+        Expect(states.game_task.steps.empty() && bench.LastErrorHas("state channel gameTask"),
+               "gameTask: a step without a text is rejected");
         bench.Feed("contextAction", State("context-door"));
         ExpectEqual(states.context_action, "Reload", "contextAction: the action name");
         bench.Feed("contextAction", 5);

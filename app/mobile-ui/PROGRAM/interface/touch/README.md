@@ -190,7 +190,7 @@ A scene of `hud/` draws the HUD of gameplay modes (the engine's `hud/hud.cpp` na
 `scripts.json` is `{capability: "hud_<scene>", component: "hud", interface: "hud", nodes: []}`, and every `hud_`
 capability must have one. It reads the engine's HUD channels with `UiState` (`gameplay`, `worldMap`, `combat`,
 `vitals`, `landCommands`, `worldInfo`, `contextAction`, `reloadPlace`, `ship`, `seaOrders`, `seaQuickAction`,
-`spyglass`: their writers in
+`spyglass`, `gameTask`: their writers in
 `engine/src/libs/ui/src/hud/script_states.cpp`) and builds, with `UiShow`, `{layout, log, holds, elements.<id>,
 controls.<id>, covers.<id>, lingers.<id>, sheet}`: the layout scene of `design/hud-layout.json`, its elements' props by
 their components, `log` 1 for the event lines, `holds` 1 while it keeps the HUD through a blocked game (an open menu
@@ -217,7 +217,7 @@ engine's states'. The revisions and generations a command carries are the runtim
   its sea radar into the element's disc (`.mm-disc`), the runtime tells it the disc's place and that the readouts
   around it are up, and a `zoom` of the element steps the radar's scale.
 - `band` = `{after, row, under}`: the event lines run right of `after`'s last column beside the buttons of `row`;
-  where that leaves them too narrow they drop under the row, left of `under`.
+  where that leaves them too narrow they drop under the row, left of the shown ones of `under`.
 - A tap that sends a command the game answers (`"map"`, `"menu"` `choose`, `"sails"` {position}) says `UiPredict(view)` with the mark it
   shows (a sheet row by its `id`): drawn until the game has answered; a second map tap meanwhile, or one on an element
   not drawn as built, sends nothing. A menu row chosen is selected and then activated as the engine wants; a travel

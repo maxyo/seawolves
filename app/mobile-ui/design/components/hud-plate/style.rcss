@@ -75,3 +75,22 @@ c-hud-plate .duel .ours .fill { left: 0; decorator: linear-gradient(@{color.skyD
 c-hud-plate .duel .theirs .fill { right: 0; decorator: linear-gradient(@{color.dangerLine}, @{color.dangerDeep}); }
 c-hud-plate .duel .count { font-size: @{type.caption}dp; min-width: 24dp; }
 c-hud-plate .duel .ours .count { text-align: right; }
+
+/* task: what the game asks of the player now (its tutorial): the heading, the steps with their counts, a finished one
+   of a count dimmed with a tick (one without gave way to the next), and how far the running one is */
+c-hud-plate.variant-task .title { font-size: @{type.body}dp; line-height: 1.2; color: @{color.brass}; }
+c-hud-plate .steps { display: flex; flex-direction: column; align-items: stretch; gap: 2dp; max-width: 100%; }
+c-hud-plate .step { display: flex; flex-direction: row; align-items: center; gap: 6dp; }
+c-hud-plate.align-right .step { justify-content: flex-end; }
+c-hud-plate .step .what { flex: 0 1 auto; min-width: 0; font-size: @{type.small}dp; line-height: 1.2; }
+c-hud-plate .step .count { flex: 0 0 auto; font-size: @{type.small}dp; line-height: 1.2; color: @{color.brass}; }
+c-hud-plate .step.done .what { color: @{color.textMuted}; }
+c-hud-plate .far { position: relative; width: 120dp; height: 5dp; margin-top: 2dp; border-radius: @{radius.sm}dp; background-color: @{color.black/.55}; border: 1dp @{color.text/.3}; }
+c-hud-plate .far .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: @{radius.sm}dp; decorator: linear-gradient(@{color.brassTop}, @{color.barBrassLow}); }
+/* the lowest screens have room for what is left to do only */
+@media (max-height: 320dp) {
+    c-hud-plate .step.done { display: none; }
+    /* the fight's buttons reach the top buttons there: the task stands beside them */
+    c-hud-plate.aside > .box { position: relative; left: -168dp; }
+    c-hud-plate.aside.align-left > .box { left: 168dp; }
+}

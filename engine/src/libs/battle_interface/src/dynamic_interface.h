@@ -11,6 +11,9 @@
 #include "entity.h"
 #include "bi_rich_text.h"
 #include "passing_lines.hpp"
+#ifdef STORM_TOUCH_UI
+#include "storm_ui/hud_state.h"
+#endif
 
 #include <cstdint>
 #include <map>
@@ -63,11 +66,17 @@ class DynamicInterfaceService : public Entity
         std::unique_ptr<BIImageRender> images;
         std::vector<Text> texts;
         std::vector<BIRichText> rich_texts;
+#ifdef STORM_TOUCH_UI
+        storm::ui::hud::GameTask task; // what the HUD shows of a TaskList in its place
+#endif
     };
 
     void DrawHost(uint32_t host, ATTRIBUTES *hostRoot, const char *except);
     void CollectHostGroups(uint32_t host, ATTRIBUTES *hostRoot);
     void Build(Group &group);
+#ifdef STORM_TOUCH_UI
+    bool TaskList(const Group &group) const;
+#endif
 
     static DynamicInterfaceService *instance_;
     VRenderer *rs_ = nullptr;

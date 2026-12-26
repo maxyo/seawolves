@@ -54,6 +54,7 @@ struct States
     Combat combat;
     Vitals vitals;
     GameNotes game_notes;
+    GameTask game_task;
     std::string world_info;     // channel "worldInfo": lines of the location text
     std::string context_action; // channel "contextAction": the script's quick action, "" = none
     Door door;                  // channel "reloadPlace": the door the hero stands at

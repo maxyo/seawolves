@@ -5,7 +5,7 @@
     "align": {"type": "enum", "options": ["left", "right", "center"], "default": "left"},
     "pad": {"type": "int"},
     "tone": {"type": "enum", "options": ["normal", "danger", "gold"], "default": "normal"},
-    "variant": {"type": "enum", "options": ["plate", "location", "hint", "officers", "fleet", "boarding"], "default": "plate"},
+    "variant": {"type": "enum", "options": ["plate", "location", "hint", "officers", "fleet", "boarding", "task"], "default": "plate"},
     "text": {"type": "text", "default": ""},
     "icon": {"type": "text", "default": ""},
     "leaving": {"type": "bool", "default": false},
@@ -23,12 +23,15 @@
     "ours": {"type": "int", "default": 0},
     "theirs": {"type": "int", "default": 0},
     "oursCount": {"type": "int", "default": null},
-    "theirsCount": {"type": "int", "default": null}
+    "theirsCount": {"type": "int", "default": null},
+    "steps": {"type": "json", "default": [], "shape": [{"text": "text", "count": "text", "done": "bool"}]},
+    "percent": {"type": "int", "default": -1},
+    "aside": {"type": "bool", "default": false}
   },
   "behaviors": ["press"],
   "constants": {
     "pressRoot": false,
-    "pad": {"plate": 8, "location": 6, "hint": 0, "officers": 8, "fleet": 8, "boarding": 0},
+    "pad": {"plate": 8, "location": 6, "hint": 0, "officers": 8, "fleet": 8, "boarding": 0, "task": 0},
     "portrait": 50,
     "shipToken": 56,
     "gap": 6,

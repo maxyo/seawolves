@@ -493,6 +493,8 @@ void TouchHudSea_Build()
 	view.band.after = "fleet";
 	view.band.row = "orders ship pause";
 	view.band.under = "minimap";
+	// Under the task the event lines run low enough to meet the map's button.
+	if (TouchLib_GameTask(view)) view.band.under = "minimap map";
 	// At sea the person button is the ship's: it opens the ship screen.
 	view.elements.ship = "";
 	UiOn("ship", "click");

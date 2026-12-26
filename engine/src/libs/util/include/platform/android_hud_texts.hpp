@@ -35,6 +35,12 @@ inline void unpad(ContextAction &)
 inline void unpad(GameNotes &)
 {
 }
+inline void unpad(GameTask &state)
+{
+    Unpad(state.title);
+    for (GameTask::Step &step : state.steps)
+        Unpad(step.text);
+}
 inline void unpad(Combat &state)
 {
     Unpad(state.interact_name);

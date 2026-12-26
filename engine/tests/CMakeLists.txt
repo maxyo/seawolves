@@ -89,6 +89,8 @@ storm_host_check(android_auto_preset INCLUDES ${src}/libs/renderer/src ${fmt_hea
 storm_host_check(control_bindings INCLUDES ${src}/libs/pcs_controls/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(bi_image_source INCLUDES ${src}/libs/battle_interface/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(passing_lines INCLUDES ${src}/libs/battle_interface/src OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(game_task INCLUDES ${src}/libs/battle_interface/src ${src}/libs/ui/include
+    OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(speed_colors INCLUDES ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(camera_shake INCLUDES ${src}/libs/renderer/src ${src}/libs/math/include ${glm_headers}
     OPTIONS ${warnings} ${asan_strict} CATCH2)

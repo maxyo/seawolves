@@ -56,7 +56,7 @@ std::vector<std::unique_ptr<StateConsumer>> CreateStateConsumers()
     consumers.push_back(CreateTitleIntentConsumer());
     consumers.push_back(CreateLauncherConsumer());
     // gameplay, combat, vitals, worldInfo, contextAction, reloadPlace, landCommands, ship, seaOrders, seaQuickAction,
-    // presentation, spyglass
+    // presentation, spyglass, gameNotes, gameTask
     hud::AddStateConsumers(consumers);
     return consumers;
 }

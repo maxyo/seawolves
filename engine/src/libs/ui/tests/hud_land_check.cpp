@@ -66,6 +66,16 @@ struct ExploreRun
         Expect(!mount.Has("location"), "a note over the location line takes its place");
         bench.Set("gameNotes", Json::array());
         Expect(mount.Has("location"), "the location line comes back after the note");
+        // the game's list of tasks (GameTask) stands in the line's place while there is one
+        bench.Set("gameTask", Json::parse(R"({"title": "Атакуйте врага", "steps": [
+            {"text": "Нанесите удар", "count": "3/3", "done": true}, {"text": "Совершите выпад", "count": "1/3"}]})"));
+        const Json task = mount.shown.elements.value("task", Json());
+        Expect(!mount.Has("location") && task.is_object() && task["title"] == "Атакуйте врага" &&
+                   task["steps"].size() == 2 && task["steps"][0]["done"] == true &&
+                   task["steps"][1]["count"] == "1/3" && task["steps"][1]["done"] == false,
+               "the game's task in the place of the location line: " + task.dump());
+        bench.Set("gameTask", Json{{"steps", Json::array()}});
+        Expect(!mount.Has("task") && mount.Has("location"), "no task: the location line again");
         Expect(mount.Has("hero") && mount.shown.elements["hero"]["disabled"] == false && mount.Has("pause") &&
                    mount.Has("move") && mount.Has("actions") && mount.Has("abilities") && !mount.Has("potion") &&
                    mount.Has("weapon") && !mount.Has("context") && !mount.Has("strike") && !mount.shown.modal,

@@ -482,6 +482,9 @@
   названием, на экране корабля длинные немецкие слова больше не обрезаются и не заходят на полоски.
 - Экран корабля на любом телефоне: имя капитана не упирается в край картинки, длинные названия видны целиком.
 - Верфь, экран корабля и подзорная труба: номер класса больше не отрывается от слова «класс» на новую строку.
+- Caribbean Legend: задания обучения стоят в нашем интерфейсе справа под верхними кнопками, крупно и со значками кнопок
+  на экране; прежде игра рисовала их мелко на чёрной плашке поверх джойстика. Сделанный шаг отмечен галочкой.
+- Узкий экран телефона: на суше строки событий («Взято: ром») снова помещаются; прежде от них оставался один значок.
 
 **English**
 
@@ -985,6 +988,9 @@
   their names, and the long German words of the ship screen are no longer cut and no longer run into the bars.
 - The ship screen on any phone: the captain's name keeps off the edge of the picture, long names are shown whole.
 - The shipyard, the ship screen and the spyglass: a class's number no longer breaks off its word onto a new line.
+- Caribbean Legend: the tutorial's tasks stand in our interface, on the right under the top buttons, large and with the
+  signs of the buttons on the screen; the game drew them small on a black plate over the stick. A finished step is ticked.
+- A narrow phone screen: the event lines on land ("Taken: rum") have their room again; only their sign was left of them.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

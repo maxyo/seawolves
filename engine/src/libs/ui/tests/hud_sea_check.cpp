@@ -408,6 +408,17 @@ struct SailingRun
             Expect(log["offset"] == 66 && log["safeLeft"] == 138 && log["safeRight"] == 190,
                    "640 dp: the band drops under the top row, between the fleet and the minimap: " + log.dump());
         }
+        // The game's task under the top row: the lines run under it, clear of the map's button.
+        mount.boxes["map "] = {416, 178, 56, 56, 0, 0, 640, 360, 1, 640, 360};
+        bench.Set("gameTask", Json::parse(R"({"title": "Поворот", "percent": 40, "steps": [{"text": "Поверните"}]})"));
+        top_row(640, 74);
+        {
+            const Json &log = mount.shown.elements["log"];
+            Expect(mount.Has("task") && mount.shown.elements["task"]["percent"] == 40 && log["offset"] == 132 &&
+                       log["safeRight"] == (mount.Has("map") ? 232 : 190),
+                   "640 dp with a task: the band runs under it: " + log.dump());
+        }
+        bench.Set("gameTask", Json{{"steps", Json::array()}});
         top_row(915, 74);
         Expect(!mount.shown.elements["log"].contains("offset") && !mount.shown.elements["log"].contains("safeRight"),
                "915 dp: the band stays pinned to the top edge: " + mount.shown.elements["log"].dump());

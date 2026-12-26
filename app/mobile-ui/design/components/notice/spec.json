@@ -37,7 +37,7 @@
     "font": {"toast": @{type.body}, "box": @{type.small}, "compact": @{type.caption}, "tip": @{type.body}},
     "offsetHud": 8,
     "safe": {"sea": [76, 364], "land": [238, 320], "map": [137, 305]},
-    "band": {"sea": {"min": 240, "dropped": {"top": 66, "left": 74, "right": 190}}},
+    "band": {"sea": {"min": 240, "dropped": {"top": 66, "left": 74, "right": 190, "underStatus": 228}}},
     "maxLines": 2,
     "maxLogLines": 3,
     "motionHeight": 64,

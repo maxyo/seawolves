@@ -205,6 +205,15 @@ Json WorldInfoState(const std::string &text)
     return {{"names", names}};
 }
 
+// The game's list of tasks; no steps, no list.
+Json GameTaskState(const GameTask &task)
+{
+    Json steps = Json::array();
+    for (const GameTask::Step &step : task.steps)
+        steps.push_back({{"text", step.text}, {"count", step.count}, {"done", step.done}});
+    return {{"title", task.title}, {"steps", steps}, {"percent", task.percent}};
+}
+
 // The world map of the gameplay the HUD shows: `current` = false while the engine shows none (or another gameplay's).
 Json WorldMapState(const States &states, Hud &hud)
 {
@@ -641,6 +650,8 @@ Json ScriptState(const std::string &channel, const States &states, Hud &hud)
         return LandCommandsState(states.land_commands);
     if (channel == "worldInfo")
         return WorldInfoState(states.world_info);
+    if (channel == "gameTask")
+        return GameTaskState(states.game_task);
     if (channel == "contextAction")
         return {{"name", states.context_action}};
     if (channel == "ship")

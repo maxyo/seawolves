@@ -1,0 +1,13 @@
+{
+  "title": "Segelsteuerung",
+  "percent": 45,
+  "steps": [
+    {
+      "text": "Setze die Segel in den Kampfmodus",
+      "done": true
+    },
+    {
+      "text": "Drücke erneut, um die Zeitbeschleunigung zu deaktivieren"
+    }
+  ]
+}
