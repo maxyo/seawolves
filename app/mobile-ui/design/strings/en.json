@@ -264,6 +264,7 @@
   "yard.title": "Shipyard",
   "yard.empty_slot": "Empty slot",
   "yard.class": "class",
+  "yard.class_alone": "Class",
   "yard.no_ships": "No ships at the yard",
   "yard.ours": "Your ships",
   "yard.offers": "For sale",

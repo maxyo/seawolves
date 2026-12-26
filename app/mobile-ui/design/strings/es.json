@@ -264,6 +264,7 @@
   "yard.title": "Astillero",
   "yard.empty_slot": "Plaza libre",
   "yard.class": "clase",
+  "yard.class_alone": "Clase",
   "yard.no_ships": "No hay barcos en el astillero",
   "yard.ours": "Tus barcos",
   "yard.offers": "En venta",

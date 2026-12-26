@@ -264,6 +264,7 @@
   "yard.title": "Werft",
   "yard.empty_slot": "Freier Platz",
   "yard.class": "Klasse",
+  "yard.class_alone": "Klasse",
   "yard.no_ships": "Keine Schiffe auf der Werft",
   "yard.ours": "Deine Schiffe",
   "yard.offers": "Zu verkaufen",
