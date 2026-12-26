@@ -57,6 +57,21 @@ static bool characterInView(VRenderer *rs, MODEL *mdl, NODE *manNode)
     return true;
 }
 
+// The model of a thing a character carries, or no entity when its files cannot be read (the load reports them). A model
+// that failed to load is erased only at the end of the frame, so its id must not be kept: it would be drawn empty.
+static entid_t loadCarriedModel(const char *name)
+{
+    const std::string path = std::string("Ammo\\") + name;
+    auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
+    if (gs)
+        gs->SetTexturePath("Ammo\\");
+    const entid_t model = core.CreateEntity("modelr");
+    const bool loaded = core.Send_Message(model, "ls", MSG_MODEL_LOAD_GEO_DEFERRED, path.c_str()) != 0;
+    if (gs)
+        gs->SetTexturePath("");
+    return loaded ? model : invalid_entity;
+}
+
 BLADE::BLADE_INFO::BLADE_INFO()
     : eid(0), vrt{}
 {
@@ -208,25 +223,9 @@ bool BLADE::BLADE_INFO::LoadBladeModel(MESSAGE &message)
     const std::string &mdlName = message.String();
     if (!mdlName.empty())
     {
-        // path of the model
-        char path[256];
-        strcpy_s(path, "Ammo\\");
-        strcat_s(path, mdlName.c_str());
-        // path of the textures
-        auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
-        if (gs)
-            gs->SetTexturePath("Ammo\\");
-        // Create a model
-        eid = core.CreateEntity("modelr");
-        if (!core.Send_Message(eid, "ls", MSG_MODEL_LOAD_GEO_DEFERRED, path))
-        {
-            core.EraseEntity(eid);
-            if (gs)
-                gs->SetTexturePath("");
+        eid = loadCarriedModel(mdlName.c_str());
+        if (eid == invalid_entity)
             return false;
-        }
-        if (gs)
-            gs->SetTexturePath("");
         // trace parameters
         defLifeTime = message.Float();
         color[0] = message.Long();
@@ -282,6 +281,9 @@ void BLADE::Realize(uint32_t Delta_Time)
     auto *manNode = mdl->GetNode(0);
     // A character whose model is still being read is not drawn: neither is what it holds.
     if (manNode->geo->Pending() || !characterInView(rs, mdl, manNode))
+        return;
+    // Without its animation (its file could not be read, which the load reported) a character has no hands to hold by.
+    if (!mdl->GetAnimation())
         return;
     rs->TextureSet(0, -1);
     rs->TextureSet(1, -1);
@@ -385,31 +387,10 @@ bool BLADE::LoadFirearm(entid_t &firearm, MESSAGE &message)
     man = message.EntityID();
     // model name
     const std::string &mdlName = message.String();
-    if (!mdlName.empty())
-    {
-        // path of the model
-        char path[256];
-        strcpy_s(path, "Ammo\\");
-        strcat_s(path, mdlName.c_str());
-        // path of the textures
-        auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
-        if (gs)
-            gs->SetTexturePath("Ammo\\");
-        // Create a model
-        firearm = core.CreateEntity("modelr");
-        if (!core.Send_Message(firearm, "ls", MSG_MODEL_LOAD_GEO_DEFERRED, path))
-        {
-            core.EraseEntity(firearm);
-            if (gs)
-                gs->SetTexturePath("");
-            return false;
-        }
-        if (gs)
-            gs->SetTexturePath("");
-    }
-    else
+    if (mdlName.empty())
         return false;
-    return true;
+    firearm = loadCarriedModel(mdlName.c_str());
+    return firearm != invalid_entity;
 }
 
 std::optional<glm::mat4> BLADE::FirearmLocator(bool ofMusket, const char *locator)
@@ -711,25 +692,6 @@ bool BLADE::TIEITEM_INFO::LoadItemModel(const char *mdlName, const char *locName
     Assert(locatorName);
     memcpy(locatorName, locName, len);
 
-    // path of the model
-    char path[256];
-    strcpy_s(path, "Ammo\\");
-    strcat_s(path, mdlName);
-    // path of the textures
-    auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
-    if (gs)
-        gs->SetTexturePath("Ammo\\");
-    // Create a model
-    eid = core.CreateEntity("modelr");
-    if (!core.Send_Message(eid, "ls", MSG_MODEL_LOAD_GEO_DEFERRED, path))
-    {
-        core.EraseEntity(eid);
-        if (gs)
-            gs->SetTexturePath("");
-        return false;
-    }
-    if (gs)
-        gs->SetTexturePath("");
-
-    return true;
+    eid = loadCarriedModel(mdlName);
+    return eid != invalid_entity;
 }
