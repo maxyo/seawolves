@@ -94,6 +94,8 @@
   раздела. «Каждому своё»: песо не стоят в разделах, к которым не относятся, а раздел оружия и зелий отмечен обоими
   значками.
 - Caribbean Legend, торговля вещами: на узком экране все пять разделов на виду, строкой над столбцами.
+- Торговля: верхняя строка, пока сделка не заключена, показывает нынешние трюм, склад и деньги — одинаково в обеих
+  играх; цена и вес сделки стоят на её кнопке.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -441,6 +443,8 @@
   for a moment on a change of tab. To Each His Own: pesos no longer stand in tabs they do not belong to, and the tab
   of weapons and potions has both marks.
 - Caribbean Legend, items trade: on a narrow screen all five categories are in sight, in a line over the columns.
+- Trade: until a deal is made the top line shows the present hold, storage and money, the same way in both games; the
+  deal's price and weight stand on its button.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

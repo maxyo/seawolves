@@ -1435,12 +1435,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "capacity",
-      "preview": "<1 / 40",
-      "previewTone": "neutral",
-      "value": "<1 / 40"
-     },
+     {"icon": "capacity", "value": "<1 / 40"},
      {
       "icon": "money",
       "tone": "gold",
@@ -1844,18 +1839,8 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "capacity",
-      "preview": "<1 / 40",
-      "previewTone": "neutral",
-      "value": "<1 / 40"
-     },
-     {
-      "label": "Жан Дюпон",
-      "preview": "33 / 60",
-      "previewTone": "neutral",
-      "value": "33 / 60"
-     }
+     {"icon": "capacity", "value": "<1 / 40"},
+     {"label": "Жан Дюпон", "value": "33 / 60"}
     ],
     "subject": null,
     "title": "Корабль: «Морской волк»"
@@ -2359,12 +2344,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "capacity",
-      "preview": "3 / 40",
-      "previewTone": "neutral",
-      "value": "3 / 40"
-     },
+     {"icon": "capacity", "value": "3 / 40"},
      {
       "icon": "money",
       "tone": "gold",

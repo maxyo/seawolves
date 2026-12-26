@@ -1265,7 +1265,7 @@
     },
     "primary": {"busy": false, "disabled": true, "label": "<trade.buy>", "reason": "", "sub": ""},
     "stats": [
-     {"icon": "weight", "preview": "34 / 120", "previewTone": "neutral", "value": "34 / 120"},
+     {"icon": "weight", "value": "34 / 120"},
      {"icon": "money", "tone": "gold", "value": "1 500"}
     ],
     "subject": {"label": "Шарль де Мор", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},

@@ -711,11 +711,9 @@ struct StoreRun
         Expect(Quantity()["value"] == 300 && surface.props["primary"]["label"] == "<trade.buy> 100" &&
                    surface.props["primary"]["sub"] == "25 \xC2\xB7 5 <transfer.cwt>",
                "100 bought: the game's money and weight for it: " + surface.props["primary"].dump());
-        Expect(surface.props["stats"][0]["value"] == "189 / 199" &&
-                   surface.props["stats"][0]["preview"] == "194 / 199" &&
-                   surface.props["stats"][1]["value"] == "1\u202f500" && !surface.props["stats"][1].contains("preview"),
-               "the header shows the game's hold after the deal 189 → 194; the purse is the game's 1 500 until the "
-               "deal is made: " +
+        Expect(surface.props["stats"][0]["value"] == "189 / 199" && surface.props["stats"][1]["value"] == "1\u202f500",
+               "the header keeps the hold and the purse of before the deal until it is made, though the game's window "
+               "already writes the hold with it: " +
                    surface.props["stats"].dump());
     }
 
@@ -740,8 +738,7 @@ struct StoreRun
         Expect(Quantity()["value"] == 190 && surface.props["primary"]["label"] == "<trade.sell> 10" &&
                    surface.props["primary"]["sub"] == "2 \xC2\xB7 1 <transfer.cwt>" &&
                    surface.toasts == std::vector<std::string>{"<trade.limit>"} &&
-                   surface.props["stats"][0]["preview"] == "188 / 199" &&
-                   !surface.props["stats"][1].contains("preview"),
+                   surface.props["stats"][0]["value"] == "189 / 199",
                "a sale past the game's limit shows the amount it clamped it to, its money and weight, and says so: " +
                    surface.props["primary"].dump() + Json(surface.toasts).dump());
     }
@@ -1311,8 +1308,9 @@ struct CommerceRun
             box.SetInterface(chest(2, empty, true));
             settle();
             Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true &&
-                       chest_surface.props["primary"]["label"] == "<trade.give>",
-                   "all of it taken: no toast, nothing left to take, the button is for giving: " +
+                       chest_surface.props["primary"]["label"] == "<trade.take_items>" &&
+                       chest_surface.props["primary"]["reason"] == "<trade.nothing_there>",
+                   "all of it taken: no toast, the take-all is dim and says that nothing is left: " +
                        Json(chest_surface.toasts).dump() + chest_surface.props["primary"].dump());
             box.SetInterface(chest(3, {}, true));
             settle();
@@ -1501,7 +1499,7 @@ struct CommerceRun
                     "items trade: the character selector is the subject");
         Expect(surface.props["deal"]["value"] == 8 && surface.props["deal"]["max"] == 15 &&
                    surface.props["stats"][1]["label"] == "<trade.doubloons>" &&
-                   !surface.props["stats"][1].contains("icon") && !surface.props["stats"][1].contains("preview"),
+                   !surface.props["stats"][1].contains("icon"),
                "items trade: the window's amount, both stacks reachable, the named balance as the game writes it: " +
                    surface.props.dump());
         OfferFlow("items trade", router, surface, doubloons, 3, 1, 1, "<trade.sell> 2",

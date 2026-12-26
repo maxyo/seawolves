@@ -1121,12 +1121,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "weight",
-      "preview": "5,3 / 150",
-      "previewTone": "neutral",
-      "value": "5,3 / 150"
-     },
+     {"icon": "weight", "value": "5,3 / 150"},
      {
       "icon": "money",
       "tone": "gold",
@@ -2304,12 +2299,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "weight",
-      "preview": "5,3 / 150",
-      "previewTone": "neutral",
-      "value": "5,3 / 150"
-     },
+     {"icon": "weight", "value": "5,3 / 150"},
      {
       "icon": "money",
       "tone": "gold",

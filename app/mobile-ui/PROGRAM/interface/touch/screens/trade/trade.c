@@ -456,9 +456,9 @@ void TouchTrade_Filters(aref game, aref look, aref captions, aref list)
 	profitable.icon = "commerce";
 }
 
-// The header's figures, the adapter's: what we carry, the place's load, the purse. While a deal is open the load
-// figures show what they were with no amount set and, as their preview, the game's figures now, from the moment it
-// opens, so the header does not reflow at the first step. The purse is the game's: it changes when the deal is made.
+// The header's figures, the adapter's: what we carry, the place's load, the purse, all as they are before the
+// deal is made. With an amount set the game writes its load with the deal, but not the purse and not every place's
+// load, so each keeps its figure of no amount set; what the deal costs and weighs stands on its button.
 void TouchTrade_Stats(aref game, aref look, aref view)
 {
 	aref stats;
@@ -470,7 +470,7 @@ void TouchTrade_Stats(aref game, aref look, aref view)
 	{
 		aref figure = TouchLib_Item(game, "figures", k);
 		string kind = figure.kind;
-		if (!moved) TouchTrade.figures.(kind) = figure.value;
+		if (!moved || !CheckAttribute(&TouchTrade, "figures." + kind)) TouchTrade.figures.(kind) = figure.value;
 		if (kind == "purse") TouchTrade_Purse(figure, stats);
 		else
 		{
@@ -481,13 +481,7 @@ void TouchTrade_Stats(aref game, aref look, aref view)
 				icon = look.carryIcon;
 				label = "";
 			}
-			aref at = TouchLib_Stat(stats, label, TouchLib_Quantity(figure.value), icon);
-			if (dealing && CheckAttribute(&TouchTrade, "figures." + kind))
-			{
-				at.value = TouchLib_Quantity(TouchTrade.figures.(kind));
-				at.preview = TouchLib_Quantity(figure.value);
-				at.previewTone = "neutral";
-			}
+			TouchLib_Stat(stats, label, TouchLib_Quantity(TouchTrade.figures.(kind)), icon);
 		}
 	}
 	if (GetAttributesNum(stats) == 0) view.stats = "";
@@ -590,7 +584,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 }
 
 // The deal's money, weight and note as the game writes them; a weight the game gives no unit is a bare number beside
-// the price, so it stays in the header's load.
+// the price, so it is left out.
 string TouchTrade_Sub(aref game, aref deal)
 {
 	string sub = "";

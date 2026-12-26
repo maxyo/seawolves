@@ -869,12 +869,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "capacity",
-      "preview": "4 / 40",
-      "previewTone": "neutral",
-      "value": "4 / 40"
-     },
+     {"icon": "capacity", "value": "4 / 40"},
      {
       "icon": "money",
       "tone": "gold",
@@ -1356,12 +1351,7 @@
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "capacity",
-      "preview": "4 / 40",
-      "previewTone": "neutral",
-      "value": "4 / 40"
-     },
+     {"icon": "capacity", "value": "4 / 40"},
      {
       "icon": "money",
       "tone": "gold",
