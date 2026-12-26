@@ -301,8 +301,8 @@ string TouchLegTrade_About(aref data, aref headers, aref row)
 		int column = sti(GetAttributeValue(detail));
 		string cell = TouchLegLib_Cell(row, column);
 		if (cell == "") continue;
-		if (about != "") about += " · ";
-		about += UiOneLine(headers.("c" + column)) + " " + cell; // no-break: a figure stays with its caption
+		if (about != "") about += TouchLib_Bullet();
+		about += UiOneLine(headers.("c" + column)) + " " + TouchLib_Multiplier(cell); // no-break: a figure stays with its caption
 	}
 	return about;
 }
@@ -597,6 +597,8 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegLib_TabIcons(data, "tabIcons", out);
 	TouchLegTrade_Figures(data, model, out);
 	TouchLegTrade_Places(model, out);
+	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
+	out.footOf = "food";
 	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
