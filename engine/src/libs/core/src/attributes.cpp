@@ -166,9 +166,9 @@ class Lifetimes
         free_.push_back(slot);
     }
 
-    [[nodiscard]] uint32_t Generation(uint32_t slot) const noexcept
+    [[nodiscard]] const uint32_t *Generations() const noexcept
     {
-        return generations_[slot];
+        return generations_.data();
     }
 
   private:
@@ -231,7 +231,7 @@ ATTRIBUTES::ATTRIBUTES(VSTRING_CODEC *p): ATTRIBUTES(*p)
 }
 
 ATTRIBUTES::ATTRIBUTES(ATTRIBUTES &&other) noexcept
-    : stringCodec_(other.stringCodec_), nameCode_(other.stringCodec_.Convert("root")), slot_(lifetimes().Acquire()),
+    : stringCodec_(other.stringCodec_), nameCode_(other.stringCodec_.Convert("root")), slot_(AcquireSlot()),
       value_(std::move(other.value_)), held_(std::move(other.held_)),
       attributes_(std::move(other.attributes_)), codes_(std::move(other.codes_)), break_(other.break_)
 {
@@ -277,14 +277,13 @@ ATTRIBUTES::~ATTRIBUTES()
     lifetimes().Release(slot_);
 }
 
-ATTRIBUTES::Handle ATTRIBUTES::GetHandle() const noexcept
-{
-    return {slot_, lifetimes().Generation(slot_)};
-}
+const uint32_t *ATTRIBUTES::slotGenerations_ = nullptr;
 
-bool ATTRIBUTES::IsAlive(Handle handle) noexcept
+uint32_t ATTRIBUTES::AcquireSlot()
 {
-    return lifetimes().Generation(handle.slot) == handle.generation;
+    const uint32_t slot = lifetimes().Acquire();
+    slotGenerations_ = lifetimes().Generations(); // a new slot may move them
+    return slot;
 }
 
 ATTRIBUTES *ATTRIBUTES::GetParent() const
@@ -843,7 +842,7 @@ ATTRIBUTES::ATTRIBUTES(VSTRING_CODEC &string_codec, ATTRIBUTES *parent, const st
 }
 
 ATTRIBUTES::ATTRIBUTES(VSTRING_CODEC &string_codec, ATTRIBUTES *parent, const uint32_t name_code)
-    : stringCodec_(string_codec), nameCode_(name_code), slot_(lifetimes().Acquire()), parent_(parent)
+    : stringCodec_(string_codec), nameCode_(name_code), slot_(AcquireSlot()), parent_(parent)
 {
 }
 
@@ -885,5 +884,8 @@ bool ATTRIBUTES::ReorderAttributes(const std::vector<size_t> &order)
     for (const size_t from : order)
         reordered.push_back(std::move(attributes_[from]));
     attributes_ = std::move(reordered);
+    for (size_t n = 0; n < attributes_.size(); n++)
+        codes_[n] = attributes_[n]->nameCode_;
+    ChildrenReordered();
     return true;
 }

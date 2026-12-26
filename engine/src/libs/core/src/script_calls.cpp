@@ -16,7 +16,7 @@ std::optional<VDATA *> COMPILER::CallFunction(const char *name, MESSAGE &argumen
             return nullptr;
         }
     DATA *result = nullptr;
-    BC_Execute(code, result, nullptr, passed);
+    BC_Execute(code, result, passed);
     VDATA *value = result ? result->GetVarPointer() : nullptr;
     if (result)
         SStack.Pop();

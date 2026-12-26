@@ -33,9 +33,10 @@ with the plain one for everything else.
 writes its script state into `$STORM_VM_STATE_DIR` at every scene's `loaded` and `end` event and right after a save's
 variables are read (`COMPILER::WriteStateDump`): every global variable, every attribute tree and the name codec,
 serialized as `SaveState` does it, so an equal state is an equal save. With that variable set every frame lasts 20 ms
-of game time, and the preloaded `repeatable_rand.c` gives `rand()` the same sequence in every run. Both engines then
-boot, create a new game and enter the first town (with `--save`: load the save and enter its scene); up to there a
-session repeats exactly (later steps are not compared). The states must be equal byte for byte; only the sweep script's own frame counters may
-differ. `state_diff.py A.state B.state` names what differs between two states: variables, attribute paths, codec names.
+of game time, and the preloaded `repeatable_rand.c` gives `rand()` the same sequence in every frame of every run. Both
+engines then boot, create a new game and enter the first town (with `--save`: load the save and enter its scene); up to
+there a session repeats exactly (later steps are not compared). The states must be equal byte for byte; only the sweep
+script's own frame counters and the portrait ids drawn from the system's random source may differ.
+`state_diff.py A.state B.state` names what differs between two states: variables, attribute paths, codec names.
 
 Build the reference from the commit before the change with the same options (a second worktree and build directory).

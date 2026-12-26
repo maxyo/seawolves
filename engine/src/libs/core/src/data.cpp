@@ -30,7 +30,6 @@ DATA::DATA()
     bArray = false;
     bEntity = false;
     pVCompiler = nullptr;
-    Segment_id = 0;
     pReference = nullptr;
     AttributesClass = nullptr;
     nGlobalVarTableIndex = 0xffffffff;
@@ -100,7 +99,6 @@ DATA::DATA(DATA &&data) noexcept(false)
     bArray = data.bArray;
     bEntity = data.bEntity;
     pVCompiler = data.pVCompiler;
-    Segment_id = data.Segment_id;
     pReference = data.pReference;
     AttributesClass = data.AttributesClass;
     arefHandle_ = data.arefHandle_;
@@ -126,7 +124,6 @@ DATA & DATA::operator=(const DATA &data)
     bArray = data.bArray;
     bEntity = data.bEntity;
     pVCompiler = data.pVCompiler;
-    Segment_id = data.Segment_id;
     pReference = data.pReference;
     if (data.AReferenceDangling())
     {
@@ -161,7 +158,6 @@ DATA::DATA(S_TOKEN_TYPE _element_type)
     bArray = false;
     bEntity = false;
     pVCompiler = nullptr;
-    Segment_id = 0;
     pReference = nullptr;
     AttributesClass = nullptr;
     nGlobalVarTableIndex = 0xffffffff;
@@ -178,7 +174,6 @@ DATA::DATA(uint32_t _num_of_elements, S_TOKEN_TYPE _element_type)
     bEntity = false;
     Data_type = _element_type;
     pVCompiler = nullptr;
-    Segment_id = 0;
     pReference = nullptr;
     AttributesClass = nullptr;
 

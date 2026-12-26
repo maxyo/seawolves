@@ -17,6 +17,10 @@ enum class Check : uint8_t
     AttributeByName,  // ATTRIBUTES: the code of the name against comparing the children's names
     FloatText,        // a float written to an attribute: our "%.7f" against printf's
     EventStatuses,    // S_EVENTTAB: a frame skipped as having no new or deleted handler against a walk of the table
+    JoinedOperation,  // the VM's joined instructions: arithmetic and comparisons of values read in place against DATA's
+    JoinedAssignment, // the same for an assignment to a variable
+    JoinedLookup,     // CheckAttribute(variable, "name") by the name's code against the path lookup
+    DecodedFunction,  // a function decoded at its first call against its bytecode now
     Count
 };
 

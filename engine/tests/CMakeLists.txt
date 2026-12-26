@@ -408,7 +408,8 @@ foreach(check call_arguments dangling_aref dynamic_call)
         DEFINES ${core_fake_defines} OPTIONS -g -Wno-deprecated-declarations ${asan_strict} -fno-omit-frame-pointer)
 endforeach()
 storm_host_check(script_event_handlers SOURCES check.cpp ${src}/libs/core/src/s_eventtab.cpp
-    INCLUDES ${src}/libs/core/src ${src}/libs/core/include ${util_include} ${fmt_headers} DEFINES FMT_HEADER_ONLY
+    INCLUDES ${src}/libs/core/src ${src}/libs/core/include ${util_include} ${fmt_headers}
+        ${STORM_TEST_SOURCES}/fast_float/include DEFINES FMT_HEADER_ONLY
     OPTIONS -Wall -Werror ${asan_strict})
 storm_host_check(script_patches INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 # The script patch tool compiles (a build error otherwise).

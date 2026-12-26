@@ -181,6 +181,11 @@ uint32_t COMPILER::GetInternalFunctionArgumentsNum(uint32_t code)
     return IntFuncTable[code].dwArgsNum;
 }
 
+uint32_t COMPILER::checkAttributeFunction()
+{
+    return FUNC_CHECK_ATTRIBUTE;
+}
+
 uint32_t COMPILER::GetIntFunctionsNum()
 {
     return sizeof(IntFuncTable) / sizeof(INTFUNCDESC);
@@ -371,14 +376,10 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
     if (func_code >= FUNC_NATIVE_EXT_BASE)
     {
         // the call stack's top is the native itself, then the function calling it, then that one's caller
-        auto calls = callStack_;
-        const auto pop_name = [&calls] {
-            if (!calls.empty())
-                calls.pop();
-            return calls.empty() ? std::string_view{} : std::string_view(std::get<2>(calls.back()));
+        const auto name = [this](size_t n) {
+            return n < callStack_.size() ? std::string_view(callStack_[n].name) : std::string_view{};
         };
-        const std::string_view caller = pop_name();
-        storm::natives::NativeCall call{*this, SStack, EventMsg, caller, pop_name(), InstructionPointer, arguments,
+        storm::natives::NativeCall call{*this, SStack, EventMsg, name(1), name(2), RunningPosition(), arguments,
                                                 FuncTab, VarTab, DefTab};
         return storm::natives::callNativeExt(func_code - FUNC_NATIVE_EXT_BASE, call, pVResult);
     }

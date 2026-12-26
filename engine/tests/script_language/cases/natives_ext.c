@@ -28,6 +28,17 @@ int test_smart_sort()
 	return GetAttributeName(first) == "r2" && GetAttributeName(last) == "r1";
 }
 
+// a record keeps its name where the sort moved it
+int test_smart_sort_names()
+{
+	object list;
+	list.r1.price = "30";
+	list.r2.price = "5";
+	list.r3.price = "12";
+	SmartSort(&list, "price", "int", true, 0, "r");
+	return sti(list.r1.price) == 30 && sti(list.r2.price) == 5 && sti(list.r3.price) == 12;
+}
+
 int test_sprintf()
 {
 	return Sprintf("%d/%s/%.1f", 4, "x", 2.25) == "4/x/2.2";
