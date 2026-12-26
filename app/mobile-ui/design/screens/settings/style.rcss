@@ -7,6 +7,9 @@ s-settings .se-page { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: @{s
 /* one column read down; side by side only where each keeps a name and its control on one line (tablets) */
 s-settings .se-cols { display: flex; flex-direction: row; flex-wrap: wrap; column-gap: 32dp; row-gap: @{space.sm}dp; }
 s-settings .se-col { flex: 1 1 @{spec.colMin}dp; min-width: 0; display: flex; flex-direction: column; }
+/* groups that are a row to another page beside an open one: one column in the groups' order, no hole beside the rows */
+s-settings .se-cols.one { flex-direction: column; flex-wrap: nowrap; max-width: @{spec.oneMax}dp; }
+s-settings .se-cols.one .se-col { flex: 0 0 auto; }
 /* a group heading inside a column: as far from the row above as a column's title is from the top of the page */
 s-settings .se-group { display: block; padding-top: @{space.sm}dp; }
 @media (max-width: 700dp) { s-settings .se-page { padding-left: 14dp; padding-right: 14dp; } }

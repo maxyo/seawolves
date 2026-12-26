@@ -10,6 +10,7 @@
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   },
   "constants": {
-    "colMin": 460
+    "colMin": 460,
+    "oneMax": 720
   }
 }

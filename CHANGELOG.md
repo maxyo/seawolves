@@ -390,6 +390,7 @@
   склада и добычи не обрезаны, над ценами стоят слова, а не многоточия.
 - Caribbean Legend: на верфи под листом ремонта больше не торчит лишняя полоска «Итого»; в сравнении кораблей команда
   написана одинаково у обоих.
+- Caribbean Legend, планшет: в настройках разделы идут одной колонкой, без пустой половины слева.
 
 **English**
 
@@ -797,6 +798,7 @@
   of a storage and of loot are not cut, and words stand over the prices instead of dots.
 - Caribbean Legend: no loose "Total" strip under the shipyard's repair sheet; the crew is written alike for both ships
   in their comparison.
+- Caribbean Legend on a tablet: the sections of the settings stand in one column, with no empty half at the left.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
