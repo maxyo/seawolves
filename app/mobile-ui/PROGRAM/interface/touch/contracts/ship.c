@@ -33,8 +33,10 @@
 //     accept.{label, can, reason}}
 //   cannons (absent: the guns' window closed).{title, fitted, stock.{label, count}, calibres.c<k>.{key (the game's
 //     good of the guns), label, sub, image, count, selected, can}, sides.s<k>.{key ("bow", "port", "starboard",
-//     "stern"), now, most, can, text (the game's words of the side, "" none), set (absent: none).{label, can} (the
-//     game's one button of the side: the chosen guns fitted, or taken off a full side)}, fit, remove, ok (absent:
+//     "stern"), now, most, can, text (the game's words of the side, "" none)}, places.p<k> (a window that fits a whole
+//     place at once has these for the sides).{key, label, text (the guns there as the game describes them, "" none),
+//     now, most, can (the chosen guns can be set), off.{label, can (false: no guns there)}}, chosen (with places:
+//     guns of the hold are chosen), fit, remove, ok (absent:
 //     none).{label, can, reason}}
 extern void TouchAdpShip_State(aref ui, aref out);
 extern void TouchAdpShip_Ship(aref ui, int ship);              // ships s<k>
@@ -54,7 +56,8 @@ extern void TouchAdpShip_Overboard(aref ui);
 extern void TouchAdpShip_Mine(aref ui);
 extern void TouchAdpShip_Calibre(aref ui, int calibre);        // cannons calibres c<k>
 extern void TouchAdpShip_Side(aref ui, int side, int guns);    // cannons sides s<k> set to `guns`
-extern void TouchAdpShip_SideSet(aref ui, int side);           // the set button of cannons sides s<k> pressed
+extern void TouchAdpShip_PlaceSet(aref ui, string place);      // the chosen guns set at the place of this key
+extern void TouchAdpShip_PlaceOff(aref ui, string place);      // the guns of that place taken off
 extern void TouchAdpShip_Fit(aref ui);
 extern void TouchAdpShip_RemoveGuns(aref ui);
 extern void TouchAdpShip_GunsOk(aref ui);

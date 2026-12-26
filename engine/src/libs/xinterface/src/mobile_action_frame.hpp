@@ -10,7 +10,7 @@ namespace storm::mobile
 {
 // What became of one widget action of the touch UI (XINTERFACE::MobileApplyAction). The UI gets
 // the answer: applied once the action's script events have run (the model that follows shows its
-// result), refused with the reason at once. A deferred action is answered when it is retried.
+// result), refused with the reason after the frame's model. A deferred action is answered when it is retried.
 struct ActionOutcome
 {
     enum State

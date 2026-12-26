@@ -3682,6 +3682,1795 @@
     "send REMOVE_OK_OFFICER press ",
     "hold"
    ]
+  },
+  {
+   "name": "the guns' window fits whole places: the hold's guns set at the bow, both broadsides taken off at once",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "CANNONS_CAPTION",
+     "type": "text",
+     "label": "xxxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_L",
+     "type": "text",
+     "label": "cannonl xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_R",
+     "type": "text",
+     "label": "cannonr xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_F",
+     "type": "text",
+     "label": "xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_L",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_R",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "SET_CANNONS_F",
+     "type": "button",
+     "label": "xxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_RL",
+     "type": "button",
+     "label": "xxxxxxxx xxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_B",
+     "type": "button",
+     "label": "xxxxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANNONS_OK",
+     "type": "button",
+     "label": "xx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANNONS_TABLE",
+     "type": "choice",
+     "label": "xxxx xxxxxxx\t14",
+     "value": "1",
+     "index": 0,
+     "actions": [
+      "select"
+     ],
+     "cells": [
+      {
+       "text": "xxxx xxxxxxx",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {
+          "kind": "atlas",
+          "group": "GOODS",
+          "image": "Cannon_3"
+         }
+        }
+       ]
+      },
+      {
+       "text": "14"
+      }
+     ],
+     "columnHeaders": [
+      "xxxxxx x xxxxx",
+      "xxx-xx"
+     ]
+    }
+   ],
+   "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "cannons-ok",
+       "label": "xx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "calibres": {
+      "count": "xxx-xx",
+      "empty": "<ship.no_spare_guns>",
+      "label": "xxxxxx x xxxxx",
+      "rows": [
+       {
+        "cells": [
+         {
+          "image": {
+           "kind": "item",
+           "texture": "atlas:GOODS/Cannon_3"
+          },
+          "sub": "",
+          "text": "xxxx xxxxxxx"
+         },
+         "14"
+        ],
+        "id": "10",
+        "selected": true
+       }
+      ]
+     },
+     "places": [
+      {
+       "count": "1 / 2",
+       "id": "place-bow",
+       "off": {
+        "disabled": false,
+        "id": "unfit-bow",
+        "label": "Remove that",
+        "none": false
+       },
+       "set": true,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx"
+      },
+      {
+       "count": "10 / 10",
+       "id": "place-broadside",
+       "off": {
+        "disabled": false,
+        "id": "unfit-broadside",
+        "label": "Remove that",
+        "none": false
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx xxxxxx"
+      }
+     ],
+     "placesHint": "<ship.place_guns>",
+     "sides": [],
+     "stockActions": [],
+     "subtitle": "",
+     "title": "xxxxxxxxxx xxxxxxxx"
+    },
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     }
+    ],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [
+    [
+     "place-bow",
+     "",
+     ""
+    ],
+    [
+     "unfit-broadside",
+     "",
+     ""
+    ],
+    [
+     "cannons-ok",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send SET_CANNONS_F press ",
+    "hold",
+    "hold",
+    "send CANNONS_OK press ",
+    "hold"
+   ],
+   "after": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "cannons-ok",
+       "label": "xx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "calibres": {
+      "count": "xxx-xx",
+      "empty": "<ship.no_spare_guns>",
+      "label": "xxxxxx x xxxxx",
+      "rows": [
+       {
+        "cells": [
+         {
+          "image": {
+           "kind": "item",
+           "texture": "atlas:GOODS/Cannon_3"
+          },
+          "sub": "",
+          "text": "xxxx xxxxxxx"
+         },
+         "14"
+        ],
+        "id": "10",
+        "selected": true
+       }
+      ]
+     },
+     "places": [
+      {
+       "count": "1 / 2",
+       "id": "place-bow",
+       "off": {
+        "disabled": false,
+        "id": "unfit-bow",
+        "label": "Remove that",
+        "none": false
+       },
+       "set": true,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx"
+      },
+      {
+       "count": "0 / 10",
+       "id": "place-broadside",
+       "off": {
+        "disabled": true,
+        "id": "unfit-broadside",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": true,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx xxxxxx"
+      }
+     ],
+     "placesHint": "<ship.place_guns>",
+     "sides": [],
+     "stockActions": [],
+     "subtitle": "",
+     "title": "xxxxxxxxxx xxxxxxxx"
+    },
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     }
+    ],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "game": {
+    "xi_refCharacter.index": 1,
+    "currentCannonGoodIdx": 10
+   }
+  },
+  {
+   "name": "the guns' window with no guns in the hold: a place takes none, what stands there comes off",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "CANNONS_CAPTION",
+     "type": "text",
+     "label": "xxxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_L",
+     "type": "text",
+     "label": "cannonl xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_R",
+     "type": "text",
+     "label": "cannonr xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_F",
+     "type": "text",
+     "label": "xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_L",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_R",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "SET_CANNONS_F",
+     "type": "button",
+     "label": "xxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_RL",
+     "type": "button",
+     "label": "xxxxxxxx xxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_B",
+     "type": "button",
+     "label": "xxxxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANNONS_OK",
+     "type": "button",
+     "label": "xx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "cannons-ok",
+       "label": "xx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "calibres": {
+      "count": "",
+      "empty": "<ship.no_spare_guns>",
+      "label": "",
+      "rows": []
+     },
+     "places": [
+      {
+       "count": "1 / 2",
+       "id": "place-bow",
+       "off": {
+        "disabled": false,
+        "id": "unfit-bow",
+        "label": "Remove that",
+        "none": false
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx"
+      },
+      {
+       "count": "0 / 10",
+       "id": "place-broadside",
+       "off": {
+        "disabled": true,
+        "id": "unfit-broadside",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx xxxxxx"
+      }
+     ],
+     "placesHint": "",
+     "sides": [],
+     "stockActions": [],
+     "subtitle": "",
+     "title": "xxxxxxxxxx xxxxxxxx"
+    },
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     }
+    ],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [
+    [
+     "unfit-bow",
+     "",
+     ""
+    ],
+    [
+     "window-close",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "hold",
+    "send CANNONS_OK press ",
+    "hold"
+   ],
+   "after": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "cannons-ok",
+       "label": "xx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "calibres": {
+      "count": "",
+      "empty": "<ship.no_spare_guns>",
+      "label": "",
+      "rows": []
+     },
+     "places": [
+      {
+       "count": "0 / 2",
+       "id": "place-bow",
+       "off": {
+        "disabled": true,
+        "id": "unfit-bow",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx"
+      },
+      {
+       "count": "0 / 10",
+       "id": "place-broadside",
+       "off": {
+        "disabled": true,
+        "id": "unfit-broadside",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx xxxxxx"
+      }
+     ],
+     "placesHint": "",
+     "sides": [],
+     "stockActions": [],
+     "subtitle": "",
+     "title": "xxxxxxxxxx xxxxxxxx"
+    },
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     }
+    ],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "game": {
+    "xi_refCharacter.index": 1,
+    "currentCannonGoodIdx": 10
+   }
+  },
+  {
+   "name": "the guns' window with guns in the hold and none of them chosen: it asks to choose, no place takes any",
+   "capability": "ship",
+   "like": 0,
+   "with": [
+    {
+     "node": "CANNONS_CAPTION",
+     "type": "text",
+     "label": "xxxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_L",
+     "type": "text",
+     "label": "cannonl xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_R",
+     "type": "text",
+     "label": "cannonr xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_TEXT_F",
+     "type": "text",
+     "label": "xx xxxxxxxxx xxxxxxxx",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_L",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "CANNONS_QTY_R",
+     "type": "text",
+     "label": "5",
+     "index": 0
+    },
+    {
+     "node": "SET_CANNONS_F",
+     "type": "button",
+     "label": "xxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_RL",
+     "type": "button",
+     "label": "xxxxxxxx xxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "SET_CANNONS_B",
+     "type": "button",
+     "label": "xxxxxxxxxx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANNONS_OK",
+     "type": "button",
+     "label": "xx",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    },
+    {
+     "node": "CANNONS_TABLE",
+     "type": "choice",
+     "label": "xxxx xxxxxxx\t14",
+     "value": "1",
+     "index": 0,
+     "actions": [
+      "select"
+     ],
+     "cells": [
+      {
+       "text": "xxxx xxxxxxx",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {
+          "kind": "atlas",
+          "group": "GOODS",
+          "image": "Cannon_3"
+         }
+        }
+       ]
+      },
+      {
+       "text": "14"
+      }
+     ],
+     "columnHeaders": [
+      "xxxxxx x xxxxx",
+      "xxx-xx"
+     ]
+    }
+   ],
+   "props": {
+    "alerts": [
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:LAND_TARGET/town"
+      },
+      "text": "[ShipAlert.txt:where_is_my_ship_header]",
+      "title": "[ShipAlert.txt:where_is_my_ship_text]",
+      "wrong": false
+     },
+     {
+      "image": {
+       "kind": "atlas",
+       "texture": "atlas:GOODS/food"
+      },
+      "text": "[ShipAlert.txt:low_food_text]",
+      "title": "[ShipAlert.txt:low_food_header]",
+      "wrong": true
+     }
+    ],
+    "card": {
+     "about": false,
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "gauges": [
+     {
+      "icon": "hull",
+      "kind": "health",
+      "label": "<ship.hull>",
+      "low": false,
+      "rest": " <common.of> 4 000",
+      "text": "3 000",
+      "value": 75
+     },
+     {
+      "icon": "sail-full",
+      "kind": "sails",
+      "label": "<ship.sails>",
+      "low": false,
+      "rest": " <common.of> 100",
+      "text": "90",
+      "value": 90
+     },
+     {
+      "icon": "crew",
+      "kind": "crew",
+      "label": "<ship.crew>",
+      "low": false,
+      "rest": " <common.of> 150",
+      "text": "100",
+      "value": 66
+     },
+     {
+      "icon": "capacity",
+      "kind": "brass",
+      "label": "<ship.tab_cargo>",
+      "low": false,
+      "rest": " <common.of> 6 780",
+      "text": "496",
+      "value": 7
+     }
+    ],
+    "headerSection": "ship",
+    "headerSections": " ship hero journal tradebook nations items ",
+    "papers": [
+     {
+      "icon": "sail-full",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": "",
+      "value": "xxxxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxx. xxxxxxxx",
+      "rest": "",
+      "value": "9,9 xxxx"
+     },
+     {
+      "icon": "speed",
+      "image": null,
+      "label": "xxxxxxxx",
+      "rest": "",
+      "value": "8,2 xxxx"
+     },
+     {
+      "icon": "maneuver",
+      "image": null,
+      "label": "xxxxxxxxxxxxx",
+      "rest": "",
+      "value": "xxxxxxxxxxxx"
+     },
+     {
+      "icon": "caliber",
+      "image": null,
+      "label": "xxxxxx",
+      "rest": " <common.of> 16 xxxxxx",
+      "value": "12"
+     },
+     {
+      "icon": "money",
+      "image": null,
+      "label": "xxxxxxxxxx",
+      "rest": "",
+      "value": "23 306 xxxx"
+     },
+     {
+      "icon": "",
+      "image": null,
+      "label": "xxxx xxxxxxx",
+      "rest": " <common.of> 110",
+      "value": "110"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Balls"
+      },
+      "label": "Good Balls",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Bombs"
+      },
+      "label": "Good Bombs",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Grapes"
+      },
+      "label": "Good Grapes",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Knippels"
+      },
+      "label": "Good Knippels",
+      "rest": "",
+      "value": "x�xx"
+     },
+     {
+      "icon": "",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:GOODS/Powder"
+      },
+      "label": "Good Powder",
+      "rest": "",
+      "value": "x�xx"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "cannons-ok",
+       "label": "xx",
+       "reason": "",
+       "variant": "primary"
+      }
+     ],
+     "calibres": {
+      "count": "xxx-xx",
+      "empty": "<ship.no_spare_guns>",
+      "label": "xxxxxx x xxxxx",
+      "rows": [
+       {
+        "cells": [
+         {
+          "image": {
+           "kind": "item",
+           "texture": "atlas:GOODS/Cannon_3"
+          },
+          "sub": "",
+          "text": "xxxx xxxxxxx"
+         },
+         "14"
+        ],
+        "id": "10",
+        "selected": false
+       }
+      ]
+     },
+     "places": [
+      {
+       "count": "0 / 2",
+       "id": "place-bow",
+       "off": {
+        "disabled": true,
+        "id": "unfit-bow",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx"
+      },
+      {
+       "count": "0 / 10",
+       "id": "place-broadside",
+       "off": {
+        "disabled": true,
+        "id": "unfit-broadside",
+        "label": "Remove that",
+        "none": true
+       },
+       "set": false,
+       "text": "xx xxxxxxxxx xxxxxxxx",
+       "title": "xxxxxxxx xxxxxx"
+      }
+     ],
+     "placesHint": "<ship.choose_guns>",
+     "sides": [],
+     "stockActions": [],
+     "subtitle": "",
+     "title": "xxxxxxxxxx xxxxxxxx"
+    },
+    "shipActions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ship-guns",
+      "label": "xxxxx",
+      "sub": "20 xxxxxx"
+     }
+    ],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx",
+    "traits": [
+     {
+      "id": "trait-0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/special0"
+      },
+      "meta": "Trait heading SHIP_PERK1",
+      "title": "Trait name"
+     },
+     {
+      "id": "trait-1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:PERKS_SHIPS/trait02"
+      },
+      "meta": "Trait heading SHIP_PERK2",
+      "title": "Trait name"
+     }
+    ]
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [],
+   "calls": [],
+   "game": {
+    "xi_refCharacter.index": 1,
+    "currentCannonGoodIdx": 4
+   }
   }
  ]
 }

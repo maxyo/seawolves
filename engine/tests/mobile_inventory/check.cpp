@@ -127,5 +127,37 @@ int main()
     assert(MobileTableRowId("TABLE_ITEMS", row, &characters).empty());
     assert(MobileTableRowId("TABLE_ITEMS", row, nullptr).empty());
     assert(InventorySelectedRowId(nullptr, &characters).empty());
+    // A window that moves a person's items names its rows by item and person, the same in either of its lists.
+    {
+        ATTRIBUTES window(codec);
+        auto *people = window.CreateAttribute("CHARACTERS_SCROLL", nullptr);
+        people->SetAttribute("current", "0");
+        people->CreateAttribute("pic1", nullptr)->SetAttribute("character", "7");
+        for (const auto *list : {"TABLE_LIST", "TABLE_LIST2"})
+        {
+            auto *rows = window.CreateAttribute(list, nullptr);
+            rows->SetAttribute("select", "0");
+            rows->CreateAttribute("tr1", nullptr)->SetAttribute("index", "42");
+        }
+        window.GetAttributeClass("TABLE_LIST2")->SetAttribute("select", "1");
+        for (const std::string screen : {"itemstrade", "itemsbox", "items_exchange"})
+        {
+            const std::string id = "commerce:" + screen + ":item:42:owner:7:role:0";
+            for (const auto *list : {"TABLE_LIST", "TABLE_LIST2"})
+            {
+                assert(LeasedTableIdentityRequired(screen, list));
+                assert(InterfaceTableRowId(screen, list, window.GetAttributeClass(list)->GetAttributeClass("tr1"),
+                                           &window) == id);
+            }
+            assert(CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, id));
+            // a row selected in the first list too does not hide the second's
+            window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "43");
+            window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "1");
+            assert(CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, id));
+            assert(!CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, "commerce:" + screen + ":item:44:owner:7:role:0"));
+            window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "42");
+            window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "0");
+        }
+    }
     std::cout << "PASS inventory production identity and publication capabilities\n";
 }

@@ -13,6 +13,7 @@
 //   people.p<k>.{label, word (the game's), bar (0..100)}: the hero's standing with others than the nations
 //   flags (a flag can be chosen now); apply (absent: none).{label, can, reason}: raising the chosen flag
 //   help.{standing, flag}: the game has a help text of that part
+//   said (why the game refused the last tap, told in this State only; "" nothing)
 //   facts.f<k>.{title, count (absent: none).{label, now, most}, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,
 //     image.{kind, group, image}}}: the window's further figures as it shows them (the squadron's power, the threat)
 extern void TouchAdpNations_State(aref ui, aref out);

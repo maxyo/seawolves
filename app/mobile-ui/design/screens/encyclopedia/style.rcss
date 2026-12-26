@@ -9,6 +9,8 @@ s-encyclopedia .en-rail c-list-row { flex: 0 0 auto; gap: 8dp; padding: 4dp 10dp
     s-encyclopedia .en-rail .lr-lead { display: none; }
 }
 s-encyclopedia .en-list { flex: 0 0 auto; width: 30%; max-width: 360dp; height: 100%; }
+/* a section the game keeps empty: no blank sheet beside its list */
+s-encyclopedia .en-list.bare { flex: 1 1 0; max-width: none; }
 s-encyclopedia .en-search { flex: 0 0 auto; }
 s-encyclopedia .en-search c-field > .head { display: none; }
 s-encyclopedia .en-search c-field > .line { gap: 0; }

@@ -210,6 +210,17 @@
 - Caribbean Legend: в море под компасом снова видны дата и время, а название места над ним больше не обрезано.
 - Caribbean Legend: сообщения игры («Выход на карту невозможен…», «Получен предмет…») приходят обычными уведомлениями
   вверху экрана, а не мелкой строкой под компасом и кнопками.
+- Caribbean Legend: сундуки, обыск тел и обмен вещами на телефоне работают: касание вещи или раздела больше не
+  закрывает окно, а выбирается та вещь, которой коснулись.
+- Caribbean Legend: вопрос игры «торговец не может заплатить всё» при продаже и вопрос о снятии офицера с должности
+  видны на телефоне, на них можно ответить.
+- Обмен между кораблями: пустая вкладка товаров или орудий так и пишет: «Пусто».
+- Caribbean Legend, мобильный интерфейс: окно орудий показывает нос, борта и корму по строке: какие пушки стоят, в каком
+  они состоянии и сколько их. Касание ставит пушки, выбранные в трюме, «Снять» убирает их.
+- Мобильный интерфейс: цифры в шапке экрана больше не выходят за его край, когда число становится длиннее; сообщение
+  поверх экрана лежит на подложке и не мешается с его словами; в «Прочее» нет пустых строк и пустой полосы внизу;
+  касание по листу атласа в Caribbean Legend не меняет экран на упрощённый.
+- Экран наций: если флаг вам недоступен или сменить его сейчас нельзя, экран говорит об этом.
 - Caribbean Legend: при обмене и осмотре сундука виден вес вещей у вас и у другого; при выборе капитана навыки названы
   так, как их называет сама игра.
 - Отношения держав: флаги корабля крупнее, выбранный обведён латунным кольцом.
@@ -588,6 +599,17 @@
 - Caribbean Legend: at sea the date and time are shown under the radar again, and the place's name over it is not cut.
 - Caribbean Legend: the game's messages ("Cannot leave for the map…", "Item received…") come as notices at the top of
   the screen, not as a small line under the radar and the buttons.
+- Caribbean Legend, phone: chests, searched bodies and the exchange of items work: a tap on an item or a section no
+  longer closes the window, and the item tapped is the one chosen.
+- Caribbean Legend, phone: the game's question when a merchant cannot pay for the whole sale, and the one before an
+  officer leaves a post, are shown and can be answered.
+- The exchange between ships: an empty tab of goods or guns says so.
+- Caribbean Legend, touch interface: the guns window shows the bow, the broadsides and the stern in a row each: which
+  guns stand there, their condition and their number. A tap fits the guns chosen in the hold, "Remove" takes them off.
+- Touch interface: a header's figure no longer runs over the screen's edge when its number grows longer; a message over
+  a screen lies on a plate and does not mix with the screen's words; the Other menu has no empty rows and no empty strip
+  below them; a tap on a sheet of Caribbean Legend's atlas no longer replaces the screen with a plain one.
+- The nations screen says so when a flag is not open to you or cannot be changed now.
 - Caribbean Legend: an exchange and a chest show the weight you and the other side carry; the choice of a captain names
   the skills as the game itself does.
 - Nations: the ship's flags are larger, a brass ring round the chosen one.

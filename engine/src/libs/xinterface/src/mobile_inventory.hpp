@@ -43,6 +43,12 @@ inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTR
            ":role:" + std::to_string(*role);
 }
 
+// The windows that move one person's items (CHARACTERS_SCROLL), not a ship's goods.
+inline bool PersonalItemsScreen(std::string_view screen)
+{
+    return screen == "itemstrade" || screen == "itemsbox" || screen == "items_exchange";
+}
+
 // Stock commerce TABLE_LIST rows identify goods/items through `index`, not
 // UserData.ID. The selector is part of identity: the same good on another
 // companion or passenger is a different operation. Screen lifetime is carried
@@ -51,8 +57,8 @@ inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTR
 inline bool CommerceTable(std::string_view screen, std::string_view node)
 {
     return (node == "TABLE_LIST" || node == "TABLE_LIST2") &&
-           (screen == "store" || screen == "storage" || screen == "contraband" || screen == "cannons" ||
-            screen == "itemstrade" || screen == "itemsbox" || screen == "colonycapture");
+           (PersonalItemsScreen(screen) || screen == "store" || screen == "storage" || screen == "contraband" ||
+            screen == "cannons" || screen == "colonycapture");
 }
 
 // The ship screen's hold (ship.c FillGoodsTable): a row opens the drop-overboard window of its
@@ -146,7 +152,7 @@ inline std::string InterfaceTableRowId(std::string_view screen, std::string_view
                                 interfaceRoot ? interfaceRoot->GetAttributeClass("CHARACTERS_SCROLL") : nullptr);
     if (!row || !interfaceRoot)
         return {};
-    const bool personal = screen == "itemstrade" || screen == "itemsbox";
+    const bool personal = PersonalItemsScreen(screen);
     const auto item = InventoryNumber(row->GetAttribute("index"));
     auto *selector = interfaceRoot->GetAttributeClass(personal ? "CHARACTERS_SCROLL" : "SHIPS_SCROLL");
     const auto role =
@@ -168,8 +174,8 @@ inline bool CommerceQuantityNode(std::string_view node)
            node == "REMOVE_BUTTON" || node == "REMOVE_ALL_BUTTON";
 }
 
-// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one. With
-// two lists the game selects in one and clears the other's selection.
+// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one, in
+// either list of a window with two (Caribbean Legend may leave a row selected in both).
 inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node, ATTRIBUTES *interfaceRoot,
                                   const std::string &guard)
 {
@@ -184,7 +190,8 @@ inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node
             continue;
         const auto id = InterfaceTableRowId(screen, list, table->GetAttributeClass("tr" + std::to_string(*selected)),
                                             interfaceRoot);
-        return !id.empty() && guard == id;
+        if (!id.empty() && guard == id)
+            return true;
     }
     return false;
 }

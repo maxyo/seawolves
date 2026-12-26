@@ -118,12 +118,22 @@ int TouchLegTrade_Open(aref ui)
 	if (!TouchLegLib_Window(model)) return -1;
 	int k = TouchLegTrade_Selected();
 	if (k >= 0) return k;
-	if (CheckAttribute(ui, "data.panel"))
-	{
-		if (sti(ui.data.panel)) return -1;
-	}
-	UiError("trade: the amount window is open on no row of the game's lists");
+	if (!TouchLegTrade_Panel(ui)) UiError("trade: the amount window is open on no row of the game's lists");
 	return -1;
+}
+
+// The binding's data.panel: the amount window is a part of the game's window.
+bool TouchLegTrade_Panel(aref ui)
+{
+	if (!CheckAttribute(ui, "data.panel")) return false;
+	return sti(ui.data.panel);
+}
+
+// The amount window closes by itself. A panel has nothing to close: where the game still shows its cancel (Caribbean
+// Legend's items exchange), that button leaves the whole window.
+bool TouchLegTrade_Closes(aref ui, aref model)
+{
+	return !TouchLegTrade_Panel(ui) && CheckAttribute(model, "QTY_CANCEL_BUTTON");
 }
 
 // A row's trade type: its store's TradeType of the row's good (store.c's refStore, a global of the open interface),
@@ -193,6 +203,34 @@ void TouchLegTrade_Rows(aref data, aref model, aref out)
 		aref columns;
 		makearef(columns, data.second);
 		if (CheckAttribute(model, columns.node + ".rows")) TouchLegTrade_List(data, columns, columns.node, model, list, &goods);
+		TouchLegTrade_OneSelected(list);
+	}
+}
+
+// Caribbean Legend selects the first row of both lists on a change of section or person: the row its amount window
+// moves is the one of its current good.
+void TouchLegTrade_OneSelected(aref list)
+{
+	int first = TouchLegTrade_Selected();
+	int current = first;
+	int several = 0;
+	int k;
+	aref at;
+	for (k = 0; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+	{
+		at = TouchLegTrade_At(k);
+		if (!CheckAttribute(at, "selected")) continue;
+		several++;
+		if (several > 1 && sti(at.good) == UiGameInt("iCurGoodsIdx")) current = k;
+	}
+	if (several < 2) return;
+	for (k = first; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+	{
+		at = TouchLegTrade_At(k);
+		if (k == current || !CheckAttribute(at, "selected")) continue;
+		DeleteAttribute(at, "selected");
+		at = GetAttributeN(list, k);
+		at.selected = false;
 	}
 }
 
@@ -608,7 +646,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	makearef(sides, out.sides);
 	TouchLegLib_Choices(model, data.owners, sides);
 	// (an amount window without one, a panel always open on the selected row, follows the switch by itself)
-	out.switch = open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON");
+	out.switch = open < 0 || !TouchLegTrade_Closes(ui, model);
 	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegLib_TabIcons(data, "tabIcons", out);
@@ -619,6 +657,15 @@ void TouchAdpTrade_State(aref ui, aref out)
 	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
+	object set;
+	if (TouchLegLib_Question(model, &set))
+	{
+		object asked;
+		TouchLegLib_Asked(model, &asked);
+		out.question.text = asked.question;
+		out.question.yes = TouchLib_Trim(TouchLegLib_Label(model, set.yes));
+		out.question.no = TouchLib_Trim(asked.no);
+	}
 	out.waits = TouchLegTrade_Follow(ui, out);
 	if (sti(out.waits)) UiAwait();
 }
@@ -633,6 +680,11 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 	string name = TouchLegTrade.name;
 	int side = sti(TouchLegTrade.side);
 	if (step == "" || answer == "waiting") return false;
+	if (CheckAttribute(out, "question")) // the move goes on by the player's answer
+	{
+		TouchLegTrade_Step("", "", "", -1);
+		return false;
+	}
 	int open = -1;
 	if (CheckAttribute(out, "deal")) open = sti(out.deal.row);
 	aref row;
@@ -682,7 +734,7 @@ string TouchLegTrade_Cancel(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
 	int open = TouchLegTrade_Open(ui);
-	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return "";
+	if (open < 0 || !TouchLegTrade_Closes(ui, model)) return "";
 	TouchLegLib_Cancel(TouchLegTrade_Key(ui, open));
 	return TouchLegTrade_Name(ui, open);
 }
@@ -708,6 +760,11 @@ void TouchAdpTrade_Commit(aref ui, int amount)
 	string key = row.id;
 	TouchLegLib_Confirm(model, amount, key);
 	TouchLegTrade_Step("again", key, "", -1);
+}
+
+void TouchAdpTrade_Answer(aref ui, bool yes)
+{
+	UiSend(TouchLegLib_Reply(TouchLegLib_Model(ui), yes), "press", "");
 }
 
 // The game's window takes the amount and answers it clamped (State's deal.amount).
@@ -805,6 +862,6 @@ void TouchAdpTrade_Leave(aref ui)
 	TouchLegTrade_Step("", "", "", -1);
 	aref model = TouchLegLib_Model(ui);
 	string leave = TouchLegLib_Exit(model, "EXIT_BTN");
-	if (TouchLegLib_Window(model) && CheckAttribute(model, "QTY_CANCEL_BUTTON")) UiBack(leave);
+	if (TouchLegLib_Window(model) && TouchLegTrade_Closes(ui, model)) UiBack(leave);
 	UiBack(leave);
 }

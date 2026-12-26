@@ -2804,6 +2804,7 @@
      ],
      "label": "<transfer.cargo>",
      "quick": "hand",
+     "empty": "<trade.empty>",
      "rows": []
     },
     "modal": null,

@@ -52,6 +52,17 @@ void TouchTrade_Build()
 	TouchLib_Stepper(view, sides, sti(TouchTrade.current), sti(game.switch));
 	TouchTrade_Stats(game, look, view);
 	TouchTrade_Primary(game, &deal, view);
+	if (CheckAttribute(game, "question"))
+	{
+		object confirm = {text = game.question.text, yes = game.question.yes, no = game.question.no};
+		if (confirm.no == "") confirm.no = UiText("common.cancel");
+		aref asked;
+		makearef(asked, view.confirm);
+		CopyAttributes(asked, &confirm);
+		UiOn("confirm-confirm", "");
+		UiOn("confirm-cancel", "");
+		UiModal("confirm", "confirm-cancel");
+	}
 	UiOn("header-back", "");
 	TouchLib_Next(view, game);
 	UiShow(view);
@@ -61,7 +72,7 @@ void TouchTrade_Build()
 // again after a move that closed it (TouchTrade_Moved); a window may select its first row a frame after its list came.
 void TouchTrade_Opening(aref ui, aref game)
 {
-	if (UiAnswer() == "waiting") return;
+	if (UiAnswer() == "waiting" || CheckAttribute(game, "question")) return;
 	if (sti(TouchTrade.takeAll))
 	{
 		TouchTrade.takeAll = false;
@@ -507,6 +518,14 @@ void TouchTrade_Tap()
 	aref game;
 	makearef(game, TouchTrade.game);
 	if (id == "header-back") { TouchAdpTrade_Leave(ui); return; }
+	if (id == "confirm-confirm" || id == "confirm-cancel")
+	{
+		if (!CheckAttribute(game, "question")) return; // answered since the frame the player tapped
+		TouchTrade_Moved();
+		TouchAdpTrade_Answer(ui, id == "confirm-confirm");
+		UiHold();
+		return;
+	}
 	if (id == "next") { TouchAdpTrade_Next(ui); return; }
 	if (id == "deal-offer") { TouchAdpTrade_Offer(ui, sti(value)); UiHold(); return; }
 	if (id == "deal-commit") { TouchAdpTrade_Commit(ui, sti(value)); UiHold(); return; }

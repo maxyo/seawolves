@@ -3,7 +3,8 @@
   "nodeSets": {
     "goods-head": [
       ["TABLE_LIST", "choice|table", true], ["EXIT_BTN", "button"], ["STORECAPTION1", "text"],
-      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"]
+      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"],
+      ["TABLE_ADD_BUTTON*", "button"], ["TABLE_REMOVE_BUTTON*", "button"]
     ],
     "goods-box": [
       ["TABBTN_*", "image|button"], ["TABSTR_*", "text"], ["GETALL_BUTTON", "button"], ["ANDROID_TAKE_ALL", "button"],
@@ -15,6 +16,10 @@
     ],
     "item-figures": [
       ["TABLE_ITEM_STATS", "choice|table"], ["ITEM_WEIGHT_VALUE", "text"], ["DESCRIPTOR_*", "text"]
+    ],
+    "popup": [
+      ["OK_BUTTON_CONFIRMATION_POPUP", "button"], ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"],
+      ["TEXT_CONFIRMATION_POPUP", "text"], ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
     ],
     "qty-window": [
       ["QTY_EDIT", "edit"], ["QTY_OK_BUTTON", "button"], ["QTY_CANCEL_BUTTON", "button"], ["QTY_ADD_BUTTON", "button"],
@@ -763,9 +768,7 @@
             ["BUTTON_SELL", "button"], ["BUTTON_REPAIR", "button"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], ["STORECAPTION", "heading|text"], ["OUR_GOLD", "text"],
             ["INFO_CAPTION", "text|heading"], ["BUYSELL_PRICE", "text"], ["CHECKBOX_*", "check"],
-            ["REPAIR_MONEY_TEXT", "text"], ["REPAIR_TIME_TEXT", "text"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
-            ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
-            ["RICH_TEXT_CONFIRMATION_POPUP", "text"], ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
+            ["REPAIR_MONEY_TEXT", "text"], ["REPAIR_TIME_TEXT", "text"], "@popup", ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
             ["PAINT_OK", "button"], ["PAINT_OK2", "button"], ["PAINT_CANCEL", "button"], ["MAIN_BACK", "image"], ["SHIP_BIG_PICTURE", "image"],
             ["MAIN_CHARACTER_PICTURE", "image"], ["TABLE_OTHER", "choice|table"], ["HERO_NAME", "text"],
             ["HERO_RANK", "text"], ["SHIP_RANK", "text"], ["EDIT_BOX", "edit"], ["FRAME_INFO_CAPTION", "text|heading"],
@@ -856,9 +859,7 @@
             ["MAIN_HERO_NAME", "text"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
             ["MAIN_CHARACTER_PICTURE*", "image"], ["SHIP_BIG_PICTURE*", "image"], ["EB", "button"],
             ["KEY_STRS", "text"], ["SHIP_PERK*", "image"], ["SHIP_AUDIT_STAMP*", "image"], ["SUPPLY*", "image"],
-            ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
-            ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
-            ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
+            "@popup"
           ],
           "data": {"own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 5, "packs": true, "packWeight": -1,
                    "items": false, "goods": true, "pieces": false, "types": false,
@@ -934,13 +935,16 @@
             ["SHIP_PERK*", "image"], ["TABLE_SUPPLIES", "choice|table"], ["SUPPLYGOLD", "image"], ["BAR_Crew*", "image"],
             ["CANNONS_*", "text|button|image|table|choice"], ["CANNON_*", "text|image"], ["cannon*", "image"],
             ["SET_CANNONS_*", "button"], ["BORT_LAYOUT_*", "image"], ["TABLE_CANNON_STATS", "choice|table"],
-            ["PICTURE_CANNONS_WEIGHT", "image"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
-            ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
-            ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
+            ["PICTURE_CANNONS_WEIGHT", "image"], "@popup"
           ],
           "data": {
             "hold": "TABBTN_2",
-            "sideSets": {"F": "SET_CANNONS_F", "L": "SET_CANNONS_RL", "R": "SET_CANNONS_RL", "B": "SET_CANNONS_B"}
+            "places": {
+              "bow": {"set": "SET_CANNONS_F", "text": "CANNONS_TEXT_F", "borts": {"b0": "cannonf"}},
+              "broadside": {"set": "SET_CANNONS_RL", "text": "CANNONS_TEXT_L", "borts": {"b0": "cannonl", "b1": "cannonr"}},
+              "stern": {"set": "SET_CANNONS_B", "text": "CANNONS_TEXT_B", "borts": {"b0": "cannonb"}}
+            },
+            "chosen": "currentCannonGoodIdx", "off": {"call": "RemoveCannons", "word": "Remove that"}
           }
         }
       ]
@@ -1295,7 +1299,7 @@
             ["Dublon", "text"], ["OFFICERS_WINDOW_CAPTION", "text"], ["OFFICER_NAME", "text"], ["OFFICER_JOB", "text"],
             ["PASSENGERSLIST", "choice"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
             ["TABLE_SMALLSKILL", "choice"], ["TABLE_SMALLOTHER", "choice"], ["ACCEPT_ADD_OFFICER", "button"],
-            ["CANCEL_ADD_OFFICER", "button"]
+            ["CANCEL_ADD_OFFICER", "button"], "@popup"
           ],
           "data": {
             "full": true, "value": "effective", "groups": {"self": "TABBTN_SELF_PERKS", "ship": "TABBTN_SHIP_PERKS"},
@@ -1381,7 +1385,7 @@
             ["TABSTR_*", "text"], ["OUR_GOLD", "text"], ["STORE_GOLD", "text"], ["STORE_CAPACITY", "text"],
             ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"],
             "@item-figures", ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"], ["FOOD_SHIP", "text"],
-            ["KEY_STRS", "text"]
+            ["KEY_STRS", "text"], "@popup"
           ],
           "data": {
             "own": 1, "other": -1, "name": 0, "buy": -1, "sell": 3, "pack": -1, "packWeight": -1, "items": true,
@@ -1447,7 +1451,7 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
-            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT",
+            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT", "panel": true,
             "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}

@@ -180,7 +180,11 @@ void TouchTransfer_Cargo(aref game, aref view)
 		if (selected) at.quick = sti(row.other) > 0 && sti(game.cargo.move.take);
 		if (selected) TouchTransfer_Deal(game, row, view);
 	}
-	if (GetAttributesNum(rows) == 0) list.rows = "";
+	if (GetAttributesNum(rows) == 0)
+	{
+		list.rows = "";
+		list.empty = UiText("trade.empty");
+	}
 	UiOn("goods", "sort");
 	UiOn("goods", "row");
 	UiOn("goods", "quick");

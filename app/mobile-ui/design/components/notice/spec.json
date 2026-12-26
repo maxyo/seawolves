@@ -7,6 +7,7 @@
     "icon": {"type": "text", "default": ""},
     "variant": {"type": "enum", "options": ["box", "inline", "toast", "log", "tip"], "default": "box", "class": false},
     "compact": {"type": "bool", "default": false, "class": false},
+    "plate": {"type": "bool", "default": false},
     "place": {"type": "enum", "options": ["none", "hud"], "default": "none"},
     "offset": {"type": "int", "default": null},
     "scene": {"type": "enum", "options": ["land", "sea", "map"], "default": "land", "class": false},

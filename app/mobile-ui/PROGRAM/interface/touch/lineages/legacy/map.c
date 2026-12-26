@@ -492,10 +492,12 @@ void TouchAdpMap_Pick(aref ui, string id)
 
 void TouchLegMap_Send(aref ui, string point)
 {
+	aref model = TouchLegLib_Model(ui);
+	if (!CheckAttribute(model, "MAP")) return; // a sheet of the atlas: a picture without places
 	if (UiOffers("MAP", "point")) { UiSend("MAP", "point", point); return; }
 	// The colony window the game opens for a point locks its map (MapBest SelectRColony / HideRColony): a point at
 	// another place on our map, which stays open beside the colony, lets that colony go first.
-	if (TouchLegLib_Label(TouchLegLib_Model(ui), "INFO_CAPTION") == "") return;
+	if (TouchLegLib_Label(model, "INFO_CAPTION") == "") return;
 	TouchLegMap.point = point;
 	UiSend("MAP", "release", "");
 	UiHold();

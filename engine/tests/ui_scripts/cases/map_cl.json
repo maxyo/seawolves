@@ -104,12 +104,18 @@
    "modals": [],
    "events": [
     [
+     "map",
+     "point",
+     "1024,700"
+    ],
+    [
      "header-back",
      "click",
      ""
     ]
    ],
    "calls": [
+    "rebuild",
     "back "
    ],
    "model": {

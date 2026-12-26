@@ -272,7 +272,12 @@ static void WriteStoreDocuments(const fs::path &pack)
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: 400dp; "
           "}</style></head><body><div id=\"bar\" rmlui-layout-boundary=\"\" style=\"display: flex; flex-direction: "
           "row; width: 800dp; height: 40dp;\"><div id=\"stat\" rmlui-layout-boundary=\"\" style=\"flex: 0 0 "
-          "auto;\">189</div><div id=\"rest\" style=\"flex: 1 1 0;\">rest</div></div></body></rml>");
+          "auto;\">189</div><div id=\"rest\" style=\"flex: 1 1 0;\">rest</div>"
+          // a figure under its caption, as the header's: a boundary that alone fills the row its box is in
+          "<div id=\"labelled\" rmlui-layout-boundary=\"\" style=\"display: flex; flex-direction: column; align-items: "
+          "flex-end; flex: 0 0 auto;\"><div>Hold</div><div style=\"display: flex; flex-direction: row; align-items: "
+          "center;\"><div id=\"figure\" rmlui-layout-boundary=\"\" style=\"white-space: nowrap;\">0 / 5 000</div></div></div>"
+          "</div></body></rml>");
     Write(pack / "outer.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                               "height: 400dp; }</style></head><body><c-outer id=\"outer\" label=\"Store\" "
                               "deal='{\"amount\": 1, \"total\": \"Buy 1\"}' rows='" +
@@ -1156,6 +1161,18 @@ struct PressRun
                 Expect(std::abs(stat->GetBox().GetSize().x - narrow) < 0.01f &&
                            std::abs(rest->GetAbsoluteLeft() - rest_at) < 0.01f,
                        "back to the first figure: back to the first layout");
+            }
+            Rml::Element *labelled = find("labelled"), *figure = find("figure");
+            Expect(labelled && figure, "the captioned figure is laid out");
+            if (labelled && figure)
+            {
+                const float was = labelled->GetBox().GetSize().x;
+                figure->SetInnerRML("1 000 / 5 000");
+                Frames(0.05);
+                const float right = figure->GetAbsoluteLeft() + figure->GetBox().GetSize().x;
+                Expect(labelled->GetBox().GetSize().x > was + 10.f && right < 800.01f,
+                       "a wider figure under a caption widens its box too (" + std::to_string(was) + " to " +
+                           std::to_string(labelled->GetBox().GetSize().x) + ", ends at " + std::to_string(right) + ")");
             }
         }
     }

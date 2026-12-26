@@ -101,7 +101,10 @@ s-ship .sh-gunside-name { flex: 0 0 auto; width: 84dp; font-size: @{type.body}dp
 s-ship .sh-gunside-q { flex: 1 1 0; min-width: 0; }
 /* a count without room for its slider ends where the button under it does */
 s-ship .sh-gunside-q .fitting { max-width: 100%; }
-s-ship .sh-gunside c-button { flex: 0 0 auto; }
+/* a window that fits a whole place at once: each place a row the chosen guns go to */
+/* nothing to take off: the button keeps its room, so that the counts stand in one column */
+s-ship .sh-nothing { visibility: hidden; }
+s-ship .sh-places-hint { flex: 0 0 auto; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; }
 
 /* a narrow screen: the words need the room of the picture and of the papers' icons */
 @media (max-width: 700dp) {

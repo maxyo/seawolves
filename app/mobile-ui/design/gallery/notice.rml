@@ -29,6 +29,7 @@
     <c-notice variant="inline" tone="warn" text="Нужен навык «Торговля» 30"/>
     <c-notice variant="inline" tone="danger" text="Срок истекает через 2 дня"/>
     <c-notice variant="inline" tone="ok" text="Сохранено"/>
+    <c-notice variant="toast" compact="1" plate="1" text="Больше нельзя"/>
   </div>
   <div class="g-paper col" style="width: 400dp; gap: 4dp;">
     <c-notice surface="parchment" variant="inline" text="Цены обновятся при заходе в порт"/>

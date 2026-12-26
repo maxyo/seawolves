@@ -776,6 +776,7 @@ void XINTERFACE::MobileModelFrame()
         reads.reset();
         MobilePublishModel(std::move(widgets), saves);
     }
+    MobileFlushRefusals();
 }
 
 // The touch UI's answer in the frame of its action (storm::mobile::SettleActions): what the screen sent when it got
@@ -2696,14 +2697,15 @@ void XINTERFACE::DrawNode(CINODE *nod, uint32_t Delta_Time, int32_t startPrior, 
 }
 
 #ifdef STORM_TOUCH_UI
-// Answers a widget action: refused at once, applied now or, when it queued script events, once they
-// have run (MobileApplyActions runs them next), so that the model the UI gets next shows its result.
+// Answers a widget action: applied now or, when it queued script events, once they have run (MobileApplyActions runs
+// them next), so that the model the UI gets next shows its result; refused after that model (MobileModelFrame): the
+// screen draws a refusal at once, and an action before it in the same frame may have changed what its model was made of.
 void XINTERFACE::MobileAnswer(uint64_t request, const storm::mobile::ActionOutcome &outcome, bool queuedEvents)
 {
     if (outcome.state == storm::mobile::ActionOutcome::Deferred)
         return;
     if (outcome.state == storm::mobile::ActionOutcome::Refused)
-        storm::android::ui::answer(request, false, outcome.reason);
+        mobileRefusals_.emplace_back(request, outcome.reason);
     else if (queuedEvents)
         mobileHeldAnswers_.push_back(request);
     else
@@ -2713,6 +2715,7 @@ void XINTERFACE::MobileAnswer(uint64_t request, const storm::mobile::ActionOutco
 void XINTERFACE::MobileScreenEnded()
 {
     MobileFlushAnswers(); // actions whose events released the interface took effect
+    MobileFlushRefusals();
     storm::ScriptStateForget(); // no interface, no cached facts: gameplay writes are not looked at
     storm::android::showMobileScreen("");
     inventoryEquipCapability.invalidate();
@@ -2726,6 +2729,13 @@ void XINTERFACE::MobileFlushAnswers()
     for (const uint64_t request : mobileHeldAnswers_)
         storm::android::ui::answer(request, true, {});
     mobileHeldAnswers_.clear();
+}
+
+void XINTERFACE::MobileFlushRefusals()
+{
+    for (const auto &[request, reason] : mobileRefusals_)
+        storm::android::ui::answer(request, false, reason);
+    mobileRefusals_.clear();
 }
 
 // One widget action of the touch UI on the open interface (DoControl): applied, refused with a reason,
