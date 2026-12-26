@@ -131,6 +131,7 @@ static void TapAsTheAppLeaves(const std::string &pack)
 {
     auto files = DirectoryFiles(pack);
     NoBackend backend;
+    backend.pictures = RenderBackend::PictureState::Ready;
     std::vector<std::string> lines;
     double clock = 0.0;
     Config config = CheckConfig(*files, backend, clock);
@@ -192,6 +193,24 @@ static void TapAsTheAppLeaves(const std::string &pack)
     frames(60);
     traces = host->TakeActionTraces(true);
     Expect(traces.empty() && lines.size() == 1, "the frames after the return are no action's answer");
+
+    // The HUD back after something covered it: a portrait the renderer has is there in the first frame, not a frame of
+    // the slot's placeholder first.
+    Json vitals = Json::parse(Text("vitals"));
+    vitals.update({{"id", 1}, {"name", "Шарль"}, {"face", ""}});
+    vitals["picture"] = Json{{"texture", "interfaces/figure"}, {"uv", {0.0, 0.0, 1.0, 1.0}}};
+    Expect(host->SetState("vitals", vitals.dump()), "a hero with a picture");
+    frames(60);
+    host->TakeActionTraces(true);
+    lines.clear();
+    tap();
+    feed("presentation", "presentation-loading");
+    frames(2);
+    feed("presentation", "presentation-game");
+    frames(60);
+    host->TakeActionTraces(true);
+    Expect(lines.size() == 1 && lines[0].find("gi-") == std::string::npos,
+           "the HUD comes back with its portrait: " + (lines.empty() ? std::string("no line") : lines.back()));
 
     lines.clear();
     tap();

@@ -305,9 +305,24 @@ class GameImageElement final : public ShadowedElement
         built_size_ = {-1, -1};
     }
 
+    // A picture the renderer already has: its slot is marked before it is first drawn, with no frame of the
+    // placeholder.
+    void OnChildAdd(Rml::Element *child) override
+    {
+        Rml::Element::OnChildAdd(child);
+        if (child == this)
+            Resolve();
+    }
+
     void OnUpdate() override
     {
         Rml::Element::OnUpdate();
+        Resolve();
+    }
+
+    // The picture's state now, told to its slot by the slot's classes.
+    void Resolve()
+    {
         std::string texture = GetAttribute<Rml::String>("texture", "");
         const bool portrait = texture.starts_with(storm::kLargePortrait);
         const bool by_atlas = portrait || texture.starts_with(kAtlas);

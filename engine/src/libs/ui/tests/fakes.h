@@ -268,7 +268,7 @@ class NoBackend final : public storm::ui::RenderBackend
     }
     PictureState AcquireGamePicture(const std::string &) override
     {
-        return PictureState::Unavailable; // no game files in the checks
+        return pictures;
     }
     void Upload(Rml::TextureHandle) override
     {
@@ -285,7 +285,8 @@ class NoBackend final : public storm::ui::RenderBackend
         return renderer_;
     }
 
-    int max_texture = 2048; // the device limit the checks fake
+    int max_texture = 2048;                            // the device limit the checks fake
+    PictureState pictures = PictureState::Unavailable; // no game files in the checks
 
   private:
     NoRenderer renderer_;
