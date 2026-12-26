@@ -1501,6 +1501,8 @@ template <typename T> std::unique_ptr<Behavior> Make()
 // Measured once a layout pass is over (LaidOut): the host lays the document out again in
 // the same frame when a width changed, so a resize, a density change or new rows are drawn
 // aligned from their first frame.
+// A column keeps the widest it was while the table keeps its place, density and columns: a filter that leaves few rows
+// or none, or the mark of the sorted column, does not move the captions under the finger.
 class ColumnsBehavior final : public Behavior
 {
   public:
@@ -1530,6 +1532,14 @@ class ColumnsBehavior final : public Behavior
             float &width = widest[cell->GetAttribute<int>("data-col", 0)];
             width = std::max({width, natural, minimum});
         }
+        const Rml::Vector2f place(self.GetClientWidth(), self.Host().Density());
+        const bool same = place == place_ && widest.size() == kept_.size() &&
+                          std::ranges::all_of(widest, [this](const auto &column) { return kept_.count(column.first); });
+        if (same)
+            for (auto &[column, width] : widest)
+                width = std::max(width, kept_[column]);
+        place_ = place;
+        kept_ = widest;
         for (Rml::Element *cell : cells)
             changed =
                 SetPixels(cell, Rml::PropertyId::MinWidth, std::ceil(widest[cell->GetAttribute<int>("data-col", 0)])) ||
@@ -1547,6 +1557,9 @@ class ColumnsBehavior final : public Behavior
         element->SetProperty(id, Rml::Property(pixels, Rml::Unit::PX));
         return true;
     }
+
+    Rml::Vector2f place_;                 // the table's width (px) and the density kept_ was measured at
+    std::unordered_map<int, float> kept_; // the columns' widths (px)
 };
 
 // Whether the content fits is measured without `roomy` (with it, it would fit by design): a new render or another
