@@ -1,0 +1,86 @@
+Lines of Chinese and Japanese end between characters, as those languages are written, for RmlUi 6.3: upstream ends a
+line at white space only, so a paragraph without spaces was one word that ran out of its box. Our own.
+
+--- a/Include/RmlUi/Core/StringUtilities.h
++++ b/Include/RmlUi/Core/StringUtilities.h
+@@ -84,6 +84,10 @@
+ 	// Decode the first code point in a zero-terminated UTF-8 string.
+ 	RMLUICORE_API Character ToCharacter(const char* p, const char* p_end);
+ 
++	// A line may end between these two characters though no space stands between them: beside a Chinese or Japanese one,
++	// unless the sign after belongs to the text before it (it never starts a line) or the sign before opens the text after.
++	RMLUICORE_API bool BreaksBetween(Character before, Character after);
++
+ 	/// Returns number of bytes in a UTF-8 character.
+ 	RMLUICORE_API size_t BytesUTF8(Character character);
+ 
+--- a/Source/Core/ElementText.cpp
++++ b/Source/Core/ElementText.cpp
+@@ -611,7 +611,9 @@
+ 	// places, depending on the white-space processing;
+ 	//  - at the end of a section of non-white-space characters,
+ 	//  - at the end of a section of white-space characters, if we're not collapsing white-space,
+-	//  - at an endline token, if we're breaking on endlines.
++	//  - at an endline token, if we're breaking on endlines,
++	//  - between two characters a line may end at without a space (StringUtilities::BreaksBetween).
++	Character previous = Character::Null;
+ 	while (token_begin != string_end)
+ 	{
+ 		bool force_non_whitespace = false;
+@@ -707,6 +709,18 @@
+ 		}
+ 		else
+ 		{
++			// The first byte of a character; where a line may end before it, so does the token.
++			const unsigned char lead = (unsigned char)character;
++			if (lead < 0x80 || lead >= 0xC0)
++			{
++				const Character code = (lead < 0x80 ? Character(lead) : StringUtilities::ToCharacter(token_begin, string_end));
++				if (previous != Character::Null && StringUtilities::BreaksBetween(previous, code))
++				{
++					token_begin = escape_begin;
++					return false;
++				}
++				previous = code;
++			}
+ 			token += character;
+ 		}
+ 
+--- a/Source/Core/StringUtilities.cpp
++++ b/Source/Core/StringUtilities.cpp
+@@ -6,6 +6,7 @@
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <string.h>
++#include <string>
+ 
+ namespace Rml {
+ 
+@@ -505,6 +506,27 @@
+ 	return true;
+ }
+ 
++// Chinese and Japanese are written without spaces: a line may end after any of their characters. Korean has spaces, so
++// its syllables are letters here.
++static bool IsIdeographic(char32_t code)
++{
++	return (code >= 0x2E80 && code <= 0xA4CF) || (code >= 0xF900 && code <= 0xFAFF) || (code >= 0xFE30 && code <= 0xFE4F) ||
++		(code >= 0xFF00 && code <= 0xFFEF) || (code >= 0x20000 && code <= 0x3FFFF);
++}
++
++bool StringUtilities::BreaksBetween(Character before_character, Character after_character)
++{
++	const char32_t before = char32_t(before_character), after = char32_t(after_character);
++	static const std::u32string never_first = U",.:;!?%)]}\u00A0\u00BB\u2014\u2019\u201D\u2025\u2026\u3001\u3002\u3005\u3009\u300B\u300D\u300F\u3011"
++											  U"\u3015\u3017\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308E\u309B\u309C\u309D\u309E\u30A1"
++											  U"\u30A3\u30A5\u30A7\u30A9\u30C3\u30E3\u30E5\u30E7\u30EE\u30F5\u30F6\u30FB\u30FC\u30FD\u30FE\uFF01\uFF05\uFF09"
++											  U"\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF5D\uFF5E";
++	static const std::u32string never_last =
++		U"([{\u00A0\u00AB\u2018\u201C\u3008\u300A\u300C\u300E\u3010\u3014\u3016\uFF08\uFF3B\uFF5B";
++	return (IsIdeographic(before) || IsIdeographic(after)) && never_first.find(after) == std::u32string::npos &&
++		never_last.find(before) == std::u32string::npos;
++}
++
+ Character StringUtilities::ToCharacter(const char* p, const char* p_end)
+ {
+ 	RMLUI_ASSERTMSG(p && p != p_end, "ToCharacter expects a valid, non-empty input string");

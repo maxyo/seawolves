@@ -2,6 +2,7 @@
 // makes to GameActivity (engine_ui.hpp ui_platform).
 #ifdef __ANDROID__
 #include "../engine_ui.hpp"
+#include "file_read.hpp"
 #include "platform/jni_text.hpp"
 
 #include "storm_ui/android_jni.h"
@@ -123,6 +124,18 @@ void Perform(const storm::ui::Action &action)
         env->CallVoidMethod(activity, method, texts[0], texts[1], texts[2]);
         return true;
     });
+}
+
+// The list every Android from 5 on keeps of its fonts; the NDK's own search (AFontMatcher) begins with Android 10.
+storm::ui::SystemFace SystemFont(const std::string &tag)
+{
+    const auto list = storm::io::ReadFile<std::string>("/system/etc/fonts.xml");
+    if (!list)
+        return {};
+    storm::ui::SystemFace face = storm::ui::FaceOfAndroidList(*list, tag);
+    if (!face.path.empty())
+        face.path = "/system/fonts/" + face.path;
+    return face;
 }
 
 std::filesystem::path ModelsFolder()

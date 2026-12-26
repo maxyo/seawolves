@@ -66,6 +66,8 @@ void UiFailed(const std::string &reason);
 void HudInput(const std::string &verb, const std::string &value);
 // An action that is neither the engine's nor an interface's (about, settings, exit to the menu ...).
 void Perform(const storm::ui::Action &action);
+// The system's font for a written language (storm_ui Config::system_face).
+storm::ui::SystemFace SystemFont(const std::string &tag);
 // Where recorded interface models go (StormUiModels); empty: nowhere.
 std::filesystem::path ModelsFolder();
 // The platform's log for the UI's lines under `tag` (logcat); nullptr: the files only.

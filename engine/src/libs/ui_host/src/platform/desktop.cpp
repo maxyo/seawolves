@@ -10,6 +10,7 @@
 
 #include <SDL2/SDL.h>
 #include <algorithm>
+#include <cstdio>
 #include <optional>
 
 namespace storm::android::ui
@@ -218,6 +219,24 @@ void HudInput(const std::string &verb, const std::string &value)
 void Perform(const storm::ui::Action &action)
 {
     Log().error("not available on the desktop: the application's action {} {}", action.node, action.verb);
+}
+
+// fontconfig's own command: a development build needs no library for it.
+storm::ui::SystemFace SystemFont(const std::string &tag)
+{
+    storm::ui::SystemFace face;
+#ifdef __linux__
+    const std::string command = "fc-match -f '%{file}\n%{index}' ':lang=" + (tag == "zh-Hans" ? "zh-cn" : tag) + "'";
+    if (std::FILE *match = popen(command.c_str(), "r"))
+    {
+        char path[1024] = {};
+        if (std::fscanf(match, "%1023[^\n]\n%d", path, &face.index) == 2)
+            face.path = path;
+        face.index &= 0xFFFF; // above it: the named instance of a variable font
+        pclose(match);
+    }
+#endif
+    return face;
 }
 
 std::filesystem::path ModelsFolder()

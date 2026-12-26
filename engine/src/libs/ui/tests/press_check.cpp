@@ -395,6 +395,7 @@ struct PressRun
     Config config;
     std::vector<std::pair<LogLevel, std::string>> logged;
     std::string error;
+    std::vector<std::string> asked_faces; // the languages the system was asked a font for
     std::unique_ptr<Host> host;
 
     // False (reported) when the runtime does not start.
@@ -416,6 +417,10 @@ struct PressRun
                 return;
             }
             clicks.push_back(action.node + " " + action.verb + (action.value.empty() ? "" : " " + action.value));
+        };
+        config.system_face = [this](const std::string &tag) {
+            asked_faces.push_back(tag);
+            return tag == "ko" ? SystemFace{} : SystemFace{(pack / "font.ttf").string(), 0};
         };
         host = Host::Create(config, &error);
         Expect(host != nullptr, "the runtime starts: " + error);
@@ -1714,6 +1719,97 @@ struct PressRun
         }
     }
 
+    void Ideographs()
+    {
+        // Chinese and Japanese lines end between characters (patches/rmlui-text-wrap-ideographic.patch): a paragraph
+        // without spaces stays in its box, no line starts with a closing sign or ends with an opening one, a Latin word
+        // or a number in it stays whole, and the lines together are the text.
+        Rml::Context *context = Rml::GetContext("storm-ui");
+        const std::string text = "船长，我们在「圣胡安」港口停泊了12500天。请问Charles de Maure（船主）在哪里？";
+        std::string boxes;
+        for (int width = 140; width <= 300; ++width)
+            boxes += "<div class=\"wrap\" style=\"width: " + std::to_string(width) + "px;\">" + text + "</div>";
+        Rml::ElementDocument *doc = context->LoadDocumentFromMemory(
+            "<rml><head><style>body { font-family: LatoLatin; font-size: 20px; line-height: 20px; }"
+            " div { display: block; }</style></head><body>" +
+            boxes + "</body></rml>");
+        Expect(doc != nullptr, "the ideographic document loads");
+        if (!doc)
+            return;
+        doc->Show();
+        context->Update();
+        Rml::ElementList wrapped;
+        doc->GetElementsByClassName(wrapped, "wrap");
+        std::string without_spaces = text;
+        std::erase(without_spaces, ' ');
+        int wide = 0, bad_starts = 0, bad_ends = 0, cut_words = 0, lost = 0;
+        for (Rml::Element *element : wrapped)
+        {
+            wide += element->GetScrollWidth() > element->GetClientWidth() + 0.5f;
+            std::string all;
+            bool number = false;
+            for (const auto &line : rmlui_dynamic_cast<Rml::ElementText *>(element->GetFirstChild())->GetLines())
+            {
+                for (const char *sign : {"，", "。", "」", "？", "）"})
+                    bad_starts += line.text.starts_with(sign);
+                for (const char *sign : {"「", "（"})
+                    bad_ends += line.text.ends_with(sign);
+                number |= line.text.find("12500") != std::string::npos;
+                all += line.text;
+            }
+            cut_words += !number;
+            std::erase(all, ' ');
+            lost += all != without_spaces;
+        }
+        const auto none = [](int count, const std::string &what) {
+            Expect(count == 0, what + " (" + std::to_string(count) + " do not)");
+        };
+        Expect(wrapped.size() == 161, "the ideographic texts are laid out");
+        none(wide, "ideographic texts stay in their boxes");
+        none(bad_starts, "lines start with no closing sign");
+        none(bad_ends, "lines end with no opening sign");
+        none(cut_words, "a number stays whole");
+        none(lost, "the lines hold the whole text");
+        doc->Close();
+        context->Update();
+
+        // A label of the pack (ui-clamp) wraps and cuts by the same rule: two full lines, "…" after the last character.
+        doc = context->LoadDocumentFromMemory(
+            "<rml><head><style>body { font-family: LatoLatin; font-size: 20px; line-height: 20px; }"
+            " ui-clamp { display: block; width: 200px; }</style></head><body>"
+            "<ui-clamp id=\"label\" lines=\"2\" text=\"" +
+            text + "\"/></body></rml>");
+        doc->Show();
+        Frames(0.1);
+        Rml::Element *label = doc->GetElementById("label");
+        const std::string cut = label->GetInnerRML();
+        Expect(label->GetClientHeight() > 30.0f && label->GetScrollWidth() <= label->GetClientWidth() + 0.5f &&
+                   cut.ends_with("…") && cut.size() > 40,
+               "an ideographic label fills its two lines and is cut after a character: " + cut);
+        doc->Close();
+        context->Update();
+    }
+
+    void SystemFaces()
+    {
+        // A language the pack's fonts have no letters of takes the system's face, asked for once; a system without
+        // one is an error.
+        logged.clear();
+        host->SetLanguage("russian");
+        Expect(asked_faces.empty(), "no system font is asked for a language of the pack");
+        host->SetLanguage("Japanese");
+        host->SetLanguage("japanese");
+        Expect(asked_faces == std::vector<std::string>{"ja"}, "the system's Japanese font is asked for, once");
+        const auto errors = [&] {
+            return std::count_if(logged.begin(), logged.end(),
+                                 [](const auto &line) { return line.second.find("system font") != std::string::npos; });
+        };
+        Expect(errors() == 0, "the font it names is loaded");
+        host->SetLanguage("korean");
+        Expect(errors() == 1, "a system without a Korean font is an error");
+        host->SetLanguage("english");
+    }
+
     bool BuildModes()
     {
         double delay = 0.0;
@@ -1846,6 +1942,8 @@ int main(int argc, char **argv)
     run.FrameSamples();
     run.ScrollIntoView();
     run.PreservedWhiteSpace();
+    run.Ideographs();
+    run.SystemFaces();
     run.RoomyFit();
     if (!run.BuildModes())
         return 1;

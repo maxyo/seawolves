@@ -466,6 +466,9 @@
 - Caribbean Legend: в атласе у карты есть клавиша, которая меняет её на другую карту тех же мест — обычную или
   адмиральскую.
 - Окна на пергаменте: длинный текст гаснет у самого края листа, без полосы посреди бумаги.
+- Caribbean Legend на китайском, японском и корейском: телефонный интерфейс показывает тексты игры шрифтом системы, а
+  не квадратами, и переносит строки между иероглифами. Подписи самого интерфейса на этих языках остаются английскими.
+- Начальный экран называет бразильский, турецкий, японский и корейский языки игры словами, а не именами папок.
 
 **English**
 
@@ -953,6 +956,9 @@
 - Caribbean Legend: in the atlas a key by the map changes it to the other map of the same place, the common or the
   admiral's.
 - Parchment windows: a long text fades out at the very edge of the sheet, with no band across the paper.
+- Caribbean Legend in Chinese, Japanese and Korean: the phone interface shows the game's texts in the system's font
+  instead of boxes, and ends lines between characters. The interface's own labels stay English in these languages.
+- The start screen names the game's Brazilian, Turkish, Japanese and Korean languages in words, not by their folders.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

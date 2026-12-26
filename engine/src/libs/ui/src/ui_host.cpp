@@ -988,6 +988,30 @@ void HostImpl::SetLanguage(const std::string &game_language)
     if (code != language_)
         TemplateStringsChanged(); // the templates' tr() texts follow
     language_ = code;
+    static const char *const system_scripts[][2] = {{"chinese", "zh-Hans"}, {"japanese", "ja"}, {"korean", "ko"}};
+    for (const auto &pair : system_scripts)
+        if (SameNode(game_language, pair[0]))
+            LoadSystemFace(pair[1]);
+}
+
+// The pack's fonts are for Latin and Cyrillic; a script of thousands of signs comes from the system. A second language
+// of this kind in one run adds its face behind the first one's.
+void HostImpl::LoadSystemFace(const std::string &tag)
+{
+    if (!system_faces_.insert(tag).second)
+        return;
+    const SystemFace face = config_.system_face ? config_.system_face(tag) : SystemFace{};
+    auto file = face.path.empty() ? std::nullopt : io::ReadFile<std::vector<uint8_t>>(face.path);
+    if (!file)
+    {
+        Error("no system font for the language '" + tag + "'" + (face.path.empty() ? "" : ": " + face.path) +
+              "; its letters are not drawn");
+        return;
+    }
+    const std::vector<uint8_t> &data = system_font_files_.emplace_back(std::move(*file));
+    if (!Rml::LoadFontFace({data.data(), data.size()}, "system-" + tag, Rml::Style::FontStyle::Normal,
+                           Rml::Style::FontWeight::Normal, true, face.index))
+        Error("the system font " + face.path + " failed to load; the letters of '" + tag + "' are not drawn");
 }
 
 std::string HostImpl::Text(const std::string &key)

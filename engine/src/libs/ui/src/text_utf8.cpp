@@ -40,4 +40,20 @@ std::string_view Utf8Prefix(std::string_view text, size_t bytes)
     return text.substr(0, bytes);
 }
 
+size_t NextBreak(std::string_view text, size_t from)
+{
+    const char *const begin = text.data(), *const end = begin + text.size();
+    Rml::Character before = Rml::Character::Null;
+    for (size_t at = from; at < text.size(); ++at)
+    {
+        if ((static_cast<unsigned char>(text[at]) & 0xC0) == 0x80)
+            continue;
+        const Rml::Character character = Rml::StringUtilities::ToCharacter(begin + at, end);
+        if (before != Rml::Character::Null && Rml::StringUtilities::BreaksBetween(before, character))
+            return at;
+        before = character;
+    }
+    return text.size();
+}
+
 } // namespace storm::ui

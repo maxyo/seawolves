@@ -25,4 +25,8 @@ std::string Capitalized(std::string_view text);
 // The longest start of `text` of at most `bytes` bytes that does not end inside a UTF-8 sequence.
 std::string_view Utf8Prefix(std::string_view text, size_t bytes);
 
+// The first place after `from` where a line may end though no space stands there (between Chinese or Japanese
+// characters: patches/rmlui-text-wrap-ideographic.patch), or the text's end.
+size_t NextBreak(std::string_view text, size_t from);
+
 } // namespace storm::ui

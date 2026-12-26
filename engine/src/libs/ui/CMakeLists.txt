@@ -125,6 +125,7 @@ add_library(storm_ui STATIC
     src/hud/spyglass.cpp
     src/template.cpp
     src/text_utf8.cpp
+    src/system_face.cpp
     src/components.cpp
     src/behaviors.cpp
     src/touch_motion.cpp

@@ -12,6 +12,7 @@
 #include "storm_ui/action.h"
 #include "storm_ui/hud_command.h"
 #include "storm_ui/hud_state_fwd.h"
+#include "storm_ui/system_face.h"
 
 namespace storm::ui
 {
@@ -67,6 +68,9 @@ struct Config
     // references) is read from there. The pictures themselves come from the renderer
     // (RenderBackend::AcquireGamePicture); nothing of them ships with the application.
     std::string game_root;
+    // The system's face for a written language the pack's fonts have no letters of ("zh-Hans", "ja", "ko"): asked for
+    // when the game's language is one, its letters then come from it.
+    std::function<SystemFace(const std::string &tag)> system_face;
     std::function<void(const Action &)> on_action;
     std::function<void(const TextRequest &)> on_text_request;
     // Debug builds: every UI error is also shown as a toast and broken components draw their inline

@@ -780,7 +780,8 @@ class ClampElement final : public ShadowedElement, public FitsText
     }
 
   private:
-    // A word or the part of one after a hyphen inside it (`glued`: it follows that hyphen with no space).
+    // A word or a part of one: after a hyphen inside it, or a character of a script without spaces (`glued`: it follows
+    // the part before it with no space).
     struct Token
     {
         std::string text;
@@ -887,7 +888,8 @@ class ClampElement final : public ShadowedElement, public FitsText
             for (size_t part = at; part < end;)
             {
                 const size_t hyphen = hyphens ? text.find('-', part + 1) : std::string::npos;
-                const size_t stop = hyphen != std::string::npos && hyphen + 1 < end ? hyphen + 1 : end;
+                const size_t stop = std::min(hyphen != std::string::npos && hyphen + 1 < end ? hyphen + 1 : end,
+                                             NextBreak(std::string_view(text).substr(0, end), part));
                 words.push_back({text.substr(part, stop - part), part > at});
                 part = stop;
             }
@@ -1031,10 +1033,16 @@ class ClampElement final : public ShadowedElement, public FitsText
         static const std::string dots = "\xE2\x80\xA6";
         while (!line.empty() && Width(line + dots, size) > width)
         {
+            // A line of a script without spaces loses its last part, not all of it back to a space.
+            size_t part = 0;
+            for (size_t at = NextBreak(line, 0); at < line.size(); at = NextBreak(line, at))
+                part = at;
             const size_t space = line.rfind(' ');
             const size_t hyphen = line.size() > 1 ? line.rfind('-', line.size() - 2) : std::string::npos;
             if (hyphen != std::string::npos && hyphen > 0 && (space == std::string::npos || hyphen > space))
                 line.erase(hyphen + 1);
+            else if (part > 0 && (space == std::string::npos || part > space))
+                line.erase(part);
             else if (space != std::string::npos)
                 line.erase(space);
             else

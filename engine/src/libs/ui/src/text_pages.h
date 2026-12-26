@@ -3,6 +3,8 @@
 // (draw_elements.cpp) measures; this decides, so the rules are checked without a renderer.
 #pragma once
 
+#include "text_utf8.h"
+
 #include <algorithm>
 #include <string>
 #include <string_view>
@@ -26,6 +28,10 @@ inline bool SentenceEnds(const std::string &text, size_t at)
     size_t end = at;
     while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\n'))
         --end;
+    // Chinese and Japanese sentences end with a sign of their own and no space after it.
+    for (const std::string_view mark : {"\xE3\x80\x82", "\xEF\xBC\x81", "\xEF\xBC\x9F"}) // 。！？
+        if (end >= mark.size() && std::string_view(text).substr(end - mark.size(), mark.size()) == mark)
+            return at >= text.size() || NextBreak(text, end - mark.size()) == end;
     if (end == at || end == 0)
         return false;
     const auto closes = [&](std::string_view mark) {
@@ -82,8 +88,8 @@ inline PageBreak ChoosePage(const std::string &text, size_t offset, const std::v
     return {end, display, true};
 }
 
-// Breaks `text` into lines no wider than `width` at spaces and at '\n' (a word wider than
-// the line stays alone on its line). Returns the start offset of every line plus the end.
+// Breaks `text` into lines no wider than `width` at spaces, at '\n' and where a script without spaces lets a line end
+// (a word wider than the line stays alone on its line). Returns the start offset of every line plus the end.
 template <typename Measure> std::vector<size_t> WrapLines(const std::string &text, float width, Measure measure)
 {
     std::vector<size_t> starts;
@@ -93,22 +99,26 @@ template <typename Measure> std::vector<size_t> WrapLines(const std::string &tex
         starts.push_back(line_start);
         const size_t newline = text.find('\n', line_start);
         const size_t hard_end = newline == std::string::npos ? text.size() : newline;
-        size_t fit = line_start; // end of the longest prefix (whole words) that fits
+        size_t fit = line_start;  // end of the longest prefix (whole words) that fits
+        size_t next = line_start; // where the line after it starts: the space that broke the line belongs to neither
         size_t at = line_start;
         while (at < hard_end)
         {
             size_t word_end = text.find(' ', at);
             if (word_end == std::string::npos || word_end > hard_end)
                 word_end = hard_end;
+            const size_t part_end = NextBreak(std::string_view(text).substr(0, word_end), at);
+            const bool spaced = part_end == word_end;
+            word_end = part_end;
             if (fit != line_start && measure(text.substr(line_start, word_end - line_start)) > width)
                 break;
             fit = word_end;
-            at = word_end + 1;
+            at = next = word_end + (spaced ? 1 : 0);
         }
         if (fit >= hard_end)
             line_start = hard_end + (newline == std::string::npos ? 0 : 1);
         else
-            line_start = fit + 1; // the space that broke the line belongs to neither line
+            line_start = next;
         if (fit >= hard_end && newline == std::string::npos)
             break;
     }

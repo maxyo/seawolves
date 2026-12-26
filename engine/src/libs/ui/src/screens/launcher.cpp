@@ -385,7 +385,9 @@ std::string LanguageName(Bindings &bindings, const std::string &folder)
         StringKey("launcher.language.french"),    StringKey("launcher.language.italian"),
         StringKey("launcher.language.polish"),    StringKey("launcher.language.czech"),
         StringKey("launcher.language.ukrainian"), StringKey("launcher.language.portuguese"),
-        StringKey("launcher.language.chinese")};
+        StringKey("launcher.language.brazilian"), StringKey("launcher.language.turkish"),
+        StringKey("launcher.language.chinese"),   StringKey("launcher.language.japanese"),
+        StringKey("launcher.language.korean")};
     const std::string key = "launcher.language." + folder;
     if (std::find_if(std::begin(kLanguages), std::end(kLanguages), [&key](const char *k) { return key == k; }) !=
         std::end(kLanguages))

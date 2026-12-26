@@ -53,6 +53,7 @@ storm::ui::Config EngineUi::MakeConfig(const storm::render::SurfaceMetrics &surf
     config.height = int(surface.height_px);
     config.density = surface.density;
     config.game_root = std::filesystem::current_path().string(); // prepareGameDirectory
+    config.system_face = &ui_platform::SystemFont;
     config.show_errors = storm::android::debugBuild();
     // Automated UI runs: the tap map in the log (Config::log_taps).
     config.log_taps = storm::platform::debugSwitch("StormUiTaps");

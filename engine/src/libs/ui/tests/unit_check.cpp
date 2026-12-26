@@ -81,6 +81,13 @@ static void Pages()
     Expect(storm::ui::WrapLines("a\n\nb", 9.0f, width) == std::vector<size_t>({0, 2, 3, 4}),
            "wrap: an empty line between two newlines");
     Expect(storm::ui::WrapLines("", 9.0f, width) == std::vector<size_t>({0}), "wrap: no text, no lines");
+    // Three bytes a character: three to a line, a comma never first in one.
+    Expect(storm::ui::WrapLines("船长在，港口", 9.0f, width) == std::vector<size_t>({0, 6, 15, 18}),
+           "wrap: a script without spaces breaks between characters");
+    const std::string speech = "船长！请上船。走";
+    Expect(SentenceEnds(speech, speech.find("请")) && SentenceEnds(speech, speech.find("走")) &&
+               !SentenceEnds(speech, speech.find("上")),
+           "a sentence ends at its own full stop with no space after it");
 }
 
 // InterfaceModelJson writes what ParseInterfaceModel reads back unchanged: the recordings of

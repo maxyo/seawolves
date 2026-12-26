@@ -199,6 +199,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void RequestText(TextRequest request, const std::string &anchor) override;
     void Toast(const std::string &text) override;
     void SetLanguage(const std::string &game_language) override;
+    void LoadSystemFace(const std::string &tag);
     std::string Text(const std::string &key) override;
     void Log(const std::string &line) override;
     void Error(const std::string &line) override;
@@ -319,7 +320,9 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     float prewarm_ratio_ = 0.0f;
     bool prewarm_reported_ = false; // a pack without the list, said once
     std::set<std::string> unknown_languages_, missing_strings_;
-    std::set<std::string> component_errors_;   // "<tag>: what" logged (ComponentError)
+    std::set<std::string> system_faces_;                  // the languages LoadSystemFace was asked for
+    std::vector<std::vector<uint8_t>> system_font_files_; // read by RmlUi until its shutdown
+    std::set<std::string> component_errors_;              // "<tag>: what" logged (ComponentError)
     std::string screen_failure_, hud_failure_; // the first component error of each since TakeComponentFailures
     std::string logged_taps_;                  // LogTaps: the last block logged
     int taps_block_ = 0;
