@@ -118,12 +118,22 @@ int TouchLegTrade_Open(aref ui)
 	if (!TouchLegLib_Window(model)) return -1;
 	int k = TouchLegTrade_Selected();
 	if (k >= 0) return k;
-	if (CheckAttribute(ui, "data.panel"))
-	{
-		if (sti(ui.data.panel)) return -1;
-	}
-	UiError("trade: the amount window is open on no row of the game's lists");
+	if (!TouchLegTrade_Panel(ui)) UiError("trade: the amount window is open on no row of the game's lists");
 	return -1;
+}
+
+// The binding's data.panel: the amount window is a part of the game's window.
+bool TouchLegTrade_Panel(aref ui)
+{
+	if (!CheckAttribute(ui, "data.panel")) return false;
+	return sti(ui.data.panel);
+}
+
+// The amount window closes by itself. A panel has nothing to close: where the game still shows its cancel (Caribbean
+// Legend's items exchange), that button leaves the whole window.
+bool TouchLegTrade_Closes(aref ui, aref model)
+{
+	return !TouchLegTrade_Panel(ui) && CheckAttribute(model, "QTY_CANCEL_BUTTON");
 }
 
 // A row's trade type: its store's TradeType of the row's good (store.c's refStore, a global of the open interface),
@@ -608,7 +618,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	makearef(sides, out.sides);
 	TouchLegLib_Choices(model, data.owners, sides);
 	// (an amount window without one, a panel always open on the selected row, follows the switch by itself)
-	out.switch = open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON");
+	out.switch = open < 0 || !TouchLegTrade_Closes(ui, model);
 	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegLib_TabIcons(data, "tabIcons", out);
@@ -682,7 +692,7 @@ string TouchLegTrade_Cancel(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
 	int open = TouchLegTrade_Open(ui);
-	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return "";
+	if (open < 0 || !TouchLegTrade_Closes(ui, model)) return "";
 	TouchLegLib_Cancel(TouchLegTrade_Key(ui, open));
 	return TouchLegTrade_Name(ui, open);
 }
@@ -805,6 +815,6 @@ void TouchAdpTrade_Leave(aref ui)
 	TouchLegTrade_Step("", "", "", -1);
 	aref model = TouchLegLib_Model(ui);
 	string leave = TouchLegLib_Exit(model, "EXIT_BTN");
-	if (TouchLegLib_Window(model) && CheckAttribute(model, "QTY_CANCEL_BUTTON")) UiBack(leave);
+	if (TouchLegLib_Window(model) && TouchLegTrade_Closes(ui, model)) UiBack(leave);
 	UiBack(leave);
 }

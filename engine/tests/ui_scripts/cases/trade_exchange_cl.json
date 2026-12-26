@@ -709,7 +709,13 @@
      }
     ]
    },
-   "events": [],
+   "events": [
+    [
+     "goods",
+     "filter",
+     "TABBTN_4"
+    ]
+   ],
    "capability": "trade_exchange",
    "folder": "trade",
    "props": {
@@ -975,7 +981,8 @@
    },
    "modals": [],
    "calls": [
-    "deal  0..500 answer 500"
+    "deal  0..500 answer 500",
+    "send TABBTN_4 press "
    ],
    "game": {
     "GameInterface.TABLE_LIST.tr1.index": 1,
