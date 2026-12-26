@@ -325,7 +325,7 @@ void TestItems()
 {
 	TestItem(1, "blade1", "blade", "2.3");
 	TestItem(2, "lantern1", "lantern", "0.3");
-	TestItem(3, "gem1", "", "0.1");
+	TestItem(3, "gem1", "", "0.145");
 	TestItem(4, "gem2", "", "0.1");
 	TestItem(5, "gem3", "", "0.1");
 	TestItem(6, "amulet1", "slot", "0.1");

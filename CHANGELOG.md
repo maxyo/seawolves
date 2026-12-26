@@ -331,6 +331,9 @@
 - Caribbean Legend: у всех способностей есть своя картинка; прежде часть показывалась полосатым кругом.
 - Caribbean Legend: «Посмотреть» на карте сокровищ открывает карту; кнопки снаряжения после смены раздела действуют на
   ту вещь, что показана, а не на вещь из прежнего списка.
+- Снаряжение: вес одной вещи в связке пишется целиком («20 × 0,145»), пустые места на герое бесцветны и не похожи на
+  занятые, на узком телефоне имя вещи стоит над картинкой и не обрывается.
+- Caribbean Legend: у особенности корабля заголовок — её имя, а не общее слово.
 
 **English**
 
@@ -677,6 +680,9 @@
 - Caribbean Legend: every ability has its picture; some showed a striped disc.
 - Caribbean Legend: "View" on a treasure map opens the map; after another category is opened, the buttons of the
   equipment act on the thing shown, not on one of the list before.
+- Equipment: the weight of one of several things is written whole ("20 × 0.145"), the empty places on the hero have no
+  colour and no longer look taken, and on a narrow phone the name of a thing stands over its picture and is not cut.
+- Caribbean Legend: a trait of the ship is read under its own name, not under the general word for it.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

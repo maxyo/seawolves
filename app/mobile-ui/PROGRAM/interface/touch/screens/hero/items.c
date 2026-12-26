@@ -18,8 +18,16 @@ object TouchItems_Header; // the section tapped while the game opens it (TouchLi
 // A figure as the game's numbers are written: `digits` after the point.
 string TouchItems_Number(float value, int digits)
 {
-	if (digits > 0) return TouchLib_Quantity(Sprintf("%.1f", value));
-	return TouchLib_Quantity(Sprintf("%.0f", value));
+	return TouchLib_Quantity(Sprintf("%." + digits + "f", value));
+}
+
+// How many digits after the point a weight takes to be written as it is, one at least ("1.0", "1.45").
+int TouchItems_Digits(float weight)
+{
+	string text = Sprintf("%.3f", weight);
+	int digits = 3;
+	while (digits > 1 && TouchLib_Cut(text, strlen(text) - 4 + digits, strlen(text) - 3 + digits) == "0") digits--;
+	return digits;
 }
 
 // Whether row k is listed under the slot filter: what fits the slot, and of what is worn only what this slot holds.
@@ -177,7 +185,8 @@ void TouchItems_Weight(aref detail, aref row, aref at)
 {
 	at.weight = "";
 	if (detail.weight == "") return;
-	string one = TouchItems_Number(stf(detail.weight), 1);
+	int digits = TouchItems_Digits(stf(detail.weight));
+	string one = TouchItems_Number(stf(detail.weight), digits);
 	at.weight.v = one;
 	at.weight.of = "";
 	at.weight.d = "";
@@ -189,8 +198,10 @@ void TouchItems_Weight(aref detail, aref row, aref at)
 		return;
 	}
 	if (!CheckAttribute(detail, "weightAgainst")) return;
+	int other = TouchItems_Digits(stf(detail.weightAgainst));
+	if (other > digits) digits = other;
 	object change;
-	TouchItems_Change(&change, stf(detail.weight), stf(detail.weightAgainst), 1, -1);
+	TouchItems_Change(&change, stf(detail.weight), stf(detail.weightAgainst), digits, -1);
 	at.weight.d = change.t;
 	at.weight.dTone = change.tone;
 }
