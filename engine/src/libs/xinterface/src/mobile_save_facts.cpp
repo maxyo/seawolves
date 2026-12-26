@@ -31,7 +31,7 @@ std::optional<MobileWidget> GameIdentityWidget(uint64_t opening)
     if (!cached.second)
         return {};
     const auto &identity = *cached.second;
-    MobileWidget widget{"ANDROID_GAME", "text", identity.hero + " · " + identity.location, "", -1, -1, true};
+    MobileWidget widget{"ANDROID_GAME", "text", identity.location + " · " + identity.hero, "", -1, -1, true};
     SaveFacts facts;
     SaveStamp(identity.stamp, facts);
     widget.context = {{"hero", identity.hero}, {"location", identity.location}};
@@ -229,7 +229,7 @@ std::optional<MobileWidget> ContinueWidget(uint64_t opening)
     // A record whose description cannot be read is still the one «Продолжить» loads: its file name names it.
     const std::string label = facts.location.empty() ? newest->file
                               : facts.hero.empty()   ? facts.location
-                                                     : facts.hero + " · " + facts.location;
+                                                     : facts.location + " · " + facts.hero;
     MobileWidget widget{"ANDROID_CONTINUE", "text", label, "", -1, -1, true};
     if (!facts.location.empty())
         widget.context["location"] = facts.location;

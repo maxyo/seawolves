@@ -166,7 +166,7 @@ static void Saves(const std::string &models)
     const Json rows = surface.props["rows"];
     Expect(rows.size() == 3 && rows[1]["selected"] == true, "records listed, the game's selection chosen");
     ExpectEqual(rows[0]["cells"][0]["text"], "Порт Альфа", "a record is named as the game named it (its file)");
-    ExpectEqual(rows[0]["cells"][0]["sub"], "Герой Альфа · Порт Альфа", "under it «<hero> · <location>»");
+    ExpectEqual(rows[0]["cells"][0]["sub"], "Порт Альфа · Герой Альфа", "under it «<location> · <hero>»");
     ExpectEqual(rows[2]["cells"][0]["sub"], "", "a record without the hero named by its location: no line under it");
     ExpectEqual(rows[0]["cells"][1]["text"], "1 <common.month_10> 1654", "in-game date of the record");
     ExpectEqual(rows[0]["cells"][1]["sub"], "10 <common.month_3> 2001",
@@ -714,7 +714,7 @@ static void Title(const std::string &models)
     Expect(front("main")[0]["label"] == "<menu.continue>" && front("pairs").size() == 2 && front("rare").size() == 4,
            "«Продолжить», load and new game, four rare commands");
     Expect(surface.props["logo"]["texture"] == "interfaces/sl_logo", "the game's logo");
-    ExpectEqual(front("main")[0]["sub"], "Герой Альфа · Порт Альфа", "«Продолжить» names the newest record");
+    ExpectEqual(front("main")[0]["sub"], "Порт Альфа · Герой Альфа", "«Продолжить» names the newest record");
     Expect(front("main")[0]["disabled"] == false, "«Продолжить» with a record");
     {
         InterfaceModel none = Load(models, "title.json");
@@ -910,7 +910,7 @@ static void Autosaves(const std::string &models)
     router.SetInterface(Load(models, "saves-autosave.json"));
     const Json rows = surface.props["rows"];
     Expect(rows.size() == 4 && rows[0]["cells"][0]["text"] == "<save.autosave>" &&
-               rows[0]["cells"][0]["sub"] == "Герой Альфа · Остров Гамма",
+               rows[0]["cells"][0]["sub"] == "Остров Гамма · Герой Альфа",
            "autosaves form their own group at the top, named by the string table");
     router.OnEvent({"saves", "row", Drawn(surface, "/rows", 0)});
     Expect(surface.props["detail"]["delete"] == false && surface.props["detail"]["title"] == "Остров Гамма" &&

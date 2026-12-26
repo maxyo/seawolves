@@ -15,7 +15,7 @@
      {
       "node": "ANDROID_CONTINUE",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",
@@ -72,7 +72,7 @@
        "reason": "",
        "variant": "",
        "icon": "play",
-       "sub": "Герой Альфа · Порт Альфа"
+       "sub": "Порт Альфа · Герой Альфа"
       }
      ],
      "pairs": [
@@ -239,7 +239,7 @@
      {
       "node": "ANDROID_CONTINUE",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",
@@ -265,7 +265,7 @@
        "reason": "",
        "variant": "",
        "icon": "play",
-       "sub": "Герой Альфа · Порт Альфа"
+       "sub": "Порт Альфа · Герой Альфа"
       }
      ],
      "pairs": [
@@ -452,7 +452,7 @@
      {
       "node": "ANDROID_GAME",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",
@@ -654,7 +654,7 @@
      {
       "node": "ANDROID_GAME",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",
@@ -835,7 +835,7 @@
      {
       "node": "ANDROID_GAME",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",
@@ -1026,7 +1026,7 @@
      {
       "node": "ANDROID_GAME",
       "type": "text",
-      "label": "Герой Альфа · Порт Альфа",
+      "label": "Порт Альфа · Герой Альфа",
       "index": -1,
       "context": {
        "hero": "Герой Альфа",

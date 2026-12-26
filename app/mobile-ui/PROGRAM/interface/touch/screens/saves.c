@@ -13,7 +13,7 @@ object TouchSaves_Game;  // the adapter's state of the last build
 // open question answers it); answered, named (the question, the name editor answered for the player); deletable, locked
 // (the detail's buttons as they stood before the question).
 object TouchSaves_State;
-// Where and whose a record is, under its name: «<hero> · <location>», the location, else its file; the new record's: where
+// Where and whose a record is, under its name: «<location> · <hero>», the location, else its file; the new record's: where
 // the hero stands (whose it is needs no words).
 string TouchSaves_Identity(aref record)
 {
@@ -23,7 +23,7 @@ string TouchSaves_Identity(aref record)
 		return record.title;
 	}
 	if (record.hero == "" || sti(record.fresh)) return record.location;
-	return record.hero + " · " + record.location;
+	return record.location + " · " + record.hero;
 }
 
 // A record's row id: its file, the new record's "new" (its key is "", which a row cannot be tapped by).
