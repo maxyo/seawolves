@@ -1887,7 +1887,8 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                             SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
                                             return false;
                                         }
-                                        real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg), aindex);
+                                        if (aindex < vi.elements)
+                                            real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg), aindex);
                                         aindex++;
                                         break;
                                     case FLOAT_NUMBER:
@@ -1896,7 +1897,8 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                             SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
                                             return false;
                                         }
-                                        real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg), aindex);
+                                        if (aindex < vi.elements)
+                                            real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg), aindex);
                                         aindex++;
                                         break;
                                     case STRING:
@@ -1905,7 +1907,8 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                             SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
                                             return false;
                                         }
-                                        real_var->value->Set(Token.GetData(), aindex);
+                                        if (aindex < vi.elements)
+                                            real_var->value->Set(Token.GetData(), aindex);
                                         aindex++;
                                         break;
                                     case UNKNOWN:
@@ -1924,6 +1927,11 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                     }
                                     SkipAuxiliaryTokens();
                                 }
+                                // a mistake of the game's texts, not a reason to run none of its scripts
+                                if (aindex > vi.elements)
+                                    spdlog::warn("{}: array {}[{}] is given {} values; the last {} are left out",
+                                                 DebugSourceFileName, vi.name, vi.elements, aindex,
+                                                 aindex - vi.elements);
                                 SkipAuxiliaryTokens();
                             }
                             else if (vi.type == VAR_OBJECT)
