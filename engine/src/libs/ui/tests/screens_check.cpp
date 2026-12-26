@@ -1990,7 +1990,8 @@ static void Atlas()
     PictureAtlas atlas;
     const size_t count = atlas.Load(
         "; comment\n[GOODS]\nsTextureName\t= goods.tga\nwTextureWidth = 1024\nwTextureHeight = 512\n"
-        "picture = Balls,128,256,256,384\npicture = Rum,1,2,x,4\npicture = Wine,0,0,512,128 #row9\n\n[icons]\nsTextureName = "
+        "picture = Balls,128,256,256,384\npicture = Rum,1,2,x,4\npicture = Wine,0,0,512,128 "
+        "#row9\n\n[icons]\nsTextureName = "
         "..\\BATTLE_INTERFACE\\land_icon.tga\n"
         "wTextureWidth = 256\nwTextureHeight = 256\npicture = talk, 0,0,64,64 ; first\npicture = broken,1\n");
     Expect(count == 3, "three well-formed pictures");

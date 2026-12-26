@@ -101,7 +101,8 @@ size_t PictureAtlas::Load(std::string_view ini)
             bool numbers = true;
             for (int i = 0; i < 4; ++i)
             {
-                const std::optional<float> at = ParseNumber<float>(fields[i + 1].substr(0, fields[i + 1].find_first_of(" \t")));
+                const std::optional<float> at =
+                    ParseNumber<float>(fields[i + 1].substr(0, fields[i + 1].find_first_of(" \t")));
                 numbers = numbers && at;
                 picture.uv[i] = at.value_or(0.0f) / (i % 2 ? height : width);
             }
