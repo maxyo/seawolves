@@ -78,6 +78,82 @@ size_t Check(Host &host, const std::string &model, int width, float &narrowest)
     }
     return controls.size();
 }
+
+// The application's files and one page that is only an amount.
+class AmountPage final : public FileSource
+{
+  public:
+    AmountPage(FileSource &pack, std::string props) : pack_(pack), props_(std::move(props))
+    {
+    }
+    bool Read(const std::string &path, std::vector<uint8_t> &out) override
+    {
+        if (path.find("amount.rml") == std::string::npos)
+            return pack_.Read(path, out);
+        const std::string page = "<rml><head><style>body { font-family: Lato; width: 800dp; height: 400dp; }</style>"
+                                 "</head><body><c-quantity id=\"amount\" props='" +
+                                 props_ + "'/></body></rml>";
+        out.assign(page.begin(), page.end());
+        return true;
+    }
+
+  private:
+    FileSource &pack_;
+    std::string props_;
+};
+
+// A deal over what both sides hold shows what our side will hold with it: the number follows the key's sign, the word
+// over it says the deal, and an end with nothing to move takes no tap.
+void Deals(FileSource &pack)
+{
+    struct Case
+    {
+        const char *what;
+        int value, max;
+        const char *word, *number, *face;
+        bool less_dim, more_dim;
+    };
+    for (const Case &at : {Case{"nothing set", 116, 137, "Hold", "116", "", false, false},
+                           Case{"one sold", 115, 137, "Sell 1", "115", "less", false, false},
+                           Case{"all bought", 137, 137, "Buy 21", "137", "more", false, true},
+                           Case{"all sold, nothing to buy", 0, 116, "Sell 116", "0", "less", true, true}})
+    {
+        Json props = {{"value", at.value},   {"min", 0},           {"max", at.max},   {"zones", true},  {"origin", 116},
+                      {"lessLabel", "Sell"}, {"moreLabel", "Buy"}, {"label", "Hold"}, {"summary", "-"}, {"all", true}};
+        AmountPage files(pack, props.dump());
+        NoBackend backend;
+        double clock = 0.0;
+        std::string error;
+        std::unique_ptr<Host> host = Host::Create(CheckConfig(files, backend, clock), &error);
+        Expect(host && host->LoadDocument("amount.rml"), "the amount alone loads: " + error);
+        if (!host)
+            return;
+        for (int i = 0; i < 3; ++i)
+        {
+            clock += 1.0 / 60.0;
+            host->Frame();
+        }
+        Rml::Element *root = Rml::GetContext(0)->GetRootElement();
+        const auto part = [&](const char *selector) { return root->QuerySelector(selector); };
+        const std::string what = std::string("a deal, ") + at.what + ": ";
+        Rml::Element *face = part("c-quantity .face"), *word = part("c-quantity .cap"),
+                     *number = part("c-quantity .num"), *less = part("c-quantity .all.less"),
+                     *more = part("c-quantity .all.more");
+        Expect(face && word && number && less && more, what + "the control is drawn");
+        if (!face || !word || !number || !less || !more)
+            return;
+        ExpectEqual(word->GetInnerRML(), at.word, what + "the word");
+        ExpectEqual(number->GetInnerRML(), at.number, what + "the number");
+        ExpectEqual(face->GetAttribute<Rml::String>("data-value", ""), at.number, what + "what the keypad starts from");
+        Expect(face->IsClassSet("less") == (std::string(at.face) == "less") &&
+                   face->IsClassSet("more") == (std::string(at.face) == "more"),
+               what + "the colour of the deal");
+        Expect(less->IsClassSet("dim") == at.less_dim && less->HasAttribute("data-disabled") == at.less_dim,
+               what + "the end that sells");
+        Expect(more->IsClassSet("dim") == at.more_dim && more->HasAttribute("data-disabled") == at.more_dim,
+               what + "the end that buys");
+    }
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -89,6 +165,7 @@ int main(int argc, char **argv)
     }
     const fs::path models = argv[1];
     std::unique_ptr<FileSource> files = DirectoryFiles(argv[2]);
+    Deals(*files);
     std::map<std::string, InterfaceModel> recorded; // by file; the states of the engine's own screens do not parse
     for (const fs::directory_entry &entry : fs::directory_iterator(models))
         if (InterfaceModel model; ParseInterfaceModel(Read(entry.path()), model, nullptr))
