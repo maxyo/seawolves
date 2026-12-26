@@ -648,14 +648,8 @@ int TouchLegLib_People(aref model, aref out)
 		aref person;
 		if (k == GetAttributesNum(people))
 		{
-			ref chr = GetCharacter(character);
 			person = TouchLib_Add(people, "p");
-			person.key = "" + character;
-			person.character = character;
-			person.label = GetFullName(chr);
-			person.meta = caption;
-			person.row = slot;
-			TouchLegLib_Face(chr, person);
+			TouchLegLib_Person(person, character, caption, slot);
 		}
 		else
 		{
@@ -665,6 +659,18 @@ int TouchLegLib_People(aref model, aref out)
 		if (row.value == "1") listed = k;
 	}
 	return listed;
+}
+
+// One of the people: `slot` is the place in the character list that shows them.
+void TouchLegLib_Person(aref person, int character, string caption, int slot)
+{
+	ref chr = GetCharacter(character);
+	person.key = "" + character;
+	person.character = character;
+	person.label = GetFullName(chr);
+	person.meta = caption;
+	person.row = slot;
+	TouchLegLib_Face(chr, person);
 }
 
 // The person's portrait as out.image ("" none).

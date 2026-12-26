@@ -13,7 +13,7 @@
                "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "actions": {"type": "json", "default": [],
                "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]},
-    "confirm": {"type": "json", "default": null, "doc": "the game's question before a move", "shape": {"$null": {"title": "text", "yes": "text", "no": "text"}}},
+    "confirm": {"type": "json", "default": null, "doc": "the game's question before a move", "shape": {"$null": {"text": "text", "yes": "text", "no": "text"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

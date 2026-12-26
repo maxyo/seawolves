@@ -97,14 +97,21 @@ bool TouchLegCharacter_CloseWindow(aref model)
 }
 
 // The character the window shows: the hero's window names its person in HERO_NAME (one of its list) or, without that
-// node (Caribbean Legend's), shows the one selected in its list; the card window keeps it in xi_refCharacter.
+// node (Caribbean Legend's), shows the one selected in its list. On a free post that window shows its xi_refCharacter:
+// the captain, or the officer just taken off the post, who has no place in the list and is added to it here.
 int TouchLegCharacter_Shown(aref model, aref out, int listed)
 {
 	if (!sti(out.full)) return -1;
 	if (!CheckAttribute(model, "HERO_NAME"))
 	{
-		if (listed < 0) UiError("character: the game's list selects no one and the window names no one");
-		return listed;
+		if (listed >= 0) return listed;
+		int character = UiGameInt("xi_refCharacter.index");
+		int at = TouchLib_Find(out, "people", "key", "" + character);
+		if (at >= 0) return at;
+		aref people;
+		makearef(people, out.people);
+		TouchLegLib_Person(TouchLib_Add(people, "p"), character, "", TouchLegLib_Selected(model, "CHARACTERS_SCROLL"));
+		return GetAttributesNum(people) - 1;
 	}
 	string name = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME"));
 	for (int k = 0; k < TouchLib_Count(out, "people"); k++)

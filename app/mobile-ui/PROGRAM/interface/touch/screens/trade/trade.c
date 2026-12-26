@@ -54,7 +54,7 @@ void TouchTrade_Build()
 	TouchTrade_Primary(game, &deal, view);
 	if (CheckAttribute(game, "question"))
 	{
-		object confirm = {title = game.question.text, yes = game.question.yes, no = game.question.no};
+		object confirm = {text = game.question.text, yes = game.question.yes, no = game.question.no};
 		if (confirm.no == "") confirm.no = UiText("common.cancel");
 		aref asked;
 		makearef(asked, view.confirm);
