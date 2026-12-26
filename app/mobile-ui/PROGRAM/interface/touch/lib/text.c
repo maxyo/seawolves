@@ -172,8 +172,6 @@ string TouchLib_Quantity(string text)
 	return UiDecimal(TouchLib_Grouped(text));
 }
 
-// The game's guns, "6 фунт / 12" (the calibre, then the count): the count first, "12 × 6 фунт"; a text without a
-// slash is the calibre alone and stays as it is.
 // The guns as the game writes them here: "6 фунт / 12", the calibre, then the count. Another "a / b" (a calibre against its
 // largest, a count against its room) is not this.
 bool TouchLib_IsGuns(string text)
@@ -183,6 +181,8 @@ bool TouchLib_IsGuns(string text)
 	string count = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
 	return count != "" && count == "" + sti(count);
 }
+
+// Such guns with the count first, "12 × 6 фунт"; any other text as it is.
 string TouchLib_Guns(string text)
 {
 	if (!TouchLib_IsGuns(text)) return text;
