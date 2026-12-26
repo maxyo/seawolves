@@ -397,8 +397,8 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 	else if (guns && key == "sCannons") now = TouchLib_GunsLimit(text);
 	else if (slash >= 0)
 	{
-		now = TouchLib_Trim(TouchLib_Cut(text, 0, slash));
-		string most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+		now = TouchLib_Bare(TouchLib_Cut(text, 0, slash));
+		string most = TouchLib_Bare(TouchLib_Cut(text, slash + 1, strlen(text)));
 		int colon = findSubStr(now, ":", 0);
 		if (key == "AgainstWind") now += "°"; // the best course to the wind, then the other end of the scale
 		else if (offer)
