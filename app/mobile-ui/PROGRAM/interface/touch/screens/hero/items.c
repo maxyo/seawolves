@@ -18,8 +18,8 @@ object TouchItems_Header; // the section tapped while the game opens it (TouchLi
 // A figure as the game's numbers are written: `digits` after the point.
 string TouchItems_Number(float value, int digits)
 {
-	if (digits > 0) return UiDecimal(Sprintf("%.1f", value));
-	return UiDecimal(Sprintf("%.0f", value));
+	if (digits > 0) return TouchLib_Quantity(Sprintf("%.1f", value));
+	return TouchLib_Quantity(Sprintf("%.0f", value));
 }
 
 // Whether row k is listed under the slot filter: what fits the slot, and of what is worn only what this slot holds.

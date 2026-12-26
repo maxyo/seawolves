@@ -1860,6 +1860,11 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                     }
                                     SkipAuxiliaryTokens();
                                 }
+                                // a mistake of the game's texts, not a reason to run none of its scripts
+                                if (aindex > vi.elements)
+                                    spdlog::warn("{}: array {}[{}] is given {} values; the last {} are left out",
+                                                 DebugSourceFileName, vi.name, vi.elements, aindex,
+                                                 aindex - vi.elements);
                                 SkipAuxiliaryTokens();
                             }
                             else if (vi.type == VAR_OBJECT)
@@ -2675,6 +2680,9 @@ bool COMPILER::SetGlobalConstant(DATA &target, S_TOKEN_TYPE type, std::optional<
         return false;
     }
 
+    if (index && *index >= target.GetArraySize()) // more values than the array holds: Compile() warns of the count
+        return (kind == NUMBER && type == VAR_INTEGER) || (kind == FLOAT_NUMBER && type == VAR_FLOAT) ||
+               (kind == STRING && type == VAR_STRING);
     if (kind == NUMBER && type == VAR_INTEGER)
         index ? static_cast<void>(target.SetInteger(integer, *index)) : target.SetInteger(integer);
     else if (kind == FLOAT_NUMBER && type == VAR_FLOAT)

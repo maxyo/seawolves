@@ -414,6 +414,7 @@
    },
    "name": "dice: our reroll, two dice in the cup",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "",
      "pieces": [
@@ -550,6 +551,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -557,11 +559,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "7 600"
+      "value": "7 600"
      }
     ],
     "table": {
-     "bank": "2 400",
+     "bank": "2 400",
      "coins": "silver",
      "line": "Решай, какие кости бросить ещё раз.",
      "opponent": "Jacques Dubois",
@@ -684,9 +686,7 @@
       }
      ],
      "size": 44
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -1051,6 +1051,7 @@
    },
    "name": "dice: after our win, another round or leave",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "<games.combo_full>",
      "pieces": [
@@ -1202,6 +1203,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -1209,7 +1211,7 @@
      },
      {
       "label": "<games.money>",
-      "value": "10 000"
+      "value": "10 000"
      }
     ],
     "table": {
@@ -1336,9 +1338,7 @@
       }
      ],
      "size": 44
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -1685,6 +1685,7 @@
    },
    "name": "dice: the opponent quits",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "<games.combo_full>",
      "pieces": [
@@ -1836,6 +1837,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -1843,7 +1845,7 @@
      },
      {
       "label": "<games.money>",
-      "value": "12 400"
+      "value": "12 400"
      }
     ],
     "table": {
@@ -1970,9 +1972,7 @@
       }
      ],
      "size": 44
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -2268,6 +2268,7 @@
    },
    "name": "cards: our turn",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "20 <games.point_many>",
      "pieces": [
@@ -2326,6 +2327,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -2333,11 +2335,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "9 450"
+      "value": "9 450"
      }
     ],
     "table": {
-     "bank": "2 500",
+     "bank": "2 500",
      "coins": "gold",
      "line": "Твой ход, бери карту.",
      "opponent": "Jacques Dubois",
@@ -2357,9 +2359,7 @@
       }
      ],
      "size": 90
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -2658,6 +2658,7 @@
    },
    "name": "cards: the opponent plays",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "20 <games.point_many>",
      "pieces": [
@@ -2716,6 +2717,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -2723,11 +2725,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "8 950"
+      "value": "8 950"
      }
     ],
     "table": {
-     "bank": "3 000",
+     "bank": "3 000",
      "coins": "gold",
      "line": "Теперь моя очередь брать.",
      "opponent": "Jacques Dubois",
@@ -2751,9 +2753,7 @@
       }
      ],
      "size": 90
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -3043,6 +3043,7 @@
    },
    "name": "cards: opened, his points",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "20 <games.point_many>",
      "pieces": [
@@ -3101,6 +3102,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -3108,11 +3110,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "8 950"
+      "value": "8 950"
      }
     ],
     "table": {
-     "bank": "3 000",
+     "bank": "3 000",
      "coins": "gold",
      "line": "У меня двадцать, у тебя девятнадцать. Повторим?",
      "opponent": "Jacques Dubois",
@@ -3138,9 +3140,7 @@
       }
      ],
      "size": 90
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   },
   {
@@ -3487,6 +3487,7 @@
    },
    "name": "cards: Caribbean Legend's table, the score of the evening",
    "props": {
+    "balance": "Balance: +500",
     "bottom": {
      "label": "20 <games.point_many>",
      "pieces": [
@@ -3545,6 +3546,7 @@
       "value": ""
      }
     ],
+    "record": "Won 1 / lost 0",
     "stats": [
      {
       "label": "<games.stake>",
@@ -3552,11 +3554,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "8 950"
+      "value": "8 950"
      }
     ],
     "table": {
-     "bank": "3 000",
+     "bank": "3 000",
      "coins": "gold",
      "line": "У меня двадцать, у тебя девятнадцать. Повторим?",
      "opponent": "Jacques Dubois",
@@ -3582,9 +3584,7 @@
       }
      ],
      "size": 90
-    },
-    "record": "Won 1 / lost 0",
-    "balance": "Balance: +500"
+    }
    }
   }
  ]

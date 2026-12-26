@@ -266,7 +266,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1,5 · Время 11"
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон ×1,5 · Время 11"
       }
      ],
      "id": "commerce:cannons:item:36:owner:1:role:0",
@@ -357,6 +357,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -460,7 +462,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {
@@ -817,7 +819,7 @@
      "facts": [
       {
        "icon": "weight",
-       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1,5 · Время 11"
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон ×1,5 · Время 11"
       }
      ],
      "id": "commerce:cannons:item:36:owner:1:role:0",
@@ -908,6 +910,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -1011,7 +1015,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {

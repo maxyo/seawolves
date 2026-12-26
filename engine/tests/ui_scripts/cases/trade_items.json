@@ -378,6 +378,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -509,7 +511,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {
@@ -978,6 +980,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -1109,7 +1113,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 500"
+      "value": "1 500"
      }
     ],
     "subject": {

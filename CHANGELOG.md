@@ -184,6 +184,7 @@
 - Caribbean Legend: при обмене и осмотре сундука виден вес вещей у вас и у другого; при выборе капитана навыки названы
   так, как их называет сама игра.
 - Отношения держав: флаги корабля крупнее, выбранный обведён латунным кольцом.
+- Caribbean Legend запускается на польском языке: в её списке слухов строк больше, чем объявлено.
 - Caribbean Legend: в сообщениях, диалогах, описаниях и окнах больше нет знака «~»: игра пишет его вместо отступа, и её
   собственный шрифт рисует его пустым.
 - Кнопка заданий на суше видна, только когда какое-то задание отслеживается: прежде без него она ничего не делала.
@@ -315,6 +316,8 @@
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 - Caribbean Legend: спринт теперь в джойстике: толкни палец за кольцо — герой бежит изо всех сил, верни обратно —
   перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
+- Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
+  команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 
 **English**
 
@@ -504,6 +507,7 @@
 - Caribbean Legend: an exchange and a chest show the weight you and the other side carry; the choice of a captain names
   the skills as the game itself does.
 - Nations: the ship's flags are larger, a brass ring round the chosen one.
+- Caribbean Legend starts in Polish: its list of rumours holds more lines than it declares.
 - Caribbean Legend: messages, dialogues, descriptions and windows no longer show the "~" the game writes for room and its
   own font draws as nothing.
 - The quest button ashore is shown only while a quest is tracked: without one it did nothing.
@@ -646,6 +650,8 @@
   main menu.
 - Caribbean Legend: the sprint is in the walk stick: push the thumb past the ring and the hero sprints, bring it back
   and he stops. In a fight the same push aside or back is a dodge. The separate button is gone.
+- Interface: figures of a thousand and more are grouped the same way everywhere with a thin space; guns read «16 × 6 lb» and limits «up to 12 × 6 lb»;
+  a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

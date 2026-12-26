@@ -93,7 +93,7 @@ void TouchLegItems_Rows(aref ui, ref chr, aref out)
 		makearef(image, at.image);
 		TouchLegLib_Picture(row, 0, image);
 		at.count = TouchLegLib_Amount(row, 2, "TABLE_ITEMS count");
-		at.weight = UiDecimal(UiOneLine(TouchLegLib_Cell(row, 3)));
+		at.weight = TouchLib_Quantity(UiOneLine(TouchLegLib_Cell(row, 3)));
 		at.selected = row.value == "1";
 		at.group = TouchLegItems_Group(index);
 		// The place of a gun: the game's musket, or a pistol; "" a game that cannot say, or not a gun.
@@ -465,7 +465,7 @@ void TouchAdpItems_State(aref ui, aref out)
 	TouchLegLib_Sections(model, out);
 	aref data = TouchLegItems_Data(ui);
 	string load = UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, data.load)));
-	out.load = UiDecimal(load);
+	out.load = TouchLib_Quantity(load);
 	out.over = TouchLegItems_Over(load);
 	int listed = TouchLegLib_People(model, out);
 	int shown = TouchLegItems_Shown(model, out, listed);

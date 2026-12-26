@@ -8,6 +8,7 @@
   },
   "constants": {
     "minHeight": 28,
+    "ruleFrom": 20,
     "font": @{type.body},
     "fontAside": @{type.caption}
   }

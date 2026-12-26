@@ -192,8 +192,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -486,8 +486,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -802,8 +802,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -1062,8 +1062,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -1317,8 +1317,8 @@
     "prize": {
      "facts": [
       {"k": "<transfer.captain>", "v": "Клод Дюран"},
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "126 / 101"}
      ],
      "image": {"kind": "item", "texture": "interfaces/ships/brig"},
@@ -1329,8 +1329,8 @@
     "sheet": null,
     "ships": false,
     "stats": [
-     {"label": "Scenario", "value": "2149 <transfer.free>"},
-     {"label": "Faucon", "value": "1293 <transfer.free>"}
+     {"label": "Scenario", "value": "2 149 <transfer.free>"},
+     {"label": "Faucon", "value": "1 293 <transfer.free>"}
     ],
     "tabs": [
      {"id": "cargo", "label": "<transfer.cargo>", "selected": true},
@@ -1482,8 +1482,8 @@
     "prize": {
      "facts": [
       {"k": "<transfer.captain>", "v": "Клод Дюран"},
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "126 / 101"}
      ],
      "image": {"kind": "item", "texture": "interfaces/ships/brig"},
@@ -1494,8 +1494,8 @@
     "sheet": null,
     "ships": false,
     "stats": [
-     {"label": "Scenario", "value": "2149 <transfer.free>"},
-     {"label": "Faucon", "value": "1293 <transfer.free>"}
+     {"label": "Scenario", "value": "2 149 <transfer.free>"},
+     {"label": "Faucon", "value": "1 293 <transfer.free>"}
     ],
     "tabs": [
      {"id": "cargo", "label": "<transfer.cargo>", "selected": true},
@@ -1759,8 +1759,8 @@
     "prize": {
      "facts": [
       {"k": "<transfer.captain>", "v": "Клод Дюран"},
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -2042,8 +2042,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -2315,8 +2315,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -2578,8 +2578,8 @@
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -2851,8 +2851,8 @@
     "prize": {
      "facts": [
       {"k": "<transfer.captain>", "v": "Клод Дюран"},
-      {"k": "Корпус", "tone": "", "v": "100 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "", "v": "165 / 132"}
      ],
      "image": null,
@@ -3220,8 +3220,8 @@
     "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
      "facts": [
-      {"k": "Корпус", "tone": "", "v": "94 %"},
-      {"k": "Паруса", "tone": "", "v": "100 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 94"},
+      {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
       {"k": "Команда", "tone": "danger", "v": "0 / 45"}
      ],
      "image": {"kind": "item", "texture": "interfaces/ships/lugger"},
@@ -3486,8 +3486,8 @@
    "prize": {
     "facts": [
      {"k": "<transfer.captain>", "v": "Клод Дюран"},
-     {"k": "Корпус", "tone": "", "v": "100 %"},
-     {"k": "Паруса", "tone": "", "v": "100 %"},
+     {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+     {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
      {"k": "Команда", "tone": "", "v": "165 / 132"}
     ],
     "image": null,
@@ -3680,8 +3680,8 @@
    "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
    "prize": {
     "facts": [
-     {"k": "Корпус", "tone": "", "v": "100 %"},
-     {"k": "Паруса", "tone": "", "v": "100 %"},
+     {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+     {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
      {"k": "Команда", "tone": "", "v": "165 / 132"}
     ],
     "image": null,
@@ -3855,7 +3855,7 @@
     {
      "cells": [
       {"bar": 0, "kind": "", "sub": "", "text": "378 / 610", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "2586 / 2586", "tone": "ok"}
+      {"bar": 0, "kind": "", "sub": "", "text": "2 586 / 2 586", "tone": "ok"}
      ],
      "icon": "hull",
      "k": "Корпус"
@@ -3895,31 +3895,31 @@
     {
      "cells": [
       {"bar": 0, "kind": "", "sub": "", "text": "317 / 700", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "735 / 1439", "tone": "ok"}
+      {"bar": 0, "kind": "", "sub": "", "text": "735 / 1 439", "tone": "ok"}
      ],
      "icon": "capacity",
      "k": "Дедвейт"
     },
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "", "text": "40 : 9 / 40", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "165 : 21 / 132", "tone": "ok"}
+      {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 40", "text": "40", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "<crew.least> 21, <crew.most> 132", "text": "165", "tone": "ok"}
      ],
      "icon": "crew",
      "k": "Команда"
     },
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "", "text": "6 фунт / 12", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "18 фунт / 14", "tone": ""}
+      {"bar": 0, "kind": "", "sub": "", "text": "<common.guns_up_to> 12", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "", "text": "<common.guns_up_to> 14", "tone": ""}
      ],
      "icon": "caliber",
      "k": "Вооружение"
     },
     {
      "cells": [
-      {"bar": 0, "kind": "", "sub": "", "text": "6 фунт / 12", "tone": ""},
-      {"bar": 0, "kind": "", "sub": "", "text": "12 фунт / 14", "tone": ""}
+      {"bar": 0, "kind": "", "sub": "", "text": "<common.guns> 12", "tone": ""},
+      {"bar": 0, "kind": "", "sub": "", "text": "<common.guns> 14", "tone": ""}
      ],
      "icon": "cannon",
      "k": "Пушки"
@@ -4088,8 +4088,8 @@
    "primary": {"busy": false, "disabled": true, "label": "<trade.take>", "reason": "", "sub": ""},
    "prize": {
     "facts": [
-     {"k": "Корпус", "tone": "", "v": "100 %"},
-     {"k": "Паруса", "tone": "", "v": "100 %"},
+     {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+     {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
      {"k": "Команда", "tone": "", "v": "165 / 132"}
     ],
     "image": null,
@@ -4300,8 +4300,8 @@
    "primary": {"busy": false, "disabled": false, "label": "<trade.give> 95", "reason": "", "sub": ""},
    "prize": {
     "facts": [
-     {"k": "Корпус", "tone": "", "v": "100 %"},
-     {"k": "Паруса", "tone": "", "v": "100 %"},
+     {"k": "Корпус", "tone": "", "v": "<common.percent> 100"},
+     {"k": "Паруса", "tone": "", "v": "<common.percent> 100"},
      {"k": "Команда", "tone": "", "v": "165 / 132"}
     ],
     "image": null,

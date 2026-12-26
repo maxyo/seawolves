@@ -46,7 +46,7 @@ void TouchTradebook_Column(aref view, string slot, string word)
 // A price of the shown place, in the shop's colour where the goods' trade type pays.
 void TouchTradebook_Price(aref row, string slot, aref goods, string price)
 {
-	row.cells.(slot).text = goods.(price);
+	row.cells.(slot).text = TouchLib_Quantity(goods.(price));
 	row.cells.(slot).bold = true;
 	row.cells.(slot).tone = "";
 	if (CheckAttribute(goods, "type") && goods.type.profit == price) row.cells.(slot).tone = "ok";
@@ -86,7 +86,7 @@ void TouchTradebook_Prices(aref game, aref view)
 			kind += UiFill(UiText("trade.per_units"), goods.pack);
 		}
 		if (kind != "") row.cells.c0.sub = kind;
-		row.cells.c1 = goods.stock;
+		row.cells.c1 = TouchLib_Quantity(goods.stock);
 		TouchTradebook_Price(row, "c2", goods, "sell");
 		TouchTradebook_Price(row, "c3", goods, "buy");
 	}

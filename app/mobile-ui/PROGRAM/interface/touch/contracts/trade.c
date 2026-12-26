@@ -23,6 +23,8 @@
 //   figures.f<k>.{kind ("carry": what we carry, during a deal the game's figure after it; "place": the place's load;
 //     "purse": our money), label ("" none), value (as written), currency (purse: the string key of what is paid, ""
 //     money)}
+//   foot ("" none), footOf (an icon id): a line the window writes under the list, about what the ship holds (how long its
+//     provisions last)
 //   buttons.b<k>.{label, can, reason, whole (it moves every good of the list)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
 //     nothing fits), can, reason}

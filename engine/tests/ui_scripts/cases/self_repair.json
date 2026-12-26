@@ -430,7 +430,7 @@
         1,
         10
        ],
-       "summary": "<repair.now> 62 %",
+       "summary": "<repair.now> <common.percent> 62",
        "unit": "%",
        "value": 75
       },
@@ -638,7 +638,7 @@
         1,
         10
        ],
-       "summary": "<repair.now> 62 %",
+       "summary": "<repair.now> <common.percent> 62",
        "unit": "%",
        "value": 75
       },

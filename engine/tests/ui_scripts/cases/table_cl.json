@@ -423,6 +423,7 @@
    },
    "name": "dice: pictures without a name; the game's type 2 is four of a kind, 4 a straight",
    "props": {
+    "balance": "",
     "bottom": {
      "label": "",
      "pieces": [
@@ -559,6 +560,7 @@
       "value": ""
      }
     ],
+    "record": "",
     "stats": [
      {
       "label": "<games.stake>",
@@ -566,11 +568,11 @@
      },
      {
       "label": "<games.money>",
-      "value": "7 600"
+      "value": "7 600"
      }
     ],
     "table": {
-     "bank": "2 400",
+     "bank": "2 400",
      "coins": "silver",
      "line": "Решай, какие кости бросить ещё раз.",
      "opponent": "Passenger",
@@ -693,9 +695,7 @@
       }
      ],
      "size": 44
-    },
-    "record": "",
-    "balance": ""
+    }
    }
   }
  ]

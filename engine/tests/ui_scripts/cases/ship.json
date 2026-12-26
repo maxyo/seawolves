@@ -838,6 +838,7 @@
     ]
    ],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -917,8 +918,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -932,7 +933,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -941,7 +942,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -997,8 +998,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [],
    "calls": [
@@ -1823,6 +1823,7 @@
    },
    "events": [],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -1902,8 +1903,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -1917,7 +1918,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -1926,7 +1927,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -1982,8 +1983,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [],
    "calls": [
@@ -2833,6 +2833,7 @@
     ]
    ],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -2932,8 +2933,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -2947,7 +2948,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -2956,7 +2957,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -3012,8 +3013,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [
     "dialog dialog-close"
@@ -3860,6 +3860,7 @@
     ]
    ],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -3959,8 +3960,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -3974,7 +3975,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -3983,7 +3984,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -4039,8 +4040,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [
     "dialog dialog-close"
@@ -4979,6 +4979,7 @@
     ]
    ],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -5140,8 +5141,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -5155,7 +5156,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -5164,7 +5165,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -5220,8 +5221,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [
     "dialog dialog-close"
@@ -6275,6 +6275,7 @@
     ]
    ],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -6354,8 +6355,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -6369,7 +6370,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "sheet": {
@@ -6395,7 +6396,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Cannon_3"
           },
-          "sub": "Range 350 · Damage x1,0 · Time 10",
+          "sub": "Range 350 · Damage ×1,0 · Time 10",
           "text": "Cannon 3 lb"
          },
          "8"
@@ -6410,7 +6411,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Cannon_6"
           },
-          "sub": "Range 450 · Damage x1,5 · Time 11",
+          "sub": "Range 450 · Damage ×1,5 · Time 11",
           "text": "Cannon 6 lb"
          },
          "1"
@@ -6498,7 +6499,7 @@
        "variant": "secondary"
       }
      ],
-     "subtitle": "<ship.guns_fitted> Cannon 6 lb · <ship.caliber> <ship.up_to> 6 lb",
+     "subtitle": "<ship.guns_fitted> Cannon 6 lb · <ship.caliber> <common.guns_up_to> 12",
      "title": "Cannon management"
     },
     "shipActions": [
@@ -6507,7 +6508,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -6563,8 +6564,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [
     "sheet sheet-close"
@@ -7385,6 +7385,7 @@
    },
    "events": [],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -7464,8 +7465,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -7479,7 +7480,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -7488,7 +7489,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      },
      {
       "busy": false,
@@ -7544,8 +7545,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [],
    "calls": []
@@ -8351,6 +8351,7 @@
    },
    "events": [],
    "props": {
+    "alerts": [],
     "card": {
      "about": true,
      "captain": "<ship.companion> Peter Marsh",
@@ -8430,8 +8431,8 @@
       "icon": "caliber",
       "image": null,
       "label": "<ship.caliber>",
-      "rest": " × 12",
-      "value": "<ship.up_to> 6 lb"
+      "rest": "",
+      "value": "<common.guns_up_to> 12"
      },
      {
       "icon": "food",
@@ -8445,7 +8446,7 @@
       "image": null,
       "label": "<ship.upkeep>",
       "rest": " <hero.per_month>",
-      "value": "1 240"
+      "value": "1 240"
      }
     ],
     "shipActions": [
@@ -8454,7 +8455,7 @@
       "disabled": false,
       "id": "ship-guns",
       "label": "Cannons",
-      "sub": "12 × 6 lb"
+      "sub": "<common.guns> 12"
      }
     ],
     "subject": {
@@ -8503,8 +8504,7 @@
      }
     ],
     "title": "Ship",
-    "traits": [],
-    "alerts": []
+    "traits": []
    },
    "modals": [],
    "calls": [],
