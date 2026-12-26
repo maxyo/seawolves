@@ -23,7 +23,8 @@
     "reason": {"type": "text", "default": ""},
     "floor": {"type": "json", "default": null, "doc": "the lowest value the amount may take inside min…max (what is already done, e.g. a hull at 50 % of 0…100): a mark on the rail; the knob and the steps stop there", "shape": {"$null": "int"}},
     "ceiling": {"type": "json", "default": null, "doc": "the highest value the amount may take inside min…max (what the purse or the materials allow): the rail past it is dimmed and marked; the knob, the steps and «Все» stop there, a push past it says moreReason", "shape": {"$null": "int"}},
-    "moreReason": {"type": "text", "default": "", "doc": "why the amount cannot go further up (no money, no room): a tap on + or the right «Все» at the limit says it"}
+    "moreReason": {"type": "text", "default": "", "doc": "why the amount cannot go further up (no money, no room): a tap on + or the right «Все» at the limit says it"},
+    "lessReason": {"type": "text", "default": "", "doc": "the same for the other way (not to be given, no room there): a tap on − or the left end at its limit"}
   },
   "classes": {
     "stack": "stack || (width > 0 && width < spec.stackBelow)",

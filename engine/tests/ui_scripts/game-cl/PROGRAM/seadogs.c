@@ -208,6 +208,11 @@ int GetMinCrewQuantity(ref chr)
 	return 18;
 }
 
+int GetMaxCrewQuantity(ref chr)
+{
+	return makeint(GetOptCrewQuantity(chr) * 1.25);
+}
+
 int GetOptCrewQuantity(ref chr)
 {
 	return 90;

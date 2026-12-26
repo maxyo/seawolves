@@ -767,6 +767,14 @@ void XINTERFACE::MobileModelFrame()
                     if (storm::iEquals(widget.node, "OUR_GOLD"))
                         widget.context["currency"] = "doubloons";
         }
+        if (!mobileReach_.node.empty() && mobileReach_.opening == storm::android::mobileScreenRevision)
+            for (auto &widget : widgets)
+                if (widget.type == "edit" && widget.node == mobileReach_.node)
+                {
+                    widget.context["row"] = mobileReach_.row;
+                    widget.context["take"] = std::to_string(mobileReach_.take);
+                    widget.context["give"] = std::to_string(mobileReach_.give);
+                }
         std::stable_sort(widgets.begin(), widgets.end(), [](const auto &a, const auto &b) {return a.order < b.order;});
         inventoryEquipCapability.published(storm::android::mobileScreenRevision, widgets);
         mobileVariableReads.End();
@@ -2862,6 +2870,25 @@ void XINTERFACE::RunNodeEvents()
 }
 
 #ifdef STORM_TOUCH_UI
+storm::mobile::ActionOutcome XINTERFACE::MobileAskReach(const storm::ui::Action &action)
+{
+    return storm::mobile::AskReach(
+        action,
+        [&](const std::string &text) {
+            storm::ui::Action edit = action;
+            edit.verb = "edit";
+            edit.value = text;
+            const auto outcome = MobileApplyAction(edit);
+            RunNodeEvents();
+            return outcome;
+        },
+        [&] {
+            auto *field = core.Entity_GetAttributeClass(g_idInterface, action.node.c_str());
+            return field ? static_cast<int>(field->GetAttributeAsDword("str", 0)) : 0;
+        },
+        mobileReach_);
+}
+
 // The touch UI's actions queued so far, in the order the player made them. The script events an action queued run
 // before the next action is applied and before the model goes out (mobile_action_frame.hpp): the UI draws the game's
 // answer in the frame of the tap. The scripts' own posted events keep their time.
@@ -2885,7 +2912,9 @@ void XINTERFACE::MobileApplyActions()
         mobileModelResend_ = true;
         const storm::mobile::UiAction::Scope programmatic(storm::mobile::uiAction); // silent: the UI clicked for the press
         const uint64_t eventsBefore = m_events.Added();
-        const auto outcome = MobileApplyAction(action);
+        if (action.node != mobileReach_.node)
+            mobileReach_ = {};
+        const auto outcome = action.verb == "reach" ? MobileAskReach(action) : MobileApplyAction(action);
         if (outcome.state == storm::mobile::ActionOutcome::Refused)
             spdlog::info("UI action {} {}[{}] {} '{}' refused: {}", action.screen, action.node, action.index, action.verb, action.value, outcome.reason);
         const bool queued = m_events.Added() != eventsBefore;

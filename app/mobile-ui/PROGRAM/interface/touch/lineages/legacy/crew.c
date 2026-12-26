@@ -79,6 +79,13 @@ void TouchAdpCrew_State(aref ui, aref out)
 	makearef(crew, out.ship);
 	TouchLegLib_CrewLimits(captain, crew);
 	TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", captain, crew);
+	out.more = "";
+	if (sti(out.ashore) > 0)
+	{
+		out.more = UiText("trade.limit");
+		if (out.purse != "" && UiAmount(out.purse, "our money") - sti(out.cost) < sti(out.price)) out.more = UiText("trade.no_money");
+		if (sti(out.aboard) >= sti(crew.holds)) out.more = UiText("crew.full");
+	}
 	makearef(crew, out.tavern);
 	TouchLegLib_Crew(model, "TABLE_CREW2", "CREW_MORALE_TEXT2", TouchLegCrew_Town(), crew);
 	if (CheckAttribute(model, ui.data.effects.table)) TouchLegCrew_Effects(ui, out);

@@ -236,7 +236,7 @@ static void AddSliders(const fs::path &pack, Json &components)
         "tag": "c-ends", "behaviors": ["press"], "constants": {"pressRoot": false},
         "props": {"value": {"type": "int", "default": 0}, "min": {"type": "int", "default": 0}, "max": {"type": "int", "default": 100},
                   "ceiling": {"type": "json", "default": null, "shape": {"$null": "int"}}},
-        "template": "<div data-action=\"change\" data-step=\"-1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value <= min }}\" data-reason=\"least\" style=\"position: absolute; left: 0; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"change\" data-ask=\"100\" data-ask-sign=\"-1\" data-value=\"{{ 100 - value }}\" style=\"position: absolute; left: 60dp; top: 0; width: 80dp; height: 60dp;\">{{value}}</div><div id=\"ends-plus\" data-action=\"change\" data-step=\"1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value >= or(ceiling, max) }}\" data-reason=\"most\" style=\"position: absolute; left: 140dp; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"inc\" data-repeat=\"\" style=\"position: absolute; left: 240dp; top: 0; width: 60dp; height: 60dp;\"></div>"})"));
+        "template": "<div data-action=\"change\" data-step=\"-1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value <= min }}\" data-reason=\"least\" style=\"position: absolute; left: 0; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"change\" data-ask=\"\" data-value=\"{{ value }}\" style=\"position: absolute; left: 60dp; top: 0; width: 80dp; height: 60dp;\">{{value}}</div><div id=\"ends-plus\" data-action=\"change\" data-step=\"1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value >= or(ceiling, max) }}\" data-reason=\"most\" style=\"position: absolute; left: 140dp; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"inc\" data-repeat=\"\" style=\"position: absolute; left: 240dp; top: 0; width: 60dp; height: 60dp;\"></div>"})"));
     Write(pack / "ends.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: "
                              "400dp; }</style></head><body><div id=\"ends-page\" style=\"display: block; position: "
                              "absolute; left: 0; top: 0; width: 800dp; height: 300dp; overflow-y: auto;\"><div "
@@ -1443,13 +1443,13 @@ struct PressRun
                "held, it repeats at one pace, and lifting adds none (" + std::to_string(each) + ")");
 
         Tap(100, 30);
-        Expect(asked && asked->numeric && asked->text == "95" && asked->width == 80 && clicks.empty(),
+        Expect(asked && asked->numeric && asked->text == "5" && asked->width == 80 && clicks.empty(),
                "a tap on the number asks the keypad, over it, with what it shows");
         if (!asked)
             return;
         host->SubmitText(asked->token, "40", true);
         Frames(0.05);
-        Expect(clicks == std::vector<std::string>{"ends change 60"}, "the number typed replaces the one shown");
+        Expect(clicks == std::vector<std::string>{"ends change 40"}, "the number typed replaces the one shown");
         for (const auto &[text, accepted] : {std::pair{"7", false}, {"", true}, {"1x", true}})
         {
             Tap(100, 30);
@@ -1458,7 +1458,7 @@ struct PressRun
         host->SubmitText(asked->token, "8", true);
         Expect(clicks.empty(), "a keypad put away, an answer that is no number and a second one change nothing");
         Tap(100, 30);
-        host->SubmitText(asked->token, "-5000", true);
+        host->SubmitText(asked->token, "5000", true);
         Expect(clicks == std::vector<std::string>{"ends change 1234"}, "a number too large is the most there is");
         config.on_text_request = nullptr;
 

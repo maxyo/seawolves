@@ -385,6 +385,26 @@ void TouchLegLib_Offer(aref model, int amount, string row)
 	UiSendTo(&value);
 }
 
+// Asks how much of `theirs` and of `ours` the window lets the player take and give of its row: the engine offers it the
+// whole of either and leaves it as it was (TouchLegLib_Reached). Only for a window whose script does nothing but write
+// its own texts when an amount is offered.
+void TouchLegLib_Reach(aref model, int theirs, int ours, string row)
+{
+	object ask = {node = TouchLegLib_Edit(model), verb = "reach", value = "" + theirs + "," + ours, guard = row};
+	UiSendTo(&ask);
+}
+
+// The answer for the open row, out.{take, give}; false while it was not asked.
+bool TouchLegLib_Reached(aref model, string row, aref out)
+{
+	string edit = TouchLegLib_Edit(model);
+	if (!CheckAttribute(model, edit + ".context.row")) return false;
+	if (model.(edit).context.row != row) return false;
+	out.take = model.(edit).context.take;
+	out.give = model.(edit).context.give;
+	return true;
+}
+
 // The window takes `amount` and its OK.
 void TouchLegLib_Confirm(aref model, int amount, string row)
 {
@@ -418,14 +438,17 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 	if (GetAttributesNum(tabs) == 0) DeleteAttribute(out, "tabs");
 }
 
-// Our mark of each tab, `data`.<key>.<the tab's button>; "" for one we do not know.
+// Our mark of each tab, `data`.<key>.<the tab's button>, and a second one for a tab of two kinds of things, `data`.<key>Too;
+// "" for one we do not know.
 void TouchLegLib_TabIcons(aref data, string key, aref out)
 {
 	for (int n = 0; n < TouchLib_Count(out, "tabs"); n++)
 	{
 		aref tab = TouchLib_Item(out, "tabs", n);
 		tab.icon = "";
+		tab.iconToo = "";
 		if (CheckAttribute(data, key + "." + tab.id)) tab.icon = data.(key).(tab.id);
+		if (CheckAttribute(data, key + "Too." + tab.id)) tab.iconToo = data.(key + "Too").(tab.id);
 	}
 }
 
@@ -564,6 +587,7 @@ void TouchLegLib_CrewLimits(ref captain, aref out)
 {
 	out.least = GetMinCrewQuantity(captain);
 	out.most = GetOptCrewQuantity(captain);
+	out.holds = GetMaxCrewQuantity(captain);
 }
 
 // A ship's lines of its window as out.notes.n<k>.{of, text}, by what each is of: its upkeep and how long its supplies

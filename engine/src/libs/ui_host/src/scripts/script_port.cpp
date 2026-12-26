@@ -496,9 +496,9 @@ uint32_t UiFill(VS_STACK *stack)
     return ReturnText(stack, "UiFill", [&](storm::ui::ScriptCall &call) { return call.Fill(text, argument); });
 }
 
-// UiDeal(&spec, &out): spec {key, element, origin, other, low, high, answer, cutReason, more, less, disabled, reason,
-// commit, offer} (storm_ui::DealSpec); out becomes {value, change, button.{label, sub, disabled, reason, busy}}, the
-// button absent while there is none.
+// UiDeal(&spec, &out): spec {key, element, origin, other, low, high, answer, moreReason, lessReason, more, less,
+// disabled, reason, commit, offer} (storm_ui::DealSpec); out becomes {value, change, button.{label, sub, disabled,
+// reason, busy}}, the button absent while there is none.
 uint32_t UiDeal(VS_STACK *stack)
 {
     ATTRIBUTES *out = PopObject(stack);
@@ -513,7 +513,8 @@ uint32_t UiDeal(VS_STACK *stack)
         deal.low = fields.Int("low");
         deal.high = fields.Int("high");
         deal.answer = fields.Int("answer");
-        deal.cut_reason = fields.Text("cutReason");
+        deal.more_reason = fields.Text("moreReason");
+        deal.less_reason = fields.Text("lessReason");
         deal.more = fields.Text("more");
         deal.less = fields.Text("less");
         deal.disabled = fields.Bool("disabled");

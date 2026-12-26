@@ -128,10 +128,11 @@ The natives (`core/core.c`):
   drawn (what the kept view shows of a closed window takes no input). `UiAnswer()` in a build tells what became of the
   hold: `""`, `"waiting"` (until the game answers: no time bounds it), `"applied"`, `"refused"` (drawn at once),
   `"late"` (the builds after the answer awaited its rest for 3 s: an error line if this one still awaits). A hold still waiting keeps its first action when another move holds.
-- the amount control: `UiDeal({key, element, origin, other, low, high, answer, cutReason, more, less, disabled,
-  reason, commit, offer}, &out)` in a build. The game decides the amount: each move of the control raises
+- the amount control: `UiDeal({key, element, origin, other, low, high, answer, moreReason, lessReason, more, less,
+  disabled, reason, commit, offer}, &out)` in a build. The game decides the amount: each move of the control raises
   `UiTap(ui, offer, "", change asked)`, whose handler offers it to the game's window (and holds); the control then
-  shows `answer` (our side as the game's window holds it now) and says `cutReason` when the game cut what was asked.
+  shows `answer` (our side as the game's window holds it now) and says `moreReason` or `lessReason` when the game
+  held it below or above what was asked.
   `out.value`, `out.change` and `out.button` (absent while unchanged); the button's press raises
   `UiTap(ui, commit, "", change)`. The deal owns the screen's `primary`: a screen whose primary is something else, or
   with several amounts (the self repair's parts), binds its controls' `change`/`commit` itself and asks the game;

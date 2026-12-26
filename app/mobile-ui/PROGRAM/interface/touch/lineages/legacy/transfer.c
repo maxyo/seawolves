@@ -140,6 +140,14 @@ int TouchLegTransfer_Figure(aref model, string table, string key)
 	return -1;
 }
 
+// Caribbean Legend writes a full hold and a full crew as one number, any other as "41 / 60": the pair in both.
+string TouchLegTransfer_Full(string id, string text)
+{
+	if (id != "Crew" && id != "Capacity") return text;
+	if (!UiHasAmount(text) || findSubStr(text, "/", 0) >= 0) return text;
+	return UiAmount(text, "a full ship's figure") + " / " + text;
+}
+
 // The two ships' figures row by row of ours (the game writes theirs in the same rows).
 void TouchLegTransfer_Figures(aref model, aref out)
 {
@@ -157,10 +165,11 @@ void TouchLegTransfer_Figures(aref model, aref out)
 		at.key = row.id;
 		at.label = label;
 		at.ours = TouchLegLib_Cell(row, TouchLegTransfer_Column(model, false));
+		if (one) at.ours = TouchLegTransfer_Full(row.id, at.ours);
 		at.theirs = "";
 		if (one)
 		{
-			at.theirs = TouchLegLib_Cell(row, TouchLegTransfer_Column(model, true));
+			at.theirs = TouchLegTransfer_Full(row.id, TouchLegLib_Cell(row, TouchLegTransfer_Column(model, true)));
 			continue;
 		}
 		int other = TouchLegTransfer_Figure(model, "TABLE_OTHER2", row.id);

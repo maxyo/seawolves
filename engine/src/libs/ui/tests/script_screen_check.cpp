@@ -364,7 +364,8 @@ void Deals()
                          .low = 0,
                          .high = 15,
                          .answer = 5,
-                         .cut_reason = "limit",
+                         .more_reason = "hold full",
+                         .less_reason = "not to be given",
                          .more = "trade.buy",
                          .less = "trade.sell",
                          .reason = "",
@@ -388,9 +389,15 @@ void Deals()
     Answered(router, surface, model);
     const auto label =
         std::ranges::find_if(port.dealt.button.children, [](const ViewTree &f) { return f.name == "label"; });
-    Expect(port.dealt.value == 3 && port.dealt.change == -2 && surface.toasts == std::vector<std::string>{"limit"} &&
+    Expect(port.dealt.value == 3 && port.dealt.change == -2 &&
+               surface.toasts == std::vector<std::string>{"not to be given"} &&
                label != port.dealt.button.children.end() && label->value == "<trade.sell> 2",
-           "a sale past the game's limit shows the amount the game clamped it to, and says so");
+           "a sale past the game's limit shows the amount the game clamped it to, and says why");
+    surface.now += 2.0;
+    router.OnEvent({"goods", "change", "15"});
+    port.deal->answer = 3;
+    Answered(router, surface, model);
+    Expect(port.dealt.value == 3 && surface.toasts.back() == "hold full", "a purchase past it says the other reason");
     router.OnEvent({"primary", "click", ""});
     ExpectEqual(port.events.back(), "demo deal-commit  -2", "its button raises the commit with the game's change");
 }

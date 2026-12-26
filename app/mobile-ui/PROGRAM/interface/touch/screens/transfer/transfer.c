@@ -192,18 +192,22 @@ void TouchTransfer_Cargo(aref game, aref view)
 	UiOn("goods", "commit");
 }
 
-// The selected row's amount: ours, from none (the arrow giving shown) to both holds (the arrow taking shown), in the
+// The selected row's amount: ours, none only while the game shows the arrow giving, both holds the arrow taking, in the
 // game's packs; what a pack weighs and how many pieces it is under its name.
 void TouchTransfer_Deal(aref game, aref row, aref view)
 {
 	view.dealing = true;
 	int own = sti(row.own);
 	int pack = sti(row.pack);
-	object deal = {value = own, min = own, max = own, zones = true, origin = own, lessLabel = UiText("trade.give"),
+	object deal = {value = own, min = 0, max = own + sti(row.other), floor = own, ceiling = own, zones = true, origin = own, lessLabel = UiText("trade.give"),
 	               moreLabel = UiText("trade.take"), label = game.ours.name, summary = "-", disabled = false};
-	if (sti(game.cargo.move.give)) deal.min = 0;
-	if (sti(game.cargo.move.take)) deal.max = own + sti(row.other);
-	deal.disabled = deal.min == deal.max;
+	if (sti(game.cargo.move.give)) deal.floor = 0;
+	if (sti(game.cargo.move.take)) deal.ceiling = deal.max;
+	// an arrow the game hides: the receiving hold is full, else it gives no reason
+	deal.moreReason = "";
+	deal.lessReason = "";
+	if (sti(row.other) > 0 && !sti(game.cargo.move.take)) deal.moreReason = TouchTransfer_NoRoom(game.ours.room, "trade.no_room");
+	if (own > 0 && !sti(game.cargo.move.give)) deal.lessReason = TouchTransfer_NoRoom(game.theirs.room, "trade.no_room_there");
 	deal.value = TouchTransfer_Drafted(row.key, own);
 	deal.steps.s0 = pack;
 	deal.steps.s1 = pack * 10;
@@ -231,6 +235,29 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	string weight = TouchLib_Quantity(row.weight);
 	if (pack > 1) weight += " " + UiFill(UiText("trade.per_units"), row.pack);
 	TouchLib_Fact(facts, "weight", weight, "");
+}
+
+string TouchTransfer_NoRoom(string room, string full)
+{
+	if (sti(room) == 0) return UiText(full);
+	return UiText("trade.limit");
+}
+
+// How many of `men` a ship of `aboard` takes over: up to the most it holds, none into a full hold (they fill it too).
+int TouchTransfer_Takes(aref crew, int aboard, string room, int men)
+{
+	int takes = sti(crew.holds) - aboard;
+	if (sti(room) == 0 || takes < 0) return 0;
+	if (takes > men) return men;
+	return takes;
+}
+
+// Why no more men go over to a ship ("" there are none to go).
+string TouchTransfer_CrewReason(aref crew, int aboard, string room, int men, string full)
+{
+	if (men == 0) return "";
+	if (sti(crew.holds) <= aboard) return UiText("crew.full");
+	return TouchTransfer_NoRoom(room, full);
 }
 
 // The two ships row by row; the other's figure toned where a larger last number is plainly better.
@@ -363,7 +390,12 @@ void TouchTransfer_Crew(aref game, aref view)
 	makearef(from, game.crew);
 	makearef(to, view.crew);
 	TouchLib_Notes(from, to);
-	object q = {value = after, min = 0, max = all, zones = true, origin = men, lessLabel = UiText("trade.give"),
+	int take = TouchTransfer_Takes(ours, men, game.ours.room, all - men);
+	int give = TouchTransfer_Takes(theirs, all - men, game.theirs.room, men);
+	object q = {value = after, min = 0, max = all, floor = men - give, ceiling = men + take,
+	            moreReason = TouchTransfer_CrewReason(ours, after, game.ours.room, all - after, "trade.no_room"),
+	            lessReason = TouchTransfer_CrewReason(theirs, all - after, game.theirs.room, after, "trade.no_room_there"),
+	            zones = true, origin = men, lessLabel = UiText("trade.give"),
 	            moreLabel = UiText("trade.take"), label = game.ours.name, summary = "-", all = true,
 	            disabled = !sti(game.crew.take) && !sti(game.crew.give)};
 	q.steps.s0 = 1;
@@ -437,8 +469,8 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 	}
 	if (!there)
 	{
-		bool gives = CheckAttribute(view, "deal.min");
-		if (gives) gives = sti(view.deal.min) < sti(view.deal.origin);
+		bool gives = CheckAttribute(view, "deal.floor");
+		if (gives) gives = sti(view.deal.floor) < sti(view.deal.origin);
 		if (gives) TouchLib_Rest(view, "trade.give");
 		return;
 	}

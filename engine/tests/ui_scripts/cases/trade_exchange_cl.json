@@ -766,7 +766,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 500,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -958,23 +961,13 @@
     "primary": {
      "busy": false,
      "disabled": true,
-     "label": "<trade.give>",
-     "reason": "",
+     "label": "<trade.take_items>",
+     "reason": "<trade.nothing_there>",
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "weight",
-      "preview": "5,8 / 150",
-      "previewTone": "neutral",
-      "value": "5,8 / 150"
-     },
-     {
-      "label": "<trade.theirs>",
-      "preview": "0,0 / 222",
-      "previewTone": "neutral",
-      "value": "0,0 / 222"
-     }
+     {"icon": "weight", "value": "5,8 / 150"},
+     {"label": "<trade.theirs>", "value": "0,0 / 222"}
     ],
     "subject": null,
     "title": "<trade.exchange>"
@@ -1692,7 +1685,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 500,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -1883,24 +1879,14 @@
     },
     "primary": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "label": "<trade.take_items>",
-     "reason": "",
+     "reason": "<trade.nothing_there>",
      "sub": ""
     },
     "stats": [
-     {
-      "icon": "weight",
-      "preview": "5,8 / 150",
-      "previewTone": "neutral",
-      "value": "5,8 / 150"
-     },
-     {
-      "label": "<trade.theirs>",
-      "preview": "0,0 / 222",
-      "previewTone": "neutral",
-      "value": "0,0 / 222"
-     }
+     {"icon": "weight", "value": "5,8 / 150"},
+     {"label": "<trade.theirs>", "value": "0,0 / 222"}
     ],
     "subject": null,
     "title": "<trade.chest>"
@@ -2706,7 +2692,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 1,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -2950,6 +2939,178 @@
     "GameInterface.TABLE_LIST2.tr1.index": 9,
     "iCurGoodsIdx": 9
    }
+  },
+  {
+   "name": "a chest: the game's button that puts what the chest already holds some of is named for what it does",
+   "like": 0,
+   "with": [{"node": "DROP_ITEMS_BUTTON", "type": "button", "label": "xxxxxxxx", "index": -1, "actions": ["press"]}],
+   "capability": "trade_exchange",
+   "folder": "trade",
+   "game": {
+    "GameInterface.TABLE_LIST.tr1.index": 1,
+    "GameInterface.TABLE_LIST.tr2.index": 2,
+    "GameInterface.TABLE_LIST.tr3.index": 3,
+    "GameInterface.TABLE_LIST.tr4.index": 4,
+    "GameInterface.TABLE_LIST.tr5.index": 5,
+    "GameInterface.TABLE_LIST.tr6.index": 6,
+    "GameInterface.TABLE_LIST.tr7.index": 7
+   },
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [{"icon": "weight", "v": "2,3"}],
+     "id": "",
+     "image": {"kind": "item", "texture": "atlas:ITEMS_25/itm13"},
+     "name": "xxxx",
+     "sides": [
+      {"off": false, "price": "500", "word": "<trade.yours>"},
+      {"off": false, "price": "0", "word": "<trade.theirs>"}
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "ceiling": 500,
+     "disabled": false,
+     "floor": 0,
+     "label": "<trade.yours>",
+     "lessLabel": "<trade.give>",
+     "lessReason": "<trade.limit>",
+     "max": 500,
+     "min": 0,
+     "moreLabel": "<trade.take>",
+     "moreReason": "",
+     "origin": 500,
+     "reason": "",
+     "steps": [1, 10],
+     "summary": "-",
+     "surface": "wood",
+     "value": 500,
+     "zones": true
+    },
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.yours>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.theirs>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"disabled": false, "icon": "chest", "id": "TABBTN_1", "label": "xxx", "selected": true},
+      {"disabled": false, "icon": "swords", "id": "TABBTN_2", "label": "xxxxxxxxxx", "selected": false},
+      {"disabled": false, "icon": "potion", "id": "TABBTN_3", "label": "xxxxxxxx", "selected": false},
+      {"disabled": false, "icon": "c-amulet", "id": "TABBTN_4", "label": "xxxxxxx", "selected": false},
+      {"disabled": false, "icon": "sack", "id": "TABBTN_5", "label": "xxxxxx", "selected": false}
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["500", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_25/itm13"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxx",
+       "quick": false,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["1", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_37/itm8"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["20", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_28/itm3"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["1", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_28/itm11"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["1", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_25/itm3"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxxxxx xxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["2", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_25/itm4"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx x xxxxxxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["3", ""],
+       "disabled": false,
+       "id": "",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_25/itm7"},
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxx xxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ],
+     "whole": [
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "action-0",
+       "label": "<trade.put_same>",
+       "reason": "",
+       "variant": "secondary"
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.take_items>", "reason": "<trade.nothing_there>", "sub": ""},
+    "stats": [{"icon": "weight", "value": "5,8 / 150"}, {"label": "<trade.theirs>", "value": "0,0 / 222"}],
+    "subject": null,
+    "title": "<trade.exchange>"
+   },
+   "modals": [],
+   "events": [["action-0", "click", ""]],
+   "calls": ["deal  0..500 answer 500", "send DROP_ITEMS_BUTTON press "]
   }
  ]
 }

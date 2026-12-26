@@ -603,6 +603,8 @@ void Main()
 	Items[3].Weight = 0.5;
 	for (int i = 4; i < 7; i++) Items[i].Weight = 0.0;
 	Items[5].Weight = 0.45;
+	for (int item = 0; item < 7; item++) Items[item].id = "chest_item" + item;
+	Items[4].id = "Gold";
 	for (int a = 0; a < 5; a++)
 	{
 		string score = "score" + a;
@@ -1018,6 +1020,12 @@ int GetMinCrewQuantity(ref chr)
 	return sti(RealShips[sti(chr.Ship.Type)].MinCrew);
 }
 
+int GetMaxCrewQuantity(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return 0;
+	return makeint(GetOptCrewQuantity(chr) * 1.25);
+}
+
 int GetOptCrewQuantity(ref chr)
 {
 	if (!CheckAttribute(chr, "Ship.Type")) return 0;
@@ -1138,6 +1146,7 @@ void TestGoodsOrder()
 	TestHero.TransferGoods.Marsh.Powder = 400;
 	GameInterface.Strings.CurCompanion = "Люггер 'Ласточка'";
 	Goods[33].name = "Powder";
+	Goods[30].name = "Rum";
 	iCurGoodIndex = 33;
 }
 

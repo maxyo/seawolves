@@ -355,7 +355,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 60,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -923,13 +924,16 @@
      "max": 120,
      "min": 0,
      "moreLabel": "<trade.take>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 60,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 110,
-     "zones": true
+     "zones": true,
+     "ceiling": 120,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
