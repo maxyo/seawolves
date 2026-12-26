@@ -275,6 +275,8 @@
   "yard.to_free": "Auf den freien Platz",
   "yard.to_pay": "Aufpreis {1}",
   "yard.gives_back": "Du bekommst {1}",
+  "yard.crew_least": "mindestens {1}",
+  "yard.no_guns": "keins",
   "map.away": "{1} entfernt",
   "map.news": "Stand {1}",
   "yard.buyout": "Ankauf",

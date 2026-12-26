@@ -275,6 +275,8 @@
   "yard.to_free": "Al puesto libre",
   "yard.to_pay": "Pagas {1}",
   "yard.gives_back": "Recibes {1}",
+  "yard.crew_least": "mínimo {1}",
+  "yard.no_guns": "ninguno",
   "map.away": "a {1}",
   "map.news": "noticias del {1}",
   "yard.buyout": "Recompra",

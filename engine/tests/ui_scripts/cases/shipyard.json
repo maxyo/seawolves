@@ -2042,7 +2042,7 @@
        "icon": "crew",
        "k": "<ship.crew>",
        "low": false,
-       "rest": "<ship.min_short> 1",
+       "rest": "<yard.crew_least> 1",
        "v": "11"
       },
       {
@@ -2052,7 +2052,7 @@
        "k": "<ship.caliber>",
        "low": false,
        "rest": "",
-       "v": "<common.guns_up_to> 0"
+       "v": "<yard.no_guns>"
       }
      ],
      "image": null,
@@ -3127,7 +3127,7 @@
        "icon": "crew",
        "k": "<ship.crew>",
        "low": false,
-       "rest": "<ship.min_short> 1",
+       "rest": "<yard.crew_least> 1",
        "v": "11"
       },
       {
@@ -3137,7 +3137,7 @@
        "k": "<ship.caliber>",
        "low": false,
        "rest": "",
-       "v": "<common.guns_up_to> 0"
+       "v": "<yard.no_guns>"
       }
      ],
      "image": null,
@@ -9080,7 +9080,7 @@
        "icon": "crew",
        "k": "<ship.crew>",
        "low": false,
-       "rest": "<ship.min_short> 1",
+       "rest": "<yard.crew_least> 1",
        "v": "11"
       },
       {
@@ -9090,7 +9090,7 @@
        "k": "<ship.caliber>",
        "low": false,
        "rest": "",
-       "v": "<common.guns_up_to> 0"
+       "v": "<yard.no_guns>"
       }
      ],
      "image": null,

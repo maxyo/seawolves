@@ -149,7 +149,7 @@ void SetShipPerksTooltip(ref chr, string node, ref header, ref text, ref more, r
 	{
 		if (sti(chr.Ship.Type) == 1) text = "The offer's trait\nWhat the trait does";
 	}
-	last = "More of it";
+	last = "More of " + node;
 }
 
 #define MAX_LOYALITY 35

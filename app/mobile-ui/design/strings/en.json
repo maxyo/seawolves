@@ -275,6 +275,8 @@
   "yard.to_free": "Takes the free slot",
   "yard.to_pay": "{1} to pay",
   "yard.gives_back": "{1} back to you",
+  "yard.crew_least": "at least {1}",
+  "yard.no_guns": "none",
   "map.away": "{1} away",
   "map.news": "news of {1}",
   "yard.buyout": "Trade-in",

@@ -905,8 +905,8 @@
     ]
    ],
    "calls": [
-    "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it",
-    "read Trait heading SHIP_PERK1: Trait name\nWhat the trait does\nMore of it",
+    "read Trait name: What the trait does\nMore of SHIP_PERK2",
+    "read Trait name: What the trait does\nMore of SHIP_PERK1",
     "send BUY_CANNONS press ",
     "send BUTTON_REPAIR press ",
     "hold",

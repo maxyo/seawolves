@@ -275,6 +275,7 @@
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
 - Caribbean Legend: в окне починки на верфи видно, в каком состоянии корпус, паруса и орудия и сколько стоит каждая
   выбранная часть; что чинить не нужно, приглушено.
+- Caribbean Legend: окно об особенности корабля на верфи озаглавлено её именем.
 - Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
   есть на борту. Кнопка «Весь корабль» заказывает всё сразу; если мачты не поставить из-за слабого корпуса, экран так и
   говорит.
@@ -302,6 +303,8 @@
 - Верфь: при обмене на кнопке «Купить» стоит итог — сколько доплатить или сколько вам вернут.
 - Верфь: корабль, купленный на свободное место, больше не забирает ваш в обмен: место, выбранное на экране, — то же,
   с которым сделку заключает игра. Если игра спрашивает о другой сумме, чем стояла на кнопке, вопрос показывается.
+- Верфь: у корабля на продажу рядом с именем стоит его тип, имя корабля, с которым он сравнивается, видно целиком;
+  наименьшая команда названа словами («не меньше 3»), а у корабля без орудий вместо «до 0» — «нет».
 - Торговля и обыск: разделы списка — под палец, а то, что не поместилось, уходит в тень, а не обрывается на полуслове.
 - Карта: у колонии коротко — сколько дней пути и от какого числа сведения; товары видны сразу.
 - Нации на узком телефоне: подписаны все три значка отношений.
@@ -621,6 +624,7 @@
   counts it.
 - Caribbean Legend: the shipyard's repair window shows the state of the hull, the sails and the guns and what each chosen
   part costs; a part that needs no repair is dimmed.
+- Caribbean Legend: at the shipyard, the window about a ship's trait has the trait's name as its title.
 - Self repair: the hull, the masts and the sails show at once how much material they need in all and how far what is
   aboard will do. "Whole ship" orders everything at once; when the hull is too weak to carry the masts, the screen says so.
 - Alchemy opens on what can be made; those recipes stand first, with how many batches. Every component shows how much is
@@ -651,6 +655,8 @@
 - Shipyard: with a ship given in exchange, "Buy" carries the sum of the deal: what you pay on top or what you get back.
 - Shipyard: a ship bought for a free place no longer takes yours in exchange: the place chosen on the screen is the one
   the game makes the deal with. When the game asks about another sum than the button named, its question is shown.
+- Shipyard: a ship on sale has her type beside her name, and the ship she is compared with is named whole; the least crew
+  is said in words ("at least 3"), and a ship without guns has "none" instead of "up to 0".
 - Trading and searching: the sections of the list fit a finger, and what does not fit fades out instead of being cut
   in the middle of a word.
 - Maps: a colony says shortly how many days away it is and how old the news are; its goods are in view at once.

@@ -418,7 +418,11 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 	int slash = findSubStr(text, "/", 0);
 	bool guns = TouchLib_IsGuns(text);
 	if (guns && key == "CannonType") now = TouchLib_Guns(text);
-	else if (guns && key == "sCannons") now = TouchLib_GunsLimit(text);
+	else if (guns && key == "sCannons")
+	{
+		now = TouchLib_GunsLimit(text);
+		if (TouchLib_Last(text) == 0) now = UiText("yard.no_guns");
+	}
 	else if (slash >= 0)
 	{
 		now = TouchLib_Bare(TouchLib_Cut(text, 0, slash));
@@ -428,7 +432,7 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 		else if (offer)
 		{
 			// "0 : 9 / 44": aboard : the least / the most
-			if (colon >= 0) rest = UiText("ship.min_short") + " " + TouchLib_Trim(TouchLib_Cut(now, colon + 1, strlen(now)));
+			if (colon >= 0) rest = UiFill(UiText("yard.crew_least"), TouchLib_Trim(TouchLib_Cut(now, colon + 1, strlen(now))));
 			now = most;
 		}
 		else
@@ -594,7 +598,11 @@ void TouchShipyard_Tap()
 	if (TouchLib_StartsWith(id, "trait-"))
 	{
 		aref read = TouchLib_Item(game, "card.traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
-		UiRead(read.title, read.text);
+		// the game's text opens with the trait's name, which is the title here
+		string words = read.text;
+		if (TouchLib_StartsWith(words, read.name + TouchLib_Newline()))
+			words = TouchLib_Trim(TouchLib_Cut(words, strlen(read.name) + strlen(TouchLib_Newline()), strlen(words)));
+		UiRead(read.name, words);
 		return;
 	}
 	if (id == "next") { TouchAdpShipyard_Next(ui); return; }

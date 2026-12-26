@@ -275,6 +275,8 @@
   "yard.to_free": "À la place libre",
   "yard.to_pay": "Supplément {1}",
   "yard.gives_back": "On vous rend {1}",
+  "yard.crew_least": "au moins {1}",
+  "yard.no_guns": "aucun",
   "map.away": "à {1}",
   "map.news": "nouvelles du {1}",
   "yard.buyout": "Reprise",

@@ -275,6 +275,8 @@
   "yard.to_free": "На свободное место",
   "yard.to_pay": "Доплата {1}",
   "yard.gives_back": "Вам вернут {1}",
+  "yard.crew_least": "не меньше {1}",
+  "yard.no_guns": "нет",
   "map.away": "{1} пути",
   "map.news": "сведения от {1}",
   "yard.buyout": "Выкуп",

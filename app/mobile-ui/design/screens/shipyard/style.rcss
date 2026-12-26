@@ -30,8 +30,10 @@ s-shipyard .sy-nothing > .inner { justify-content: center; }
 s-shipyard .sy-head { flex: 0 0 auto; display: none; flex-direction: row; align-items: center; gap: @{space.sm}dp; margin-bottom: -4dp; }
 s-shipyard .sy-head.both { display: flex; }
 s-shipyard .sy-read, s-shipyard .sy-title { display: none; }
-s-shipyard .sy-title { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height: 20dp; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.text}; }
-s-shipyard .sy-compared { flex: 1 1 0; min-width: 0; font-size: @{type.caption}dp; line-height: 16dp; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textSecond}; }
+/* her name with her kind and class, under it whose figures hers are compared with */
+s-shipyard .sy-titles { flex: 1 1 0; min-width: 0; }
+s-shipyard .sy-title { width: 100%; font-size: @{type.body}dp; line-height: 20dp; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.text}; }
+s-shipyard .sy-compared { font-size: @{type.caption}dp; line-height: 16dp; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textSecond}; }
 /* a figure: a line, its number at the right, the difference with our ship in a column of its own */
 s-shipyard .sy-facts { flex: 1 1 0; min-height: 0; padding-right: 6dp; overflow-y: auto; display: flex; flex-direction: column; }
 s-shipyard .sy-fact { flex: 1 0 auto; min-height: 22dp; max-height: 38dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; font-size: @{type.body}dp; line-height: 1.2; border-bottom: 1dp @{color.brassLine/.14}; }
@@ -91,7 +93,8 @@ s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-hei
     s-shipyard .sy-head { display: flex; margin-bottom: 0; }
     s-shipyard .sy-title { display: block; }
     s-shipyard .sy-read { display: flex; flex: 0 0 auto; margin: -14dp -12dp -14dp -14dp; }
-    s-shipyard .sy-compared { flex: 1.6 1 0; }
+    s-shipyard .sy-compared { text-align: left; line-height: 14dp; }
+    s-shipyard .sy-fact { min-height: 20dp; }
     s-shipyard .sy-right > .inner { gap: @{space.xs}dp; padding: @{space.md}dp; }
 }
 /* a low screen (a large interface on a phone): the lines keep their height and scroll */
