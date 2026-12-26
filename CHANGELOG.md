@@ -335,6 +335,7 @@
 - Телефон, энциклопедия: выбранный раздел всегда виден целиком, а не в тени у края списка.
 - Телефон, карта: у колонии, цен которой герой не знает, больше не стоят ядра среди выгодных товаров; «Торговля»
   остаётся первой вкладкой, неяркой, и говорит почему; числа в сведениях о городе разделены по тысячам.
+- Телефон, трюм: вес до и после сброса показан, только если он меняется, и числа разделены по тысячам.
 
 **English**
 
@@ -685,6 +686,7 @@
 - Phone, encyclopedia: the chosen section is always in full view, not in the shade at the list's edge.
 - Phone, map: a colony the hero has no prices of no longer lists cannonballs among the profitable goods; «Trade» stays
   the first tab, dim, and says why; the town's figures are grouped by thousands.
+- Phone, hold: the load before and after a drop is shown only when it changes, with its figures grouped by thousands.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

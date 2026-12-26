@@ -1610,9 +1610,8 @@ TEST_CASE("script screen events are refused while a script runs; natives outside
     CHECK(std::string(text) == "kept|1||");
     // A game's text a script reads itself comes without the pads of the game's font; without such a font only the
     // lines of a lone "~" go, a paragraph's mark.
-    for (const auto &[pads, shown] :
-         {std::pair{"~", "Coin|Copper. Shines|Rope. Holds\n\nlong|"},
-          std::pair{"", "~~Coin ~|Copper. ~Shines|Rope. ~Holds\n\nlong|"}})
+    for (const auto &[pads, shown] : {std::pair{"~", "Coin|Copper. Shines|Rope. Holds\n\nlong|"},
+                                      std::pair{"", "~~Coin ~|Copper. ~Shines|Rope. ~Holds\n\nlong|"}})
     {
         storm::game_text::SetPads(pads);
         port.Build({.capability = "pads", .interface = "pads", .component = "s-rest"}, {}, calls);
