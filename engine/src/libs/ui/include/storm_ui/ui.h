@@ -64,6 +64,9 @@ struct Config
     int width = 0;                    // physical pixels
     int height = 0;
     float density = 1.0f; // physical pixels per dp
+    // The least of the short side, in dp, the pack's layouts are made for: a display with less at its density is laid
+    // out smaller, so that nothing overlaps. 0: laid out on what there is.
+    int min_layout_dp = 0;
     // Directory with the player's game files (the one holding RESOURCE/): pictures.ini (atlas
     // references) is read from there. The pictures themselves come from the renderer
     // (RenderBackend::AcquireGamePicture); nothing of them ships with the application.

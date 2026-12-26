@@ -14,7 +14,9 @@
     "settings: the settings screen's application keys; the About screen's (about_keys: stored by the launcher, read",
     "  by the engine at its start and at each return to the foreground, never sent by the settings screen); the steps",
     "  and default of the display options and switches (ui_scale: the percent of the display density the UI lays out",
-    "  at, 100 the smallest because the screens are designed to 48 dp targets there; hud_transparency: the percent the",
+    "  at, 100 the smallest because the screens are designed to 48 dp targets there; ui_min_layout_dp: the layout height",
+    "  the screens and the HUD are designed down to, less a little: a larger size that leaves less is not offered, and a",
+    "  display that has less at 100 is laid out smaller; hud_transparency: the percent the",
     "  HUD buttons are see-through beyond their design); the facts",
     "  the host reports beside them; the debug overrides of a debuggable build with the values the screen offers",
     "  (-1 = the preset decides; bench: a one-shot request of the renderer bench, 1 full, 2 quick, never stored).",
@@ -49,6 +51,7 @@
       "sea_reflections": {"values": [-1, 0, 1, 2, 3], "default": -1},
       "diagnostics_detailed": {"values": [0, 1], "default": 0}
     },
+    "ui_min_layout_dp": 340,
     "host_facts": ["cache_bytes", "cache_clear_pending", "frame_rate_options", "fx_auto_render_height", "fx_preset_auto", "ui_scale_options"],
     "debug": {
       "fx_msaa": [-1, 1, 2, 4],

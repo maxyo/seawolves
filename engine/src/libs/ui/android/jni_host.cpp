@@ -10,6 +10,7 @@
 #include "storm_ui/backend_bgfx.h"
 #include "storm_ui/ui.h"
 #include "platform/jni_text.hpp"
+#include "app_ui_names.hpp"
 
 #include <EGL/egl.h>
 #include <android/asset_manager_jni.h>
@@ -216,6 +217,7 @@ extern "C"
         config.width = width;
         config.height = height;
         config.density = density;
+        config.min_layout_dp = storm::app::ui_min_layout_dp;
         config.game_root = *root;
         config.game_hud = false; // This host runs application screens without the game engine.
         Session *raw = session.get();

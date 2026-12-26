@@ -45,6 +45,8 @@ def ui_names(contract):
     for key, steps in settings['steps'].items():
         lines.append(f'    static final int[] STEPS_{constant(key)} = {{' + ', '.join(map(str, steps['values'])) + '};')
         lines.append(f'    static final int DEFAULT_{constant(key)} = {steps["default"]};')
+    lines.append('    // The least of the display\'s short side the UI is laid out on, in dp.')
+    lines.append(f'    static final int UI_MIN_LAYOUT_DP = {settings["ui_min_layout_dp"]};')
     lines.append('    // What the application reports beside the settings.')
     lines += [f'    static final String FACT_{constant(f)} = "{f}";' for f in settings['host_facts']]
     lines.append('    // The debug overrides of a debuggable build and the values the settings screen offers (-1: the preset\'s).')

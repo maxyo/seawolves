@@ -1,3 +1,4 @@
+#include "app_ui_names.hpp"
 #include "engine_ui.hpp"
 
 #include "core.h"
@@ -65,6 +66,7 @@ storm::ui::Config EngineUi::MakeConfig(const storm::render::SurfaceMetrics &surf
     config.width = int(surface.width_px);
     config.height = int(surface.height_px);
     config.density = surface.density;
+    config.min_layout_dp = storm::app::ui_min_layout_dp;
     config.game_root = std::filesystem::current_path().string(); // prepareGameDirectory
     config.system_face = &ui_platform::SystemFont;
     config.show_errors = storm::android::debugBuild();

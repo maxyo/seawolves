@@ -173,7 +173,8 @@ if(ANDROID)
     target_link_libraries(storm_ui_runtime PRIVATE -Wl,--whole-archive storm_ui storm_ui_bgfx -Wl,--no-whole-archive android log EGL
         PUBLIC storm_bgfx_runtime)
     target_link_options(storm_ui_runtime PRIVATE -Wl,--no-undefined -Wl,-z,max-page-size=16384)
-    target_include_directories(storm_ui_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../util/include") # platform/jni_text.hpp
+    target_include_directories(storm_ui_runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../util/include" # platform/jni_text.hpp
+        "${STORM_APP_CONTRACT_INCLUDE}")
     set_target_properties(storm_ui_runtime PROPERTIES OUTPUT_NAME storm_ui LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/game")
     # Users compile against the runtime's headers (and RmlUi's, nlohmann::json's) but link only it.
     target_include_directories(storm_ui_runtime INTERFACE "$<TARGET_PROPERTY:storm_ui_bgfx,INTERFACE_INCLUDE_DIRECTORIES>")

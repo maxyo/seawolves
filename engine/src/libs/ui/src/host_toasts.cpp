@@ -7,21 +7,21 @@ namespace storm::ui
 
 // The host's toast stack: at the top edge (8 dp: its offset in base.rcss), clear
 // of a top status of the HUD that is shown (LayoutElement::toast_clear: the cabin captain,
-// the boarding bars), whose layout dp grow by the player's UI scale, and of a shown screen's
+// the boarding bars), and of a shown screen's
 // header (its tabs stay visible and pressable under a toast).
 void HostImpl::PlaceToasts()
 {
     const auto [left, top, right, bottom] = display_safe_;
-    const float scale = ui_scale_ > 0.0f ? ui_scale_ : 1.0f;
+    const float scale = LayoutScale();
     if (overlay_)
         if (Rml::Element *stack = overlay_->GetElementById("toasts"))
         {
-            stack->SetProperty(Rml::PropertyId::Left, Rml::Property(left, Rml::Unit::DP));
-            stack->SetProperty(Rml::PropertyId::Right, Rml::Property(right, Rml::Unit::DP));
-            const float clear = hud_toast_clear_ > 0.0f ? (hud_toast_clear_ + kToastStatusGap) * scale : 0.0f;
+            stack->SetProperty(Rml::PropertyId::Left, Rml::Property(left / scale, Rml::Unit::DP));
+            stack->SetProperty(Rml::PropertyId::Right, Rml::Property(right / scale, Rml::Unit::DP));
+            const float clear = hud_toast_clear_ > 0.0f ? hud_toast_clear_ + kToastStatusGap : 0.0f;
             const float header = screen_toast_clear_ > 0.0f ? screen_toast_clear_ + kToastStatusGap : 0.0f;
             stack->SetProperty(Rml::PropertyId::Top,
-                               Rml::Property(std::max(top + std::max(8.0f, clear), header), Rml::Unit::DP));
+                               Rml::Property(std::max(top / scale + std::max(8.0f, clear), header), Rml::Unit::DP));
         }
 }
 

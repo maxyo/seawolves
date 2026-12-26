@@ -88,6 +88,27 @@ int main(int argc, char **argv)
     frame();
     Expect(std::fabs(width() - 300.0f) < 0.5f, "back to 100 %, the HUD buttons' opacity changes nothing in the layout");
     host.reset();
+    // A display with less room at its density than the layouts are made for is laid out smaller, its insets with it.
+    config.min_layout_dp = 400;
+    host = Host::Create(config, &error);
+    Expect(host && host->LoadDocument("display.rml"), "the runtime starts again: " + error);
+    if (!host)
+        return 1;
+    document = Rml::GetContext("storm-ui")->GetDocument(0);
+    host->SetSafeArea(26.0f, 0.0f, 0.0f, 0.0f);
+    frame();
+    Expect(std::fabs(width() - 180.0f) < 0.5f && std::fabs(safe_left() - 26.0 / 0.9) < 0.01,
+           "720 px at density 2 hold 400 dp at 1.8: " + std::to_string(width()) + ", " + std::to_string(safe_left()));
+    host->SetDisplayOptions(1.3f, 1.0f, false);
+    frame();
+    Expect(std::fabs(width() - 180.0f) < 0.5f, "a larger UI size takes no more: " + std::to_string(width()));
+    host->Resize(2400, 1080, 2.0f);
+    frame();
+    Expect(std::fabs(width() - 260.0f) < 0.5f && std::fabs(safe_left() - 20.0) < 0.01,
+           "a larger display gives the size its room, the insets follow: " + std::to_string(width()) + ", " +
+               std::to_string(safe_left()));
+    host.reset();
+    config.min_layout_dp = 0;
     // A time the runtime reads that the pack's design tokens lack stops the start; no C++ value stands in for it.
     Json manifest = Json::parse(Read(pack / "pack.json"));
     manifest["settings"].erase("alertMs");

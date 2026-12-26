@@ -28,10 +28,6 @@ final class GraphicsSettings {
     static final int[] TEXTURE_QUALITIES = {0, 1, 2};
     static final int TEXTURE_QUALITY_DEFAULT = 2;
 
-    /** The layout height the screens are designed down to, less a little: a UI size that would leave less of the
-     *  display's short side is not offered (ui_scale_options; the screens would overflow). */
-    static final int UI_MIN_LAYOUT_DP = 340;
-
     /** The engine cache's size (GameActivity.measureCache), -1 until measured; reported as cache_bytes. */
     private static volatile long cacheBytes = -1;
 
@@ -40,14 +36,14 @@ final class GraphicsSettings {
     }
 
     /** The UI sizes this display can show: 100 % (the screens' 48 dp targets) and the larger ones that leave at least
-     *  UI_MIN_LAYOUT_DP of its short side. */
+     *  AppNames.UI_MIN_LAYOUT_DP of its short side (ui_scale_options; the UI library lays out on no less). */
     static int[] uiScaleOffered(Context context) {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         float shortDp = Math.min(metrics.widthPixels, metrics.heightPixels) / metrics.density;
         int count = 0;
         int[] offered = new int[AppNames.STEPS_UI_SCALE.length];
         for (int scale : AppNames.STEPS_UI_SCALE)
-            if (scale <= AppNames.DEFAULT_UI_SCALE || shortDp * 100f / scale >= UI_MIN_LAYOUT_DP)
+            if (scale <= AppNames.DEFAULT_UI_SCALE || shortDp * 100f / scale >= AppNames.UI_MIN_LAYOUT_DP)
                 offered[count++] = scale;
         return Arrays.copyOf(offered, count);
     }

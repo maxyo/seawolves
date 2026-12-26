@@ -60,6 +60,8 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     bool OpenDocument(const std::string &path);
     void Resize(int width, int height, float density) override;
     void SetDisplayOptions(float ui_scale, float hud_button_opacity, bool left_handed) override;
+    float LayoutDensity() const; // physical pixels per dp of the layout
+    float LayoutScale() const;   // a dp of the layout in the display's dp
     void SetSafeArea(float left, float top, float right, float bottom) override;
     void ApplyHudButtonOpacity();
     void ApplySafeArea();
@@ -398,7 +400,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     Json settings_ = Json::object();
     Json safe_ = {{"left", 0}, {"top", 0}, {"right", 0}, {"bottom", 0}};
     std::array<float, 4> display_safe_{}; // SetSafeArea's insets in the display's dp
-    float display_density_ = 1.0f;        // Resize's density; config_.density is it times ui_scale_
+    float display_density_ = 1.0f;        // Resize's density; config_.density is LayoutDensity()
     float ui_scale_ = 1.0f;
     float hud_button_opacity_ = 1.0f;
     bool left_handed_ = false;     // «Под левую руку»: the HUD mounted mirrored

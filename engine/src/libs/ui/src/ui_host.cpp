@@ -518,7 +518,8 @@ bool HostImpl::Start(const Config &config, std::string *error)
         return false;
     }
     display_density_ = config.density;
-    context_->SetDensityIndependentPixelRatio(config.density);
+    config_.density = LayoutDensity();
+    context_->SetDensityIndependentPixelRatio(config_.density);
     // UI strings: one table per shipped language, chosen by the game language.
     const Json string_files = pack.value("strings", Json::object());
     for (const auto &entry : string_files.items())
@@ -687,10 +688,26 @@ void HostImpl::Resize(int width, int height, float density)
     config_.width = width;
     config_.height = height;
     display_density_ = density;
-    config_.density = density * ui_scale_; // every dp of the layout and the touch slop
+    config_.density = LayoutDensity(); // every dp of the layout and the touch slop
     backend_->SetViewport(width, height);
     context_->SetDimensions({width, height});
     context_->SetDensityIndependentPixelRatio(config_.density);
+    ApplySafeArea(); // the insets came in the display's dp
+}
+
+// The display's density by the player's UI size, less where the short side would keep under Config::min_layout_dp.
+float HostImpl::LayoutDensity() const
+{
+    const float density = display_density_ * ui_scale_;
+    const int short_side = std::min(config_.width, config_.height);
+    if (config_.min_layout_dp <= 0 || short_side <= 0)
+        return density;
+    return std::min(density, static_cast<float>(short_side) / static_cast<float>(config_.min_layout_dp));
+}
+
+float HostImpl::LayoutScale() const
+{
+    return display_density_ > 0.0f && config_.density > 0.0f ? config_.density / display_density_ : 1.0f;
 }
 
 void HostImpl::SetDisplayOptions(float ui_scale, float hud_button_opacity, bool left_handed)
@@ -710,7 +727,6 @@ void HostImpl::SetDisplayOptions(float ui_scale, float hud_button_opacity, bool 
     {
         ui_scale_ = ui_scale;
         Resize(config_.width, config_.height, display_density_);
-        ApplySafeArea(); // the insets came in the display's dp
     }
     if (hud_button_opacity != hud_button_opacity_)
     {
@@ -744,7 +760,7 @@ void HostImpl::ApplyHudButtonOpacity()
 void HostImpl::ApplySafeArea()
 {
     const auto [left, top, right, bottom] = display_safe_;
-    const float scale = ui_scale_ > 0.0f ? ui_scale_ : 1.0f;
+    const float scale = LayoutScale();
     const Json safe = {
         {"left", left / scale}, {"top", top / scale}, {"right", right / scale}, {"bottom", bottom / scale}};
     if (safe == safe_)
