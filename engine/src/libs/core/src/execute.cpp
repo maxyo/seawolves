@@ -286,10 +286,11 @@ bool COMPILER::BC_CallFunction(uint32_t func_code, uint32_t arguments, DATA *&pV
             SetError("function '%s' stack error", call_fi.name.c_str());
         SStack.DropStrayValues(check_sp, pVResult);
     }
-    if (call_segment_id == INTERNAL_SEGMENT_ID && pVResult == nullptr && call_return_type != TVOID)
+    if (pVResult == nullptr && call_return_type != TVOID)
     {
-        // a built-in that refused its arguments has reported it and pushed nothing: the call still leaves its
-        // type's zero, as the code after it pops a value (an int for a built-in typed by its argument)
+        // A function that failed (a built-in that refused its arguments, a script function a runtime error ended) has
+        // reported it and left nothing: the call still leaves its type's zero (an int for a built-in typed by its
+        // argument), as the code after it takes a value, which would be one of the caller's own or none at all.
         pVResult = SStack.Push();
         switch (call_return_type)
         {
