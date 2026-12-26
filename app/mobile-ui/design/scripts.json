@@ -111,8 +111,7 @@
       "file": "interface/touch/lineages/legacy/lib.c",
       "uses": ["adapter:skill_icon"],
       "requires": [
-        "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
-        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
+        "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
       ]
     },
     {
@@ -413,7 +412,7 @@
         },
         {
           "capability": "card_wages", "set": "legacy", "interface": "salary", "nodes": ["@reading-card"],
-          "data": {"title": "MAIN_WINDOW_CAPTION", "amount": "INFO_TEXT3", "picture": ""}
+          "data": {"title": "MAIN_WINDOW_CAPTION", "amount": "INFO_TEXT3", "pays": true, "picture": ""}
         },
         {
           "capability": "news_colony", "interface": "colonyinfo", "nodes": ["@reading-news"],
@@ -1300,7 +1299,7 @@
       "requires": [
         "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1",
         "fn:LAi_GetCharacterHP/1", "fn:LAi_GetCharacterMaxHP/1", "fn:LAi_GetCharacterMaxEnergy/1",
-        "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
+        "fn:GetCharacterLoyalityLevel/1", "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
         "var:ChrPerksList", "var:GameInterface"
       ],
       "binds": [

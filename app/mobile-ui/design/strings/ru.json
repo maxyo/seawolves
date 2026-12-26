@@ -321,7 +321,7 @@
   "hero.dismiss": "Снять с должности",
   "hero.loyalty": "Лояльность",
   "hero.rank_short": "ранг",
-  "hero.no_candidates": "Пассажиров нет",
+  "hero.no_candidates": "Некого назначить",
   "hero.step_base": "Базовое значение",
   "hero.step_result": "Итог",
   "hero.step_officer": "Умение офицера ({1})",

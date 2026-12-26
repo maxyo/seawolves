@@ -2,7 +2,8 @@
 // The reading windows of this lineage: a caption, INFO_TEXT… lines, an info picture, B_OK (or B_OK2) and B_CANCEL
 // (map, DirSailEnc, LeaveBattle, salary; a lesson, a message), the news notices with their flags (ColonyInfo,
 // NationLegend) and the interlude's picture and line (boal_frame). The binding's data names the nodes: title, amount
-// (the line that is the window's sum; signed: an account, with its sign), purse (the line of our money), picture with its ornament (the window's own frame texture, no picture of the
+// (the line that is the window's sum; signed: an account, with its sign), purse (the line of our money), pays (the window asks for money
+// and does not write how much we have), picture with its ornament (the window's own frame texture, no picture of the
 // moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
 // (its text nodes in order, in place of INFO_TEXT…), facts {node,
 // label: the label's column, the value the next}, answers (its other answer buttons in order), main (the one of them that
@@ -70,6 +71,11 @@ void TouchAdpReading_State(aref ui, aref out)
 	}
 	out.purse = "";
 	if (CheckAttribute(data, "purse")) out.purse = TouchLib_FigureOf(TouchLegLib_Label(model, data.purse));
+	if (CheckAttribute(data, "pays")) // a window that asks for money and does not write how much there is
+	{
+		ref hero = GetMainCharacter();
+		out.purse = hero.Money;
+	}
 	aref lines;
 	makearef(lines, out.lines);
 	int k;

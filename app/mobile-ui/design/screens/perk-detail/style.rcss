@@ -13,7 +13,7 @@ s-perk-detail .pd-title { width: 100%; max-height: 38dp; font-size: @{type.body}
 s-perk-detail .pd-group { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 4dp; font-size: @{type.min}dp; color: @{color.brass}; }
 s-perk-detail .pd-price { flex: 0 0 auto; font-size: @{type.caption}dp; line-height: 1.2; color: @{color.textSecond}; }
 s-perk-detail .pd-price-num { font-weight: bold; color: @{color.brass}; }
-s-perk-detail .pd-text { font-size: @{type.body}dp; line-height: 1.6; color: @{color.text}; white-space: pre-line; }
+s-perk-detail .pd-text { font-size: @{type.body}dp; line-height: 1.35; color: @{color.text}; white-space: pre-line; }
 s-perk-detail .pd-word { color: @{color.brass}; font-weight: bold; margin-right: 4dp; }
 s-perk-detail .pd-note { font-size: @{type.caption}dp; line-height: 1.35; color: @{color.ok}; }
 s-perk-detail .pd-why { font-size: @{type.caption}dp; line-height: 1.35; color: @{color.danger}; }
@@ -46,3 +46,9 @@ s-perk-detail .pd-points-next { flex: 1 1 0; display: flex; flex-direction: row;
 s-perk-detail .pd-points.nudge { animation: 0.8s cubic-in-out 1 pd-points-pulse; }
 s-perk-detail .pd-points.nudge .pd-points-num { color: @{color.danger}; }
 @keyframes pd-points-pulse { 0% { background-color: @{color.dangerLine/0}; } 35% { background-color: @{color.dangerLine/.45}; } 100% { background-color: @{color.dangerLine/0}; } }
+/* a phone: the text needs the height; the figures of the next point say what its bar shows */
+@media (max-height: 400dp) {
+    s-perk-detail .pd-points { padding-bottom: 0; }
+    s-perk-detail .pd-points c-bar { display: none; }
+    s-perk-detail .pd-points-num { font-size: @{type.body}dp; }
+}

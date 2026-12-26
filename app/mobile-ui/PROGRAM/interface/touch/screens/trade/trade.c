@@ -537,7 +537,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		object best = {label = game.best.label, sub = "", disabled = !sti(game.best.can), reason = game.best.reason,
 		               busy = UiPending("primary")};
 		if (best.label == "") best.label = UiText("trade.take_best");
-		if (game.best.weight != "" && game.unit != "") best.sub = game.best.weight + game.unit;
+		if (game.best.weight != "" && game.unit != "") best.sub = TouchLib_Quantity(game.best.weight) + game.unit;
 		CopyAttributes(primary, &best);
 		UiOn("primary", "");
 		return;

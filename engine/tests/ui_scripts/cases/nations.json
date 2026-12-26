@@ -1179,10 +1179,10 @@
    "after": {
     "apply": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "id": "flag-apply",
      "label": "Change flag",
-     "reason": "",
+     "reason": "<nations.refusal_land>",
      "variant": "primary"
     },
     "columns": [

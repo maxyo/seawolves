@@ -394,6 +394,12 @@
 - Телефон, «Нации»: репутация у всех четырёх держав читается сразу, последняя строка не уходит в затемнение.
 - «Изучение карты»: касание самой карты больше не выводит служебное сообщение об ошибке.
 - Обмен вещами с офицером в Caribbean Legend: после перехода к другому человеку количество и кнопка относятся к его вещи, а не к выбранной у прежнего.
+- Лояльность офицера в Caribbean Legend на странице героя написана тем же словом, что и в остальных окнах игры.
+- Жалованье команде: рядом с суммой видно, сколько у вас денег.
+- «Нации»: после отказа поднять флаг кнопка гаснет и называет причину.
+- Личные и корабельные умения: описание занимает больше места, читать его почти не нужно прокручивать.
+- Выброс товара за борт: вес груза подписан, пока количество не выбрано, виден вес самого товара.
+- Справки о навыках закрываются крестиком, как остальные справки; вес вещей — не больше двух знаков после запятой; в верфи на узком экране виден класс корабля.
 
 **English**
 
@@ -805,6 +811,12 @@
 - Phone, nations: the standing with all four powers reads at once, the last row is not under the fade.
 - Studying a treasure map: touching the map no longer shows an internal error message.
 - Exchanging items with an officer in Caribbean Legend: after stepping to another person the amount and the button are for that person's item, not the one chosen before.
+- An officer's loyalty in Caribbean Legend is written on the hero page with the same word as in the game's other windows.
+- Paying the crew: your money is shown beside the sum.
+- Nations: after a flag is refused the button goes dim and gives the reason.
+- Personal and ship abilities: the description has more room and seldom needs scrolling.
+- Throwing goods overboard: the hold's load is named, and the good's own weight is shown until an amount is set.
+- Skill help closes with a cross like the other help windows; item weights have at most two decimals; on a narrow screen the shipyard shows a ship's class.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

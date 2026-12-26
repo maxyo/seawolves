@@ -155,7 +155,6 @@ void SetShipPerksTooltip(ref chr, string node, ref header, ref text, ref more, r
 	last = "More of " + node;
 }
 
-#define MAX_LOYALITY 35
 
 ref GetCharacter(int index)
 {
@@ -197,9 +196,9 @@ string GetConvertStr(string key, string file)
 	return key + " (" + file + ")";
 }
 
-string GetLoyalityName(int loyalty)
+int GetCharacterLoyalityLevel(ref chr)
 {
-	return "Good";
+	return 2;
 }
 
 // The least and the most men of the hero's ship.
@@ -216,11 +215,6 @@ int GetMaxCrewQuantity(ref chr)
 int GetOptCrewQuantity(ref chr)
 {
 	return 90;
-}
-
-int GetCharacterLoyality(ref chr)
-{
-	return 20;
 }
 
 // The quick record's name: the text with its number when it has one.
