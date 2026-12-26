@@ -173,6 +173,7 @@ void TouchNations_Build()
 	aref game;
 	makearef(game, TouchNations.game);
 	TouchAdpNations_State(ui, game);
+	if (game.said != "") UiToast(game.said);
 	TouchNations_Show(game);
 	UiOn("header-back", "");
 	UiOn("flags", "pick");

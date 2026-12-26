@@ -542,7 +542,7 @@
    ]
   },
   {
-   "name": "the game would refuse the flag now: opening and building again ask it nothing; the press it knocks back, one question and its reason under the button",
+   "name": "the game would refuse the flag now: opening and building again ask it nothing; the press it knocks back, one question and its reason told once",
    "model": {
     "schemaVersion": 2,
     "language": "english",
@@ -1058,11 +1058,16 @@
      "flag-apply",
      "",
      ""
+    ],
+    [
+     "answer",
+     "applied"
     ]
    ],
    "calls": [
     "send FLAGS press ",
-    "hold"
+    "hold",
+    "toast <nations.refusal_land>"
    ],
    "game": {
     "TestFlagRefused": 1,
@@ -1079,7 +1084,7 @@
      "disabled": false,
      "id": "flag-apply",
      "label": "Change flag",
-     "reason": "<nations.refusal_land>",
+     "reason": "",
      "variant": "primary"
     },
     "columns": [

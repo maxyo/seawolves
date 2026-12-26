@@ -292,6 +292,8 @@
   "nations.refusal_land": "Not on land",
   "nations.refusal_companion": "A companion is under attack",
   "nations.refusal_map": "Not while the squadron cannot go to the map",
+  "nations.refusal_now": "The flag cannot be changed now",
+  "nations.refusal_denied": "This flag is not open to you",
   "hero.tab_skills": "Skills",
   "hero.tab_perks": "Perks",
   "hero.tab_officers": "Officers",

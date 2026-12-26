@@ -292,6 +292,8 @@
   "nations.refusal_land": "No en tierra",
   "nations.refusal_companion": "Un compañero está bajo ataque",
   "nations.refusal_map": "No mientras la escuadra no pueda salir al mapa",
+  "nations.refusal_now": "Ahora no se puede cambiar de bandera",
+  "nations.refusal_denied": "Esta bandera no está disponible",
   "hero.tab_skills": "Habilidades",
   "hero.tab_perks": "Talentos",
   "hero.tab_officers": "Oficiales",

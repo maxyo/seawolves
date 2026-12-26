@@ -292,6 +292,8 @@
   "nations.refusal_land": "Nicht an Land",
   "nations.refusal_companion": "Ein Begleiter wird angegriffen",
   "nations.refusal_map": "Nicht, solange das Geschwader nicht auf die Karte kann",
+  "nations.refusal_now": "Die Flagge lässt sich jetzt nicht wechseln",
+  "nations.refusal_denied": "Diese Flagge steht nicht zur Verfügung",
   "hero.tab_skills": "Fertigkeiten",
   "hero.tab_perks": "Talente",
   "hero.tab_officers": "Offiziere",

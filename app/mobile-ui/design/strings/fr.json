@@ -292,6 +292,8 @@
   "nations.refusal_land": "Pas à terre",
   "nations.refusal_companion": "Un compagnon est attaqué",
   "nations.refusal_map": "Pas tant que l’escadre ne peut pas aller sur la carte",
+  "nations.refusal_now": "Impossible de changer de pavillon maintenant",
+  "nations.refusal_denied": "Ce pavillon n’est pas disponible",
   "hero.tab_skills": "Compétences",
   "hero.tab_perks": "Talents",
   "hero.tab_officers": "Officiers",
