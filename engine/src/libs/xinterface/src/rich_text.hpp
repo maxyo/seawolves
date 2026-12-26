@@ -89,13 +89,17 @@ inline float RichIconTop(const RichLine &line, const RichIcon &icon, float line_
 int32_t RichTextWidth(const std::vector<RichItem> &items,
                       const std::function<int32_t(std::string_view, const RichStyle &)> &width);
 
-// The text as the touch interface's model carries it: the runs without their styles, a break as a line feed; icons
-// are not carried yet (the pack has no game pictures inside a text).
+// The text as the touch interface's model carries it: the runs without their styles, a break as a line feed, no icons
+// (RichMarks names them).
 std::string RichPlainText(const std::vector<RichItem> &items);
 
 // The lines of that plain text which are heads, by number from 0 between commas: all their words larger than the
 // node's (`scale`, its font scale). "" without any.
 std::string RichHeadLines(const std::vector<RichItem> &items, float scale);
+
+// The icons of that plain text as "line:picture" between commas, lines from 0. An icon behind the text lifted by more
+// than half its height marks the line above the one it is written on. "" without any.
+std::string RichMarks(const std::vector<RichItem> &items);
 
 // A laid out line of a formatted text added to the model's text: a line the game ends with a line break keeps it
 // ('\n'), the lines of a paragraph join with a space, a line of only '~' is the game's paragraph mark (an empty line);

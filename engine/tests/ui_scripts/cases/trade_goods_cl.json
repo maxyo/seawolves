@@ -291,7 +291,7 @@
    "calls": []
   },
   {
-   "name": "a deal in the storage: a piece's weight as the game writes it, no pack, no unit",
+   "name": "a deal in the storage: a piece's weight as the game writes it, no pack, no unit; the pictures of the description in words",
    "capability": "trade_storage",
    "model": {
     "schemaVersion": 2,
@@ -448,7 +448,8 @@
      {
       "node": "QTY_GOODS_INFO",
       "type": "text",
-      "label": "Ядра — товар для проверки.\nweight 0.1",
+      "label": "Ядра — товар для проверки.\nУрон:\n  x1,8\n  x0,4\n  x9,0\nweight 0.1",
+      "context": {"marks": "2:Hull,3:Crew,4:Sails"},
       "index": -1
      },
      {
@@ -532,7 +533,7 @@
        "word": "<trade.in_storage>"
       }
      ],
-     "text": "Ядра — товар для проверки."
+     "text": "Ядра — товар для проверки.\nУрон:\n<ship.hull> x1,8\n<ship.crew> x0,4\n<ship.sails> x9,0"
     },
     "deal": {
      "all": true,
@@ -2596,7 +2597,7 @@
      "word": "<trade.in_storage>"
     }
    ],
-   "text": "Ядра — товар для проверки."
+   "text": "Ядра — товар для проверки.\nУрон:\n<ship.hull> x1,8\n<ship.crew> x0,4\n<ship.sails> x9,0"
   },
   "deal": {
    "all": true,

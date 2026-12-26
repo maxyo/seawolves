@@ -271,6 +271,8 @@ void CXI_TEXT::MobileCollect(std::vector<MobileWidget> &widgets) const
     MobileWidget widget{m_nodeName, "text", std::move(text), "", -1, m_rect.top * 8192 + m_rect.left};
     if (auto heads = storm::xi::RichHeadLines(items_, scale_); !heads.empty())
         widget.context["heads"] = std::move(heads);
+    if (auto marks = storm::xi::RichMarks(items_); !marks.empty())
+        widget.context["marks"] = std::move(marks);
     widgets.push_back(std::move(widget));
 }
 

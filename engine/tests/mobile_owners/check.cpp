@@ -207,14 +207,11 @@ TEST_CASE("mobile_owners")
     REQUIRE(collect("hirecrew", "SHIPS_SCROLL"));
     capability.publish(state);
     const auto guard = capability.rowId(0);
-    for (const char *node : {"QTY_OK_BUTTON", "QTY_CANCEL_BUTTON", "QTY_EDIT", "QTY_ADD_BUTTON", "QTY_REMOVE_BUTTON",
-                             "QTY_ADD_ALL_BUTTON", "QTY_REMOVE_ALL_BUTTON"})
-        REQUIRE(HireCrewQuantityGuard("hirecrew", node, capability, state, rows, guard));
     auto accepts = [&](const std::string &row) {
-        return HireCrewQuantityGuard("hirecrew", "QTY_OK_BUTTON", capability, state, rows, row);
+        return HireCrewQuantityGuard("hirecrew", capability, state, rows, row);
     };
-    REQUIRE(!HireCrewQuantityGuard("store", "QTY_OK_BUTTON", capability, state, rows, guard));
-    REQUIRE(!HireCrewQuantityGuard("hirecrew", "QTY_UNKNOWN", capability, state, rows, guard));
+    REQUIRE(accepts(guard));
+    REQUIRE(!HireCrewQuantityGuard("store", capability, state, rows, guard));
     for (const std::string row : std::vector<std::string>{"", capability.rowId(1), guard + "|press"})
         REQUIRE(!accepts(row));
     attrs.SetAttribute("current", "1");

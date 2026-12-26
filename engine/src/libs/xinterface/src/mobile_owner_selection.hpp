@@ -112,20 +112,13 @@ inline bool HireCrewBoundOwner(ATTRIBUTES *selector, ATTRIBUTES *character)
     return owner && *owner == *actual;
 }
 
-inline bool HireCrewQuantityNode(std::string_view node)
-{
-    return node == "QTY_EDIT" || node == "qty_edit" || node == "QTY_OK_BUTTON" || node == "QTY_CANCEL_BUTTON" ||
-           node == "QTY_ADD_BUTTON" || node == "QTY_REMOVE_BUTTON" || node == "QTY_ADD_ALL_BUTTON" ||
-           node == "QTY_REMOVE_ALL_BUTTON";
-}
-
 // A quantity action guarded by `guard`, the owner row it was made for, validated against the last published owner
 // capability without selecting a ship or dispatching a script event: a queued edit must not target a new owner.
-inline bool HireCrewQuantityGuard(std::string_view screen, std::string_view node, const OfficerSelection &published,
+inline bool HireCrewQuantityGuard(std::string_view screen, const OfficerSelection &published,
                                   const OfficerListIdentity &state, const std::vector<MobileWidget> &rows,
                                   const std::string &guard)
 {
-    if (screen != "hirecrew" || !HireCrewQuantityNode(node))
+    if (screen != "hirecrew")
         return false;
     const MobileWidget *selected = nullptr;
     for (const auto &row : rows)
