@@ -600,15 +600,16 @@ bool Hud::Follow()
 }
 
 // The scene's own menu is closed, and the game has not yet reported that it plays: neither the menu nor the game's mode
-// can be drawn from such states, so the view of before stays until the next one.
+// can be drawn from such states, so the view of before stays until the next one. Also when the game plays again, but
+// the choice made in the menu leads to a dialogue still to come (AwaitDialogue).
 bool Hud::MenuClosing()
 {
     const Presentation &shown = states_.presentation;
     // What a menu leaves behind it: its commands, then its group of controls, until the scripts' next step.
     const std::string &why = states_.gameplay.blocked;
-    if (!menu_held_ || states_.gameplay.mode != "unknown" || (why != "commands" && why != "group") || !visible_ ||
-        !shown.known || !shown.live || !shown.screen.empty() || shown.loading || shown.dialogue || interface_ ||
-        transition_until_ >= 0.0)
+    const bool blocked = states_.gameplay.mode == "unknown" && (why == "commands" || why == "group") && !shown.dialogue;
+    if (!menu_held_ || !(blocked || leads_to_dialogue_) || !visible_ || !shown.known || !shown.live ||
+        !shown.screen.empty() || shown.loading || interface_ || transition_until_ >= 0.0)
         return false;
     const double now = mount_.Now();
     if (menu_closed_at_ < 0.0)

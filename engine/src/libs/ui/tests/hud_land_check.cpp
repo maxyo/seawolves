@@ -1098,6 +1098,41 @@ struct SheetRun
         }
     }
 
+    void LeadsToDialogue()
+    {
+        // «Мысли вслух»: the game closes the menu, plays on for the 0.1 s its scripts wait, then opens the dialogue
+        const auto open = [&] {
+            bench.Feed("landCommands", "land-commands-idle");
+            bench.Feed("gameplay", "gameplay-explore");
+            bench.Feed("landCommands", "land-commands-root");
+            bench.Set("gameplay", blocked);
+            bench.Frame();
+        };
+        const auto closed = [&] {
+            bench.Feed("landCommands", "land-commands-idle");
+            bench.Feed("gameplay", "gameplay-explore");
+            bench.Frame(0.1);
+        };
+        const auto thought = [&] {
+            open();
+            bench.Press("c3");
+            bench.Feed("landCommands", "land-commands-root-selected");
+            bench.Frame();
+            closed();
+            Expect(mount.shown.sheet == "s-hud-sheet" && !mount.Has("hero"),
+                   "a row that leads to a dialogue: the sheet stays until it, no frame of the HUD between the two");
+        };
+        thought();
+        bench.Frame(1.0);
+        Expect(mount.shown.sheet.empty() && mount.Has("hero"), "a dialogue that does not come keeps no sheet");
+        thought();
+        bench.Frame(1.0);
+        open();
+        bench.Press("sheet-close");
+        closed();
+        Expect(mount.shown.sheet.empty() && mount.Has("hero"), "a sheet closed by its cross goes at once");
+    }
+
     void Unshowable()
     {
         // a menu the sheet cannot show is closed and reported: the engine never draws its own
@@ -1121,6 +1156,7 @@ static void CheckSheet()
     run.NextStage();
     run.Closing();
     run.PanelUnderFinger();
+    run.LeadsToDialogue();
     run.Unshowable();
 }
 

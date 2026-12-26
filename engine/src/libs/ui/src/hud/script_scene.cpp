@@ -3,7 +3,8 @@
 // touch move: the readings it lays into the view, the continuous controls, the geometry the engine is told, and the
 // tapped choice drawn until the game answers it.
 //
-// The script's view: {layout, log (1: the event lines), holds (1: the scene keeps the HUD through a blocked game),
+// The script's view: {layout, log (1: the event lines), holds (1: the scene keeps the HUD through a blocked game; in a
+// prediction "dialogue": the tapped choice leads to a dialogue, the view stays until it comes),
 // elements.<id>.<props> (by the element's pack component; a prop may be a reading {reading, as, fill}),
 // controls.<id>.{kind: hold {control} | helm {left, right} | lever {up, down} |
 // stick {beyond: the control a push past the ring ahead holds, flick (1: aside or back it is a tap)} | deck | wheel
@@ -946,6 +947,7 @@ class ScriptScene final : public Scene, private ScriptCall
         states_ = &states;
         requests_.clear();
         predicted_.reset();
+        dialogue_predicted_ = false;
         chose_ = false;
         tapped_ = &event;
         struct Done
@@ -959,6 +961,8 @@ class ScriptScene final : public Scene, private ScriptCall
         port_.Event(screen_, event.id, event.verb, event.value, *this);
         // The mark of a tap that sent the game nothing (a command not offered now) is not drawn: there is no answer
         // to end it; a mark of the scene's own state is its next build's.
+        if (chose_)
+            hud_.AwaitDialogue(dialogue_predicted_);
         if (predicted_ && (!requests_.empty() || chose_))
         {
             Json patch = Json::object();
@@ -1300,6 +1304,8 @@ class ScriptScene final : public Scene, private ScriptCall
         if (const std::optional<ViewNode> sheet = view.Field("sheet"); sheet && !sheet_part_.empty())
             predicted["sheet"] = screens::ScriptProps(*sheet, *hud_.Part(sheet_part_));
         predicted_ = std::move(predicted);
+        if (const std::optional<ViewNode> holds = view.Field("holds"); holds && holds->Value() == "dialogue")
+            dialogue_predicted_ = true;
     }
     void BackTo(const std::string &id) override
     {
@@ -1372,6 +1378,7 @@ class ScriptScene final : public Scene, private ScriptCall
             chose_ = Choose(kind, command.id);
             return;
         }
+        hud_.AwaitDialogue(false);
         const bool sea = kind == MenuStep::Menu::Sea;
         if (command.verb != "open" && command.verb != "back" && command.verb != "close" &&
             !(sea && command.verb == "recipient"))
@@ -1579,6 +1586,7 @@ class ScriptScene final : public Scene, private ScriptCall
     std::string back_;
     // A tap's prediction and the requests it sent; the overlay over every view until they are answered.
     std::optional<Json> predicted_;
+    bool dialogue_predicted_ = false; // the tapped choice leads to a dialogue
     std::vector<uint64_t> requests_;
     std::optional<Overlay> overlay_;
     uint64_t map_request_ = 0;

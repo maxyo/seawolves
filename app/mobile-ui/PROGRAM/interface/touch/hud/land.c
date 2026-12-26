@@ -10,7 +10,8 @@
 #event_handler("UiTap", "TouchHudLand_Tap");
 
 object TouchHudLand;         // the last build's taps: travel (the travel command), context, picks.<slot>, rows.<id>,
-                             // party.<k> (the person of portrait k)
+                             // dialogues.<id> (a row the game answers with a dialogue), party.<k> (the person of
+                             // portrait k)
 object TouchHudLand_PlayState;    // the gameplay
 object TouchHudLand_CombatState;  // the land actions the engine offers
 object TouchHudLand_VitalsState;  // the party
@@ -524,6 +525,7 @@ void TouchHudLand_Sheet(aref view, aref menu)
 			}
 		}
 		TouchHudLand.rows.(item.id) = GetAttributeName(row);
+		if (item.kind == "command" && TouchAdpHud_Command(item.source) == "thought") TouchHudLand.dialogues.(item.id) = "";
 		UiOn(row.id, "click");
 	}
 	view.sheet.title = menu.title;
@@ -705,6 +707,7 @@ void TouchHudLand_Tap()
 		// A row: drawn pressed until the game has answered its steps.
 		TouchHudLand_Step("choose", id);
 		TouchHudLand_View.sheet.rows.(TouchHudLand.rows.(id)).pressed = true;
+		if (CheckAttribute(&TouchHudLand, "dialogues." + id)) TouchHudLand_View.holds = "dialogue";
 		UiPredict(&TouchHudLand_View);
 		return;
 	}
