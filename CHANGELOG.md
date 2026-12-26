@@ -498,6 +498,8 @@
 - «Мысли вслух»: между листом действий и разговором больше не вспыхивает управление.
 - Картинки в окнах и портрет героя появляются сразу, без кадра с пустой заглушкой.
 - После закрытия любого окна экран игры возвращается сразу целиком, а не сперва одной кнопкой паузы.
+- Если в копии игры не хватает модели корабля, острова или корабля на карте мира, игра больше не вылетает молча, а
+  называет файл. Если не загрузилось место, об этом сказано в строке сверху. Окно «Игра остановлена» — в цветах игры.
 - Уроки и длинные тексты: при прокрутке строки больше не вылезают за рваный край бумаги.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
@@ -1022,6 +1024,9 @@
 - "Thinking aloud": the controls no longer flash between the list of actions and the talk.
 - Pictures in the windows and the hero's portrait are there at once, without a frame of an empty placeholder.
 - After any window is closed the game's screen is back at once and whole, not first with the pause button alone.
+- When the copy of the game lacks the model of a ship, an island or the ship on the world map, the game no longer
+  crashes without a word but names the file. When a place did not load, a line at the top says so. The "Game stopped"
+  window has the game's colours.
 - Lessons and long texts: scrolled lines no longer run past the torn edge of the paper.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android's own dialogs over the game: shown when the game's interface cannot draw one itself. Its dark wood,
+         brass and text (mobile-ui/design/tokens.json). -->
+    <style name="GameDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+        <item name="android:colorAccent">#E6C47A</item>
+        <item name="android:textColorPrimary">#F4EAD2</item>
+        <item name="android:textColorSecondary">#C6B690</item>
+        <item name="android:buttonBarButtonStyle">@style/GameDialogButton</item>
+        <item name="android:windowMinWidthMajor">65%</item>
+    </style>
+    <!-- a finger's height -->
+    <style name="GameDialogButton" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+</resources>

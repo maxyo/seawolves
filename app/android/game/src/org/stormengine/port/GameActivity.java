@@ -834,7 +834,7 @@ public final class GameActivity extends SDLActivity {
                         return;
                     }
                     MenuText words = new MenuText(this, gameplayState.language);
-                    new AlertDialog.Builder(this)
+                    new AlertDialog.Builder(this, R.style.GameDialog)
                             .setTitle(words.get(title))
                             .setMessage(words.format("host.game_stopped_reason", reason))
                             .setCancelable(false)
@@ -859,7 +859,7 @@ public final class GameActivity extends SDLActivity {
         queueMobileAction(MobileMailbox.Message.HUD_OWNER_LOST);
         if (uiFailureShown || destroying || isFinishing()) return;
         uiFailureShown = true;
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, R.style.GameDialog)
                 .setTitle(new MenuText(this, gameplayState.language).get("host.interface_error"))
                 .setMessage(reason)
                 .setPositiveButton(android.R.string.ok, null)

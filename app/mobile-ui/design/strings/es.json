@@ -10,6 +10,7 @@
   "common.next": "Siguiente",
   "common.description": "Descripción",
   "common.screen_failed": "Esta pantalla no se pudo abrir: se muestra la ventana del juego tal cual.",
+  "common.place_failed": "El lugar no se ha cargado: no se puede leer un archivo del juego. Compruebe los archivos del juego.",
   "trade.store": "Tienda",
   "trade.contraband": "Contrabando",
   "trade.cannons": "Cañones",

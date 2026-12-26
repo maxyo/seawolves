@@ -1728,7 +1728,8 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
     sprintf_s(temp_str, "ships\\%s\\%s", cShipIniName, cShipIniName);
 
     model_id = core.CreateEntity("MODELR");
-    core.Send_Message(GetModelEID(), "ls", MSG_MODEL_LOAD_GEO, temp_str);
+    if (!core.Send_Message(GetModelEID(), "ls", MSG_MODEL_LOAD_GEO, temp_str))
+        throw std::runtime_error(std::string("Ship: its model cannot be read: ") + temp_str);
     // A sheet across the open hull that keeps the sea out of it: it takes depth and is not seen.
     for (int32_t i = 0; NODE *node = GetModel() ? GetModel()->GetNode(i) : nullptr; i++)
         if (storm::iEquals(node->GetName(), "watermask"))

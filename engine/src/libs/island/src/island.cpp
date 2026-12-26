@@ -749,7 +749,8 @@ bool ISLAND::Mount(const std::string_view &fname, const std::string_view &fdir, 
 
     model_id = core.CreateEntity("MODELR");
     core.Send_Message(model_id, "ls", MSG_MODEL_SET_LIGHT_PATH, static_cast<const char*>(AttributesPointer->GetAttribute("LightingPath")));
-    core.Send_Message(model_id, "ls", MSG_MODEL_LOAD_GEO, pathStr.c_str());
+    if (!core.Send_Message(model_id, "ls", MSG_MODEL_LOAD_GEO, pathStr.c_str()))
+        throw std::runtime_error("Island: its model cannot be read: " + pathStr);
 
     // extract subobject(sea_bed) to another model
     auto *pModel = static_cast<MODEL *>(core.GetEntityPointer(model_id));

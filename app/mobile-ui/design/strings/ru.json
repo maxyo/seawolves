@@ -10,6 +10,7 @@
   "common.next": "Следующее",
   "common.description": "Описание",
   "common.screen_failed": "Этот экран не открылся: окно игры показано как есть.",
+  "common.place_failed": "Место не загрузилось: файл игры не читается. Проверьте файлы игры.",
   "trade.store": "Магазин",
   "trade.contraband": "Контрабанда",
   "trade.cannons": "Орудия",

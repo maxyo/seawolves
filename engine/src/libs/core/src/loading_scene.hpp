@@ -134,6 +134,10 @@ struct SceneTransaction
                            "before its "
                            "reveal (its load failed); the game goes on",
                            static_cast<unsigned long long>(initial.generation));
+#ifdef STORM_TOUCH_UI
+                // The game goes to its menu or stays where it was without a word.
+                storm::android::ui::alert("common.place_failed");
+#endif
                 return true;
             }
             const auto host = storm::platform::PumpLoadingPlatform(initial.generation);

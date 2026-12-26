@@ -175,8 +175,10 @@ bool WorldMap::Init()
     const char *playerModel = nullptr;
     if (VDATA *answer = core.Event("WorldMap_GetPlayerShipModel"); answer && !answer->Get(playerModel))
         core.Trace("World map: WorldMap_GetPlayerShipModel answered no text: the model Ship");
-    ro = CreateModel(new WdmPlayerShip(), playerModel && playerModel[0] ? playerModel : "Ship");
-    Assert(ro);
+    const std::string shipModel = playerModel && playerModel[0] ? playerModel : "Ship";
+    ro = CreateModel(new WdmPlayerShip(), shipModel.c_str());
+    if (!ro)
+        throw std::runtime_error("World map: the model of the player's ship cannot be read: " + shipModel);
     AddLObject(ro, 100);
     auto psX = 50.0f;
     auto psZ = 0.0f;

@@ -10,6 +10,7 @@
   "common.next": "Suivant",
   "common.description": "Description",
   "common.screen_failed": "Cet écran n’a pas pu s’ouvrir : la fenêtre du jeu est montrée telle quelle.",
+  "common.place_failed": "Le lieu ne s’est pas chargé : un fichier du jeu est illisible. Vérifiez les fichiers du jeu.",
   "trade.store": "Magasin",
   "trade.contraband": "Contrebande",
   "trade.cannons": "Canons",

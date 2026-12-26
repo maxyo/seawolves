@@ -3,6 +3,7 @@ from pathlib import Path
 
 # Launcher icon: the drawables are generated from android/game/icon/*.svg by tools/android/app_icon.py.
 SOURCE_FILES = frozenset({
+    'drawable/dialog_background.xml',
     'drawable/ic_launcher_background.xml',
     'drawable/ic_launcher_foreground.xml',
     'drawable/ic_notification_download.xml',
@@ -12,6 +13,7 @@ SOURCE_FILES = frozenset({
     'mipmap-anydpi/ic_launcher_round.xml',
     'mipmap-anydpi-v33/ic_launcher.xml',
     'mipmap-anydpi-v33/ic_launcher_round.xml',
+    'values/styles.xml',
 })
 
 
@@ -20,8 +22,8 @@ def _packaged(name: str) -> str:
     return 'res/' + name.replace('mipmap-anydpi/', 'mipmap-anydpi-v21/')
 
 
-# The background's inline gradient (aapt:attr) is compiled into its own nested resource.
-PACKAGED_ENTRIES = frozenset(map(_packaged, SOURCE_FILES)) | {'res/drawable/$ic_launcher_background__0.xml'}
+# The background's inline gradient (aapt:attr) is compiled into its own nested resource; values go into resources.arsc.
+PACKAGED_ENTRIES = frozenset(_packaged(name) for name in SOURCE_FILES if not name.startswith('values/')) | {'res/drawable/$ic_launcher_background__0.xml'}
 
 
 def resource_directory(app: Path) -> Path:
