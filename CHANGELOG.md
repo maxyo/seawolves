@@ -400,6 +400,7 @@
 - Личные и корабельные умения: описание занимает больше места, читать его почти не нужно прокручивать.
 - Выброс товара за борт: вес груза подписан, пока количество не выбрано, виден вес самого товара.
 - Справки о навыках закрываются крестиком, как остальные справки; вес вещей — не больше двух знаков после запятой; в верфи на узком экране виден класс корабля.
+- Магазин: у товаров, что продаются пачками на вывоз или ввоз, видно, сколько их в трюме и в магазине.
 
 **English**
 
@@ -817,6 +818,7 @@
 - Personal and ship abilities: the description has more room and seldom needs scrolling.
 - Throwing goods overboard: the hold's load is named, and the good's own weight is shown until an amount is set.
 - Skill help closes with a cross like the other help windows; item weights have at most two decimals; on a narrow screen the shipyard shows a ship's class.
+- The store: goods sold by the pack and marked export or import show how much of them the hold and the store have.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
