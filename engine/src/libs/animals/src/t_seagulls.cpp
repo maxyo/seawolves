@@ -245,6 +245,7 @@ void TSeagulls::Add(float _x, float _y, float _z)
         seagulls[i].height = startY + seagulls[i].center.y;
         seagulls[i].a = rand(2 * PI);
         seagulls[i].circleTime = rand() % maxCircleTime;
+        seagulls[i].circleTimePassed = 0;
         seagulls[i].screamTime = (rand() % (screamTime >> 3)) << 3;
     }
     count += countAdd;
