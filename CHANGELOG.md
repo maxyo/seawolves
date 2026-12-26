@@ -333,6 +333,8 @@
 - Телефон, Caribbean Legend: в настройках игры разделы стоят в одном порядке, какой бы из них ни был открыт, «Лучший
   курс» и «Индикация квестовых эскадр» стали переключателями, а у скорости камеры один ползунок.
 - Телефон, энциклопедия: выбранный раздел всегда виден целиком, а не в тени у края списка.
+- Телефон, карта: у колонии, цен которой герой не знает, больше не стоят ядра среди выгодных товаров; «Торговля»
+  остаётся первой вкладкой, неяркой, и говорит почему; числа в сведениях о городе разделены по тысячам.
 
 **English**
 
@@ -681,6 +683,8 @@
 - Phone, Caribbean Legend: the sections of the game's settings keep one order whichever of them is open, the best
   course and the quest squadrons' marks are switches, and the camera's speed has one slider.
 - Phone, encyclopedia: the chosen section is always in full view, not in the shade at the list's edge.
+- Phone, map: a colony the hero has no prices of no longer lists cannonballs among the profitable goods; «Trade» stays
+  the first tab, dim, and says why; the town's figures are grouped by thousands.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

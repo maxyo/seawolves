@@ -30,7 +30,21 @@ void TouchMap_Tab(aref tabs, string id, string key, bool there)
 	tab.selected = false;
 }
 
-// The colony sheet: a new colony opens on the first page it has; a page with nothing on it is not offered.
+// What the game says in place of the trade assistant's goods ("" when it lists them).
+string TouchMap_Word(aref info)
+{
+	for (int k = 0; k < TouchLib_Count(info, "sections"); k++)
+	{
+		aref section = TouchLib_Item(info, "sections", k);
+		if (section.page != "assistant" || TouchLib_Count(section, "lines") == 0) continue;
+		aref line = TouchLib_Item(section, "lines", 0);
+		return line.text;
+	}
+	return "";
+}
+
+// The colony sheet: a new colony opens on the first page it has; a page with nothing on it is not offered, but the
+// trade keeps its place before the assistant, dim with the game's word for what it does not know.
 void TouchMap_Info(aref colony)
 {
 	aref info;
@@ -42,16 +56,23 @@ void TouchMap_Info(aref colony)
 		TouchMap_Sheet.page = "";
 	}
 	object tabs;
-	TouchMap_Tab(&tabs, "trade", "colony.trade", TouchMap_Has(info, "trade"));
-	TouchMap_Tab(&tabs, "assistant", "colony.assistant", TouchMap_Has(info, "assistant"));
+	bool assistant = TouchMap_Has(info, "assistant");
+	bool trade = TouchMap_Has(info, "trade");
+	TouchMap_Tab(&tabs, "trade", "colony.trade", trade || assistant);
+	TouchMap_Tab(&tabs, "assistant", "colony.assistant", assistant);
 	TouchMap_Tab(&tabs, "city", "colony.city", TouchLib_Count(info, "facts") + TouchLib_Count(info, "notes") > 0);
-	info.page = "trade";
 	int k;
 	aref tab;
-	if (GetAttributesNum(&tabs) > 0)
+	info.page = "trade";
+	for (k = GetAttributesNum(&tabs) - 1; k >= 0; k--)
 	{
-		tab = GetAttributeN(&tabs, 0);
-		info.page = tab.id;
+		tab = GetAttributeN(&tabs, k);
+		if (tab.id == "trade" && !trade)
+		{
+			tab.disabled = true;
+			tab.reason = TouchMap_Word(info);
+		}
+		else info.page = tab.id;
 	}
 	for (k = 0; k < GetAttributesNum(&tabs); k++)
 	{

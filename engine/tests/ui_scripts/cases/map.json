@@ -5240,11 +5240,11 @@
      "facts": [
       {
        "k": " Население",
-       "v": "4860 "
+       "v": "4 860"
       },
       {
        "k": " Казна",
-       "v": "86300 "
+       "v": "86 300"
       },
       {
        "k": " Уровень",
@@ -5252,39 +5252,39 @@
       },
       {
        "k": " Форт",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Пшеничное поле",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Рыбацкий причал",
-       "v": "0 "
+       "v": "0"
       },
       {
        "k": " Мельница",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Верфь",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Академия",
-       "v": "0 "
+       "v": "0"
       },
       {
        "k": " Хижины",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Церковь",
-       "v": "1 "
+       "v": "1"
       },
       {
        "k": " Склад",
-       "v": "0 "
+       "v": "0"
       }
      ],
      "factsTitle": "",
@@ -6176,6 +6176,658 @@
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
+       "x": 1431,
+       "y": 1051
+      }
+     ],
+     "texture": "interfaces/maps/map_good",
+     "uv": "0,0,1,1",
+     "view": [
+      0,
+      0,
+      2128,
+      1489
+     ]
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
+    "title": "Карта"
+   }
+  },
+  {
+   "calls": [],
+   "capability": "map_best",
+   "events": [],
+   "modals": [
+    "back info-close"
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 6,
+    "schemaVersion": 2,
+    "screen": "mapbest",
+    "screenRevision": 7,
+    "widgets": [
+     {
+      "index": -1,
+      "label": "Карта",
+      "node": "TITLE",
+      "order": 1,
+      "type": "heading"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "image": "interfaces/maps/map_good",
+         "kind": "texture"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": -1,
+      "node": "MAIN_BACK",
+      "order": 2,
+      "type": "image",
+      "context": {
+       "left": "0",
+       "top": "35",
+       "right": "800",
+       "bottom": "595"
+      }
+     },
+     {
+      "actions": [
+       "point",
+       "release"
+      ],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048",
+       "left": "19",
+       "top": "55",
+       "right": "789",
+       "bottom": "585"
+      },
+      "enabled": false,
+      "index": -1,
+      "node": "MAP",
+      "order": 3,
+      "type": "map"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1530",
+       "y": "1548"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 0,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "FortFrance",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1600",
+       "y": "1508"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Pirate",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 1,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "LeFransua",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1520",
+       "y": "1308"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 2,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "BasTer",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1570",
+       "y": "1188"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 3,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SentJons",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1700",
+       "y": "1658"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 4,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Bridgetown",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1140",
+       "y": "908"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Spain",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 5,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SanJuan",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1470",
+       "y": "1158"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 6,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Charles",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "20",
+       "width": "20",
+       "x": "1380",
+       "y": "1450"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "ICONS",
+         "image": "ship class icon",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 7,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "PShip",
+      "type": "map_marker"
+     },
+     {
+      "index": -1,
+      "label": "Сен-Пьер",
+      "node": "INFO_CAPTION",
+      "order": 100,
+      "type": "text"
+     },
+     {
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": -1,
+      "node": "INFO_NATION_PICTURE",
+      "order": 101,
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "1–3 дня пути",
+      "node": "COLONY_TRAVEL_INFO",
+      "order": 102,
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "Сведения о колонии",
+      "node": "COLONY_INFO_LABEL",
+      "order": 104,
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "Помощник: прибыль из Бас-Тера",
+      "node": "TRADEASSISTANT_CAPTION",
+      "order": 120,
+      "type": "text"
+     },
+     {
+      "index": 0,
+      "label": "Население",
+      "node": "COLONY_INFO_TEXT",
+      "order": 130,
+      "type": "text"
+     },
+     {
+      "index": 1,
+      "label": "Казна",
+      "node": "COLONY_INFO_TEXT",
+      "order": 131,
+      "type": "text"
+     },
+     {
+      "index": 2,
+      "label": "Форт",
+      "node": "COLONY_INFO_TEXT",
+      "order": 132,
+      "type": "text"
+     },
+     {
+      "index": 3,
+      "label": "Верфь",
+      "node": "COLONY_INFO_TEXT",
+      "order": 133,
+      "type": "text"
+     },
+     {
+      "index": 0,
+      "label": "1209",
+      "node": "COLONY_INFO_TEXT2",
+      "order": 140,
+      "type": "text"
+     },
+     {
+      "index": 1,
+      "label": "86 300",
+      "node": "COLONY_INFO_TEXT2",
+      "order": 141,
+      "type": "text"
+     },
+     {
+      "index": 2,
+      "label": "есть",
+      "node": "COLONY_INFO_TEXT2",
+      "order": 142,
+      "type": "text"
+     },
+     {
+      "index": 3,
+      "label": "есть",
+      "node": "COLONY_INFO_TEXT2",
+      "order": 143,
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "xxx xxxxxx xxx",
+      "node": "TRADEASSISTANT_SPECIAL",
+      "order": 121,
+      "type": "text"
+     }
+    ]
+   },
+   "name": "a colony the hero has no prices of: the trade keeps its place, dim with the game's word; the garrison by thousands",
+   "props": {
+    "info": {
+     "facts": [
+      {
+       "k": "Население",
+       "v": "1 209"
+      },
+      {
+       "k": "Казна",
+       "v": "86 300"
+      },
+      {
+       "k": "Форт",
+       "v": "есть"
+      },
+      {
+       "k": "Верфь",
+       "v": "есть"
+      }
+     ],
+     "factsTitle": "Сведения о колонии",
+     "nation": "nation-france",
+     "notes": [],
+     "page": "assistant",
+     "sections": [
+      {
+       "goods": [],
+       "lines": [
+        {
+         "text": "xxx xxxxxx xxx"
+        }
+       ],
+       "page": "assistant",
+       "title": "Помощник: прибыль из Бас-Тера"
+      }
+     ],
+     "sub": "1–3 дня пути",
+     "tabs": [
+      {
+       "disabled": true,
+       "id": "trade",
+       "label": "<colony.trade>",
+       "reason": "xxx xxxxxx xxx",
+       "selected": false
+      },
+      {
+       "id": "assistant",
+       "label": "<colony.assistant>",
+       "selected": true
+      },
+      {
+       "id": "city",
+       "label": "<colony.city>",
+       "selected": false
+      }
+     ],
+     "title": "Сен-Пьер"
+    },
+    "map": {
+     "base": [
+      2128,
+      1489
+     ],
+     "focus": "",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 16,
+       "id": "FortFrance",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16,
+       "x": 1581,
+       "y": 1119
+      },
+      {
+       "h": 16,
+       "id": "LeFransua",
+       "target": true,
+       "texture": "atlas:NATIONS/Pirate",
+       "uv": "",
+       "w": 16,
+       "x": 1651,
+       "y": 1091
+      },
+      {
+       "h": 16,
+       "id": "BasTer",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16,
+       "x": 1571,
+       "y": 954
+      },
+      {
+       "h": 16,
+       "id": "SentJons",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16,
+       "x": 1621,
+       "y": 871
+      },
+      {
+       "h": 16,
+       "id": "Bridgetown",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16,
+       "x": 1751,
+       "y": 1194
+      },
+      {
+       "h": 16,
+       "id": "SanJuan",
+       "target": true,
+       "texture": "atlas:NATIONS/Spain",
+       "uv": "",
+       "w": 16,
+       "x": 1191,
+       "y": 678
+      },
+      {
+       "h": 16,
+       "id": "Charles",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16,
+       "x": 1521,
+       "y": 850
+      },
+      {
+       "h": 20,
+       "id": "PShip",
+       "target": false,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "w": 20,
        "x": 1431,
        "y": 1051
       }
