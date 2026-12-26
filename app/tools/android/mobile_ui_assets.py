@@ -44,7 +44,8 @@ def collect_ui_pack(repo: Path, engine: Path, gallery: bool):
     """Generate the UI pack from mobile-ui/design and return its files (path -> bytes).
 
     Only generated text, the OFL fonts and the pictures pack.json names: our own material textures and pictures
-    (its "images" and "imagesOnDraw") and the icon atlas's pages (its "icons" table): the generator has no game data.
+    (its "images" and "imagesOnDraw"), the icon atlas's pages (its "icons" table) and the sheet of the text's signs (its
+    "signs" table): the generator has no game data.
     The debug gallery pages only go with the gallery activity (gallery=True).
     """
     import subprocess
@@ -58,6 +59,7 @@ def collect_ui_pack(repo: Path, engine: Path, gallery: bool):
     icon_dir = icons.rpartition('/')[0]
     pictures = set(index.get('images', [])) | set(index.get('imagesOnDraw', [])) | {
         f'{icon_dir}/{page["file"]}' for page in json.loads((pack / icons).read_text(encoding='utf-8'))['pages']}
+    pictures.add(json.loads((pack / index['signs']).read_text(encoding='utf-8'))['sheet'])
     # A theme's own material textures, each in the place of a picture of the base.
     pictures |= {f'themes/{theme}/{path}' for theme, paths in index['themes'].items() for path in paths if path in pictures}
     files = {}
