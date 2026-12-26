@@ -235,12 +235,17 @@ void TouchLib_OfMost(string text, aref out)
 	out.rest = "";
 	int slash = findSubStr(text, "/", 0);
 	if (slash < 0) return;
-	// the spaces around the slash are plain or no-break ones, as the game writes them
-	int end = slash, from = slash + 1;
-	while (TouchLib_GapBefore(text, end) > 0) end -= TouchLib_GapBefore(text, end);
-	while (TouchLib_Gap(text, from) > 0) from += TouchLib_Gap(text, from);
-	out.now = TouchLib_Cut(text, 0, end);
-	out.rest = " " + UiText("common.of") + " " + TouchLib_Trim(TouchLib_Cut(text, from, strlen(text)));
+	out.now = TouchLib_Bare(TouchLib_Cut(text, 0, slash));
+	out.rest = " " + UiText("common.of") + " " + TouchLib_Bare(TouchLib_Cut(text, slash + 1, strlen(text)));
+}
+
+// A part of a game's figure without the spaces around it, plain or no-break, as the game writes them round its slash.
+string TouchLib_Bare(string text)
+{
+	int from = 0, end = strlen(text);
+	while (from < end && TouchLib_Gap(text, from) > 0) from += TouchLib_Gap(text, from);
+	while (end > from && TouchLib_GapBefore(text, end) > 0) end -= TouchLib_GapBefore(text, end);
+	return TouchLib_Cut(text, from, end);
 }
 
 // The separator of a line of items: a no-break space, the dot and a space, so that no line begins with the dot.

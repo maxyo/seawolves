@@ -961,7 +961,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 40",
        "v": "40"
@@ -2034,7 +2034,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<ship.min_short> 1",
        "v": "11"
@@ -3118,7 +3118,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<ship.min_short> 1",
        "v": "11"
@@ -4263,7 +4263,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 40",
        "v": "40"
@@ -5367,7 +5367,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 40",
        "v": "40"
@@ -7214,7 +7214,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 40",
        "v": "40"
@@ -8502,7 +8502,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 40",
        "v": "40"
@@ -9049,7 +9049,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<ship.min_short> 1",
        "v": "11"

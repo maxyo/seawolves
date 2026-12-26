@@ -448,7 +448,7 @@
       "index": 7,
       "rowId": "sCannons",
       "value": "0",
-      "label": "\tКалибр\t6 / 8 фунтов",
+      "label": "\tКалибр\t6 / 8 фунтов",
       "actions": [
        "select"
       ],
@@ -463,7 +463,7 @@
        },
        {
         "column": 2,
-        "text": "6 / 8 фунтов"
+        "text": "6 / 8 фунтов"
        }
       ]
      },
@@ -696,7 +696,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 60 человек",
        "v": "41"
@@ -1600,7 +1600,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "",
        "v": "190 человек"
@@ -2401,7 +2401,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "",
        "v": "190 человек"
@@ -2986,7 +2986,7 @@
       "index": 7,
       "rowId": "sCannons",
       "value": "0",
-      "label": "\tКалибр\t6 / 8 фунтов",
+      "label": "\tКалибр\t6 / 8 фунтов",
       "actions": [
        "select"
       ],
@@ -3001,7 +3001,7 @@
        },
        {
         "column": 2,
-        "text": "6 / 8 фунтов"
+        "text": "6 / 8 фунтов"
        }
       ]
      },
@@ -3190,7 +3190,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 60 человек",
        "v": "41"
@@ -3848,7 +3848,7 @@
       "index": 7,
       "rowId": "sCannons",
       "value": "0",
-      "label": "\tКалибр\t6 / 8 фунтов",
+      "label": "\tКалибр\t6 / 8 фунтов",
       "actions": [
        "select"
       ],
@@ -3863,7 +3863,7 @@
        },
        {
         "column": 2,
-        "text": "6 / 8 фунтов"
+        "text": "6 / 8 фунтов"
        }
       ]
      },
@@ -4054,7 +4054,7 @@
        "d": "",
        "dTone": "",
        "icon": "crew",
-       "k": "Команда",
+       "k": "<ship.crew>",
        "low": false,
        "rest": "<common.of> 60 человек",
        "v": "41"
