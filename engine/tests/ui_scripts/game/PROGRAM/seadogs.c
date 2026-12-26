@@ -739,6 +739,16 @@ int GetMainCharacterIndex()
 	return 1;
 }
 
+int GetCharacterRankRateCur(ref chr)
+{
+	return 12;
+}
+
+int GetCharacterRankRate(ref chr)
+{
+	return 33;
+}
+
 int GetMoneyForOfficerFull(ref chr)
 {
 	if (CheckAttribute(chr, "TestSalary")) return sti(chr.TestSalary);

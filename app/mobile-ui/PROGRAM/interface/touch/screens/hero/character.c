@@ -151,7 +151,7 @@ string TouchCharacter_Facts(aref game)
 	for (int k = 0; k < TouchLib_Count(game, "card.facts"); k++)
 	{
 		aref fact = TouchLib_Item(game, "card.facts", k);
-		text += fact.caption + ": " + fact.value + newline;
+		text += fact.caption + ": " + TouchLib_Quantity(fact.value) + newline;
 	}
 	if (game.card.reputation != "") text += UiText("hero.reputation") + ": " + game.card.reputation + newline;
 	return text;
