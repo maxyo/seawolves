@@ -203,6 +203,34 @@ void TouchLegTrade_Rows(aref data, aref model, aref out)
 		aref columns;
 		makearef(columns, data.second);
 		if (CheckAttribute(model, columns.node + ".rows")) TouchLegTrade_List(data, columns, columns.node, model, list, &goods);
+		TouchLegTrade_OneSelected(list);
+	}
+}
+
+// Caribbean Legend selects the first row of both lists on a change of section or person: the row its amount window
+// moves is the one of its current good.
+void TouchLegTrade_OneSelected(aref list)
+{
+	int first = TouchLegTrade_Selected();
+	int current = first;
+	int several = 0;
+	int k;
+	aref at;
+	for (k = 0; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+	{
+		at = TouchLegTrade_At(k);
+		if (!CheckAttribute(at, "selected")) continue;
+		several++;
+		if (several > 1 && sti(at.good) == UiGameInt("iCurGoodsIdx")) current = k;
+	}
+	if (several < 2) return;
+	for (k = first; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+	{
+		at = TouchLegTrade_At(k);
+		if (k == current || !CheckAttribute(at, "selected")) continue;
+		DeleteAttribute(at, "selected");
+		at = GetAttributeN(list, k);
+		at.selected = false;
 	}
 }
 

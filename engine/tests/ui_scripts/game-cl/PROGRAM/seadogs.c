@@ -232,6 +232,7 @@ object Items[13];
 
 // Of the chosen item (inventory.c): how many may be thrown away, whether a quest needs it.
 int iCharQty;
+int iCurGoodsIdx = 0;
 int bQuestItem;
 
 int GetItemIndex(string id)

@@ -174,8 +174,8 @@ inline bool CommerceQuantityNode(std::string_view node)
            node == "REMOVE_BUTTON" || node == "REMOVE_ALL_BUTTON";
 }
 
-// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one. With
-// two lists the game selects in one and clears the other's selection.
+// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one, in
+// either list of a window with two (Caribbean Legend may leave a row selected in both).
 inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node, ATTRIBUTES *interfaceRoot,
                                   const std::string &guard)
 {
@@ -190,7 +190,8 @@ inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node
             continue;
         const auto id = InterfaceTableRowId(screen, list, table->GetAttributeClass("tr" + std::to_string(*selected)),
                                             interfaceRoot);
-        return !id.empty() && guard == id;
+        if (!id.empty() && guard == id)
+            return true;
     }
     return false;
 }

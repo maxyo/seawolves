@@ -150,6 +150,13 @@ int main()
                                            &window) == id);
             }
             assert(CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, id));
+            // a row selected in the first list too does not hide the second's
+            window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "43");
+            window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "1");
+            assert(CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, id));
+            assert(!CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, "commerce:" + screen + ":item:44:owner:7:role:0"));
+            window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "42");
+            window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "0");
         }
     }
     std::cout << "PASS inventory production identity and publication capabilities\n";
