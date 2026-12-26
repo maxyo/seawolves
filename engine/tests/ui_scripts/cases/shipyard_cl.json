@@ -714,7 +714,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Трюм",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 52 т",
        "v": "31"
@@ -750,7 +750,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Калибр",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "<common.of> 8 фунтов",
        "v": "6"
@@ -865,7 +865,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "85 240"
+      "value": "85 240"
      }
     ],
     "subject": null,
@@ -1618,7 +1618,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Трюм",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "",
        "v": "130 т"
@@ -1645,7 +1645,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Калибр",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "18 фунтов"
@@ -1751,7 +1751,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "85 240"
+      "value": "85 240"
      }
     ],
     "subject": null,
@@ -2419,7 +2419,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Трюм",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "",
        "v": "130 т"
@@ -2446,7 +2446,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Калибр",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "18 фунтов"
@@ -2530,7 +2530,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "85 240"
+      "value": "85 240"
      }
     ],
     "subject": null,
@@ -3208,7 +3208,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Трюм",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 52 т",
        "v": "31"
@@ -3244,7 +3244,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Калибр",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "<common.of> 8 фунтов",
        "v": "6"
@@ -3374,7 +3374,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "85 240"
+      "value": "85 240"
      }
     ],
     "subject": null,
@@ -4072,7 +4072,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Трюм",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 52 т",
        "v": "31"
@@ -4108,7 +4108,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Калибр",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "<common.of> 8 фунтов",
        "v": "6"
@@ -4238,7 +4238,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "85 240"
+      "value": "85 240"
      }
     ],
     "subject": null,

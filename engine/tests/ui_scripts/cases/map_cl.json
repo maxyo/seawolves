@@ -97,19 +97,7 @@
       "w": "1"
      }
     ],
-    "maps": [
-     {
-      "cells": [
-       {
-        "icon": "map",
-        "text": "xxxxxxxxx"
-       }
-      ],
-      "disabled": false,
-      "id": "323",
-      "selected": true
-     }
-    ],
+    "maps": [],
     "mapsTitle": "",
     "title": "xxxxxxxxxxxxxxxx xxxxx"
    },

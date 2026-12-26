@@ -177,6 +177,7 @@ void TouchMap_Build()
 		row.selected = listed.selected;
 		row.disabled = !sti(listed.can);
 	}
+	if (TouchLib_Count(&game, "maps") == 1) DeleteAttribute(rows, ""); // one map needs no list to choose it from
 	UiOn("map", "point");
 	UiOn("map", "marker");
 	UiOn("maps", "row");

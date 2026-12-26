@@ -418,7 +418,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "ceiling": 80,
        "disabled": false,
        "floor": 62,
@@ -444,7 +444,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "disabled": false,
        "floor": 2,
        "label": "Мачты и рангоут",
@@ -469,7 +469,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "ceiling": 48,
        "disabled": false,
        "floor": 48,
@@ -626,7 +626,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "ceiling": 80,
        "disabled": false,
        "floor": 62,
@@ -652,7 +652,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "disabled": false,
        "floor": 2,
        "label": "Мачты и рангоут",
@@ -677,7 +677,7 @@
       "note": "<repair.whole>",
       "q": {
        "all": true,
-       "allLabel": "<common.all>",
+       "allLabel": "<repair.full>",
        "ceiling": 48,
        "disabled": false,
        "floor": 48,

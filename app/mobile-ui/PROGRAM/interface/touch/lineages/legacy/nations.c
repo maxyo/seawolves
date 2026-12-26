@@ -129,9 +129,6 @@ void TouchAdpNations_State(aref ui, aref out)
 		nation.flown = name == current;
 		nation.flag = sti(out.flags) && !CheckAttribute(&TouchLegNations, "refused." + name);
 	}
-	out.standingTitle = "";
-	if (CheckAttribute(&GameInterface, "strings.titul")) out.standingTitle = GameInterface.strings.titul;
-	else if (CheckAttribute(ui, "data.help.standing")) out.standingTitle = XI_ConvertString(ui.data.help.standing.title);
 	TouchLegNations_Standing(ui, model, out);
 	TouchLegNations_People(ui, model, out);
 	string raise = TouchLegLib_Exit(model, ui.data.raise);
@@ -142,6 +139,13 @@ void TouchAdpNations_State(aref ui, aref out)
 		out.apply.reason = model.(raise).reason;
 		if (CheckAttribute(&TouchLegNations, "refusal"))
 			out.apply.reason = UiText("nations.refusal_" + TouchLegNations.refusal);
+		// the ship flies the hero's nation: raising it again would only take the time the game lets no other be raised
+		ref hero = GetMainCharacter();
+		if (sti(out.apply.can) && current == GetNationNameByType(sti(hero.nation)))
+		{
+			out.apply.can = false;
+			out.apply.reason = UiText("nations.flag_flown");
+		}
 	}
 	TouchLegNations_Facts(ui, model, out);
 	out.help.standing = CheckAttribute(ui, "data.help.standing");

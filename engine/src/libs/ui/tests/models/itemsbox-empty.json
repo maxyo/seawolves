@@ -14,7 +14,6 @@
 {"node":"TABBTN_3","type":"image","value":"0","index":-1,"actions":["press"]},
 {"node":"TABSTR_3","type":"text","label":"Зелья","index":-1},
 {"node":"TABBTN_4","type":"image","value":"0","index":-1,"actions":["press"]},
-{"node":"TABSTR_4","type":"text","label":"Разное","index":-1},
-{"node":"CAPACITY","type":"text","label":"Вес:\n34 / 120","index":-1}
+{"node":"TABSTR_4","type":"text","label":"Разное","index":-1}
 ]
 }

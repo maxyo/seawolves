@@ -173,6 +173,7 @@
             "pieces": false,
             "types": false,
             "owners": "CHARACTERS_SCROLL",
+            "carry": "MyCharacterWeightStr", "held": "ToCharacterWeightStr",
             "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"},
             "tabIcons": {"TABBTN_4": "swords"},
             "theirs": {"TABBTN_1": true, "TABBTN_3": true}
@@ -1518,8 +1519,8 @@
             ["STORY_ICON_BG", "image"]
           ],
           "data": {
-            "title": "TITLE", "amount": "", "picture": "", "lines": "TEXT_INFO TEXT_OVERALL",
-            "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3", "main": "BUTTON1"
+            "title": "TITLE", "amount": "TEXT_OVERALL", "signed": true, "purse": "TEXT_CURRENT_MONEY", "picture": "",
+            "lines": "TEXT_INFO", "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3", "main": "BUTTON1"
           }
         },
         {
@@ -1755,7 +1756,7 @@
         {
           "capability": "card_wages", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "money", "accept": "primary", "acceptLabel": "reading.salary_pay", "declineLabel": "reading.salary_refuse",
+            "mode": "card", "icon": "crew", "accept": "primary", "acceptLabel": "reading.salary_pay", "declineLabel": "reading.salary_refuse",
             "acceptRefused": "reading.no_money", "declineRefused": "reading.no_choice", "aside": false
           }
         },

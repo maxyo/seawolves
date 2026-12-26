@@ -897,15 +897,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -1882,15 +1882,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -2912,15 +2912,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -3939,15 +3939,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -5120,15 +5120,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -6334,15 +6334,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -7444,15 +7444,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",
@@ -8410,15 +8410,15 @@
       "icon": "speed",
       "image": null,
       "label": "Speed",
-      "rest": " <common.of> 15 <common.knots_short>",
-      "value": "13"
+      "rest": " <common.of> 15,20 <common.knots_short>",
+      "value": "13,07"
      },
      {
       "icon": "maneuver",
       "image": null,
       "label": "Turn rate",
-      "rest": " <common.of> 58",
-      "value": "34"
+      "rest": " <common.of> 58,80",
+      "value": "34,01"
      },
      {
       "icon": "upwind",

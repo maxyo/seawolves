@@ -1227,6 +1227,7 @@ TEST_CASE("the trade screens' script gives the pack screen the props and actions
         INFO(capability);
         CheckCases("trade", capability, capability);
     }
+    CheckCases("trade", "trade_chest", "trade_chest");
     CheckCases("trade", "trade_items_cl", "trade_items");
     CheckCases("trade", "trade_store_cl", "trade_store");
     CheckCases("trade", "trade_goods_cl", "trade_storage");

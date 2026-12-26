@@ -51,6 +51,10 @@ c-button.surface-parchment.variant-ghost { color: @{color.inkLink}; }
 c-button.surface-parchment.variant-dire { color: @{color.wax}; font-effect: none; }
 c-button.surface-parchment.variant-quiet .sub, c-button.surface-parchment.variant-ghost .sub { color: @{color.inkMuted}; }
 
+/* waiting: the ring stands in the icon's place, or in the margin beside the word of a button without one, its width
+   taken back by its margins: a button that waits keeps its width, and its neighbours stay where they are */
+c-button .spinner.beside { margin: 0 -4dp 0 -16dp; }
+
 /* pressed (also while the hold ring runs) */
 c-button.pressed .text, c-button.pressed c-icon { transform: translateY(2dp); }
 c-button.pressed { decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); color: @{color.textSelected}; }

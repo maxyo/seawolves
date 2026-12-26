@@ -18,7 +18,6 @@
 {"node":"TABSTR_3","type":"text","label":"Зелья","index":-1},
 {"node":"TABBTN_4","type":"image","value":"0","index":-1,"actions":["press"]},
 {"node":"TABSTR_4","type":"text","label":"Разное","index":-1},
-{"node":"CAPACITY","type":"text","label":"Вес:\n34 / 120","index":-1},
 {"node":"GETALL_BUTTON","type":"button","label":"Взять всё","index":-1,"actions":["press"]},
 {"node":"DELBODY_BUTTON","type":"button","label":"Убрать тело","index":-1,"actions":["press"]},
 {"node":"QTY_CAPTION","type":"text","label":"Свинцовые пули","index":-1},

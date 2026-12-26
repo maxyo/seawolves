@@ -21,6 +21,7 @@
       "type": "text",
       "default": ""
     },
+    "purse": {"type": "text", "default": "", "doc": "our money beside a card's title, where its window writes it"},
     "text": {
       "type": "text",
       "default": ""
