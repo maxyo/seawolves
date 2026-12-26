@@ -72,6 +72,8 @@
 - Caribbean Legend: палубу кораблей больше не закрывает белый лист.
 - Caribbean Legend: в найме команды цена матроса верна на всех языках: по-английски, по-французски и по-польски
   вместо неё стояла единица.
+- Caribbean Legend: лучшая карта архипелага видна на всех языках: по-немецки, по-французски, по-испански, по-польски она
+  была чёрной. Там, где у игры нет картинки на вашем языке, показывается английская.
 - Если игре не хватило памяти видеокарты и она закрылась, приложение при следующем открытии говорит об этом и советует
   снизить качество текстур (Android 11 и новее).
 - При обмене между кораблями у количества появились «Все» с обеих сторон.
@@ -372,6 +374,8 @@
 - Caribbean Legend: a white sheet no longer covers the ships' decks.
 - Caribbean Legend: the crew hire shows the right price of a sailor in every language: in English, French and Polish it
   read 1.
+- Caribbean Legend: the best map of the archipelago is visible in every language: in German, French, Spanish and Polish
+  it was black. Where the game has no picture in your language, its English one is shown.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower
   texture quality (Android 11 and later).
 - The exchange between ships has «All» on both sides of the amount.

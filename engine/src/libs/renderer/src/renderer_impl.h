@@ -632,6 +632,9 @@ private:
     // textures that holds that name (texture::TextureTree), kept as its TextureFile (logged); several folders:
     // reported once, none taken.
     void FindTextureInTree(const std::string &name);
+    // The file of a name in the player's language's folder that the game ships only in its pictures' language
+    // (GameProfileFacts::pictures_language), kept as its TextureFile (logged). Whether there is one.
+    bool FindTextureInPicturesLanguage(const std::string &name);
     // `name` (a texture path's variant of `fname`) from the folder nearest to it that holds its base name
     // (storm::texture::TextureTree::FindNear), when `fname` alone names no file
     void FindTextureNearPath(const std::string &name, const char *fname);
