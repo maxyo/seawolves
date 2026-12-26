@@ -81,8 +81,8 @@ static void AddRowComponents(Json &components)
         "tag": "c-pz", "behaviors": ["panzoom"],
         "props": {"base": {"type": "json", "default": [1000, 500], "shape": ["number"]}, "view": {"type": "json", "default": [], "shape": ["number"]},
                   "markers": {"type": "json", "default": [], "shape": [{"id": "text", "x": "number", "y": "number", "target": "bool"}]},
-                  "home": {"type": "text", "default": ""}, "focus": {"type": "text", "default": ""}, "cover": {"type": "int", "default": 0}},
-        "template": "<div data-panzoom=\"1\" style=\"position: absolute; left: 0; top: 0; right: 0; bottom: 0;\"><div data-plane=\"1\" style=\"position: absolute;\"></div><div data-zoom=\"in\" style=\"position: absolute; right: 0; top: 0; width: 40dp; height: 40dp;\"></div></div>"})"));
+                  "home": {"type": "text", "default": ""}, "focus": {"type": "text", "default": ""}, "cover": {"type": "int", "default": 0}, "points": {"type": "bool", "default": true}},
+        "template": "<div data-panzoom=\"1\" data-points?=\"{{points}}\" style=\"position: absolute; left: 0; top: 0; right: 0; bottom: 0;\"><div data-plane=\"1\" style=\"position: absolute;\"></div><div data-zoom=\"in\" style=\"position: absolute; right: 0; top: 0; width: 40dp; height: 40dp;\"></div></div>"})"));
     // The pause menu's screen component, reduced to its «Продолжить» (id "resume") as a row.
     components["components"].push_back(Json::parse(R"({
         "tag": "s-game-menu",
@@ -803,6 +803,12 @@ struct PressRun
         taps(560, 360, "pz marker far", "the chosen marker at the picture's corner comes as far as the picture goes");
         props("far", 0);
         taps(760, 360, "pz marker far", "without the sheet the picture covers the view again");
+        // A picture only to look at: a tap on it is nobody's, its markers still answer.
+        Expect(storm::ui::tools::SetProps(*host, "pz", R"({"points": false})"), "the picture takes no points");
+        Frames(0.1);
+        Tap(500, 300);
+        Expect(clicks.empty(), "a tap on a picture without points sends nothing");
+        taps(760, 360, "pz marker far", "its marker still takes the tap");
     }
 
     void Video()

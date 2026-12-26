@@ -614,12 +614,6 @@ void TouchCharacter_Help(aref ui, aref game, aref view)
 		if (bonus > 0) total = "ok";
 		TouchCharacter_Line(steps, UiText("hero.step_result"), "" + (sti(row.base) + bonus), total);
 	}
-	aref actions;
-	makearef(actions, dialog.actions);
-	object close = {id = "skill-help-close", label = UiText("common.close"), variant = "primary"};
-	aref at = TouchLib_Add(actions, "a");
-	CopyAttributes(at, &close);
-	UiOn("skill-help-close", "");
 }
 
 void TouchCharacter_Dialog(aref ui, aref game, aref view)
@@ -928,7 +922,7 @@ void TouchCharacter_Tap()
 		UiHold();
 		return;
 	}
-	if (id == "skill-help-close" || (id == "dialog-close" && CheckAttribute(&TouchCharacter, "help.table")))
+	if (id == "dialog-close" && CheckAttribute(&TouchCharacter, "help.table"))
 	{
 		DeleteAttribute(&TouchCharacter, "help");
 		UiRebuild();

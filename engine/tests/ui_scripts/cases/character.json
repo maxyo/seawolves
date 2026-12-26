@@ -10328,13 +10328,6 @@
      "title": "Anne Bonny"
     },
     "dialog": {
-     "actions": [
-      {
-       "id": "skill-help-close",
-       "label": "<common.close>",
-       "variant": "primary"
-      }
-     ],
      "kind": "skill",
      "steps": [
       {
@@ -11615,13 +11608,6 @@
      "title": "Anne Bonny"
     },
     "dialog": {
-     "actions": [
-      {
-       "id": "skill-help-close",
-       "label": "<common.close>",
-       "variant": "primary"
-      }
-     ],
      "kind": "skill",
      "steps": [
       {

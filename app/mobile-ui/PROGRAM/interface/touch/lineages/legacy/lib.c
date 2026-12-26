@@ -762,12 +762,6 @@ void TouchLegLib_Face(ref chr, aref out)
 	out.image.image = chr.FaceId;
 }
 
-// The loyalty word as the game's officer windows write it (interface_utils.c SetOTHERMiniTable).
-string TouchLegLib_Loyalty(ref chr)
-{
-	return XI_ConvertString(GetLoyalityName(makeint(GetCharacterLoyality(chr) * 100 / MAX_LOYALITY)));
-}
-
 // Person k of TouchLegLib_People chosen in the character list: their first slot selected.
 void TouchLegLib_PickPerson(aref model, aref people, int k)
 {

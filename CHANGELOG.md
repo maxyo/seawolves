@@ -439,6 +439,22 @@
   экрана; у кандидата на пост показан навык этого поста (у штурмана — навигация), а не лучший клинок.
 - Телефон, обмен с кораблём: длинное имя корабля не режется над количеством.
 - Телефон, торговля и снаряжение: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
+- Самый тесный экран (крупный масштаб на небольшом телефоне): характеристики героя не наезжают друг на друга, вкладки
+  склада и добычи не обрезаны, над ценами стоят слова, а не многоточия.
+- Caribbean Legend: на верфи под листом ремонта больше не торчит лишняя полоска «Итого»; в сравнении кораблей команда
+  написана одинаково у обоих.
+- Caribbean Legend, планшет: в настройках разделы идут одной колонкой, без пустой половины слева.
+- Телефон, «Нации»: репутация у всех четырёх держав читается сразу, последняя строка не уходит в затемнение.
+- «Изучение карты»: касание самой карты больше не выводит служебное сообщение об ошибке.
+- Обмен вещами с офицером в Caribbean Legend: после перехода к другому человеку количество и кнопка относятся к его вещи, а не к выбранной у прежнего.
+- Лояльность офицера в Caribbean Legend на странице героя написана тем же словом, что и в остальных окнах игры.
+- Жалованье команде: рядом с суммой видно, сколько у вас денег.
+- «Нации»: после отказа поднять флаг кнопка гаснет и называет причину.
+- Личные и корабельные умения: описание занимает больше места, читать его почти не нужно прокручивать.
+- Выброс товара за борт: вес груза подписан, пока количество не выбрано, виден вес самого товара.
+- Справки о навыках закрываются крестиком, как остальные справки; вес вещей — не больше двух знаков после запятой; в верфи на узком экране виден класс корабля.
+- Магазин: у товаров, что продаются пачками на вывоз или ввоз, видно, сколько их в трюме и в магазине.
+- Сделки: описание вещи идёт строками, как его пишет игра; характеристики пушки стоят одной строкой.
 
 **English**
 
@@ -899,6 +915,22 @@
   blade.
 - Phone, exchange with a ship: a long ship name is not cut above the amount.
 - Phone, trade and items: the right panel stays in an empty section, so the tabs no longer move from under the finger.
+- The tightest screen (a large interface scale on a small phone): the hero's characteristics no longer overlap, the tabs
+  of a storage and of loot are not cut, and words stand over the prices instead of dots.
+- Caribbean Legend: no loose "Total" strip under the shipyard's repair sheet; the crew is written alike for both ships
+  in their comparison.
+- Caribbean Legend on a tablet: the sections of the settings stand in one column, with no empty half at the left.
+- Phone, nations: the standing with all four powers reads at once, the last row is not under the fade.
+- Studying a treasure map: touching the map no longer shows an internal error message.
+- Exchanging items with an officer in Caribbean Legend: after stepping to another person the amount and the button are for that person's item, not the one chosen before.
+- An officer's loyalty in Caribbean Legend is written on the hero page with the same word as in the game's other windows.
+- Paying the crew: your money is shown beside the sum.
+- Nations: after a flag is refused the button goes dim and gives the reason.
+- Personal and ship abilities: the description has more room and seldom needs scrolling.
+- Throwing goods overboard: the hold's load is named, and the good's own weight is shown until an amount is set.
+- Skill help closes with a cross like the other help windows; item weights have at most two decimals; on a narrow screen the shipyard shows a ship's class.
+- The store: goods sold by the pack and marked export or import show how much of them the hold and the store have.
+- Deals: a thing's description keeps the game's own lines; a gun's figures stand in one line.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

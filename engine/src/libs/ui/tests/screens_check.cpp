@@ -2820,7 +2820,8 @@ struct ShipRun
         Answer();
         view = surface.props;
         Expect(view["deal"]["value"] == 220 && view["deal"]["max"] == 220 && view["chosen"]["name"] == "Gunpowder" &&
-                   view["chosen"]["facts"][0]["v"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
+                   view["chosen"]["facts"][0]["v"] == "11 <transfer.cwt>" &&
+                   view["chosen"]["facts"][1]["v"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
                    view["cargoActions"].size() == 2 && view["cargoActions"][1]["disabled"] == true,
                "the open row: all of the hold's 220 stay, nothing to throw yet; the mine beside it");
         router.OnEvent({"goods", "change", "0"});
@@ -2834,9 +2835,9 @@ struct ShipRun
             return surface.props["chosen"]["facts"][1]["v"];
         };
         Find(model, "QTY_EDIT", "edit")->value = "1";
-        ExpectEqual(load("189 / 700"), "189 <common.of> 700 <transfer.cwt>", "a load that stays shows no change");
+        ExpectEqual(load("189 / 700"), "Pack 20 \xC2\xB7 Pack weight 1", "a load that stays is not shown for the good's");
         ExpectEqual(load("1562 / 1907"),
-                    "189 \xE2\x80\xBA 1\xE2\x80\xAF"
+                    "Deadweight 189 \xE2\x80\xBA 1\xE2\x80\xAF"
                     "562 <common.of> 1\xE2\x80\xAF"
                     "907 <transfer.cwt>",
                     "the load by thousands");
@@ -2850,7 +2851,7 @@ struct ShipRun
         view = surface.props;
         Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["name"] == "Gunpowder" &&
                    view["deal"]["value"] == 0 &&
-                   view["chosen"]["facts"][1]["v"] == "189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
+                   view["chosen"]["facts"][1]["v"] == "Deadweight 189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
                    view["load"]["before"] == "189 \xE2\x80\xBA " && view["load"]["text"] == "178" &&
                    view["cargoActions"][1]["label"] == "<ship.overboard> 220",
                "the row stays in its place, the deadweight shows the drop: " + view["load"].dump());

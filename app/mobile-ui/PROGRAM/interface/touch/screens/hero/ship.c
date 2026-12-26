@@ -311,22 +311,20 @@ void TouchShip_Chosen(aref view, string id, aref good, string pack)
 	TouchLib_Copy(chosen, "image", good, "image");
 	aref facts;
 	makearef(facts, chosen.facts);
-	if (id != "open")
+	string before = "";
+	if (id == "open" && CheckAttribute(view, "load.before")) before = view.load.before;
+	if (before == "")
 	{
 		TouchLib_Fact(facts, "weight", good.weight + TouchShip.unit, "");
 		if (pack != "") TouchLib_Fact(facts, "", pack, "");
 		return;
 	}
-	// while an amount is set: what a pack frees and the hold's load
+	// while an amount is set: what a pack frees and what becomes of the hold's load
 	if (pack != "") TouchLib_Fact(facts, "weight", pack, "");
-	if (CheckAttribute(view, "load.text"))
-	{
-		string load = view.load.before + view.load.text + view.load.rest;
-		string tone = "";
-		if (sti(view.load.low)) tone = "danger";
-		TouchLib_Fact(facts, "capacity", load, tone);
-	}
-	if (GetAttributesNum(facts) == 0) chosen.facts = "";
+	string load = view.load.label + " " + before + view.load.text + view.load.rest;
+	string tone = "";
+	if (sti(view.load.low)) tone = "danger";
+	TouchLib_Fact(facts, "capacity", load, tone);
 }
 
 // The open good's amount: what stays in the hold.

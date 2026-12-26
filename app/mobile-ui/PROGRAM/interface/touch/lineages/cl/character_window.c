@@ -9,6 +9,12 @@
 // refused.{perk, key}: the state in which the game refused it (TouchClCharacterWindow_Key).
 object TouchClCharacterWindow;
 
+// The loyalty word as the game's officer windows write it (character_common.c: a word for each of its levels).
+string TouchAdpCharacterWindow_Loyalty(ref chr)
+{
+	return GetConvertStrB("LoyalityLevel" + GetCharacterLoyalityLevel(chr), "RPGDescribe.txt");
+}
+
 void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -48,7 +54,7 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 		return;
 	}
 	if (!named) at.standing.caption = XI_ConvertString("Loyality");
-	at.standing.value = TouchLegLib_Loyalty(chr);
+	at.standing.value = TouchAdpCharacterWindow_Loyalty(chr);
 	at.salary = GetMoneyForOfficerFull(chr);
 }
 

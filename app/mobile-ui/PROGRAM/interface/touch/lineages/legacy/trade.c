@@ -795,7 +795,9 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 	// "again": the row of the confirmed deal, still selected; "settle": the goods of the old side's deal, else the row
 	// the game selected (in the model after the bound one, or the bound one when the game changed nothing more)
 	TouchLegTrade_Step("", "", "", -1);
-	if (open >= 0 || (step == "settle" && name == "")) return false;
+	// (a panel is always open, but holds the old side's good until a row is selected: the game only moves its lists)
+	bool anew = step == "settle" && TouchLegTrade_Panel(ui);
+	if (!anew && (open >= 0 || (step == "settle" && name == ""))) return false;
 	int chosen = -1;
 	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
 	{

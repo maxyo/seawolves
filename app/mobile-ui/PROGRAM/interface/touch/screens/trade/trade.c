@@ -446,7 +446,11 @@ void TouchTrade_Filters(aref game, aref look, aref captions, aref list)
 	if (sti(look.small)) return;
 	if (!sti(game.money))
 	{
-		TouchLib_Filter(list, captions.other, filter == 2);
+		aref other = TouchLib_Filter(list, captions.other, filter == 2);
+		other.icon = "chest";
+		other.tight = true;
+		own.icon = look.carryIcon;
+		own.tight = true;
 		return;
 	}
 	if (!sti(game.types)) return;
@@ -533,7 +537,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		object best = {label = game.best.label, sub = "", disabled = !sti(game.best.can), reason = game.best.reason,
 		               busy = UiPending("primary")};
 		if (best.label == "") best.label = UiText("trade.take_best");
-		if (game.best.weight != "" && game.unit != "") best.sub = game.best.weight + game.unit;
+		if (game.best.weight != "" && game.unit != "") best.sub = TouchLib_Quantity(game.best.weight) + game.unit;
 		CopyAttributes(primary, &best);
 		UiOn("primary", "");
 		return;

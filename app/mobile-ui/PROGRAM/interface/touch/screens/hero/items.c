@@ -197,8 +197,15 @@ void TouchItems_Weight(aref detail, aref row, aref at)
 		at.weight.of = row.count + " × " + one;
 		return;
 	}
+	// A thing by itself: two digits are enough of any that is not a trifle.
+	if (digits > 2 && stf(detail.weight) >= 0.1)
+	{
+		digits = 2;
+		at.weight.v = TouchItems_Number(stf(detail.weight), digits);
+	}
 	if (!CheckAttribute(detail, "weightAgainst")) return;
 	int other = TouchItems_Digits(stf(detail.weightAgainst));
+	if (other > 2) other = 2;
 	if (other > digits) digits = other;
 	object change;
 	TouchItems_Change(&change, stf(detail.weight), stf(detail.weightAgainst), digits, -1);

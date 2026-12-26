@@ -10,7 +10,7 @@ s-shipyard .sy-list c-list-row { flex: 0 0 auto; min-height: @{size.touch}dp; pa
 s-shipyard .sy-none { padding: @{space.xxl}dp; font-size: @{type.body}dp; text-align: center; color: @{color.textMuted}; }
 s-shipyard .sy-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp; }
 
-s-shipyard .sy-portrait { position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; clip: always; background-color: @{color.woodInset}; shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
+s-shipyard .sy-portrait { position: relative; flex: 0.9 1 0; min-width: 0; height: 100%; overflow: hidden; clip: always; background-color: @{color.woodInset}; shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
 /* the ship whole, her picture above the plate; the painted frame at its edges stays outside */
 s-shipyard .sy-pic { position: absolute; left: -6dp; top: -6dp; right: -6dp; bottom: 28%; }
 /* what can be read of her: the game's words about her kind, then her own traits under the game's pictures */
@@ -23,10 +23,10 @@ s-shipyard .sy-plate { position: absolute; left: 0; right: 0; bottom: 0; height:
 s-shipyard .sy-name { width: 100%; padding: @{space.xs}dp 0; font-family: "@{font.script}"; font-size: 28dp; line-height: 1.1; color: @{color.text}; }
 s-shipyard .sy-type { font-size: @{type.body}dp; line-height: 1.2; color: @{color.text}; }
 
-s-shipyard .sy-right { flex: 2 1 0; min-width: 0; height: 100%; }
+s-shipyard .sy-right { flex: 2.06 1 0; min-width: 0; height: 100%; }
 s-shipyard .sy-nothing { flex: 3 1 0; min-width: 0; height: 100%; }
 s-shipyard .sy-nothing > .inner { justify-content: center; }
-/* over the figures: what the differences are from; without the picture (a narrow screen) her name too */
+/* over the figures: what the differences are from; without the picture (a narrow screen) her kind too (her name is the row chosen in the list) */
 s-shipyard .sy-head { flex: 0 0 auto; display: none; flex-direction: row; align-items: center; gap: @{space.sm}dp; margin-bottom: -4dp; }
 s-shipyard .sy-head.both { display: flex; }
 s-shipyard .sy-read, s-shipyard .sy-title { display: none; }
@@ -36,14 +36,14 @@ s-shipyard .sy-title { width: 100%; font-size: @{type.body}dp; line-height: 20dp
 s-shipyard .sy-compared { font-size: @{type.caption}dp; line-height: 16dp; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textSecond}; }
 /* a figure: a line, its number at the right, the difference with our ship in a column of its own */
 s-shipyard .sy-facts { flex: 1 1 0; min-height: 0; padding-right: 6dp; overflow-y: auto; display: flex; flex-direction: column; }
-s-shipyard .sy-fact { flex: 1 0 auto; min-height: 22dp; max-height: 38dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; font-size: @{type.body}dp; line-height: 1.2; border-bottom: 1dp @{color.brassLine/.14}; }
+s-shipyard .sy-fact { flex: 1 0 auto; min-height: 22dp; max-height: 38dp; display: flex; flex-direction: row; align-items: center; gap: @{space.xs}dp; font-size: @{type.body}dp; line-height: 1.2; border-bottom: 1dp @{color.brassLine/.14}; }
 s-shipyard .sy-fact:last-child { border-bottom-width: 0; }
 s-shipyard .sy-fact-k { flex: 1 1 0; min-width: 0; color: @{color.textSecond}; }
 s-shipyard .sy-fact-v { flex: 0 0 auto; white-space: nowrap; color: @{color.text}; }
 s-shipyard .sy-now { font-weight: bold; }
 s-shipyard .sy-fact.low .sy-now { color: @{color.danger}; }
 s-shipyard .sy-rest { margin-left: 4dp; font-size: @{type.caption}dp; color: @{color.textMuted}; }
-s-shipyard .sy-fact-d { flex: 0 0 52dp; text-align: right; white-space: nowrap; color: @{color.textMuted}; }
+s-shipyard .sy-fact-d { flex: 0 0 44dp; text-align: right; white-space: nowrap; color: @{color.textMuted}; }
 s-shipyard .sy-fact-d.tone-ok { color: @{color.ok}; }
 s-shipyard .sy-fact-d.tone-danger { color: @{color.danger}; }
 s-shipyard .sy-deal { flex: 0 0 auto; display: flex; flex-direction: row; align-items: baseline; gap: @{space.sm}dp; padding-top: 4dp; border-top: 1dp @{color.brassLine/.35}; font-size: @{type.body}dp; line-height: 1.2; color: @{color.brass}; }
@@ -83,7 +83,7 @@ s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-hei
     s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 0 1 auto; }
     s-shipyard .sy-parts { flex: 0 0 auto; gap: @{space.lg}dp; padding: @{space.sm}dp 0; }
 }
-/* a narrow screen: the words need the room of the picture (the list has a small one), her name stands over the figures */
+/* a narrow screen: the words need the room of the picture (the list has a small one), her kind stands over the figures */
 @media (max-width: 700dp) {
     s-shipyard .sy-left { flex-grow: 1.45; }
     s-shipyard .sy-portrait { display: none; }

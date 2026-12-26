@@ -1,6 +1,6 @@
 {
   "tag": "c-map-view",
-  "doc": "A game picture to look at closely: the map interfaces. texture/uv name the picture in the player's game files (ui-game-image); base [w, h] is the size the game measures it in, view [x0, y0, x1, y1] the part shown first, markers [{id, texture, uv?, x, y, w, h, target}] the game's pictures on it (centre and size in base units). home: the id of the marker the picture opens on, filling the view (the hero's ship), and the key that returns to it. focus: the id of the marker chosen, ringed and brought into sight. cover: dp at the right that a sheet lies over; the picture stays as large as it is and moves clear of it. The children stand at the head of the rail of keys. Pan with one finger, pinch or the zoom keys; a tap reports `marker id` for a marker with `target` within a finger's reach, else `point x,y` in base units (behaviour panzoom).",
+  "doc": "A game picture to look at closely: the map interfaces. texture/uv name the picture in the player's game files (ui-game-image); base [w, h] is the size the game measures it in, view [x0, y0, x1, y1] the part shown first, markers [{id, texture, uv?, x, y, w, h, target}] the game's pictures on it (centre and size in base units). home: the id of the marker the picture opens on, filling the view (the hero's ship), and the key that returns to it. focus: the id of the marker chosen, ringed and brought into sight. cover: dp at the right that a sheet lies over; the picture stays as large as it is and moves clear of it. The children stand at the head of the rail of keys. Pan with one finger, pinch or the zoom keys; a tap reports `marker id` for a marker with `target` within a finger's reach, else, with `points`, `point x,y` in base units (behaviour panzoom).",
   "props": {
     "texture": {"type": "text", "default": ""},
     "uv": {"type": "text", "default": ""},
@@ -9,6 +9,7 @@
     "markers": {"type": "json", "default": [], "shape": [{"$texture": {"h": "number", "id": "text", "target": "bool", "w": "number", "x": "number", "y": "number"}}]},
     "home": {"type": "text", "default": "", "class": false},
     "focus": {"type": "text", "default": "", "class": false},
+    "points": {"type": "bool", "default": false, "class": false},
     "cover": {"type": "int", "default": 0, "class": false}
   },
   "behaviors": ["panzoom"],

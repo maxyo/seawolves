@@ -23,6 +23,7 @@ s-nations .na-rep { flex: 0 0 auto; height: 22dp; display: flex; flex-direction:
 s-nations .na-rep-name { flex: 0 0 auto; min-width: 108dp; white-space: nowrap; font-size: @{type.body}dp; color: @{color.text}; }
 s-nations .na-rep-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.body}dp; color: @{color.textSecond}; }
 s-nations .na-side-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.xs}dp; margin-right: -10dp; padding-right: 10dp; }
+s-nations .na-side-scroll.long { padding-right: 6dp; } /* the bar beside further figures takes the other 4 */
 /* the flags stand by the button that raises the chosen one */
 s-nations .na-flag { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; }
 s-nations .na-apply { flex: 0 0 auto; width: 100%; }
@@ -38,12 +39,13 @@ s-nations .na-fact-item { display: flex; flex-direction: column; align-items: ce
 s-nations .na-fact-label { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
 s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{type.caption}dp; color: @{color.textSecond}; }
 
-/* a narrow screen: a nation is its flag, the legend takes two lines; the standing with the four nations stands clear of
-   the fade over what follows it */
-@media (max-width: 700dp) {
+/* a phone: the standing with the four nations stands clear of the fade over what follows it */
+@media (max-height: 400dp) {
     s-nations .na-side-scroll { gap: 0; }
-    s-nations .na-side-scroll.long { padding-right: 6dp; } /* the bar beside further figures takes the other 4 */
     s-nations .na-rep { height: 20dp; }
+}
+/* a narrow screen: a nation is its flag, the legend takes two lines */
+@media (max-width: 700dp) {
     s-nations .na-axis { flex-grow: 0.7; }
     s-nations .na-name { display: none; }
     s-nations .na-legend { flex-wrap: wrap; justify-content: center; column-gap: @{space.lg}dp; padding: @{space.xs}dp @{space.lg}dp; }

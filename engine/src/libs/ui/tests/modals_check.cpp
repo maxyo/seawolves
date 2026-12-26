@@ -314,6 +314,7 @@ static fs::path MakePack(const fs::path &base, const fs::path &font)
                          {"mode", {{"type", "text"}, {"default", ""}}},
                          {"title", {{"type", "text"}, {"default", ""}}},
                          {"icon", {{"type", "text"}, {"default", ""}}},
+                         {"purse", {{"type", "text"}, {"default", ""}}},
                          {"text", {{"type", "text"}, {"default", ""}}},
                          {"actions", reading_actions},
                          {"extras", {{"type", "json"}, {"default", Json::object()}, {"shape", Json::object()}}}}},

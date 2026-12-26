@@ -320,7 +320,7 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 		ref chr = GetCharacter(idx);
 		string skill = TouchLegCharacter_PostSkill(ui, chr, post);
 		object remove = {slot = slot, label = GetFullName(chr), role = role, skill = XI_ConvertString(skill),
-		                 skillValue = GetSkillValue(chr, "Skill", skill), loyalty = TouchLegLib_Loyalty(chr),
+		                 skillValue = GetSkillValue(chr, "Skill", skill), loyalty = TouchAdpCharacterWindow_Loyalty(chr),
 		                 salary = GetMoneyForOfficerFull(chr), can = UiOffers(TouchLegCharacter_Remover(model), "press")};
 		aref at;
 		makearef(at, out.remove);

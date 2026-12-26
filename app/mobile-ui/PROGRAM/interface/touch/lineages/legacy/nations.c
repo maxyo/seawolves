@@ -11,7 +11,8 @@
 
 // The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; walk: the cycle
 // gone round at the opening (from start), reached.<picture>: what it met; refused.<picture>: a flag the game's cycle
-// did not reach in this opening; said: why the game refused the last tap, until State tells it.
+// did not reach in this opening; said: why the game refused the last tap, until State tells it;
+// knocked.{flag, why}: the flag it would not raise, which nothing done in this window changes.
 object TouchLegNations;
 
 string TouchLegNations_Candidate(aref model)
@@ -159,7 +160,7 @@ void TouchAdpNations_State(aref ui, aref out)
 	aref model = TouchLegLib_Model(ui);
 	string current = TouchLegNations_Candidate(model);
 	TouchLegNations_Step(ui, current);
-	TouchLegNations_Raised(ui);
+	TouchLegNations_Raised(ui, current);
 	bool walks = CheckAttribute(&TouchLegNations, "walk");
 	if (walks) current = TouchLegNations.start;
 	out.title = UiOneLine(TouchLegLib_Title(model));
@@ -198,6 +199,11 @@ void TouchAdpNations_State(aref ui, aref out)
 		{
 			out.apply.can = false;
 			out.apply.reason = UiText("nations.flag_flown");
+		}
+		else if (CheckAttribute(&TouchLegNations, "knocked.flag") && TouchLegNations.knocked.flag == current)
+		{
+			out.apply.can = false;
+			out.apply.reason = UiText("nations.refusal_" + TouchLegNations.knocked.why);
 		}
 		else if (!sti(out.apply.can) && !walks && out.apply.reason == "") out.apply.reason = UiText("nations.refusal_now");
 	}
@@ -362,7 +368,7 @@ void TouchAdpNations_Raise(aref ui)
 // After the game answered a press of its flag button: a change it made sets DisableChangeFlagMode; a press it knocked
 // back did not, and the reason is asked of the game (FlagChangeRefusal, which repeats the check FlagsProcess has just
 // made, writes included) once, where the game has it. A press while a change was under way is that reason.
-void TouchLegNations_Raised(aref ui)
+void TouchLegNations_Raised(aref ui, string current)
 {
 	if (!CheckAttribute(&TouchLegNations, "raise")) return;
 	if (UiAnswer() == "waiting") return;
@@ -371,9 +377,12 @@ void TouchLegNations_Raised(aref ui)
 	DeleteAttribute(&TouchLegNations, "raise");
 	if (!under && CheckAttribute(hero, "DisableChangeFlagMode")) return;
 	if (under) { TouchLegNations.said = "wait"; return; }
-	if (!sti(ui.data.optional.flag_change)) { TouchLegNations.said = "now"; return; }
-	string refusal = TouchAdpFlagChange_Refusal();
-	if (refusal != "") TouchLegNations.said = refusal;
+	string refusal = "now";
+	if (sti(ui.data.optional.flag_change)) refusal = TouchAdpFlagChange_Refusal();
+	if (refusal == "") return;
+	TouchLegNations.said = refusal;
+	TouchLegNations.knocked.flag = current;
+	TouchLegNations.knocked.why = refusal;
 }
 
 void TouchAdpNations_Help(aref ui, string part, aref out)

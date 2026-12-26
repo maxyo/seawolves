@@ -796,10 +796,10 @@
    "after": {
     "apply": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "id": "flag-apply",
      "label": "Сменить флаг",
-     "reason": "",
+     "reason": "<nations.refusal_now>",
      "variant": "primary"
     },
     "columns": [

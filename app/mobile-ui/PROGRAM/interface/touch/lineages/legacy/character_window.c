@@ -17,6 +17,12 @@ void TouchLegCharacterWindow_Bar(string text, string what, aref out)
 	out.max = UiAmount(TouchLib_Cut(text, slash + 1, strlen(text)), what);
 }
 
+// The loyalty word as the game's officer windows write it (interface_utils.c SetOTHERMiniTable).
+string TouchAdpCharacterWindow_Loyalty(ref chr)
+{
+	return XI_ConvertString(GetLoyalityName(makeint(GetCharacterLoyality(chr) * 100 / MAX_LOYALITY)));
+}
+
 void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -79,7 +85,7 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 		}
 		return;
 	}
-	card.standing.value = TouchLegLib_Loyalty(chr);
+	card.standing.value = TouchAdpCharacterWindow_Loyalty(chr);
 	card.salary = GetMoneyForOfficerFull(chr);
 }
 

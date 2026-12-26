@@ -111,8 +111,7 @@
       "file": "interface/touch/lineages/legacy/lib.c",
       "uses": ["adapter:skill_icon"],
       "requires": [
-        "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
-        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
+        "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
       ]
     },
     {
@@ -413,7 +412,7 @@
         },
         {
           "capability": "card_wages", "set": "legacy", "interface": "salary", "nodes": ["@reading-card"],
-          "data": {"title": "MAIN_WINDOW_CAPTION", "amount": "INFO_TEXT3", "picture": ""}
+          "data": {"title": "MAIN_WINDOW_CAPTION", "amount": "INFO_TEXT3", "pays": true, "picture": ""}
         },
         {
           "capability": "news_colony", "interface": "colonyinfo", "nodes": ["@reading-news"],
@@ -787,7 +786,7 @@
             ["BUTTON_SELL", "button"], ["BUTTON_REPAIR", "button"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], ["STORECAPTION", "heading|text"], ["OUR_GOLD", "text"],
             ["INFO_CAPTION", "text|heading"], ["BUYSELL_PRICE", "text"], ["CHECKBOX_*", "check"],
-            ["REPAIR_MONEY_TEXT", "text"], ["REPAIR_TIME_TEXT", "text"], "@popup", ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
+            ["REPAIR_MONEY_TEXT", "text"], ["REPAIR_MONEY_LABLE", "text"], ["REPAIR_TIME_TEXT", "text"], ["REPAIR_SAILS", "text"], "@popup", ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
             ["PAINT_OK", "button"], ["PAINT_OK2", "button"], ["PAINT_CANCEL", "button"], ["MAIN_BACK", "image"], ["SHIP_BIG_PICTURE", "image"],
             ["MAIN_CHARACTER_PICTURE", "image"], ["TABLE_OTHER", "choice|table"], ["HERO_NAME", "text"],
             ["HERO_RANK", "text"], ["SHIP_RANK", "text"], ["EDIT_BOX", "edit"], ["FRAME_INFO_CAPTION", "text|heading"],
@@ -799,7 +798,7 @@
             ["REPAIR_LEFT_H", "button"], ["REPAIR_RIGHT_H", "button"], ["REPAIR_LEFT_S", "button"],
             ["REPAIR_RIGHT_S", "button"], ["REPAIR_OK", "button"], ["REPAIR_ALL", "button"], ["REPAIR_CANCEL", "button"],
             ["REPAIR_EXIT_BTN", "button"], ["REPAIR_*", "image"], ["OFFICERS_WINDOW_CAPTION", "text|heading"],
-            ["PASSENGERSLIST", "choice"], ["OFFICER_NAME", "text"], ["TABLE_SMALLSKILL", "choice|table|text"],
+            ["PASSENGERSLIST", "choice"], ["OFFICER_NAME", "text"], ["OFFICER_JOB", "text"], ["TABLE_SMALLSKILL", "choice|table|text"],
             ["TABLE_SMALLOTHER", "choice|table|text"], ["ACCEPT_ADD_OFFICER", "button"],
             ["CANCEL_ADD_OFFICER", "button"], ["OFFICER_EXIT_BTN", "button"], ["RPG_*", "text|heading|choice|table"],
             ["CANNONS_CAPTION", "text|heading"], ["CANNONS_TEXT", "text"], ["CANNONS_QTY_*", "text"],
@@ -1300,7 +1299,7 @@
       "requires": [
         "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1",
         "fn:LAi_GetCharacterHP/1", "fn:LAi_GetCharacterMaxHP/1", "fn:LAi_GetCharacterMaxEnergy/1",
-        "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
+        "fn:GetCharacterLoyalityLevel/1", "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
         "var:ChrPerksList", "var:GameInterface"
       ],
       "binds": [
