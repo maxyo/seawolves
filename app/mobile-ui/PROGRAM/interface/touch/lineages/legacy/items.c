@@ -17,13 +17,22 @@
 // show.{node, group, on, off} (the window's switch that shows a worn thing of that group on the person or hides it, the
 // string keys of what a tap does), first.{node, <group> = string key} (the picture that is also the button of the weapon
 // the person takes up first: it shows that weapon, one of the groups named), exchange (the node of the button to the
-// exchange).
+// exchange), chosen (the window's global of the row its buttons act on, "tr<n>").
 
 aref TouchLegItems_Data(aref ui)
 {
 	aref data;
 	makearef(data, ui.data);
 	return data;
+}
+
+// Whether the window's buttons would act on this row: a game that keeps the row of its last selection (data.chosen)
+// keeps that of the list before when it fills a new one, whose current row it draws and describes but never selected.
+// Such a row is not chosen yet: the screen has the game select it.
+bool TouchLegItems_Acts(aref data, aref row)
+{
+	if (!CheckAttribute(data, "chosen")) return true;
+	return UiGameText(data.chosen) == "tr" + (sti(row.index) + 1);
 }
 
 // The item of a TABLE_ITEMS row.
@@ -94,7 +103,7 @@ void TouchLegItems_Rows(aref ui, ref chr, aref out)
 		TouchLegLib_Picture(row, 0, image);
 		at.count = TouchLegLib_Amount(row, 2, "TABLE_ITEMS count");
 		at.weight = TouchLib_Quantity(UiOneLine(TouchLegLib_Cell(row, 3)));
-		at.selected = row.value == "1";
+		at.selected = row.value == "1" && TouchLegItems_Acts(data, row);
 		at.group = TouchLegItems_Group(index);
 		// The place of a gun: the game's musket, or a pistol; "" a game that cannot say, or not a gun.
 		at.place = "";

@@ -29,7 +29,7 @@ void MobileButtonCollect(const Button &b, std::string_view screen, std::vector<M
     const std::string name = b.m_nodeName ? b.m_nodeName : "";
     // This icon has a real ExitMapWindow script command but no text resource.
     // Export only the live close capability; Android supplies its localized label.
-    if (name == "MAP_EXIT_BTN" && screen == "items")
+    if (name == "MAP_EXIT_BTN" && (screen == "items" || screen == "inventory"))
     {
         if (b.m_bUse && b.m_bClickable && !b.m_bLockedNode && !b.m_bLockStatus &&
             (b.CheckCommandUsed(ACTION_MOUSECLICK) || b.CheckCommandUsed(ACTION_ACTIVATE)))

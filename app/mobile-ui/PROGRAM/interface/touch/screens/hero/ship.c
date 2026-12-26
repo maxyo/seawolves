@@ -335,7 +335,7 @@ void TouchShip_Amount(aref game, aref view)
 	int total = sti(game.drop.total);
 	int dropping = sti(game.drop.dropping);
 	string summary = "";
-	if (dropping > 0) summary = "−" + dropping;
+	if (dropping > 0) summary = "−" + TouchLib_Thousands(dropping);
 	object q = {value = total - dropping, min = 0, max = total, label = UiText("ship.in_hold"), summary = summary,
 	            all = false, disabled = !sti(game.drop.can)};
 	aref to;
@@ -464,14 +464,16 @@ void TouchShip_Load(aref game, aref view)
 	int now = sti(capacity.now);
 	int most = sti(capacity.most);
 	if (most <= 0) return;
-	object load = {label = capacity.label, before = "", text = now, value = TouchShip_Percent(now, most), low = now > most,
-	               rest = " " + UiText("common.of") + " " + most + game.unit};
+	object load = {label = capacity.label, before = "", text = TouchLib_Thousands(now), low = now > most,
+	               value = TouchShip_Percent(now, most),
+	               rest = " " + UiText("common.of") + " " + TouchLib_Thousands(most) + game.unit};
 	aref to;
 	makearef(to, view.load);
 	CopyAttributes(to, &load);
 	if (!CheckAttribute(game, "drop") || sti(game.drop.dropping) <= 0 || !CheckAttribute(&TouchShip, "held.capacity")) return;
 	int before = sti(TouchShip.held.capacity);
-	to.before = before + " › ";
+	// A few light goods may weigh less than the unit the game counts the load in: then it has not changed.
+	if (before != now) to.before = TouchLib_Thousands(before) + " › ";
 }
 
 // The game's question: its caption and text; the shares as their lines ("label: value"), in the groups the game
@@ -825,7 +827,7 @@ void TouchShip_Tap()
 	if (TouchLib_StartsWith(id, "trait-"))
 	{
 		aref read = TouchLib_Item(game, "traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
-		UiRead(read.title, read.text);
+		UiRead(read.name, read.body);
 		return;
 	}
 	if (id == "goods" && verb == "row")

@@ -168,6 +168,20 @@ CINODE *CINODE::DoAction(int wActCode, bool &bBreakPress, bool bFirstPress)
     return nullptr;
 }
 
+#ifdef STORM_TOUCH_UI
+void CINODE::RaiseCommand(int code)
+{
+    if (!CheckCommandUsed(code))
+        return;
+    int command = 0;
+    while (pCommandsList[command].code != code)
+        ++command;
+    m_nDoDelay = m_pCommands[command].nActionDelay;
+    core.Event("ievnt_command", "ss", pCommandsList[command].sName, m_nodeName);
+    m_nCurrentCommandNumber = command;
+}
+#endif
+
 CINODE *CINODE::FindNode(CINODE *pNod, const char *sNodName)
 {
     if (!sNodName)

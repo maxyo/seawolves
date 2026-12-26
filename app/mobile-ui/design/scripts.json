@@ -72,6 +72,7 @@
     {"file": "interface/touch/contracts/items.c"},
     {"file": "interface/touch/contracts/ship_figures.c"},
     {"file": "interface/touch/contracts/shipyard.c"},
+    {"file": "interface/touch/contracts/shipyard_repair.c"},
     {"file": "interface/touch/contracts/table.c"},
     {"file": "interface/touch/contracts/transfer.c"},
     {"file": "interface/touch/contracts/ship.c"},
@@ -110,7 +111,7 @@
       "uses": ["adapter:skill_icon"],
       "requires": [
         "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
-        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1"
+        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
       ]
     },
     {
@@ -180,8 +181,8 @@
             "owners": "CHARACTERS_SCROLL",
             "carry": "MyCharacterWeightStr", "held": "ToCharacterWeightStr",
             "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"},
-            "tabIcons": {"TABBTN_4": "swords"},
-            "theirs": {"TABBTN_1": true, "TABBTN_3": true}
+            "tabIcons": {"TABBTN_4": "swords"}, "tabIconsToo": {"TABBTN_4": "potion"},
+            "strays": {"TABBTN_2": "own", "TABBTN_3": "other", "TABBTN_4": "any"}
           }
         },
         {
@@ -189,7 +190,7 @@
           "interface": "storage",
           "nodes": [
             "@goods-head", "@goods-box", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"],
-            ["STORAGE_INFO", "text"], "@qty-window"
+            ["STORAGE_INFO", "text"], ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 4, "packWeight": -1, "items": false,
@@ -200,7 +201,8 @@
           "capability": "trade_contraband",
           "interface": "contraband",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": 6, "packWeight": 7, "items": false,
@@ -212,7 +214,7 @@
           "interface": "colonycapture",
           "nodes": [
             "@goods-head", ["SHIPS_SCROLL", "choice"], ["STORE_CAPACITY", "text"], ["OUR_GOLD", "text"], ["ANDROID_LOOT", "fact"],
-            "@qty-window"
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 4, "packWeight": 5, "items": false,
@@ -254,7 +256,8 @@
           "capability": "trade_cannons",
           "interface": "cannons",
           "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            ["FOOD_SHIP", "text"], "@qty-window"
           ],
           "data": {
             "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
@@ -755,8 +758,18 @@
         }
       ]
     },
+    {"file": "interface/touch/lineages/legacy/shipyard_repair.c", "provides": ["adapter:shipyard_repair"]},
+    {
+      "file": "interface/touch/lineages/cl/shipyard_repair.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/shipyard_repair.c", "provides": ["adapter:shipyard_repair"],
+      "requires": [
+        "fn:GetCharacter/1", "fn:GetHullPercent/1", "fn:GetSailPercent/1", "fn:CAN_GetMostDamagedBortHealth/1",
+        "fn:CAN_HumanCannonsHealthLevel/1", "fn:GetAllCannonsRepairCost/2"
+      ]
+    },
     {
       "file": "interface/touch/lineages/legacy/shipyard.c",
+      "uses": ["adapter:shipyard_repair"],
       "requires": ["var:GameInterface"],
       "provides": ["adapter:shipyard"],
       "binds": [
@@ -1234,7 +1247,8 @@
             ["A_*", "image"], ["STR_BUTTONS", "text"], ["RANK", "text"], ["RANK2", "text"], ["RANK_PROGRESS", "text"],
             ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"],
             ["QTY_*", "text|button|edit|image"], ["V_QTY_EDIT", "image"], ["HAT_CHECKBOX", "check"],
-            ["MUSKET_PRIORITY_CHECKBOX", "image"], ["EXCHANGE_BUTTON", "button"], ["TABLE_OTHER", "choice"]
+            ["MUSKET_PRIORITY_CHECKBOX", "image"], ["EXCHANGE_BUTTON", "button"], ["TABLE_OTHER", "choice"],
+            ["MAP_*", "text|image|button"]
           ],
           "data": {
             "more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON",
@@ -1244,6 +1258,7 @@
             "show": {"node": "HAT_CHECKBOX", "group": "hat", "on": "items.hat_show", "off": "items.hat_hide"},
             "first": {"node": "MUSKET_PRIORITY_CHECKBOX", "blade": "items.first_blade", "musket": "items.first_musket"},
             "exchange": "EXCHANGE_BUTTON",
+            "chosen": "CurRow",
             "discard": {
               "free": "iCharQty", "quest": "bQuestItem", "wornWords": "DropErrore", "questWords": "DropErrorq",
               "ok": "QTY_OK_BUTTON QTY_OK_BUTTON_S", "cancel": "QTY_CANCEL_BUTTON QTY_CANCEL_BUTTON_S"
@@ -1279,7 +1294,7 @@
       "requires": [
         "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1",
         "fn:LAi_GetCharacterHP/1", "fn:LAi_GetCharacterMaxHP/1", "fn:LAi_GetCharacterMaxEnergy/1",
-        "fn:CanTakePerk/3", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
+        "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
         "var:ChrPerksList", "var:GameInterface"
       ],
       "binds": [
@@ -1444,7 +1459,7 @@
             "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
             ["TABSTR_*", "text"], ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], ["OTHER_NAME", "text"],
             ["MAIN_CHARACTER_WEIGHT", "text"], ["OTHER_WEIGHT", "text"], ["LEFTSCROLLBUTTON", "button"],
-            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
+            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["DROP_ITEMS_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
             ["OTHER_TABLE_CAPTION", "text"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"],
             "@item-figures", ["KEY_STRS", "text"], "@qty-window"
           ],
@@ -1452,7 +1467,7 @@
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
             "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT", "panel": true,
-            "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
+            "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }

@@ -2699,7 +2699,7 @@
    "modals": [],
    "calls": [
     "rebuild",
-    "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it"
+     "read Trait name: What the trait does\nMore of SHIP_PERK2"
    ]
   },
   {

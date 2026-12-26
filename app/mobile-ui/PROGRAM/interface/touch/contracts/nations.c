@@ -7,11 +7,11 @@
 //   title ("" none); sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   nations.n<k>.{key, label, icon (our flag icon of it, "" none: its image), image.{kind, group, image},
 //     relations.r<j>.{self (j is k), kind ("ally", "neutral", "war"; "" another: its image), label, image},
-//     flown (the flag the ship would raise now), flag (it can be asked for now)}
+//     flown (the flag the ship would raise now), flag (it can be asked for now), reason (why not)}
 //   standing.s<n>.{nation (k), word (the game's), score (absent: none; the game's -100..100),
 //     tone ("" neutral, "hostile", "good")}
 //   people.p<k>.{label, word (the game's), bar (0..100)}: the hero's standing with others than the nations
-//   flags (a flag can be chosen now); apply (absent: none).{label, can, reason}: raising the chosen flag
+//   apply (absent: none).{label, can, reason}: raising the chosen flag
 //   help.{standing, flag}: the game has a help text of that part
 //   said (why the game refused the last tap, told in this State only; "" nothing)
 //   facts.f<k>.{title, count (absent: none).{label, now, most}, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,

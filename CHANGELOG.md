@@ -121,6 +121,29 @@
 - При обмене между кораблями у количества появились «Все» с обеих сторон.
 - Количество, которое игра не разрешила (трюм полон, не хватает денег), сразу возвращается к разрешённому, а не остаётся
   на экране.
+- Телефон: флаги, которые игра не даёт поднять, неяркие сразу при открытии окна наций, а касание говорит почему.
+- Торговля, наём, обмен: крупное число — сколько будет у нас после сделки, поэтому «−» его уменьшает, а «+»
+  увеличивает; над ним сделка с её количеством («Продать 1»). Край ползунка, где брать нечего, не загорается.
+- Торговля, наём, обмен командой: «Купить», «Взять», «Нанять» обещают столько, сколько и вправду можно, а у
+  остановившегося «+» или «−» есть причина: нет места в трюме, не хватает денег, команда полна, это нельзя отдать,
+  здесь это не продают.
+- Caribbean Legend: «Продать всё» в магазине продаёт и припасы команды, поэтому его надо нажать и удерживать; «Продать
+  товары» — по-прежнему одно касание.
+- Таверна: увольнение ниже наименьшей команды корабля подтверждается удержанием красной кнопки, а цена матроса при
+  увольнении гаснет: она только для найма.
+- Магазин и контрабандист: под ценой написано, за сколько штук она.
+- Торговля, сундук, склад: после смены отбора справа всегда товар из списка, а при пустом списке — ничего.
+- Сундук и обмен: «Взять все вещи» гаснет, когда брать нечего; описание вещи больше не пропадает на миг при смене
+  раздела. «Каждому своё»: песо не стоят в разделах, к которым не относятся, а раздел оружия и зелий отмечен обоими
+  значками.
+- Caribbean Legend, торговля вещами: на узком экране все пять разделов на виду, строкой над столбцами.
+- Торговля: верхняя строка, пока сделка не заключена, показывает нынешние трюм, склад и деньги — одинаково в обеих
+  играх; цена и вес сделки стоят на её кнопке.
+- Торговля: рядом с тем, на сколько хватит рома, стоит значок рома, а не хлеба, в том числе у контрабандистов «Каждому
+  своё»; в описаниях вещей дробные числа — с запятой.
+- Caribbean Legend: в сундуке кнопка «Сбросить» стоит под списком и названа по делу — «Сложить такие же» (кладёт то,
+  что в сундуке уже есть). Обмен между кораблями: полная команда пишется как «96 / 96», длинное имя корабля — в две
+  строки, а не обрезано.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -315,6 +338,9 @@
 - Обмен с кораблём: сколько матросов переманить, предлагается верно, а не больше, чем согласны перейти.
 - Назначение капитана на корабль: все семь морских навыков и сведения о выбранном видны сразу, без прокрутки.
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
+- Caribbean Legend: в окне починки на верфи видно, в каком состоянии корпус, паруса и орудия и сколько стоит каждая
+  выбранная часть; что чинить не нужно, приглушено.
+- Caribbean Legend: окно об особенности корабля на верфи озаглавлено её именем.
 - Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
   есть на борту. Кнопка «Весь корабль» заказывает всё сразу; если мачты не поставить из-за слабого корпуса, экран так и
   говорит.
@@ -344,6 +370,10 @@
 - Корабль: «Содержание» и крупная сумма жалованья помещаются в строку; «Кол-во» над товарами трюма больше не рвётся по
   дефису на две строки.
 - Верфь: при обмене на кнопке «Купить» стоит итог — сколько доплатить или сколько вам вернут.
+- Верфь: корабль, купленный на свободное место, больше не забирает ваш в обмен: место, выбранное на экране, — то же,
+  с которым сделку заключает игра. Если игра спрашивает о другой сумме, чем стояла на кнопке, вопрос показывается.
+- Верфь: у корабля на продажу рядом с именем стоит его тип, имя корабля, с которым он сравнивается, видно целиком;
+  наименьшая команда названа словами («не меньше 3»), а у корабля без орудий вместо «до 0» — «нет».
 - Торговля и обыск: разделы списка — под палец, а то, что не поместилось, уходит в тень, а не обрывается на полуслове.
 - Карта: у колонии коротко — сколько дней пути и от какого числа сведения; товары видны сразу.
 - Нации на узком телефоне: подписаны все три значка отношений.
@@ -377,6 +407,27 @@
   стене не белеет.
 - Caribbean Legend: ночь на суше стала светлее, такой, какой она была в прошлой сборке игры: герой, стены и земля видны и
   без фонаря. Ночь в открытом море прежняя.
+- Caribbean Legend: пустой раздел снаряжения (например, «Амулеты») показывает пустой список, а не сбрасывает экран в
+  общий вид; то же для пустой таблицы любого другого окна.
+- Caribbean Legend: «Изучить» горит, только когда игра отдаёт способность; под названием стоит её цена, а под
+  описанием — ранг, которого не хватает.
+- Caribbean Legend: у всех способностей есть своя картинка; прежде часть показывалась полосатым кругом.
+- Caribbean Legend: «Посмотреть» на карте сокровищ открывает карту; кнопки снаряжения после смены раздела действуют на
+  ту вещь, что показана, а не на вещь из прежнего списка.
+- Снаряжение: вес одной вещи в связке пишется целиком («20 × 0,145»), пустые места на герое бесцветны и не похожи на
+  занятые, на узком телефоне имя вещи стоит над картинкой и не обрывается.
+- Caribbean Legend: у особенности корабля заголовок — её имя, а не общее слово.
+- Телефон, Caribbean Legend: в окне отдыха после «До ночи» и «До утра» выбор часов снова пишет верное время конца
+  отдыха, а не прежнее.
+- Телефон: в ремонте своими силами целая часть корабля показана без ползунка, а неяркая кнопка по касанию говорит,
+  почему чинить нельзя.
+- Телефон: переключатель контрабанды в списке закупок ждёт «Сохранить», как и количества; «Отмена» возвращает его.
+- Телефон, Caribbean Legend: в настройках игры разделы стоят в одном порядке, какой бы из них ни был открыт, «Лучший
+  курс» и «Индикация квестовых эскадр» стали переключателями, а у скорости камеры один ползунок.
+- Телефон, энциклопедия: выбранный раздел всегда виден целиком, а не в тени у края списка.
+- Телефон, карта: у колонии, цен которой герой не знает, больше не стоят ядра среди выгодных товаров; «Торговля»
+  остаётся первой вкладкой, неяркой, и говорит почему; числа в сведениях о городе разделены по тысячам.
+- Телефон, трюм: вес до и после сброса показан, только если он меняется, и числа разделены по тысячам.
 
 **English**
 
@@ -509,6 +560,30 @@
 - The exchange between ships has «All» on both sides of the amount.
 - An amount the game does not allow (a full hold, a short purse) goes back to what it allows at once instead of staying
   on the screen.
+- Phone: the flags the game does not let you raise are dim as soon as the nations window opens, and a tap says why.
+- Trade, hire and exchange: the large number is what we will hold after the deal, so «−» lowers it and «+» raises it;
+  over it stands the deal with its amount ("Sell 1"). An end of the slider with nothing to take stays dim.
+- Trade, hire and the exchange of crews: «Buy», «Take» and «Hire» promise as much as can really be had, and a «+» or
+  «−» that goes no further says why: no room in the hold, not enough money, the crew is full, this cannot be given
+  away, not sold here.
+- Caribbean Legend: "Sell all" in the store sells the crew's supplies too, so it takes a press and hold; "Sell goods"
+  is still one tap.
+- Tavern: dismissing below the ship's least crew is confirmed by holding a red button, and the price of a sailor dims
+  while dismissing: it is for hiring only.
+- Store and smugglers: the price says how many pieces it is for.
+- Trade, chest and storage: after a change of filter the right side always shows a good of the list, and nothing when
+  the list is empty.
+- Chest and exchange: "Take all items" dims when there is nothing to take; an item's description no longer vanishes
+  for a moment on a change of tab. To Each His Own: pesos no longer stand in tabs they do not belong to, and the tab
+  of weapons and potions has both marks.
+- Caribbean Legend, items trade: on a narrow screen all five categories are in sight, in a line over the columns.
+- Trade: until a deal is made the top line shows the present hold, storage and money, the same way in both games; the
+  deal's price and weight stand on its button.
+- Trade: how long the ship's rum lasts is marked with rum, not bread, at the smugglers of To Each His Own too;
+  fractions in item descriptions follow the language.
+- Caribbean Legend: a chest's reset button stands under the list and says what it does: "Stow what matches" puts there
+  what the chest already holds some of. Ships' exchange: a full crew is written "96 / 96", and a long ship name takes
+  two lines instead of being cut.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
@@ -714,6 +789,9 @@
 - Appointing a ship's captain: all seven ship skills of the chosen one and what is known of him are in view at once.
 - Caribbean Legend: the shipyard opens in the new look, with the sum of the purchase after the exchange as the game
   counts it.
+- Caribbean Legend: the shipyard's repair window shows the state of the hull, the sails and the guns and what each chosen
+  part costs; a part that needs no repair is dimmed.
+- Caribbean Legend: at the shipyard, the window about a ship's trait has the trait's name as its title.
 - Self repair: the hull, the masts and the sails show at once how much material they need in all and how far what is
   aboard will do. "Whole ship" orders everything at once; when the hull is too weak to carry the masts, the screen says so.
 - Alchemy opens on what can be made; those recipes stand first, with how many batches. Every component shows how much is
@@ -746,6 +824,10 @@
 - Ship: the word "Upkeep" and a large sum both fit their line; a short hyphenated caption over the goods of the hold is no
   longer broken in two.
 - Shipyard: with a ship given in exchange, "Buy" carries the sum of the deal: what you pay on top or what you get back.
+- Shipyard: a ship bought for a free place no longer takes yours in exchange: the place chosen on the screen is the one
+  the game makes the deal with. When the game asks about another sum than the button named, its question is shown.
+- Shipyard: a ship on sale has her type beside her name, and the ship she is compared with is named whole; the least crew
+  is said in words ("at least 3"), and a ship without guns has "none" instead of "up to 0".
 - Trading and searching: the sections of the list fit a finger, and what does not fit fades out instead of being cut
   in the middle of a word.
 - Maps: a colony says shortly how many days away it is and how old the news are; its goods are in view at once.
@@ -773,6 +855,27 @@
   a lamp's glow over a lit wall no longer turns it white.
 - Caribbean Legend: the night on land is brighter, as it was in the game's previous build: the hero, the walls and the
   ground can be seen without a lantern. The night on the open sea is as before.
+- Caribbean Legend: an empty category of the equipment (the amulets, say) shows an empty list instead of dropping the
+  screen to the generic layout; so does an empty table of any other window.
+- Caribbean Legend: "Learn" is lit only when the game gives the ability; its price stands under the name, and the
+  rank it still needs under its description.
+- Caribbean Legend: every ability has its picture; some showed a striped disc.
+- Caribbean Legend: "View" on a treasure map opens the map; after another category is opened, the buttons of the
+  equipment act on the thing shown, not on one of the list before.
+- Equipment: the weight of one of several things is written whole ("20 × 0.145"), the empty places on the hero have no
+  colour and no longer look taken, and on a narrow phone the name of a thing stands over its picture and is not cut.
+- Caribbean Legend: a trait of the ship is read under its own name, not under the general word for it.
+- Phone, Caribbean Legend: in the rest window, choosing hours after “Until night” or “Until morning” writes the right
+  end of the rest again, not the former one.
+- Phone: in the self repair a sound part of the ship has no slider, and a dim button says on a tap why nothing can be
+  repaired.
+- Phone: the contraband switch of the purchase list waits for «Save», as the amounts do; «Cancel» puts it back.
+- Phone, Caribbean Legend: the sections of the game's settings keep one order whichever of them is open, the best
+  course and the quest squadrons' marks are switches, and the camera's speed has one slider.
+- Phone, encyclopedia: the chosen section is always in full view, not in the shade at the list's edge.
+- Phone, map: a colony the hero has no prices of no longer lists cannonballs among the profitable goods; «Trade» stays
+  the first tab, dim, and says why; the town's figures are grouped by thousands.
+- Phone, hold: the load before and after a drop is shown only when it changes, with its figures grouped by thousands.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

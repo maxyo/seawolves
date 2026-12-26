@@ -346,6 +346,8 @@ class XINTERFACE : public XINTERFACE_BASE
     void MobileModelFrame(); // collected when due, published when changed
     void MobileSettle();
     storm::mobile::ActionOutcome MobileApplyAction(const storm::ui::Action &action);
+    storm::mobile::ActionOutcome MobileAskReach(const storm::ui::Action &action);
+    storm::mobile::AmountReach mobileReach_; // until an action on another node
     void MobileAnswer(uint64_t request, const storm::mobile::ActionOutcome &outcome, bool queuedEvents);
     void MobileFlushAnswers();
     void MobileFlushRefusals();

@@ -3,7 +3,8 @@
 // offers; beside it the ship being looked at, her picture and name, and her figures: ours as they are, an offer's with
 // how far each is from our ship's, over what can be done with her; the game's windows (its question before a deal, the
 // repair, the captain, the guns) as sheets (pack screen s-shipyard). A deal is the game's button, held: the game asks
-// its question with the price and the hold has answered it with the game's own ok; any other question is shown.
+// its question with the price and the hold has answered it with the game's own ok where it names the sum the button
+// did; any other question is shown.
 
 #event_handler("UiBuild", "TouchShipyard_Build");
 #event_handler("UiTap", "TouchShipyard_Tap");
@@ -11,7 +12,7 @@
 // The adapter's state of the last build and the view. Kept across the builds: the figures our ships had when they were
 // on the card (own.<place>), the place whose ship an offer is compared with (against), the offer looked at last
 // (looked), what was chosen for an empty card (sought), the repair window's parts as it opened (floor.<part>), the
-// deal held and not yet asked about (held: "buy", "sell").
+// deal held and not yet asked about (held: "buy", "sell") and the sum its button named (stated).
 object TouchShipyard;
 object TouchShipyard_View;
 
@@ -48,7 +49,8 @@ void TouchShipyard_Build()
 	TouchShipyard_Offers(game, view);
 	view.detail = "";
 	view.empty = "";
-	bool sent = TouchShipyard_Fill(ui, game);
+	bool sent = true;
+	if (TouchShipyard_Taken(game)) sent = TouchShipyard_Fill(ui, game);
 	if (CheckAttribute(game, "card")) TouchShipyard_Detail(game, view);
 	else if (!sent)
 	{
@@ -67,6 +69,19 @@ void TouchShipyard_Build()
 	UiOn("header-back", "");
 	TouchLib_Next(view, game);
 	UiShow(view);
+}
+
+// The game deals with the place it holds, which it takes from the list a frame after the choice and only while nothing
+// else is chosen: until then no offer is asked for and the shown frame stays (no model tells of it: built again).
+bool TouchShipyard_Taken(aref game)
+{
+	if (sti(game.taken)) return true;
+	string answer = UiAnswer();
+	if (answer == "late") return false; // (its deals stay dimmed)
+	if (answer == "") UiHold();
+	UiRebuild();
+	UiAwait();
+	return false;
 }
 
 // The card is never left without a ship while there is one to look at: opened on a place without a ship it takes our
@@ -112,14 +127,14 @@ string TouchShipyard_Key(aref game, string list, int k)
 	return entry.key;
 }
 
-// The game's question about the deal just held: answered with its ok in this build (true), not shown. The hold lapses
-// once its press is answered without that question.
+// The game's question about the deal just held, with the sum its button named: answered with its ok in this build
+// (true), not shown. The hold lapses once its press is answered without that question.
 bool TouchShipyard_Held(aref ui, aref game)
 {
 	if (!CheckAttribute(&TouchShipyard, "held")) return false;
 	string held = TouchShipyard.held;
 	bool asked = CheckAttribute(game, "window") && game.window.kind == "confirm";
-	if (asked && game.window.deal == held && sti(game.window.ok.can))
+	if (asked && game.window.deal == held && sti(game.window.ok.can) && TouchShipyard_Stated(game.window.text))
 	{
 		DeleteAttribute(&TouchShipyard, "held");
 		TouchAdpShipyard_Ok(ui);
@@ -128,6 +143,14 @@ bool TouchShipyard_Held(aref ui, aref game)
 	}
 	if (asked || UiAnswer() != "waiting") DeleteAttribute(&TouchShipyard, "held");
 	return false;
+}
+
+// Whether the game's question names the sum the held button did.
+bool TouchShipyard_Stated(string question)
+{
+	string stated = TouchShipyard.stated;
+	if (!UiHasAmount(stated) || !UiHasAmount(question)) return false;
+	return UiAmount(stated, "the held deal's sum") == UiAmount(question, "the sum the game asks about");
 }
 
 int TouchShipyard_Chosen(aref game)
@@ -346,7 +369,8 @@ void TouchShipyard_Deals(aref game, aref detail)
 		aref deal = TouchLib_Item(game, "deals", k);
 		string id = deal.key;
 		object action = {id = id, label = deal.label, sub = TouchShipyard_Deal(deal), variant = "secondary",
-		                 hold = id == "buy" || id == "sell", disabled = !sti(deal.can) || CheckAttribute(game, "window"),
+		                 hold = id == "buy" || id == "sell",
+		                 disabled = !sti(deal.can) || !sti(game.taken) || CheckAttribute(game, "window"),
 		                 reason = deal.reason, busy = UiPending(id)};
 		if (id == "repair" && sti(deal.can)) action.variant = "primary";
 		if (id == "buy")
@@ -394,7 +418,11 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 	int slash = findSubStr(text, "/", 0);
 	bool guns = TouchLib_IsGuns(text);
 	if (guns && key == "CannonType") now = TouchLib_Guns(text);
-	else if (guns && key == "sCannons") now = TouchLib_GunsLimit(text);
+	else if (guns && key == "sCannons")
+	{
+		now = TouchLib_GunsLimit(text);
+		if (TouchLib_Last(text) == 0) now = UiText("yard.no_guns");
+	}
 	else if (slash >= 0)
 	{
 		now = TouchLib_Bare(TouchLib_Cut(text, 0, slash));
@@ -404,7 +432,7 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 		else if (offer)
 		{
 			// "0 : 9 / 44": aboard : the least / the most
-			if (colon >= 0) rest = UiText("ship.min_short") + " " + TouchLib_Trim(TouchLib_Cut(now, colon + 1, strlen(now)));
+			if (colon >= 0) rest = UiFill(UiText("yard.crew_least"), TouchLib_Trim(TouchLib_Cut(now, colon + 1, strlen(now))));
 			now = most;
 		}
 		else
@@ -510,11 +538,19 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 		at.id = key;
 		at.label = part.label;
 		at.on = false;
+		at.disabled = false;
+		at.state = "";
+		at.price = "";
 		at.q = "";
 		UiOn(key, "change");
 		if (sti(part.whole))
 		{
 			at.on = sti(part.amount) > 0;
+			at.disabled = sti(part.sound);
+			at.price = TouchShipyard_Price(part.price);
+			at.state = part.state;
+			if (sti(part.sound)) at.state = UiText("repair.sound");
+			else if (sti(part.percent) >= 0) at.state = UiText("repair.now") + " " + TouchLib_Percent(sti(part.percent));
 			if (sti(part.amount) > 0) ordered = true;
 			continue;
 		}
@@ -562,7 +598,7 @@ void TouchShipyard_Tap()
 	if (TouchLib_StartsWith(id, "trait-"))
 	{
 		aref read = TouchLib_Item(game, "card.traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
-		UiRead(read.title, read.text);
+		UiRead(read.name, read.body);
 		return;
 	}
 	if (id == "next") { TouchAdpShipyard_Next(ui); return; }
@@ -577,19 +613,22 @@ void TouchShipyard_Tap()
 	if (id == "sheet-ok") { TouchAdpShipyard_Ok(ui); UiHold(); return; }
 	if (id == "sheet-cancel" || id == "sheet-close") { TouchAdpShipyard_Close(ui); UiHold(); return; }
 	if (id == "sheet-all") { TouchAdpShipyard_RepairAll(ui); UiHold(); return; }
-	if (id == "repair" || id == "guns")
+	string key = id;
+	if (id == "primary") key = "buy";
+	if (key == "repair" || key == "guns" || key == "buy" || key == "sell")
 	{
-		TouchAdpShipyard_Deal(ui, id);
-		UiHold();
-		return;
-	}
-	// A held deal: the game asks its question, which the next build answers with the game's ok.
-	string deal = id;
-	if (id == "primary") deal = "buy";
-	if (deal == "buy" || deal == "sell")
-	{
-		TouchAdpShipyard_Deal(ui, deal);
-		TouchShipyard.held = deal;
+		// A deal of the frame shown while the game takes another place is not carried over to that one.
+		int d = TouchLib_Find(game, "deals", "key", key);
+		if (d < 0 || !sti(game.taken) || open) return;
+		TouchAdpShipyard_Deal(ui, key);
+		// A held deal: the game asks its question, which the next build answers with the game's ok.
+		if (key == "buy" || key == "sell")
+		{
+			aref deal = TouchLib_Item(game, "deals", d);
+			TouchShipyard.held = key;
+			TouchShipyard.stated = deal.sub;
+			if (key == "buy" && game.card.total != "") TouchShipyard.stated = game.card.total;
+		}
 		UiHold();
 		return;
 	}

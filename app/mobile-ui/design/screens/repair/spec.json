@@ -5,7 +5,7 @@
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "parts": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "takes": "text", "note": "text", "short": "bool", "disabled": "bool", "q": {"value": "int", "min": "int", "max": "int", "floor": {"$of": "c-quantity.floor"}, "ceiling": {"$of": "c-quantity.ceiling"}, "moreReason": "text", "label": "text", "unit": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "allLabel": "text", "disabled": "bool"}}]},
+    "parts": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "takes": "text", "note": "text", "short": "bool", "sound": {"$null": {"label": "text", "value": "text"}}, "q": {"$null": {"value": "int", "min": "int", "max": "int", "floor": {"$of": "c-quantity.floor"}, "ceiling": {"$of": "c-quantity.ceiling"}, "moreReason": "text", "label": "text", "unit": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "allLabel": "text", "disabled": "bool"}}}]},
     "actions": {"type": "json", "default": [],
                "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "primary": {"type": "json", "default": null,

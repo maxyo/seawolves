@@ -17,8 +17,8 @@
 //           leaves for a scroll before the hold began takes the first step back. Without data-step the part's tap is
 //           sent on release as any other, or every repeatEachMs while held. A repeat waits while the game has not
 //           answered the last one, and ends when the finger slides off the part.
-//           data-ask="n": a tap asks the platform's keypad for a number, written over the part (data-value: what it
-//           shows now); the answer sets the prop to n + answer × data-ask-sign (1 or -1) within its limits.
+//           data-ask: a tap asks the platform's keypad for a number, written over the part (data-value: what it
+//           shows now); the answer sets the prop within its limits.
 //   range   data-range="prop" on the track (props min, max, step)
 //   stick   data-stick="x|xy" on the travel area, data-knob on the knob; prop `floating`:
 //           the component's box is the zone, the travel area goes under the finger (atX, atY);
@@ -177,10 +177,13 @@ std::vector<std::string> Split(const std::string &text)
     return parts;
 }
 
-// The whole component is a button too (no marked part under the finger): constants.pressRoot, not prop `inert`.
-bool PressesRoot(const ComponentElement &self)
+// The whole component is a button too (no marked part under the finger): constants.pressRoot, not prop `inert`; with
+// constants.pressCut only while its text is cut (a note whose press opens the text whole).
+bool PressesRoot(ComponentElement &self)
 {
-    return Truthy(self.Spec().constants.value("pressRoot", Json(true))) && !self.Flag("inert");
+    const Json &constants = self.Spec().constants;
+    return Truthy(constants.value("pressRoot", Json(true))) && !self.Flag("inert") &&
+           !(Truthy(constants.value("pressCut", Json(false))) && ClampedTextIn(&self) == 0);
 }
 
 // Sets `prop` to `next` as far as it goes and reports it; false when it is there already.
@@ -554,10 +557,8 @@ class PressBehavior final : public Behavior
         }
         if (part->HasAttribute("data-ask"))
         {
-            const double from = part->GetAttribute<float>("data-ask", 0.0f);
-            const double sign = part->GetAttribute<float>("data-ask-sign", 1.0f);
-            self.Host().AskNumber(self, *part, value, [prop, verb, from, sign](ComponentElement &asked, double typed) {
-                SetWithin(asked, prop, from + sign * typed, verb, true);
+            self.Host().AskNumber(self, *part, value, [prop, verb](ComponentElement &asked, double typed) {
+                SetWithin(asked, prop, typed, verb, true);
             });
             return;
         }

@@ -905,8 +905,8 @@
     ]
    ],
    "calls": [
-    "read Trait heading SHIP_PERK2: Trait name\nWhat the trait does\nMore of it",
-    "read Trait heading SHIP_PERK1: Trait name\nWhat the trait does\nMore of it",
+    "read Trait name: What the trait does\nMore of SHIP_PERK2",
+    "read Trait name: What the trait does\nMore of SHIP_PERK1",
     "send BUY_CANNONS press ",
     "send BUTTON_REPAIR press ",
     "hold",
@@ -2366,6 +2366,9 @@
      }
     ]
    },
+   "game": {
+    "nCurScrollNum": 1
+   },
    "props": {
     "buyout": "",
     "detail": {
@@ -3351,19 +3354,28 @@
        "id": "hull",
        "label": "Починить корпус",
        "on": false,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "<repair.now> <common.percent> 60",
+       "price": ""
       },
       {
        "id": "sails",
        "label": "Починить паруса",
        "on": false,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "<repair.now> <common.percent> 86",
+       "price": ""
       },
       {
        "id": "cannons",
        "label": "Починить орудия",
        "on": false,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "[ShipsDescribe.txt:Cannon_health_1]",
+       "price": ""
       }
      ],
      "subtitle": "14 часов 30 минут",
@@ -4215,19 +4227,28 @@
        "id": "hull",
        "label": "Починить корпус",
        "on": true,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "<repair.now> <common.percent> 60",
+       "price": "2 400"
       },
       {
        "id": "sails",
        "label": "Починить паруса",
        "on": true,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "<repair.now> <common.percent> 86",
+       "price": "1 580"
       },
       {
        "id": "cannons",
        "label": "Починить орудия",
        "on": false,
-       "q": null
+       "q": null,
+       "disabled": false,
+       "state": "[ShipsDescribe.txt:Cannon_health_1]",
+       "price": ""
       }
      ],
      "subtitle": "14 часов 30 минут",
@@ -4271,6 +4292,241 @@
     "send REPAIR_OK press ",
     "hold"
    ]
+  },
+  {
+   "name": "the repair by checks: the parts that need none are dimmed and say so, the worst guns said by the game's word",
+   "capability": "shipyard",
+   "like": 3,
+   "game": {
+    "TestRepair.hull": "99.6",
+    "TestRepair.sails": "100",
+    "TestRepair.gunsCost": 0
+   },
+   "props": {
+    "buyout": "",
+    "detail": {
+     "about": true,
+     "actions": [],
+     "compared": "",
+     "deal": null,
+     "facts": [
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "hull",
+       "k": "Корпус",
+       "low": false,
+       "rest": "<common.of> 900",
+       "v": "540"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "crew",
+       "k": "<ship.crew>",
+       "low": false,
+       "rest": "<common.of> 60 человек",
+       "v": "41"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "sail-full",
+       "k": "Паруса",
+       "low": false,
+       "rest": "",
+       "v": "Гафельные"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "capacity",
+       "k": "<ship.tab_cargo>",
+       "low": false,
+       "rest": "<common.of> 52 т",
+       "v": "31"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Макс. скорость",
+       "low": false,
+       "rest": "",
+       "v": "13,8 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "speed",
+       "k": "Скорость",
+       "low": false,
+       "rest": "",
+       "v": "12,1 узлов"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "maneuver",
+       "k": "Манёвренность",
+       "low": false,
+       "rest": "",
+       "v": "Хорошая"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "caliber",
+       "k": "<ship.caliber>",
+       "low": false,
+       "rest": "<common.of> 8 фунтов",
+       "v": "6"
+      },
+      {
+       "d": "",
+       "dTone": "",
+       "icon": "cannon",
+       "k": "Пушки",
+       "low": false,
+       "rest": "<common.of> 10 орудий",
+       "v": "8"
+      }
+     ],
+     "image": null,
+     "sub": "Шхуна · <yard.class> 5",
+     "title": "Удача",
+     "traits": []
+    },
+    "empty": "",
+    "fleet": [
+     {
+      "disabled": true,
+      "icon": "ship",
+      "id": "fleet-1:0",
+      "image": null,
+      "meta": "<yard.class_alone> 5",
+      "metaTone": "",
+      "selected": true,
+      "title": "Удача",
+      "value": ""
+     },
+     {
+      "disabled": true,
+      "icon": "plus",
+      "id": "fleet-1:1",
+      "image": null,
+      "meta": "",
+      "metaTone": "",
+      "selected": false,
+      "title": "<yard.empty_slot>",
+      "value": ""
+     }
+    ],
+    "noOffers": "",
+    "offers": [
+     {
+      "disabled": true,
+      "id": "offer-tr1",
+      "image": null,
+      "meta": "Орудия 14 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Люггер",
+      "value": "21 300"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr2",
+      "image": null,
+      "meta": "Орудия 8 · <yard.class> 6",
+      "reason": "",
+      "selected": false,
+      "title": "Военная тартана",
+      "value": "9 120"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr3",
+      "image": null,
+      "meta": "Орудия 24 · <yard.class> 3",
+      "reason": "",
+      "selected": false,
+      "title": "Корвет",
+      "value": "184 400"
+     },
+     {
+      "disabled": true,
+      "id": "offer-tr4",
+      "image": null,
+      "meta": "Орудия 16 · <yard.class> 4",
+      "reason": "",
+      "selected": false,
+      "title": "Бриг",
+      "value": "78 200"
+     }
+    ],
+    "sheet": {
+     "actions": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "sheet-ok",
+       "label": "<repair.do>",
+       "reason": "",
+       "sub": "",
+       "variant": "primary"
+      }
+     ],
+     "closable": true,
+     "kind": "repair",
+     "parts": [
+      {
+       "id": "hull",
+       "label": "Починить корпус",
+       "on": false,
+       "q": null,
+       "disabled": false,
+       "state": "<repair.now> <common.percent> 99",
+       "price": ""
+      },
+      {
+       "id": "sails",
+       "label": "Починить паруса",
+       "on": false,
+       "q": null,
+       "disabled": true,
+       "state": "<repair.sound>",
+       "price": ""
+      },
+      {
+       "id": "cannons",
+       "label": "Починить орудия",
+       "on": false,
+       "q": null,
+       "disabled": true,
+       "state": "<repair.sound>",
+       "price": ""
+      }
+     ],
+     "subtitle": "14 часов 30 минут",
+     "title": "Ремонт корабля",
+     "width": 460
+    },
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "85 240"
+     }
+    ],
+    "subject": null,
+    "title": "Верфь"
+   },
+   "modals": [
+    "sheet sheet-close"
+   ],
+   "events": [],
+   "calls": []
   }
  ]
 }

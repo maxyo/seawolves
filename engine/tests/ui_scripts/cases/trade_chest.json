@@ -355,7 +355,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 23,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -399,7 +400,8 @@
        "icon": "swords",
        "id": "TABBTN_4",
        "label": "<trade.tab_weapons>",
-       "selected": false
+       "selected": false,
+       "iconToo": "potion"
       }
      ],
      "foot": "",
@@ -857,7 +859,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 23,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -901,7 +904,8 @@
        "icon": "swords",
        "id": "TABBTN_4",
        "label": "<trade.tab_weapons>",
-       "selected": false
+       "selected": false,
+       "iconToo": "potion"
       }
      ],
      "foot": "",
@@ -1008,6 +1012,442 @@
     "send TABLE_LIST#0 activate commerce:itemsbox:item:3:owner:1:role:0",
     "hold"
    ]
+  },
+  {
+   "name": "the hero's tab: the money he has none of is not listed, the first good listed is chosen",
+   "like": 0,
+   "with": [
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "0\t0\tПесо\t0\t1200",
+     "value": "1",
+     "index": 0,
+     "rowId": "commerce:itemsbox:item:4:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "0"},
+      {"text": "0"},
+      {
+       "text": "Песо",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm4"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "1200"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "23\t0\tСвинцовые пули\t0\t3",
+     "value": "0",
+     "index": 1,
+     "rowId": "commerce:itemsbox:item:3:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "23"},
+      {"text": "0"},
+      {
+       "text": "Свинцовые пули",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm3"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "3"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "3\t0\tЛечебное зелье\t0\t2",
+     "value": "0",
+     "index": 2,
+     "rowId": "commerce:itemsbox:item:1:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "3"},
+      {"text": "0"},
+      {
+       "text": "Лечебное зелье",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm1"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "2"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {"node": "TABBTN_1", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_2", "type": "image", "value": "1", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_3", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_4", "type": "image", "value": "0", "index": -1, "actions": ["press"]}
+   ],
+   "capability": "trade_chest",
+   "folder": "trade",
+   "game": {
+    "GameInterface.strings.MyCharacterWeightStr": "Вес: 34.5 / 120",
+    "GameInterface.strings.ToCharacterWeightStr": "",
+    "GameInterface.TABLE_LIST.tr1.index": 4,
+    "GameInterface.TABLE_LIST.tr2.index": 3,
+    "GameInterface.TABLE_LIST.tr3.index": 1
+   },
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-0",
+      "label": "Убрать тело",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "chosen": null,
+    "deal": null,
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.yours>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.theirs>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"disabled": false, "id": "TABBTN_1", "label": "<common.all>", "selected": false},
+      {"disabled": false, "id": "TABBTN_2", "label": "<trade.tab_mine>", "selected": true},
+      {"disabled": false, "id": "TABBTN_3", "label": "<trade.tab_here>", "selected": false},
+      {
+       "disabled": false,
+       "icon": "swords",
+       "iconToo": "potion",
+       "id": "TABBTN_4",
+       "label": "<trade.tab_weapons>",
+       "selected": false
+      }
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["23", "3"],
+       "disabled": false,
+       "id": "commerce:itemsbox:item:3:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm3"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Свинцовые пули",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["3", "2"],
+       "disabled": false,
+       "id": "commerce:itemsbox:item:1:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm1"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Лечебное зелье",
+       "quick": true,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": false, "label": "<trade.take_items>", "reason": "", "sub": ""},
+    "stats": [{"icon": "weight", "value": "34,5 / 120"}],
+    "subject": null,
+    "title": "Обыск тела"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["send TABLE_LIST#1 activate commerce:itemsbox:item:3:owner:1:role:0", "hold"]
+  },
+  {
+   "name": "weapons and potions of which the other side has none: no money among them, nothing to take",
+   "like": 0,
+   "with": [
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "1500\t0\tПесо\t0\t0",
+     "value": "1",
+     "index": 0,
+     "rowId": "commerce:itemsbox:item:4:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "1500"},
+      {"text": "0"},
+      {
+       "text": "Песо",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm4"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "0"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "3\t0\tЛечебное зелье\t0\t0",
+     "value": "0",
+     "index": 1,
+     "rowId": "commerce:itemsbox:item:1:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "3"},
+      {"text": "0"},
+      {
+       "text": "Лечебное зелье",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm1"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "0"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "1\t0\tАбордажный тесак\t0\t0",
+     "value": "0",
+     "index": 2,
+     "rowId": "commerce:itemsbox:item:5:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "1"},
+      {"text": "0"},
+      {
+       "text": "Абордажный тесак",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm5"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "0"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {"node": "TABBTN_1", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_3", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_4", "type": "image", "value": "1", "index": -1, "actions": ["press"]}
+   ],
+   "capability": "trade_chest",
+   "folder": "trade",
+   "game": {
+    "GameInterface.strings.MyCharacterWeightStr": "Вес: 34.5 / 120",
+    "GameInterface.strings.ToCharacterWeightStr": "",
+    "GameInterface.TABLE_LIST.tr1.index": 4,
+    "GameInterface.TABLE_LIST.tr2.index": 1,
+    "GameInterface.TABLE_LIST.tr3.index": 5
+   },
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-0",
+      "label": "Убрать тело",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "chosen": null,
+    "deal": null,
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.yours>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.theirs>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"disabled": false, "id": "TABBTN_1", "label": "<common.all>", "selected": false},
+      {"disabled": false, "id": "TABBTN_2", "label": "<trade.tab_mine>", "selected": false},
+      {"disabled": false, "id": "TABBTN_3", "label": "<trade.tab_here>", "selected": false},
+      {
+       "disabled": false,
+       "icon": "swords",
+       "iconToo": "potion",
+       "id": "TABBTN_4",
+       "label": "<trade.tab_weapons>",
+       "selected": true
+      }
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": ["3", "0"],
+       "disabled": false,
+       "id": "commerce:itemsbox:item:1:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm1"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Лечебное зелье",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["1", "0"],
+       "disabled": false,
+       "id": "commerce:itemsbox:item:5:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm5"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Абордажный тесак",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.take_items>", "reason": "<trade.nothing_there>", "sub": ""},
+    "stats": [{"icon": "weight", "value": "34,5 / 120"}],
+    "subject": null,
+    "title": "Обыск тела"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["send TABLE_LIST#1 activate commerce:itemsbox:item:1:owner:1:role:0", "hold"]
+  },
+  {
+   "name": "the other side's tab with nothing but the money it has none of: an empty list, an empty dock",
+   "like": 0,
+   "with": [
+    {
+     "node": "TABLE_LIST",
+     "type": "choice",
+     "label": "1500\t0\tПесо\t0\t0",
+     "value": "1",
+     "index": 0,
+     "rowId": "commerce:itemsbox:item:4:owner:1:role:0",
+     "actions": ["select", "activate"],
+     "cells": [
+      {"text": "1500"},
+      {"text": "0"},
+      {
+       "text": "Песо",
+       "images": [
+        {
+         "handle": 1,
+         "imageRevision": 1,
+         "width": 32,
+         "height": 32,
+         "source": {"kind": "atlas", "group": "ITEMS_9", "image": "itm4"}
+        }
+       ]
+      },
+      {"text": "0"},
+      {"text": "0"}
+     ],
+     "columnHeaders": ["Предметов", "Общий\nвес", "Наименование предметов", "Общий\nвес", "Предметов"]
+    },
+    {"node": "TABBTN_1", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_2", "type": "image", "value": "0", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_3", "type": "image", "value": "1", "index": -1, "actions": ["press"]},
+    {"node": "TABBTN_4", "type": "image", "value": "0", "index": -1, "actions": ["press"]}
+   ],
+   "capability": "trade_chest",
+   "folder": "trade",
+   "game": {
+    "GameInterface.strings.MyCharacterWeightStr": "Вес: 34.5 / 120",
+    "GameInterface.strings.ToCharacterWeightStr": "",
+    "GameInterface.TABLE_LIST.tr1.index": 4
+   },
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "action-0",
+      "label": "Убрать тело",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "chosen": null,
+    "deal": null,
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.yours>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.theirs>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [
+      {"disabled": false, "id": "TABBTN_1", "label": "<common.all>", "selected": false},
+      {"disabled": false, "id": "TABBTN_2", "label": "<trade.tab_mine>", "selected": false},
+      {"disabled": false, "id": "TABBTN_3", "label": "<trade.tab_here>", "selected": true},
+      {
+       "disabled": false,
+       "icon": "swords",
+       "iconToo": "potion",
+       "id": "TABBTN_4",
+       "label": "<trade.tab_weapons>",
+       "selected": false
+      }
+     ],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "hand",
+     "rows": []
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.take_items>", "reason": "<trade.nothing_there>", "sub": ""},
+    "stats": [{"icon": "weight", "value": "34,5 / 120"}],
+    "subject": null,
+    "title": "Обыск тела"
+   },
+   "modals": [],
+   "events": [],
+   "calls": []
   }
  ]
 }

@@ -19,7 +19,7 @@
 //     the guns' window)}
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep
 //   morale, training, shares (absent: not offered).{label, can, reason}: the game's buttons (training: the crew's)
-//   traits.t<k>.{image, title, name, text}: the ship's own traits as the game describes them (absent: none)
+//   traits.t<k>.{image, title, name, body}: the ship's own traits as the game describes them (absent: none)
 //   alerts.a<k>.{image, title, text, place}: what the game marks of the ship: where she lies (place), what is wrong
 //     with her (absent: none)
 //   supplies.s<k>.{image, name, value}: the ship's supplies as the window writes them (absent: none)

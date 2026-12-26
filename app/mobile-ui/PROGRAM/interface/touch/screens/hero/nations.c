@@ -101,7 +101,6 @@ void TouchNations_Standing(aref game, aref view)
 void TouchNations_Flags(aref game, aref view)
 {
 	view.flagTitle = UiText("nations.flag");
-	view.flagsDisabled = !sti(game.flags);
 	aref flags;
 	makearef(flags, view.flags);
 	for (int k = 0; k < TouchLib_Count(game, "nations"); k++)
@@ -110,7 +109,7 @@ void TouchNations_Flags(aref game, aref view)
 		if (nation.icon != "")
 		{
 			object flag = {id = nation.key, icon = nation.icon, label = nation.label, selected = sti(nation.flown),
-			               disabled = !sti(nation.flag)};
+			               disabled = !sti(nation.flag), reason = nation.reason};
 			aref at = TouchLib_Add(flags, "f");
 			CopyAttributes(at, &flag);
 		}

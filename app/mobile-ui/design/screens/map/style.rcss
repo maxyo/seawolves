@@ -12,10 +12,10 @@ s-map .mp-side { position: absolute; right: 0; top: 0; bottom: 0; }
 /* a colony's own goods stand in two columns (picture and name each); the trade assistant's are rows: the good, its
    profit per unit of weight at the right */
 s-map .mp-goods { display: flex; flex-direction: row; flex-wrap: wrap; }
-s-map .mp-good { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; box-sizing: border-box; width: 50%; height: 30dp; padding-right: 6dp; font-size: @{type.body}dp; color: @{color.ink}; }
+s-map .mp-good { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; box-sizing: border-box; width: 50%; min-height: 30dp; padding-right: 6dp; font-size: @{type.body}dp; color: @{color.ink}; }
 s-map .mp-goods.rows .mp-good { width: 100%; padding-right: 0; }
 s-map .mp-gimg { position: relative; flex: 0 0 auto; width: 28dp; height: 28dp; }
-s-map .mp-gname { flex: 1 1 0; min-width: 0; }
+s-map .mp-gname { flex: 1 1 0; min-width: 0; line-height: 1.1; }
 s-map .mp-gval { flex: 0 0 auto; font-weight: bold; color: @{color.leaf}; }
 s-map .mp-line { font-size: @{type.body}dp; color: @{color.ink}; }
 s-map .mp-siege { padding-bottom: 4dp; font-size: @{type.body}dp; font-weight: bold; color: @{color.wax}; }

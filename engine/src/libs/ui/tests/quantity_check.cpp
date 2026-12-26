@@ -78,6 +78,131 @@ size_t Check(Host &host, const std::string &model, int width, float &narrowest)
     }
     return controls.size();
 }
+
+// The application's files and one page that is only `body`.
+class BodyPage final : public FileSource
+{
+  public:
+    BodyPage(FileSource &pack, std::string body) : pack_(pack), body_(std::move(body))
+    {
+    }
+    bool Read(const std::string &path, std::vector<uint8_t> &out) override
+    {
+        if (path.find("body.rml") == std::string::npos)
+            return pack_.Read(path, out);
+        const std::string page = "<rml><head><link type=\"text/rcss\" href=\"kit.rcss\"/><style>body { font-family: "
+                                 "Lato; width: 100%; height: 100%; }</style>"
+                                 "</head><body>" +
+                                 body_ + "</body></rml>";
+        out.assign(page.begin(), page.end());
+        return true;
+    }
+
+  private:
+    FileSource &pack_;
+    std::string body_;
+};
+
+// A deal over what both sides hold shows what our side will hold with it: the number follows the key's sign, the word
+// over it says the deal, and an end with nothing to move takes no tap.
+void Deals(FileSource &pack)
+{
+    struct Case
+    {
+        const char *what;
+        int value, max;
+        const char *word, *number, *face;
+        bool less_dim, more_dim;
+    };
+    for (const Case &at : {Case{"nothing set", 116, 137, "Hold", "116", "", false, false},
+                           Case{"one sold", 115, 137, "Sell 1", "115", "less", false, false},
+                           Case{"all bought", 137, 137, "Buy 21", "137", "more", false, true},
+                           Case{"all sold, nothing to buy", 0, 116, "Sell 116", "0", "less", true, true}})
+    {
+        Json props = {{"value", at.value},   {"min", 0},           {"max", at.max},   {"zones", true},  {"origin", 116},
+                      {"lessLabel", "Sell"}, {"moreLabel", "Buy"}, {"label", "Hold"}, {"summary", "-"}, {"all", true}};
+        BodyPage files(pack, "<c-quantity id=\"amount\" props='" + props.dump() + "'/>");
+        NoBackend backend;
+        double clock = 0.0;
+        std::string error;
+        std::unique_ptr<Host> host = Host::Create(CheckConfig(files, backend, clock), &error);
+        Expect(host && host->LoadDocument("body.rml"), "the amount alone loads: " + error);
+        if (!host)
+            return;
+        for (int i = 0; i < 3; ++i)
+        {
+            clock += 1.0 / 60.0;
+            host->Frame();
+        }
+        Rml::Element *root = Rml::GetContext(0)->GetRootElement();
+        const auto part = [&](const char *selector) { return root->QuerySelector(selector); };
+        const std::string what = std::string("a deal, ") + at.what + ": ";
+        Rml::Element *face = part("c-quantity .face"), *word = part("c-quantity .cap"),
+                     *number = part("c-quantity .num"), *less = part("c-quantity .all.less"),
+                     *more = part("c-quantity .all.more");
+        Expect(face && word && number && less && more, what + "the control is drawn");
+        if (!face || !word || !number || !less || !more)
+            return;
+        ExpectEqual(word->GetInnerRML(), at.word, what + "the word");
+        ExpectEqual(number->GetInnerRML(), at.number, what + "the number");
+        ExpectEqual(face->GetAttribute<Rml::String>("data-value", ""), at.number, what + "what the keypad starts from");
+        Expect(face->IsClassSet("less") == (std::string(at.face) == "less") &&
+                   face->IsClassSet("more") == (std::string(at.face) == "more"),
+               what + "the colour of the deal");
+        Expect(less->IsClassSet("dim") == at.less_dim && less->HasAttribute("data-disabled") == at.less_dim,
+               what + "the end that sells");
+        Expect(more->IsClassSet("dim") == at.more_dim && more->HasAttribute("data-disabled") == at.more_dim,
+               what + "the end that buys");
+    }
+}
+
+// A game's five categories beside two prices are all in sight on the narrowest phone, each a finger's target.
+void Categories(FileSource &pack)
+{
+    Json filters = Json::array(), cols = Json::array();
+    for (int k = 0; k < 5; ++k)
+        filters.push_back({{"label", "Category"}, {"icon", "chest"}, {"selected", k == 0}});
+    for (const char *label : {"Hold", "Shop", "Verkauf", "Kaufen"})
+        cols.push_back({{"icon", ""}, {"iconTone", ""}, {"label", label}, {"sort", ""}, {"sortable", true}});
+    const Json row = {
+        {"id", "a"}, {"name", "Musket"}, {"image", {{"kind", "item"}}}, {"cells", {"20", "4", "1670", "340"}}};
+    BodyPage files(pack, "<c-trade-list id=\"goods\" dock=\"1\" dense=\"1\" filters='" + filters.dump() + "' cols='" +
+                             cols.dump() + "' rows='" + Json::array({row}).dump() + "'/>");
+    for (const int width : {640, 700, 701, 760, 761, 780, 915})
+    {
+        NoBackend backend;
+        double clock = 0.0;
+        Config config = CheckConfig(files, backend, clock);
+        config.width = width;
+        config.height = 360;
+        std::string error;
+        std::unique_ptr<Host> host = Host::Create(config, &error);
+        Expect(host && host->LoadDocument("body.rml"), "the list alone loads: " + error);
+        if (!host)
+            return;
+        for (int i = 0; i < 4; ++i)
+        {
+            clock += 1.0 / 60.0;
+            host->Frame();
+        }
+        Rml::Element *root = Rml::GetContext(0)->GetRootElement();
+        Rml::ElementList chips;
+        root->QuerySelectorAll(chips, "c-trade-list .tl-chip");
+        const std::string where = "five categories at " + std::to_string(width) + " dp: ";
+        Rml::Element *strip = root->QuerySelector("c-trade-list .tl-chips");
+        Expect(strip && chips.size() == 5, where + "all are drawn");
+        if (!strip)
+            return;
+        const Box place = BoxOf(strip, Rml::BoxArea::Border);
+        for (Rml::Element *chip : chips)
+        {
+            const Box box = BoxOf(chip, Rml::BoxArea::Border);
+            Expect(box.left >= place.left - kRounding && box.right <= place.right + kRounding,
+                   where + Text(box) + " is out of sight of " + Text(place));
+            Expect(box.right - box.left >= 48.0f - kRounding, where + Text(box) + " is a finger's target");
+        }
+    }
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -89,6 +214,8 @@ int main(int argc, char **argv)
     }
     const fs::path models = argv[1];
     std::unique_ptr<FileSource> files = DirectoryFiles(argv[2]);
+    Deals(*files);
+    Categories(*files);
     std::map<std::string, InterfaceModel> recorded; // by file; the states of the engine's own screens do not parse
     for (const fs::directory_entry &entry : fs::directory_iterator(models))
         if (InterfaceModel model; ParseInterfaceModel(Read(entry.path()), model, nullptr))

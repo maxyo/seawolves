@@ -603,6 +603,8 @@ void Main()
 	Items[3].Weight = 0.5;
 	for (int i = 4; i < 7; i++) Items[i].Weight = 0.0;
 	Items[5].Weight = 0.45;
+	for (int item = 0; item < 7; item++) Items[item].id = "chest_item" + item;
+	Items[4].id = "Gold";
 	for (int a = 0; a < 5; a++)
 	{
 		string score = "score" + a;
@@ -728,8 +730,9 @@ void OnLoad()
 #define MAX_LOYALITY 35
 object ChrPerksList;
 object TestPassengers;
-// The window's current slot of its list (character_all.c), which it opens and dismisses: a case's `game` gives it.
-int nCurScrollNum = -1;
+// The window's current slot of its list (character_all.c, shipyard.c), which it opens, dismisses and deals with: the
+// first, unless a case's `game` gives another.
+int nCurScrollNum = 0;
 
 int GetMainCharacterIndex()
 {
@@ -947,7 +950,7 @@ void TestCharacters()
 	TestPerk("Medic", "self", "AdvancedDefense", "");
 	TestPerk("Alchemy", "self", "", "");
 	Characters[1].rank = 4;
-	Characters[1].reputation.authority = 63;
+	Characters[1].reputation.authority = "63.0999985"; // kept in tenths
 	Characters[1].perks.FreePoints_self = 1;
 	Characters[1].perks.FreePoints_ship = 0;
 	Characters[1].perks.FreePoints_self_exp = 340;
@@ -1015,6 +1018,12 @@ int GetMinCrewQuantity(ref chr)
 {
 	if (!CheckAttribute(chr, "Ship.Type")) return 0;
 	return sti(RealShips[sti(chr.Ship.Type)].MinCrew);
+}
+
+int GetMaxCrewQuantity(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return 0;
+	return makeint(GetOptCrewQuantity(chr) * 1.25);
 }
 
 int GetOptCrewQuantity(ref chr)
@@ -1137,6 +1146,7 @@ void TestGoodsOrder()
 	TestHero.TransferGoods.Marsh.Powder = 400;
 	GameInterface.Strings.CurCompanion = "Люггер 'Ласточка'";
 	Goods[33].name = "Powder";
+	Goods[30].name = "Rum";
 	iCurGoodIndex = 33;
 }
 

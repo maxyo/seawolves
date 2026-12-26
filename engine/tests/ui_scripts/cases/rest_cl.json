@@ -326,6 +326,119 @@
      }
     ]
    }
+  },
+  {
+   "name": "hours chosen after a wait until morning: the date is drawn once the hours follow the slider the game moved",
+   "capability": "rest",
+   "game": {
+    "iHourWait": 5
+   },
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "go",
+      "label": "<rest.go>",
+      "reason": "",
+      "variant": "primary",
+      "sub": ""
+     }
+    ],
+    "hours": [
+     {
+      "id": "1",
+      "label": "<rest.h1>",
+      "selected": false
+     },
+     {
+      "id": "3",
+      "label": "<rest.h3>",
+      "selected": false
+     },
+     {
+      "id": "6",
+      "label": "<rest.h6>",
+      "selected": false
+     },
+     {
+      "id": "12",
+      "label": "<rest.h12>",
+      "selected": false
+     },
+     {
+      "id": "24",
+      "label": "<rest.day>",
+      "selected": false
+     }
+    ],
+    "kinds": [
+     {
+      "disabled": false,
+      "id": "night",
+      "label": "<rest.night>",
+      "reason": "",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "morning",
+      "label": "<rest.morning>",
+      "reason": "",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "hours",
+      "label": "<rest.hours>",
+      "reason": "",
+      "selected": true
+     },
+     {
+      "disabled": true,
+      "id": "days",
+      "label": "<rest.days>",
+      "reason": "xxxxxx x xxxxxxx",
+      "selected": false
+     }
+    ],
+    "times": [
+     {
+      "k": "<rest.now>",
+      "v": "1 октября 1654 11:30"
+     },
+     {
+      "k": "<rest.until>",
+      "v": "1 октября 1654 23:30"
+     }
+    ],
+    "title": "<rest.title>"
+   },
+   "modals": [
+    "rest rest-close"
+   ],
+   "events": [
+    [
+     "kinds",
+     "select",
+     "hours"
+    ],
+    [
+     "answer",
+     "applied"
+    ],
+    [
+     "answer",
+     "applied"
+    ]
+   ],
+   "calls": [
+    "send TIME_CHECK#2 toggle 1",
+    "hold",
+    "await",
+    "await"
+   ],
+   "like": 0
   }
  ]
 }

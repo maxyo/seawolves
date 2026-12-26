@@ -667,21 +667,6 @@
     }
    },
    "props": {
-    "tabs": [
-     {
-      "label": "<settings.tab_game>",
-      "selected": true
-     },
-     {
-      "label": "<settings.tab_controls>",
-      "selected": false
-     },
-     {
-      "label": "<settings.tab_sound_graphics>",
-      "selected": false
-     }
-    ],
-    "title": "<settings.title>",
     "columns": [
      {
       "rows": [
@@ -691,14 +676,6 @@
         "key": "sea",
         "kind": "link",
         "label": "<settings.sea_and_map>",
-        "reason": ""
-       },
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
         "reason": ""
        }
       ],
@@ -765,15 +742,43 @@
        }
       ],
       "title": "<settings.markers>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
+       }
+      ],
+      "title": ""
      }
     ],
     "done": {
-     "id": "done",
      "busy": false,
      "disabled": false,
+     "id": "done",
      "label": "<settings.done>",
      "reason": ""
-    }
+    },
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
    },
    "modals": [],
    "events": [
@@ -796,7 +801,7 @@
    ]
   },
   {
-   "name": "the window's page of the sea: the naval combat stepped on, the promotional content switched on",
+   "name": "the window's page of the sea: the naval combat stepped on, a choice of off and on a switch, the promotional content switched on",
    "capability": "settings",
    "model": {
     "schemaVersion": 2,
@@ -1338,21 +1343,6 @@
     }
    },
    "props": {
-    "tabs": [
-     {
-      "label": "<settings.tab_game>",
-      "selected": true
-     },
-     {
-      "label": "<settings.tab_controls>",
-      "selected": false
-     },
-     {
-      "label": "<settings.tab_sound_graphics>",
-      "selected": false
-     }
-    ],
-    "title": "<settings.title>",
     "columns": [
      {
       "rows": [
@@ -1369,22 +1359,20 @@
        {
         "disabled": false,
         "id": "BEST_COURSE",
-        "kind": "stepper",
+        "key": "BEST_COURSE",
+        "kind": "toggle",
         "label": "xxxxxx xxxx",
-        "left": true,
-        "reason": "",
-        "right": true,
-        "text": "xx xxxxxxxxxxxx"
+        "on": false,
+        "reason": ""
        },
        {
         "disabled": false,
         "id": "WORLDMAP_ICONS",
-        "kind": "stepper",
+        "key": "WORLDMAP_ICONS",
+        "kind": "toggle",
         "label": "xxxxxxxxx xxxxxxxxx xxxxxx",
-        "left": true,
-        "reason": "",
-        "right": true,
-        "text": "xxxxxxxxx"
+        "on": true,
+        "reason": ""
        },
        {
         "disabled": false,
@@ -1421,12 +1409,27 @@
      }
     ],
     "done": {
-     "id": "done",
      "busy": false,
      "disabled": false,
+     "id": "done",
      "label": "<settings.done>",
      "reason": ""
-    }
+    },
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
    },
    "modals": [],
    "events": [
@@ -1434,6 +1437,16 @@
      "NAVAL_COMBAT-right",
      "click",
      ""
+    ],
+    [
+     "BEST_COURSE",
+     "change",
+     "1"
+    ],
+    [
+     "WORLDMAP_ICONS",
+     "change",
+     "0"
     ],
     [
      "PROMO_CONTENT_CHECKBOX",
@@ -1444,8 +1457,14 @@
    "calls": [
     "settings open",
     "send RIGHTCHANGE_NAVAL_COMBAT press ",
+    "send RIGHTCHANGE_BEST_COURSE press ",
+    "send LEFTCHANGE_WORLDMAP_ICONS press ",
     "send PROMO_CONTENT_CHECKBOX#0 toggle 1"
-   ]
+   ],
+   "game": {
+    "iBestCourse": 0,
+    "iWorldmapIcons": 1
+   }
   },
   {
    "name": "the controls page turns the window to its controls page",
@@ -2112,21 +2131,6 @@
     }
    },
    "props": {
-    "tabs": [
-     {
-      "label": "<settings.tab_game>",
-      "selected": true
-     },
-     {
-      "label": "<settings.tab_controls>",
-      "selected": false
-     },
-     {
-      "label": "<settings.tab_sound_graphics>",
-      "selected": false
-     }
-    ],
-    "title": "<settings.title>",
     "columns": [
      {
       "rows": [
@@ -2136,14 +2140,6 @@
         "key": "sea",
         "kind": "link",
         "label": "<settings.sea_and_map>",
-        "reason": ""
-       },
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
         "reason": ""
        }
       ],
@@ -2210,15 +2206,43 @@
        }
       ],
       "title": "<settings.markers>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
+       }
+      ],
+      "title": ""
      }
     ],
     "done": {
-     "id": "done",
      "busy": false,
      "disabled": false,
+     "id": "done",
      "label": "<settings.done>",
      "reason": ""
-    }
+    },
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
    },
    "modals": [],
    "events": [
@@ -3276,21 +3300,6 @@
     }
    },
    "props": {
-    "tabs": [
-     {
-      "label": "<settings.tab_game>",
-      "selected": true
-     },
-     {
-      "label": "<settings.tab_controls>",
-      "selected": false
-     },
-     {
-      "label": "<settings.tab_sound_graphics>",
-      "selected": false
-     }
-    ],
-    "title": "<settings.title>",
     "columns": [
      {
       "rows": [
@@ -3300,14 +3309,6 @@
         "key": "sea",
         "kind": "link",
         "label": "<settings.sea_and_map>",
-        "reason": ""
-       },
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
         "reason": ""
        }
       ],
@@ -3374,20 +3375,48 @@
        }
       ],
       "title": "<settings.markers>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
+       }
+      ],
+      "title": ""
      }
     ],
+    "confirm": {
+     "no": "xxx",
+     "question": "xxxx xxxxx?",
+     "yes": "xx"
+    },
     "done": {
-     "id": "done",
      "busy": false,
      "disabled": false,
+     "id": "done",
      "label": "<settings.done>",
      "reason": ""
     },
-    "confirm": {
-     "question": "xxxx xxxxx?",
-     "yes": "xx",
-     "no": "xxx"
-    }
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
    },
    "modals": [
     "confirm confirm-cancel"
@@ -4395,6 +4424,506 @@
     "send RIGHTCHANGE_AUTOSAVE_MOOR press ",
     "send LEFTCHANGE_QUICKSAVES press "
    ]
+  },
+  {
+   "name": "the window's controls page: one camera speed for ashore and at sea, let go at a quarter",
+   "capability": "settings",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 3,
+    "screen": "option_screen",
+    "widgets": [
+     {
+      "node": "BTN_INTERFACE",
+      "type": "button",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_GRAPHICS",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_CONTROLS",
+      "type": "button",
+      "label": "xxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_AUDIO",
+      "type": "button",
+      "label": "xxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_ACCESSIBILITY",
+      "type": "button",
+      "label": "xxxxxxxxxxx xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_OTHER",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_SETTINGS_DEFAULT",
+      "type": "button",
+      "label": "xx xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_OK",
+      "type": "button",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_CANCEL",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "LOC_MOUSE_SENSITIVITY_SLIDE",
+      "type": "slider",
+      "value": "50",
+      "index": -1,
+      "actions": [
+       "set"
+      ],
+      "max": 100
+     },
+     {
+      "node": "SEA_MOUSE_SENSITIVITY_SLIDE",
+      "type": "slider",
+      "value": "50",
+      "index": -1,
+      "actions": [
+       "set"
+      ],
+      "max": 100
+     },
+     {
+      "node": "INVERT_MOUSE_CHECKBOX",
+      "type": "check",
+      "label": "xxxxxxxx",
+      "value": "0",
+      "index": 0
+     }
+    ]
+   },
+   "states": {
+    "appOptions": {
+     "groups": [
+      {
+       "id": "screen",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "ui_scale",
+         "kind": "segment",
+         "label": "Размер интерфейса",
+         "options": [
+          "100%",
+          "115%"
+         ],
+         "values": [
+          100,
+          115
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "hud_transparency",
+         "kind": "segment",
+         "label": "Прозрачность кнопок",
+         "options": [
+          "Нет",
+          "35%",
+          "60%"
+         ],
+         "values": [
+          0,
+          35,
+          60
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "left_handed",
+         "kind": "toggle",
+         "label": "Под левую руку",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "haptics",
+         "kind": "toggle",
+         "label": "Вибрация",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "graphics",
+       "title": "",
+       "tab": "",
+       "options": [
+        {
+         "key": "fx_preset",
+         "kind": "segment",
+         "label": "<settings.graphics_quality>",
+         "options": [
+          "Низкая",
+          "Средняя",
+          "Высокая"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": "Сцена 720 строк"
+        },
+        {
+         "key": "frame_rate",
+         "kind": "segment",
+         "label": "Частота кадров",
+         "options": [
+          "30",
+          "60"
+         ],
+         "values": [
+          30,
+          60
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_quality",
+         "kind": "segment",
+         "label": "Качество текстур",
+         "options": [
+          "Низкое",
+          "Среднее",
+          "Высокое"
+         ],
+         "values": [
+          0,
+          1,
+          2
+         ],
+         "selected": 1,
+         "on": false,
+         "restart": true,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        }
+       ]
+      },
+      {
+       "id": "textures",
+       "title": "Обработка текстур",
+       "tab": "",
+       "options": [
+        {
+         "key": "texture_normal_maps",
+         "kind": "toggle",
+         "label": "Карты нормалей",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": false,
+         "reason": "",
+         "hint": ""
+        },
+        {
+         "key": "texture_height_maps",
+         "kind": "toggle",
+         "label": "Параллакс",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": true,
+         "restart": false,
+         "disabled": true,
+         "reason": "Параллаксу нужны карты нормалей",
+         "hint": ""
+        },
+        {
+         "key": "texture_upscale",
+         "kind": "toggle",
+         "label": "Апскейл текстур ×2",
+         "options": [],
+         "values": [
+          0,
+          1
+         ],
+         "selected": 0,
+         "on": false,
+         "restart": false,
+         "disabled": true,
+         "reason": "Апскейл ×2: устройство ещё проверяется",
+         "hint": ""
+        }
+       ]
+      }
+     ],
+     "cache": {
+      "label": "Кэш · 1,4 ГБ",
+      "hint": "",
+      "display": "Очистить",
+      "disabled": false,
+      "reason": "Кэш пуст",
+      "clear": true
+     }
+    }
+   },
+   "props": {
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "show-sea",
+        "key": "sea",
+        "kind": "link",
+        "label": "<settings.sea_and_map>",
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "show-marks",
+        "key": "marks",
+        "kind": "link",
+        "label": "<settings.markers>",
+        "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
+       }
+      ],
+      "title": ""
+     }
+    ],
+    "done": {
+     "busy": false,
+     "disabled": false,
+     "id": "done",
+     "label": "<settings.done>",
+     "reason": ""
+    },
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
+   },
+   "modals": [],
+   "events": [
+    [
+     "tabs",
+     "select",
+     "1"
+    ],
+    [
+     "build"
+    ],
+    [
+     "LOC_MOUSE_SENSITIVITY_SLIDE",
+     "commit",
+     "25"
+    ]
+   ],
+   "calls": [
+    "settings open",
+    "rebuild",
+    "send LOC_MOUSE_SENSITIVITY_SLIDE set 25",
+    "send SEA_MOUSE_SENSITIVITY_SLIDE set 25"
+   ],
+   "after": {
+    "columns": [
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "id": "LOC_MOUSE_SENSITIVITY_SLIDE",
+        "key": "LOC_MOUSE_SENSITIVITY_SLIDE",
+        "kind": "slider",
+        "label": "<settings.camera_sensitivity>",
+        "reason": "",
+        "value": 50
+       },
+       {
+        "disabled": false,
+        "id": "INVERT_MOUSE_CHECKBOX",
+        "key": "INVERT_MOUSE_CHECKBOX",
+        "kind": "toggle",
+        "label": "xxxxxxxx",
+        "on": false,
+        "reason": ""
+       }
+      ],
+      "title": "<settings.camera>"
+     },
+     {
+      "rows": [
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-ui_scale",
+        "key": "ui_scale",
+        "kind": "segment",
+        "label": "Размер интерфейса",
+        "on": false,
+        "options": [
+         "100%",
+         "115%"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-hud_transparency",
+        "key": "hud_transparency",
+        "kind": "segment",
+        "label": "Прозрачность кнопок",
+        "on": false,
+        "options": [
+         "Нет",
+         "35%",
+         "60%"
+        ],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-left_handed",
+        "key": "left_handed",
+        "kind": "toggle",
+        "label": "Под левую руку",
+        "on": false,
+        "options": [],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       },
+       {
+        "disabled": false,
+        "hint": "",
+        "id": "app-haptics",
+        "key": "haptics",
+        "kind": "toggle",
+        "label": "Вибрация",
+        "on": true,
+        "options": [],
+        "reason": "",
+        "restart": false,
+        "selected": 0
+       }
+      ],
+      "title": "<settings.screen_touch>"
+     }
+    ],
+    "done": {
+     "busy": false,
+     "disabled": false,
+     "id": "done",
+     "label": "<settings.done>",
+     "reason": ""
+    },
+    "tabs": [
+     {
+      "label": "<settings.tab_game>",
+      "selected": false
+     },
+     {
+      "label": "<settings.tab_controls>",
+      "selected": true
+     },
+     {
+      "label": "<settings.tab_sound_graphics>",
+      "selected": false
+     }
+    ],
+    "title": "<settings.title>"
+   }
   }
  ]
 }

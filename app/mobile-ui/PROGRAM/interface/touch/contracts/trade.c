@@ -10,10 +10,12 @@
 //     them), can (a deal can be opened), reason (why not), selected, pack (the pieces a price and weight are for),
 //     weight (one pack's or piece's, as written; "" none), buy, sell (a pack's prices; absent: not traded so),
 //     buyText, sellText (as written), about (what the game's further columns say of it, "" nothing),
-//     type.{word, tone, profit ("buy", "sell": the price that pays here, "" neither)} (absent: plain goods)}
+//     type.{word, tone, profit ("buy", "sell": the price that pays here, "" neither)} (absent: plain goods),
+//     stray (absent: none): the game keeps the row in a tab it does not belong to}
 //   deal (absent: none open).{row (k), edit (an amount can be set), confirm (it can be confirmed), reason, title, text,
 //     amount (what the game's window holds now, as it clamped what was offered: > 0 taken, < 0 given), total (the
-//     money it writes for it, 0 none), weight (as written, "" none), note (what else it says of it, "" nothing), kind
+//     money it writes for it, 0 none), take, give (how much of theirs and ours the window lets go; absent: not asked,
+//     Reach), more, less (why the amount goes no further up or down, "" nothing to say), weight (as written, "" none), note (what else it says of it, "" nothing), kind
 //     (what kind of thing the window says it is, "" nothing), stats.s<k>.{value, image} (its figures there; absent: none)}
 //   next (absent: none).{label, can, reason, icon}: the neighbouring window the game's button leads to (the ships)
 //   money (deals have prices), weighs (deals have a weight), unit (what follows a weight, "" nothing), types (rows
@@ -26,12 +28,14 @@
 //   foot ("" none), footOf (an icon id): a line the window writes under the list, about what the ship holds (how long its
 //     provisions last)
 //   question (absent: none open).{text, yes, no (the answers' captions)}: the game asks before the move asked for
-//   buttons.b<k>.{label, can, reason, whole (it moves every good of the list)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
+//   buttons.b<k>.{label, can, reason, whole (it moves every good of the list), supplies (it sells
+//     what the ship lives on too)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
 //     nothing fits), can, reason}
 extern void TouchAdpTrade_State(aref ui, aref out);
 // The moves; each takes as many of the game's frames as it needs while the screen waits (UiHold).
 extern void TouchAdpTrade_Deal(aref ui, int row);                  // a deal opened on row k
+extern void TouchAdpTrade_Reach(aref ui);                          // the open deal's take and give asked of the window
 extern void TouchAdpTrade_Offer(aref ui, int amount);              // `amount` (< 0 given) offered to the open deal
 extern void TouchAdpTrade_Commit(aref ui, int amount);             // `amount` moved (< 0 given), then the deal again
 extern void TouchAdpTrade_Take(aref ui, int row);                  // all of their stack of row k taken

@@ -28,7 +28,7 @@ struct Admission
 {
     const InterfaceModel *model = nullptr;
     bool accepted = false; // every REQUIRED node is present with its type
-    // REQUIRED nodes that are absent or mistyped: "TABLE_LIST(choice|table; found image), B_OK(button; absent)".
+    // REQUIRED nodes that are absent or mistyped: "TABLE_LIST(choice; found image), B_OK(button; absent)".
     std::string missing;
     std::vector<const Widget *> known;  // KNOWN node with the expected type
     std::vector<const Widget *> extras; // everything else that is not hidden
@@ -36,8 +36,7 @@ struct Admission
     const Widget *One(std::string_view node) const;
     std::vector<const Widget *> All(std::string_view node) const;
     // The rows of a game table. The engine exports a table as its rows, and an empty table as
-    // one "table" widget (no rows, the headers), so a screen can require the table either way:
-    // NodeRule {"TABLE_LIST", "choice|table", true}.
+    // one "table" widget (no rows, the headers): a rule of the type "choice" takes it too.
     std::vector<const Widget *> Rows(std::string_view node) const;
     std::string Label(std::string_view node) const;
 };

@@ -50,7 +50,8 @@ void TouchRepair_Order(aref game, aref actions, string order, string word)
 	if (!CheckAttribute(game, order)) return;
 	aref offer;
 	makearef(offer, game.(order));
-	TouchLib_Button(actions, "all-" + order, UiText(word), "secondary", offer);
+	aref at = TouchLib_Button(actions, "all-" + order, UiText(word), "secondary", offer);
+	if (sti(at.disabled) && at.reason == "") at.reason = UiText("repair.all_sound");
 }
 
 // A part's line: the scale 0…full with the knob at the game's order, a floor at what the part is now and the end the
@@ -61,14 +62,14 @@ void TouchRepair_Part(aref game, aref part, aref at)
 	int state = sti(part.state);
 	int reach = sti(part.reach);
 	bool pieces = sti(part.pieces);
-	bool whole = state >= full;
+	bool whole = state >= full || !sti(game.confirm); // the game's own word goes over a figure a point short of the whole
 	string material = part.material;
 	at.id = part.key;
 	at.icon = "hull";
 	if (part.key == "masts") at.icon = "sail-furled";
 	if (part.key == "sails") at.icon = "sail-full";
 	object q = {value = part.amount, min = 0, max = full, floor = state, label = part.label, unit = "%", summary = "-",
-	            moreReason = "", all = true, allLabel = UiText("repair.full"), disabled = whole || !sti(part.can)};
+	            moreReason = "", all = true, allLabel = UiText("repair.full"), disabled = !sti(part.can)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	if (pieces)
@@ -83,9 +84,22 @@ void TouchRepair_Part(aref game, aref part, aref at)
 		q.ceiling = reach;
 		q.moreReason = UiText("repair.no_" + material);
 	}
-	aref to;
-	makearef(to, at.q);
-	CopyAttributes(to, &q);
+	at.sound = "";
+	if (whole)
+	{
+		if (!pieces) q.summary = TouchLib_Percent(state);
+		else if (full > 0) q.summary = state + " " + q.summary;
+		else q.summary = "";
+		at.sound.label = q.label;
+		at.sound.value = q.summary;
+		at.q = "";
+	}
+	else
+	{
+		aref to;
+		makearef(to, at.q);
+		CopyAttributes(to, &q);
+	}
 	at.short = !whole && (sti(part.reach) < full || sti(game.stock.(material)) == 0);
 	at.takes = "";
 	at.note = UiText("repair.sound");
@@ -94,9 +108,11 @@ void TouchRepair_Part(aref game, aref part, aref at)
 		at.takes = UiText("repair." + material) + " " + part.takes;
 		at.note = UiText("repair.whole");
 	}
-	at.disabled = whole;
-	UiOn(part.key, "change");
-	UiOn(part.key, "commit");
+	if (!whole)
+	{
+		UiOn(part.key, "change");
+		UiOn(part.key, "commit");
+	}
 	// The game leaves the masts down while the hull is too weak to carry them, and says nothing.
 	if (part.key != "masts" || !CheckAttribute(&TouchRepair, "masts")) return;
 	if (UiAnswer() == "waiting") return;
@@ -131,6 +147,12 @@ void TouchRepair_Primary(aref game, aref view)
 	sub = TouchRepair_Takes(sub, "repair.sailcloth", sti(game.takes.sailcloth));
 	object primary = {label = UiText("repair.do"), sub = sub, disabled = !sti(game.confirm) || hours <= 0,
 	                  reason = game.reason, busy = UiPending("primary")};
+	if (sti(primary.disabled) && primary.reason == "")
+	{
+		// The game takes the repair whenever a ship of the squadron has something to mend, and gives no words when not.
+		primary.reason = UiText("repair.choose");
+		if (!sti(game.confirm)) primary.reason = UiText("repair.all_sound");
+	}
 	aref at;
 	makearef(at, view.primary);
 	CopyAttributes(at, &primary);

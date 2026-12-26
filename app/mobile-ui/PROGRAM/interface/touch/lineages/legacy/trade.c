@@ -100,6 +100,13 @@ int TouchLegTrade_Theirs(aref ui, int k)
 	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.other), "the other amount column");
 }
 
+// What our side holds of row k: none of a good only the second list has.
+int TouchLegTrade_Ours(aref ui, int k)
+{
+	if (!TouchLegTrade_InOwn(k)) return 0;
+	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.own), "the own amount column");
+}
+
 // k of the row the game's lists have selected, -1 none.
 int TouchLegTrade_Selected()
 {
@@ -354,8 +361,9 @@ aref TouchLegTrade_Words(aref ui)
 }
 
 string TouchLegTrade_Buttons[2] = {"DELBODY_BUTTON", "SKULL_BUTTON"};
-// Those that move every good of the list at once.
-string TouchLegTrade_Whole[4] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_ALL_BUTTON", "LOOT_GOODS_BUTTON"};
+// Those that move the goods of the whole list at once.
+string TouchLegTrade_Whole[5] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_ALL_BUTTON", "LOOT_GOODS_BUTTON",
+                                 "DROP_ITEMS_BUTTON"};
 
 // The place's buttons, and its take-all: a chest's is hidden by the game, and the engine runs it in one script call.
 void TouchLegTrade_Places(aref model, aref out)
@@ -381,7 +389,22 @@ void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole)
 	aref at = TouchLib_Add(buttons, "b");
 	at.node = node;
 	at.whole = whole;
+	at.supplies = node == "SELL_ALL_BUTTON"; // the game's other sale leaves the ship her supplies
 	TouchLegLib_Button(model, node, at);
+	// Caribbean Legend's «Сбросить» of a chest puts there every item of ours the chest already holds some of
+	if (node == "DROP_ITEMS_BUTTON") at.label = UiText("trade.put_same");
+}
+
+// What the line under the list is about: the games write it of the chosen good, one the ship lives on.
+string TouchLegTrade_FootOf()
+{
+	int k = TouchLegTrade_Selected();
+	if (k < 0) return "food";
+	aref at = TouchLegTrade_At(k);
+	object supplies = {Food = "food", Rum = "rum", Medicament = "medicine"};
+	string good = Goods[sti(at.good)].name;
+	if (!CheckAttribute(&supplies, good)) return "food";
+	return supplies.(good);
 }
 
 // The header's figures as the game writes them: what we carry ("Трюм:\n189 / 199", during a deal the game's figure
@@ -476,6 +499,58 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	}
 	if (CheckAttribute(data, "stats")) TouchLegLib_Figures(model, data.stats, at);
 	TouchLegTrade_Answer(data, model, row, at);
+	TouchLegLib_Reached(model, row.key, at);
+	at.more = "";
+	at.less = "";
+}
+
+// Nothing more fits a load "502 / 270" (the last figure `kind` of the header; false where the window shows none): it is
+// full, or has no more room than one pack takes.
+bool TouchLegTrade_Full(aref out, string kind, float room)
+{
+	int k = TouchLib_Find(out, "figures", "kind", kind);
+	if (k < 0) return false;
+	aref figure = TouchLib_Item(out, "figures", k);
+	string load = figure.value;
+	int slash = findSubStr(load, "/", 0);
+	if (slash < 0) return false;
+	return TouchLib_Last(load) - TouchLib_Last(TouchLib_Cut(load, 0, slash)) <= room;
+}
+
+// Why the open deal goes no further than it has, each way, by the figures the window itself shows (out.deal.more,
+// .less; "" where that side has nothing left, which needs no words): the game only turns an amount down.
+void TouchLegTrade_Reasons(aref out)
+{
+	aref row = TouchLib_Item(out, "rows", sti(out.deal.row));
+	int amount = sti(out.deal.amount);
+	bool money = sti(out.money);
+	string room = "trade.no_carry";
+	if (sti(out.weighs)) room = "trade.no_room";
+	float pack = TouchLib_Last(row.weight);
+	int purse = TouchLib_Find(out, "figures", "kind", "purse");
+	if (sti(row.other) > amount)
+	{
+		string more = "trade.limit";
+		if (TouchLegTrade_Full(out, "carry", pack)) more = room;
+		if (money && CheckAttribute(row, "buy") && purse >= 0)
+		{
+			aref ours = TouchLib_Item(out, "figures", purse);
+			int left = UiAmount(ours.value, "our money");
+			if (amount > 0) left -= sti(out.deal.total);
+			if (left < sti(row.buy)) more = "trade.no_money";
+		}
+		if (TouchLegTrade_Full(out, "carry", 0.0)) more = room;
+		if (money && !CheckAttribute(row, "buy")) more = "trade.no_buy";
+		out.deal.more = UiText(more);
+	}
+	if (sti(row.own) + amount > 0)
+	{
+		string less = "trade.limit";
+		if (TouchLegTrade_Full(out, "place", pack)) less = "trade.no_room_there";
+		else if (CheckAttribute(out, "deal.give") && sti(out.deal.give) == 0) less = "trade.no_give";
+		if (money && !CheckAttribute(row, "sell")) less = "trade.no_sell";
+		out.deal.less = UiText(less);
+	}
 }
 
 // What the window says the item is: its nodes <prefix>1<suffix>, <prefix>2<suffix>…, a word each, as one line.
@@ -603,22 +678,24 @@ int TouchLegTrade_Room(aref model)
 	return room;
 }
 
-// The game's take-all stays pressable when the other side has nothing. Known in the tabs that list all of that side
-// (the binding's `theirs`): in the others the rows are only a part of it.
-bool TouchLegTrade_Bare(aref data, aref out)
+// To Each His Own keeps the money row in every tab: it strays into one that lists what a side holds when that side
+// has none, and into one of other things (the binding's strays.<tab>: "own", "other", "any").
+void TouchLegTrade_Strays(aref data, aref out)
 {
 	for (int t = 0; t < TouchLib_Count(out, "tabs"); t++)
 	{
 		aref tab = TouchLib_Item(out, "tabs", t);
-		if (sti(tab.selected) && !CheckAttribute(data, "theirs." + tab.id)) return false;
+		if (!sti(tab.selected) || !CheckAttribute(data, "strays." + tab.id)) continue;
+		string side = data.strays.(tab.id);
+		for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
+		{
+			aref place = TouchLegTrade_At(k);
+			if (Items[sti(place.good)].id != "Gold") continue;
+			aref row = TouchLib_Item(out, "rows", k);
+			if (side == "any") row.stray = true;
+			else if (sti(row.(side)) == 0) row.stray = true;
+		}
 	}
-	if (!CheckAttribute(data, "theirs")) return false;
-	for (int k = 0; k < TouchLib_Count(out, "rows"); k++)
-	{
-		aref row = TouchLib_Item(out, "rows", k);
-		if (sti(row.other) > 0) return false;
-	}
-	return true;
 }
 
 void TouchAdpTrade_State(aref ui, aref out)
@@ -650,11 +727,13 @@ void TouchAdpTrade_State(aref ui, aref out)
 	if (!sti(out.switch)) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegLib_TabIcons(data, "tabIcons", out);
+	TouchLegTrade_Strays(data, out);
 	TouchLegTrade_Figures(data, model, out);
+	if (open >= 0) TouchLegTrade_Reasons(out);
 	TouchLegTrade_Places(model, out);
 	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
 	out.footOf = "food";
-	if (TouchLegTrade_Bare(data, out)) DeleteAttribute(out, "takeAll");
+	if (sti(data.goods)) out.footOf = TouchLegTrade_FootOf();
 	TouchLegLib_Next(ui, model, out);
 	if (CheckAttribute(data, "loot")) TouchLegTrade_Loot(ui, model, out);
 	object set;
@@ -749,6 +828,14 @@ void TouchAdpTrade_Deal(aref ui, int row)
 	}
 	TouchLegTrade_Cancel(ui);
 	TouchLegTrade_Activate(ui, row);
+}
+
+void TouchAdpTrade_Reach(aref ui)
+{
+	int open = TouchLegTrade_Open(ui);
+	if (open < 0) UiError("trade: the reach of a deal is asked with no amount window open");
+	TouchLegLib_Reach(TouchLegLib_Model(ui), TouchLegTrade_Theirs(ui, open), TouchLegTrade_Ours(ui, open),
+	                  TouchLegTrade_Key(ui, open));
 }
 
 void TouchAdpTrade_Commit(aref ui, int amount)

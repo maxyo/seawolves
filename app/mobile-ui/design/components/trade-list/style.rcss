@@ -102,7 +102,9 @@ c-trade-list .tl-side { flex: 1 1 0; min-width: 0; box-sizing: border-box; paddi
 c-trade-list .tl-side + .tl-side { padding-left: @{space.md}dp; padding-right: 0; border-left: 1dp @{color.brassLine/.3}; }
 c-trade-list .tl-side.off { opacity: 0.5; }
 c-trade-list .tl-price { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6dp; line-height: 24dp; white-space: nowrap; color: @{color.text}; }
-c-trade-list .tl-word { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; color: @{color.textSecond}; }
+c-trade-list .tl-word { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height: 1.15; white-space: normal; color: @{color.textSecond}; }
+/* how many pieces the price is for */
+c-trade-list .tl-pack { display: block; font-size: @{type.caption}dp; line-height: 16dp; color: @{color.textSecond}; }
 c-trade-list .tl-figure { font-size: @{type.title}dp; font-weight: bold; }
 c-trade-list .tl-price.tone-ok { color: @{color.ok}; }
 c-trade-list .tl-price.tone-dim { color: @{color.textMuted}; }
@@ -196,6 +198,15 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-amount { font-size: @{type.caption}dp; }
     c-trade-list .tl-chosen.large .tl-figure { font-size: @{type.title}dp; }
     c-trade-list.dense .tl-head > .tl-hq { margin-left: -6dp; }
+}
+
+/* five categories beside three figure columns: a line of their own over the captions, none is pushed out of sight */
+@media (max-width: @{spec.pricedCrowdBelow}dp) {
+    c-trade-list.prices.crowded .tl-head { flex-wrap: wrap; height: auto; row-gap: 0; }
+    c-trade-list.prices.crowded .tl-chipbox { flex: 0 0 100%; margin: 0; }
+    c-trade-list.prices.crowded .tl-chipbox + .tl-hcol { margin-left: auto; }
+    c-trade-list.prices.crowded .tl-hcol { height: 40dp; }
+    c-trade-list.prices.crowded .tl-chipfade { display: none; }
 }
 
 c-trade-list .tl-expand { box-sizing: border-box; padding: 0 @{spec.padRight}dp 8dp 68dp; }

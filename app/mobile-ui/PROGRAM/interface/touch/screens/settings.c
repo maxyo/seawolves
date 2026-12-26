@@ -159,25 +159,24 @@ void TouchSettings_Columns(aref game, aref columns)
 	TouchSettings_AppRows(TouchSettings_Column(columns, debug.title), "debug");
 }
 
-// The groups that are only a row to another page of the game's window stand together, where the first of them stands.
+// Groups that are only a row to another page of the game's window stand together where they follow each other: the
+// groups keep their order whichever of them the window shows.
 void TouchSettings_Links(aref columns)
 {
-	object spare;
-	string into = "";
-	for (int c = 0; c < GetAttributesNum(columns); c++)
+	for (int c = GetAttributesNum(columns) - 1; c > 0; c--)
 	{
 		aref column = GetAttributeN(columns, c);
-		if (column.title != "") continue;
-		if (into == "") { into = GetAttributeName(column); continue; }
-		aref link = TouchLib_Item(column, "rows", 0);
+		aref before = GetAttributeN(columns, c - 1);
+		if (column.title != "" || before.title != "") continue;
 		aref rows;
-		makearef(rows, columns.(into).rows);
-		aref at = TouchLib_Add(rows, "r");
-		CopyAttributes(at, link);
-		string name = GetAttributeName(column);
-		spare.(name) = "";
+		makearef(rows, before.rows);
+		for (int k = 0; k < TouchLib_Count(column, "rows"); k++)
+		{
+			aref at = TouchLib_Add(rows, "r");
+			CopyAttributes(at, TouchLib_Item(column, "rows", k));
+		}
+		DeleteAttribute(columns, GetAttributeName(column));
 	}
-	for (c = 0; c < GetAttributesNum(&spare); c++) DeleteAttribute(columns, GetAttributeName(GetAttributeN(&spare, c)));
 }
 
 void TouchSettings_View(aref game)

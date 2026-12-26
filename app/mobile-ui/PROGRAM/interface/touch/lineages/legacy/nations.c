@@ -9,8 +9,9 @@
 // <checks><n> the window ticks), node, line (the text node whose line <line> names them)}}, each part optional;
 // people.p<k>.{title (a string key), text (the node of the game's word), gauge}.
 
-// The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; refused.<picture>:
-// a flag the game's cycle did not reach in this opening; said: why the game refused the last tap, until State tells it.
+// The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; walk: the cycle
+// gone round at the opening (from start), reached.<picture>: what it met; refused.<picture>: a flag the game's cycle
+// did not reach in this opening; said: why the game refused the last tap, until State tells it.
 object TouchLegNations;
 
 string TouchLegNations_Candidate(aref model)
@@ -19,12 +20,59 @@ string TouchLegNations_Candidate(aref model)
 	return model.FlagPic.images.i0.image;
 }
 
+// The game names the flags it allows only by its ›: the opening goes once round them, back to the flag it began with. A
+// change under way holds the cycle still.
+void TouchLegNations_Walk(aref ui, string current)
+{
+	if (TouchLegNations_Changing() || !CheckAttribute(ui, "model.RIGHTCHANGE_NATION.offers.press")) return;
+	TouchLegNations.walk = 1;
+	TouchLegNations.start = current;
+	UiSend("RIGHTCHANGE_NATION", "press", "");
+	UiHold();
+	UiAwait();
+}
+
+void TouchLegNations_Walked(string current)
+{
+	string answer = UiAnswer();
+	if (answer == "waiting") return;
+	if (answer == "refused") { DeleteAttribute(&TouchLegNations, "walk"); return; } // the window is closing
+	int presses = sti(TouchLegNations.walk);
+	TouchLegNations.reached.(current) = true;
+	if (current != TouchLegNations.start && presses < MAX_NATIONS)
+	{
+		TouchLegNations.walk = presses + 1;
+		UiSend("RIGHTCHANGE_NATION", "press", "");
+		UiAwait();
+		return;
+	}
+	DeleteAttribute(&TouchLegNations, "walk");
+	if (current != TouchLegNations.start) UiError("nations: the game's flags do not come round to " + TouchLegNations.start);
+	for (int n = 0; n < MAX_NATIONS; n++)
+	{
+		string name = GetNationNameByType(n);
+		if (!CheckAttribute(&TouchLegNations, "reached." + name)) TouchLegNations.refused.(name) = true;
+	}
+}
+
+bool TouchLegNations_Changing()
+{
+	ref hero = GetMainCharacter();
+	return CheckAttribute(hero, "DisableChangeFlagMode");
+}
+
 // The game's answer to the pick's last press: the asked flag reached, the cycle back where it started (the game
 // does not offer it) or another press. SetNewNation skips the flags it does not allow, so a full cycle is at most
 // one press a nation.
 void TouchLegNations_Step(aref ui, string current)
 {
-	if (UiFirst()) DeleteAttribute(&TouchLegNations, "");
+	if (UiFirst())
+	{
+		DeleteAttribute(&TouchLegNations, "");
+		TouchLegNations_Walk(ui, current);
+		return;
+	}
+	if (CheckAttribute(&TouchLegNations, "walk")) { TouchLegNations_Walked(current); return; }
 	if (!CheckAttribute(&TouchLegNations, "asked")) return;
 	string answer = UiAnswer();
 	if (answer == "waiting") return;
@@ -112,10 +160,12 @@ void TouchAdpNations_State(aref ui, aref out)
 	string current = TouchLegNations_Candidate(model);
 	TouchLegNations_Step(ui, current);
 	TouchLegNations_Raised(ui);
+	bool walks = CheckAttribute(&TouchLegNations, "walk");
+	if (walks) current = TouchLegNations.start;
 	out.title = UiOneLine(TouchLegLib_Title(model));
 	TouchLegLib_Sections(model, out);
-	out.flags = false;
-	if (CheckAttribute(model, "RIGHTCHANGE_NATION")) out.flags = UiOffers("RIGHTCHANGE_NATION", "press");
+	bool offered = CheckAttribute(model, "RIGHTCHANGE_NATION.offers.press");
+	bool changing = TouchLegNations_Changing();
 	aref nations;
 	makearef(nations, out.nations);
 	for (int n = 0; n < MAX_NATIONS; n++)
@@ -128,7 +178,11 @@ void TouchAdpNations_State(aref ui, aref out)
 		TouchLegNations_Image(nation, "NATIONS", name);
 		TouchLegNations_Relations(nation, n);
 		nation.flown = name == current;
-		nation.flag = sti(out.flags) && !CheckAttribute(&TouchLegNations, "refused." + name);
+		bool allowed = offered && !CheckAttribute(&TouchLegNations, "refused." + name);
+		nation.flag = allowed && !changing && !walks;
+		nation.reason = "";
+		if (changing) nation.reason = UiText("nations.refusal_wait");
+		else if (!allowed) nation.reason = UiText("nations.refusal_denied");
 	}
 	TouchLegNations_Standing(ui, model, out);
 	TouchLegNations_People(ui, model, out);
@@ -136,15 +190,16 @@ void TouchAdpNations_State(aref ui, aref out)
 	if (raise != "")
 	{
 		out.apply.label = model.(raise).label;
-		out.apply.can = UiOffers(raise, "press");
+		out.apply.can = UiOffers(raise, "press") && !walks;
 		out.apply.reason = model.(raise).reason;
 		// the ship flies the hero's nation: raising it again would only take the time the game lets no other be raised
 		ref hero = GetMainCharacter();
-		if (sti(out.apply.can) && current == GetNationNameByType(sti(hero.nation)))
+		if (current == GetNationNameByType(sti(hero.nation)))
 		{
 			out.apply.can = false;
 			out.apply.reason = UiText("nations.flag_flown");
 		}
+		else if (!sti(out.apply.can) && !walks && out.apply.reason == "") out.apply.reason = UiText("nations.refusal_now");
 	}
 	out.said = "";
 	if (CheckAttribute(&TouchLegNations, "said")) out.said = UiText("nations.refusal_" + TouchLegNations.said);

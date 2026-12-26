@@ -187,6 +187,9 @@ class CINODE
     // Why the last MobileApply returned false, when the node says (XINTERFACE logs it with the refusal);
     // a node that sets it clears it at the start of every MobileApply.
     std::string mobileRefusal_;
+    // The scripts' part of a command the touch UI has carried out itself: ievnt_command now, the ini's own event of
+    // the command after the scripts' next "frame", as for a mouse click (a window's frame handler reads the node first).
+    void RaiseCommand(int code);
 #endif
     virtual void Draw(bool bSelected, uint32_t Delta_Time) = 0;
     virtual bool Init(INIFILE *ini1, const char *name1, INIFILE *ini2, const char *name2, VRenderer *rs,

@@ -1,4 +1,5 @@
 #include "xi_check_buttons.h"
+#include "../mobile_check.hpp"
 
 #include "string_compare.hpp"
 #include "xi_util.h"
@@ -576,10 +577,7 @@ void CXI_CHECKBUTTONS::MobileCollect(std::vector<MobileWidget> &widgets) const
 }
 bool CXI_CHECKBUTTONS::MobileApply(const storm::ui::Action &action)
 {
-    if (!m_bUse || !m_bClickable || m_bLockedNode || m_bLockStatus ||
-        action.verb != "toggle" || action.index < 0 || action.index >= static_cast<int>(m_aButton.size()) ||
-        m_aButton[action.index]->bDisable || (action.value != "0" && action.value != "1")) return false;
-    SetCheckToButton(action.index, action.value == "1"); return true;
+    return MobileCheckApply(*this, action);
 }
 
 #endif

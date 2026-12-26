@@ -3,7 +3,7 @@
 // each place: its captain, class and price; a game that hides it with one ship shows that ship alone), the yard's
 // TABLE_SHIPYARD, the card's figures TABLE_OTHER, the deals BUTTON_BUY / BUTTON_SELL / BUTTON_REPAIR, and the windows
 // the game opens over them: its question (MSG_WINDOW, or the popup of the common question sets, with what a deal
-// costs, a trade-in's difference included), REPAIR_WINDOW (amount arrows, or a check per part), the captain's
+// costs, a trade-in's difference included), REPAIR_WINDOW (its parts: contracts/shipyard_repair.c), the captain's
 // OFFICERS_WINDOW, the guns' CANNONS_WINDOW and a look window (PAINT_*, as a question without a deal). A window is
 // open while its nodes are in the model. data: title, money, caption, repairPrice (the candidates of the nodes of
 // each). Implements contracts/shipyard.c.
@@ -76,6 +76,18 @@ void TouchAdpShipyard_State(aref ui, aref out)
 		TouchLegShipyard_Button(model, "sell", "BUTTON_SELL", tradeIn, deals);
 	}
 	TouchLegShipyard_Window(ui, out);
+	out.taken = CheckAttribute(out, "window") || TouchLegShipyard_Taken(model);
+}
+
+// Whether the game holds the place its scroll shows chosen: shipyard.c ProcessFrame takes it into nCurScrollNum in its
+// next frame, while the scroll is the current node, and deals with that one. (Its windows use the number for lists of
+// their own.)
+bool TouchLegShipyard_Taken(aref model)
+{
+	int k = TouchLegLib_Selected(model, "SHIPS_SCROLL");
+	if (k < 0) return true; // a window without the scroll: our one ship
+	aref row = TouchLib_Item(model, "SHIPS_SCROLL.rows", k);
+	return UiGameInt("nCurScrollNum") == sti(row.index);
 }
 
 // Our one ship when the game hides the scroll (it shows the shipyard's card of it): the hero's, always the chosen
@@ -377,9 +389,7 @@ void TouchLegShipyard_Window(aref ui, aref out)
 		window.price = TouchLib_Trim(TouchLegLib_Label(model, TouchLegLib_Exit(model, ui.data.repairPrice)));
 		aref parts;
 		makearef(parts, window.parts);
-		TouchLegShipyard_Part(model, "hull", "H", "Hull", parts);
-		TouchLegShipyard_Part(model, "sails", "S", "Sails", parts);
-		if (CheckAttribute(model, "CHECKBOX_CANNONS")) TouchLegShipyard_Part(model, "cannons", "C", "Cannons", parts);
+		TouchAdpShipyardRepair_Parts(ui, model, parts);
 		window.time = TouchLib_Trim(TouchLegLib_Label(model, "REPAIR_TIME_TEXT"));
 		TouchLegLib_ButtonAs(model, "REPAIR_ALL", window, "all");
 	}
@@ -396,37 +406,6 @@ void TouchLegShipyard_Window(aref ui, aref out)
 		window.port = TouchLib_Trim(TouchLegLib_Label(model, "CANNONS_QTY_L"));
 		window.starboard = TouchLib_Trim(TouchLegLib_Label(model, "CANNONS_QTY_R"));
 	}
-}
-
-// The check of a part where the repair window has checks.
-string TouchLegShipyard_Check(string key)
-{
-	object checks = {hull = "CHECKBOX_HULL", sails = "CHECKBOX_SAILS", cannons = "CHECKBOX_CANNONS"};
-	return checks.(key);
-}
-
-// A part of the repair as RepairStatShow writes it ("55%": what it is and what the order adds), or a check of the part
-// (all or none: 100 or 0), named by its figure.
-void TouchLegShipyard_Part(aref model, string key, string node, string figure, aref parts)
-{
-	string qty = "REPAIR_QTY_" + node;
-	string check = TouchLegShipyard_Check(key);
-	object part = {key = key, label = "", whole = false, amount = 0};
-	if (CheckAttribute(model, qty)) part.amount = UiAmount(model.(qty).label, qty);
-	else
-	{
-		if (!CheckAttribute(model, check)) UiError("shipyard: the repair window has neither " + qty + " nor " + check);
-		part.whole = true;
-		if (model.(check).value == "1") part.amount = 100;
-		part.label = TouchLib_Trim(model.(check).label);
-	}
-	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
-	{
-		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		if (row.id == figure && !sti(part.whole)) part.label = TouchLegLib_Cell(row, 1);
-	}
-	aref at = TouchLib_Add(parts, "p");
-	CopyAttributes(at, &part);
 }
 
 void TouchAdpShipyard_Fleet(aref ui, int ship)
@@ -454,27 +433,12 @@ void TouchAdpShipyard_Deal(aref ui, string key)
 	UiSend(nodes.(key), "press", "");
 }
 
-// The arrows of a part move its order by one a press (shipyard.c ProcessCommandExecute: a click is ±1) and
-// ClickRepairArror stops them where the purse or the part ends; the build shows where it stopped.
 void TouchAdpShipyard_Repair(aref ui, int part, int amount)
 {
 	object state;
 	TouchAdpShipyard_State(ui, &state);
 	if (!CheckAttribute(&state, "window.parts")) UiError("shipyard: no repair window is open");
-	aref at = TouchLib_Item(&state, "window.parts", part);
-	int shown = sti(at.amount);
-	string check = TouchLegShipyard_Check(at.key);
-	if (CheckAttribute(ui, "model." + check))
-	{
-		// A check repairs its part whole or not at all: toggled when the order asked differs from it.
-		if ((amount > 0) != (shown > 0)) UiSend(check, "toggle", "");
-		return;
-	}
-	string node = "H";
-	if (at.key == "sails") node = "S";
-	string arrow = "REPAIR_RIGHT_" + node;
-	if (amount < shown) arrow = "REPAIR_LEFT_" + node;
-	for (int i = 0; i < abs(amount - shown); i++) UiSend(arrow, "press", "");
+	TouchAdpShipyardRepair_Order(TouchLegLib_Model(ui), TouchLib_Item(&state, "window.parts", part), amount);
 }
 
 void TouchAdpShipyard_RepairAll(aref ui)

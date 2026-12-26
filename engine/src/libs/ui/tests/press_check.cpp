@@ -236,12 +236,22 @@ static void AddSliders(const fs::path &pack, Json &components)
         "tag": "c-ends", "behaviors": ["press"], "constants": {"pressRoot": false},
         "props": {"value": {"type": "int", "default": 0}, "min": {"type": "int", "default": 0}, "max": {"type": "int", "default": 100},
                   "ceiling": {"type": "json", "default": null, "shape": {"$null": "int"}}},
-        "template": "<div data-action=\"change\" data-step=\"-1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value <= min }}\" data-reason=\"least\" style=\"position: absolute; left: 0; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"change\" data-ask=\"100\" data-ask-sign=\"-1\" data-value=\"{{ 100 - value }}\" style=\"position: absolute; left: 60dp; top: 0; width: 80dp; height: 60dp;\">{{value}}</div><div id=\"ends-plus\" data-action=\"change\" data-step=\"1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value >= or(ceiling, max) }}\" data-reason=\"most\" style=\"position: absolute; left: 140dp; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"inc\" data-repeat=\"\" style=\"position: absolute; left: 240dp; top: 0; width: 60dp; height: 60dp;\"></div>"})"));
+        "template": "<div data-action=\"change\" data-step=\"-1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value <= min }}\" data-reason=\"least\" style=\"position: absolute; left: 0; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"change\" data-ask=\"\" data-value=\"{{ value }}\" style=\"position: absolute; left: 60dp; top: 0; width: 80dp; height: 60dp;\">{{value}}</div><div id=\"ends-plus\" data-action=\"change\" data-step=\"1\" data-repeat=\"1,10,100\" data-disabled?=\"{{ value >= or(ceiling, max) }}\" data-reason=\"most\" style=\"position: absolute; left: 140dp; top: 0; width: 60dp; height: 60dp;\"></div><div data-action=\"inc\" data-repeat=\"\" style=\"position: absolute; left: 240dp; top: 0; width: 60dp; height: 60dp;\"></div>"})"));
     Write(pack / "ends.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: "
                              "400dp; }</style></head><body><div id=\"ends-page\" style=\"display: block; position: "
                              "absolute; left: 0; top: 0; width: 800dp; height: 300dp; overflow-y: auto;\"><div "
                              "style=\"display: block; position: relative; height: 1000dp;\"><c-ends id=\"ends\" "
                              "value=\"5\" max=\"2000\" ceiling=\"1234\"/></div></div></body></rml>");
+    // A note that is a button only while its text is cut.
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-cut-note", "behaviors": ["press"], "constants": {"pressCut": true},
+        "props": {"text": {"type": "text", "default": ""}},
+        "template": "<ui-clamp style=\"display: block;\" lines=\"1\" text=\"{{text}}\"/>"})"));
+    Write(pack / "cut-notes.rml",
+          "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: 400dp; } c-cut-note "
+          "{ display: block; width: 200dp; height: 60dp; }</style></head><body><c-cut-note id=\"whole\" text=\"In "
+          "order\"/><c-cut-note id=\"cut\" text=\"A text far too long for the one line it is given here\"/>"
+          "</body></rml>");
     // The amount two components deep, as the trade screen passes its deal on (screen, list, amount).
     components["components"].push_back(Json::parse(R"({
         "tag": "c-ends-list", "props": {"deal": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "max": "int"}}}},
@@ -286,7 +296,8 @@ static void WriteStoreDocuments(const fs::path &pack)
           // a figure under its caption, as the header's: a boundary that alone fills the row its box is in
           "<div id=\"labelled\" rmlui-layout-boundary=\"\" style=\"display: flex; flex-direction: column; align-items: "
           "flex-end; flex: 0 0 auto;\"><div>Hold</div><div style=\"display: flex; flex-direction: row; align-items: "
-          "center;\"><div id=\"figure\" rmlui-layout-boundary=\"\" style=\"white-space: nowrap;\">0 / 5 000</div></div></div>"
+          "center;\"><div id=\"figure\" rmlui-layout-boundary=\"\" style=\"white-space: nowrap;\">0 / 5 "
+          "000</div></div></div>"
           "</div></body></rml>");
     Write(pack / "outer.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                               "height: 400dp; }</style></head><body><c-outer id=\"outer\" label=\"Store\" "
@@ -1432,13 +1443,13 @@ struct PressRun
                "held, it repeats at one pace, and lifting adds none (" + std::to_string(each) + ")");
 
         Tap(100, 30);
-        Expect(asked && asked->numeric && asked->text == "95" && asked->width == 80 && clicks.empty(),
+        Expect(asked && asked->numeric && asked->text == "5" && asked->width == 80 && clicks.empty(),
                "a tap on the number asks the keypad, over it, with what it shows");
         if (!asked)
             return;
         host->SubmitText(asked->token, "40", true);
         Frames(0.05);
-        Expect(clicks == std::vector<std::string>{"ends change 60"}, "the number typed replaces the one shown");
+        Expect(clicks == std::vector<std::string>{"ends change 40"}, "the number typed replaces the one shown");
         for (const auto &[text, accepted] : {std::pair{"7", false}, {"", true}, {"1x", true}})
         {
             Tap(100, 30);
@@ -1447,9 +1458,17 @@ struct PressRun
         host->SubmitText(asked->token, "8", true);
         Expect(clicks.empty(), "a keypad put away, an answer that is no number and a second one change nothing");
         Tap(100, 30);
-        host->SubmitText(asked->token, "-5000", true);
+        host->SubmitText(asked->token, "5000", true);
         Expect(clicks == std::vector<std::string>{"ends change 1234"}, "a number too large is the most there is");
         config.on_text_request = nullptr;
+
+        Expect(host->LoadDocument("cut-notes.rml"), "the notes load");
+        Frames(0.1);
+        clicks.clear();
+        Tap(50, 20);
+        Expect(clicks.empty(), "a note shown whole has nothing to open");
+        Tap(50, 80);
+        Expect(clicks == std::vector<std::string>{"cut click"}, "a cut one opens");
 
         // The game turns a step down at once: the screen's figures go 0, 1, 0 within one frame, and the amount the
         // finger set two components deep goes back too.
@@ -1464,8 +1483,8 @@ struct PressRun
         {
             down(170);
             Expect(clicks == std::vector<std::string>{"deep-ends change 1"}, std::string(turn) + " is offered");
-            for (const char *dock : {R"({"dock": {"deal": {"value": 1, "max": 21}}})",
-                                     R"({"dock": {"deal": {"value": 0, "max": 21}}})"})
+            for (const char *dock :
+                 {R"({"dock": {"deal": {"value": 1, "max": 21}}})", R"({"dock": {"deal": {"value": 0, "max": 21}}})"})
                 Expect(storm::ui::tools::SetProps(*host, "deep", dock), "the screen is given its figures");
             up(170);
             Expect(shown() == "0", std::string(turn) + " leaves the game's amount (" + shown() + ")");
@@ -1609,6 +1628,7 @@ struct PressRun
             top = open(19);
             Expect(near(top, 820.0f), "the last row opens: the list goes to its end, no fade to clear (" +
                                           std::to_string(top) + ", want 820)");
+            Expect(!list->IsClassSet("scroll-below"), "the scroll's last step at the end takes the fade away");
             top = open(0);
             Expect(near(top, 0.0f),
                    "a row above the view opens: its top comes to the top edge (" + std::to_string(top) + ")");

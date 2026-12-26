@@ -294,6 +294,8 @@ void TouchLegMap_Colony(aref model, aref data, aref out)
 		{
 			at = GetAttributeN(&values, k);
 			fact.v = at.text;
+			string figure = TouchLib_Trim(at.text);
+			if (figure == "" + sti(figure)) fact.v = TouchLib_Thousands(sti(figure)); // not a date's or a word's digits
 		}
 	}
 	colony.factsTitle = TouchLegLib_Label(model, "COLONY_INFO_LABEL");

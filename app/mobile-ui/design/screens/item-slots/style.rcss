@@ -4,8 +4,10 @@ s-item-slots { display: flex; flex-direction: row; flex-wrap: wrap; align-conten
 s-item-slots .is-slot { position: relative; flex: 0 0 auto; width: 54dp; height: 54dp; box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
 s-item-slots .is-slot.empty { background-color: @{color.black/.26}; shadow: @{color.black/.5} 0 1dp 3dp 0 inset, @{color.brassLine/.22} 0 0 0 1dp inset; }
 s-item-slots .is-slot.empty c-icon { opacity: 0.75; }
-/* a glyph with colours of its own (a ruby, an amulet) is no brighter than the plain ones */
-s-item-slots .is-slot.empty.own c-icon { opacity: 0.35; }
+/* a glyph with colours of its own (a ruby, an amulet, the lantern's flame) is as grey and as dim as the plain ones: a
+   slot in colour looks taken */
+s-item-slots .is-slot.empty.own c-icon { opacity: 0.45; filter: grayscale(1); }
+s-item-slots .is-slot.empty.lit c-icon { filter: grayscale(1); }
 s-item-slots .is-pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; shadow: @{color.black/.55} 0 2dp 4dp 0; }
 s-item-slots .is-pic.image-missing { background-color: @{color.dangerFill/.4}; }
 s-item-slots .is-pic.hidden { opacity: 0.45; }

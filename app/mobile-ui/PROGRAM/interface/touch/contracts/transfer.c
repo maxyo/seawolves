@@ -14,7 +14,7 @@
 //   pages (absent: the goods are one list).t<k>.{label, selected, can}: the goods and the guns of the holds apart
 //   crewTab (absent: the window has no crew).{can, reason}; crew (absent: closed).{ours, theirs (men),
 //     take, give (a move each way is possible now), notes (our ship's, as the crew contract's), ship, other: our crew
-//     and theirs .{least, most (the men the ship sails with and holds, 0 unknown), groups.g<k>.{key, label, value,
+//     and theirs .{least, most (the men the ship sails with and is meant for, 0 unknown), holds (at the most), groups.g<k>.{key, label, value,
 //     word}, morale, moraleWord} as TouchLib_Crews takes them}
 //   question (absent: none).{kind ("hire": the defectors, "crew": the prisoners' fate, "captain": the surrendered
 //     captain's, "ship": a ship we leave, "ask", "message"), leave ("sink", "release": what leaving the ship does),
