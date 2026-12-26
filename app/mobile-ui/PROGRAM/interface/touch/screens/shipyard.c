@@ -534,11 +534,19 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 		at.id = key;
 		at.label = part.label;
 		at.on = false;
+		at.disabled = false;
+		at.state = "";
+		at.price = "";
 		at.q = "";
 		UiOn(key, "change");
 		if (sti(part.whole))
 		{
 			at.on = sti(part.amount) > 0;
+			at.disabled = sti(part.sound);
+			at.price = TouchShipyard_Price(part.price);
+			at.state = part.state;
+			if (sti(part.sound)) at.state = UiText("repair.sound");
+			else if (sti(part.percent) >= 0) at.state = UiText("repair.now") + " " + TouchLib_Percent(sti(part.percent));
 			if (sti(part.amount) > 0) ordered = true;
 			continue;
 		}

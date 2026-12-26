@@ -434,6 +434,10 @@ void TestShip()
 	makeref(xi_refCharacter, Characters[1]);
 	makeref(refCharacter, Characters[1]);
 	TestKeeper.Ship.Type = 1;
+	TestRepair.hull = 60.7;
+	TestRepair.sails = 86;
+	TestRepair.guns = 0.4;
+	TestRepair.gunsCost = 900;
 	makeref(refNPCShipyard, TestKeeper);
 	GameInterface.TABLE_CREW.userdata.exp = 70;
 	GameInterface.SHIP_ALERT_PICTURE_BG.userdata.alertType = "where_is_my_ship";
@@ -696,4 +700,48 @@ void TestDiceWindow()
 	}
 	DiceState.Hero.Result.Type = "";
 	DiceState.Comp.Result.Type = "";
+}
+
+// The repair window's part of shipyard.c: what a part is now, what the window takes for the parts it has ordered (its
+// checks, here TestRepair.<part>), the guns' whole repair. A case's `game` sets them.
+object TestRepair;
+object TestYardStore;
+
+float GetHullPercent(ref chr)
+{
+	return stf(TestRepair.hull);
+}
+
+float GetSailPercent(ref chr)
+{
+	return stf(TestRepair.sails);
+}
+
+float CAN_GetMostDamagedBortHealth(ref chr)
+{
+	return stf(TestRepair.guns);
+}
+
+int CAN_HumanCannonsHealthLevel(float health)
+{
+	if (health < 0.5) return 1;
+	return 3;
+}
+
+int GetAllCannonsRepairCost(ref chr, ref storeNPC)
+{
+	return sti(TestRepair.gunsCost);
+}
+
+ref ShipyardGetStore()
+{
+	return &TestYardStore;
+}
+
+int ShipyardGetRepairQuote(ref quote)
+{
+	quote.hull = 2400;
+	quote.sails = 1580;
+	quote.cannons = 0;
+	return 3980;
 }

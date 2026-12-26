@@ -5500,7 +5500,10 @@
         "summary": "-",
         "unit": "%",
         "value": 50
-       }
+       },
+       "disabled": false,
+       "price": "",
+       "state": ""
       },
       {
        "id": "sails",
@@ -5519,7 +5522,10 @@
         "summary": "-",
         "unit": "%",
         "value": 70
-       }
+       },
+       "disabled": false,
+       "price": "",
+       "state": ""
       }
      ],
      "title": "Ремонт",

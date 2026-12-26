@@ -23,9 +23,8 @@
 //   window (absent: none of the game's is open).{kind, title, text, ok.{label, can, reason}, cancel.{label, can}}:
 //     "confirm" (the game asks before a deal, `text` its question with what it costs; deal: the deal it asks about,
 //       "buy" or "sell", "" another question);
-//     "repair" (parts.p<k>.{key, label, whole (a part repaired whole or not at all), amount (as the order leaves it, in
-//       percent; whole: 100 ordered, 0 not)}, price (the order's), time (what it takes, "" where the window does not
-//       say it), all.{label, can, reason} the game's whole repair, absent where it has none);
+//     "repair" (parts as contracts/shipyard_repair.c gives them, price (the order's), time (what it takes, "" where
+//       the window does not say it), all.{label, can, reason} the game's whole repair, absent where it has none);
 //     "captain" (the captain choice as TouchLib_Captains takes it: name, candidates, facts, skills, appoint);
 //     "guns" (plan (an image), bow, stern, port, starboard: the guns of each side)
 extern void TouchAdpShipyard_State(aref ui, aref out);

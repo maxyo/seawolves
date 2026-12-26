@@ -273,6 +273,8 @@
 - Обмен с кораблём: сколько матросов переманить, предлагается верно, а не больше, чем согласны перейти.
 - Назначение капитана на корабль: все семь морских навыков и сведения о выбранном видны сразу, без прокрутки.
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
+- Caribbean Legend: в окне починки на верфи видно, в каком состоянии корпус, паруса и орудия и сколько стоит каждая
+  выбранная часть; что чинить не нужно, приглушено.
 - Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
   есть на борту. Кнопка «Весь корабль» заказывает всё сразу; если мачты не поставить из-за слабого корпуса, экран так и
   говорит.
@@ -617,6 +619,8 @@
 - Appointing a ship's captain: all seven ship skills of the chosen one and what is known of him are in view at once.
 - Caribbean Legend: the shipyard opens in the new look, with the sum of the purchase after the exchange as the game
   counts it.
+- Caribbean Legend: the shipyard's repair window shows the state of the hull, the sails and the guns and what each chosen
+  part costs; a part that needs no repair is dimmed.
 - Self repair: the hull, the masts and the sails show at once how much material they need in all and how far what is
   aboard will do. "Whole ship" orders everything at once; when the hull is too weak to carry the masts, the screen says so.
 - Alchemy opens on what can be made; those recipes stand first, with how many batches. Every component shows how much is

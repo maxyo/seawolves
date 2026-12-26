@@ -72,6 +72,7 @@
     {"file": "interface/touch/contracts/items.c"},
     {"file": "interface/touch/contracts/ship_figures.c"},
     {"file": "interface/touch/contracts/shipyard.c"},
+    {"file": "interface/touch/contracts/shipyard_repair.c"},
     {"file": "interface/touch/contracts/table.c"},
     {"file": "interface/touch/contracts/transfer.c"},
     {"file": "interface/touch/contracts/ship.c"},
@@ -755,8 +756,18 @@
         }
       ]
     },
+    {"file": "interface/touch/lineages/legacy/shipyard_repair.c", "provides": ["adapter:shipyard_repair"]},
+    {
+      "file": "interface/touch/lineages/cl/shipyard_repair.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/shipyard_repair.c", "provides": ["adapter:shipyard_repair"],
+      "requires": [
+        "fn:GetCharacter/1", "fn:GetHullPercent/1", "fn:GetSailPercent/1", "fn:CAN_GetMostDamagedBortHealth/1",
+        "fn:CAN_HumanCannonsHealthLevel/1", "fn:GetAllCannonsRepairCost/2"
+      ]
+    },
     {
       "file": "interface/touch/lineages/legacy/shipyard.c",
+      "uses": ["adapter:shipyard_repair"],
       "requires": ["var:GameInterface"],
       "provides": ["adapter:shipyard"],
       "binds": [
