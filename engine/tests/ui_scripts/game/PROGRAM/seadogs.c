@@ -948,7 +948,7 @@ void TestCharacters()
 	TestPerk("Medic", "self", "AdvancedDefense", "");
 	TestPerk("Alchemy", "self", "", "");
 	Characters[1].rank = 4;
-	Characters[1].reputation.authority = 63;
+	Characters[1].reputation.authority = "63.0999985"; // kept in tenths
 	Characters[1].perks.FreePoints_self = 1;
 	Characters[1].perks.FreePoints_ship = 0;
 	Characters[1].perks.FreePoints_self_exp = 340;

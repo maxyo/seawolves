@@ -42,7 +42,7 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 		if (CheckAttribute(chr, "reputation.authority"))
 		{
 			if (!named) at.standing.caption = XI_ConvertString("Authority");
-			at.standing.value = chr.reputation.authority;
+			at.standing.value = sti(chr.reputation.authority); // (whole, as the game shows it)
 			at.standing.authority = true;
 		}
 		return;

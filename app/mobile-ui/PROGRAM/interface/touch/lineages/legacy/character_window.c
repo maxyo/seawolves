@@ -74,7 +74,7 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 	{
 		if (CheckAttribute(chr, "reputation.authority"))
 		{
-			card.standing.value = chr.reputation.authority;
+			card.standing.value = sti(chr.reputation.authority); // (whole, as the game shows it)
 			card.standing.authority = true;
 		}
 		return;

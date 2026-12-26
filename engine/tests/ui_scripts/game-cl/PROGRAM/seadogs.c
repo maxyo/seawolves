@@ -772,7 +772,7 @@ void TestAbilitiesWindow()
 	Characters[2].rank = 3;
 	Characters[3].rank = 2;
 	Characters[1].chr_ai.energy = 100;
-	Characters[1].reputation.authority = "Unknown";
+	Characters[1].reputation.authority = "49.9000015"; // kept in tenths
 	Characters[1].perks.FreePoints_self = 0;
 	Characters[1].perks.FreePoints_ship = 0;
 	Characters[1].TestPerks.fasthands = 1;
