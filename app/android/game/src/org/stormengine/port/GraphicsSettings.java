@@ -43,7 +43,8 @@ final class GraphicsSettings {
         int count = 0;
         int[] offered = new int[AppNames.STEPS_UI_SCALE.length];
         for (int scale : AppNames.STEPS_UI_SCALE)
-            if (scale <= AppNames.DEFAULT_UI_SCALE || shortDp * 100f / scale >= AppNames.UI_MIN_LAYOUT_DP)
+            if (scale <= AppNames.DEFAULT_UI_SCALE
+                    || shortDp * 100f / scale >= AppNames.UI_MIN_LAYOUT_DP)
                 offered[count++] = scale;
         return Arrays.copyOf(offered, count);
     }
