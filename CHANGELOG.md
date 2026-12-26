@@ -332,6 +332,7 @@
 - Телефон: переключатель контрабанды в списке закупок ждёт «Сохранить», как и количества; «Отмена» возвращает его.
 - Телефон, Caribbean Legend: в настройках игры разделы стоят в одном порядке, какой бы из них ни был открыт, «Лучший
   курс» и «Индикация квестовых эскадр» стали переключателями, а у скорости камеры один ползунок.
+- Телефон, энциклопедия: выбранный раздел всегда виден целиком, а не в тени у края списка.
 
 **English**
 
@@ -679,6 +680,7 @@
 - Phone: the contraband switch of the purchase list waits for «Save», as the amounts do; «Cancel» puts it back.
 - Phone, Caribbean Legend: the sections of the game's settings keep one order whichever of them is open, the best
   course and the quest squadrons' marks are switches, and the camera's speed has one slider.
+- Phone, encyclopedia: the chosen section is always in full view, not in the shade at the list's edge.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

@@ -11,6 +11,7 @@
     "article": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "tags": "text", "image": {"$of": "c-row-image.image"}, "parts": [{"text": "text", "head": "bool"}], "more": "text"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   },
+  "behaviors": ["reveal"],
   "constants": {
     "narrowBelow": 720,
     "signless": 1000,

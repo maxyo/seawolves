@@ -761,9 +761,9 @@ bool HostImpl::Prepare(double &delay)
     // it failing too closes the interface or turns the scene off (no third pass is needed).
     for (int pass = 0; pass < 2 && TakeComponentFailures(); ++pass)
         UpdateContext();
-    // Scroll edges move only with a layout, a touch or a scroll in motion: the walk over
+    // Scroll edges move only with a layout, a touch or a scroll in motion (its last step too): the walk over
     // every element is skipped on frames without any of them.
-    const bool moved = changed_ || counters_.laid_out > 0 || context_->GetNextUpdateDelay() <= 0.0;
+    const bool moved = changed_ || animated || counters_.laid_out > 0 || context_->GetNextUpdateDelay() <= 0.0;
     const bool edges = moved && ScrollEdgesChanged(context_->GetRootElement());
     const bool clamps = TextClampsChanged() || edges;
     const bool header = moved && ScreenHeaderMoved();
