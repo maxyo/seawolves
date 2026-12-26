@@ -1712,6 +1712,36 @@ static void CheckRush()
     Expect(mount.errors.size() > errors, "an unnamed ability in the land vitals is rejected aloud");
 }
 
+static void CheckNarrowBand()
+{
+    LandBench bench;
+    FakeMount &mount = bench.mount;
+    bench.Explore();
+    // The band of event lines: a screen too narrow for the layout's own runs it from the party to the location
+    // line, or to the buttons where the party is long; a wide one keeps the layout's.
+    const auto band = [&](float width, float last) {
+        const auto box = [&](float x, float y, float w, float h) {
+            return Placement{x, y, w, h, 0, 0, width, 360, 1.0f, width, 360};
+        };
+        mount.boxes["party .item:first-child"] = box(10, 10, 50, 50);
+        mount.boxes["party .item:last-child"] = box(last, 10, 50, 50);
+        mount.boxes["actions "] = box(width - 156, 6, 48, 48);
+        mount.boxes["location "] = box(width - 306, 54, 300, 26);
+        bench.hud.Notice("Якорь поднят", "info");
+        bench.Frame();
+        bench.Frame();
+        return mount.shown.elements.value("log", Json::object());
+    };
+    Json log = band(640, 10);
+    Expect(log.value("safeLeft", 0) == 68 && log.value("safeRight", 0) == 314,
+           "640 dp: the lines run from the party to the location line: " + log.dump());
+    log = band(640, 178);
+    Expect(log.value("safeLeft", 0) == 236 && log.value("safeRight", 0) == 164,
+           "640 dp, four portraits: the lines run up to the buttons: " + log.dump());
+    log = band(915, 178);
+    Expect(!log.contains("safeLeft") && !log.contains("safeRight"), "915 dp: the layout's band: " + log.dump());
+}
+
 int main(int argc, char **argv)
 {
     states_directory = argc > 1 ? argv[1] : "tests/states";
@@ -1720,6 +1750,7 @@ int main(int argc, char **argv)
     const ScriptPack scripts(app_pack_path);
     app_pack = &scripts;
     CheckExplore();
+    CheckNarrowBand();
     CheckMovement();
     CheckCombat();
     CheckStatus();

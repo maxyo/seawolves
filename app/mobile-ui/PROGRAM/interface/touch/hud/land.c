@@ -577,6 +577,10 @@ void TouchHudLand_Build()
 	}
 	if (!TouchLib_GameTask(view)) TouchHudLand_Location(view);
 	view.log = true;
+	view.band.after = "party";
+	view.band.row = "actions hero pause";
+	view.band.under = "location task";
+	view.band.beside = true;
 	view.elements.hero.disabled = melee;
 	UiOn("hero", "click");
 	view.elements.pause = "";

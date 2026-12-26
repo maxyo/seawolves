@@ -422,7 +422,8 @@ class ScriptScene final : public Scene, private ScriptCall
         deck_.clear();
         band_view_ = {};
         if (const std::optional<ViewNode> band = view.Field("band"))
-            band_view_ = {Value(*band, "after"), Split(Value(*band, "row")), Split(Value(*band, "under"))};
+            band_view_ = {Value(*band, "after"), Split(Value(*band, "row")), Split(Value(*band, "under")),
+                          band->Field("beside").has_value()};
         if (const std::optional<ViewNode> elements = view.Field("elements"))
             for (size_t i = 0; i < elements->Size(); ++i)
             {
@@ -1196,7 +1197,7 @@ class ScriptScene final : public Scene, private ScriptCall
     // mirrored back for «Под левую руку».
     void FollowBand()
     {
-        static constexpr float kBandMin = 240.0f;
+        static constexpr float kBandMin = 240.0f, kBandNarrow = 760.0f, kBandBeside = 160.0f;
         const View &shown = hud_.Shown();
         Band band;
         if (!band_view_.after.empty())
@@ -1230,7 +1231,20 @@ class ScriptScene final : public Scene, private ScriptCall
                     map_left = map_left > 0.0f ? std::min(map_left, x0(beside)) : x0(beside);
             }
             const float column_right = columns ? x0(last) + last.width / last.density : 0.0f;
-            if (row_left > 0.0f && map_left > 0.0f && layer_width > 0.0f)
+            if (band_view_.beside)
+            {
+                // Pinned at the top, on a screen too narrow for the layout's own band: from the list to the labels
+                // beside it, or to the buttons over them where the list is long.
+                band = {};
+                if (columns && row_left > 0.0f && layer_width < kBandNarrow)
+                {
+                    const float left = column_right + kBandGap;
+                    const bool room = map_left - kBandGap - left >= kBandBeside;
+                    band.left = static_cast<int>(std::ceil(left));
+                    band.right = static_cast<int>(std::ceil(layer_width - ((room ? map_left : row_left) - kBandGap)));
+                }
+            }
+            else if (row_left > 0.0f && map_left > 0.0f && layer_width > 0.0f)
             {
                 const float left = band.left > 0 ? static_cast<float>(band.left) : column_right + kBandGap;
                 if (row_left - kBandGap - left < kBandMin)
@@ -1589,6 +1603,7 @@ class ScriptScene final : public Scene, private ScriptCall
         std::string after;
         std::vector<std::string> row;
         std::vector<std::string> under;
+        bool beside = false; // the band never drops: a narrow screen's is beside what `under` names
     } band_view_;
     struct Band
     {

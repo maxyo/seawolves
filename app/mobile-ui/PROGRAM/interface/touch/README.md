@@ -217,7 +217,8 @@ engine's states'. The revisions and generations a command carries are the runtim
   its sea radar into the element's disc (`.mm-disc`), the runtime tells it the disc's place and that the readouts
   around it are up, and a `zoom` of the element steps the radar's scale.
 - `band` = `{after, row, under}`: the event lines run right of `after`'s last column beside the buttons of `row`;
-  where that leaves them too narrow they drop under the row, left of the shown ones of `under`.
+  where that leaves them too narrow they drop under the row, left of the shown ones of `under`. With
+  `beside` they never drop: on a narrow screen they run from `after` to `under`.
 - A tap that sends a command the game answers (`"map"`, `"menu"` `choose`, `"sails"` {position}) says `UiPredict(view)` with the mark it
   shows (a sheet row by its `id`): drawn until the game has answered; a second map tap meanwhile, or one on an element
   not drawn as built, sends nothing. A menu row chosen is selected and then activated as the engine wants; a travel
