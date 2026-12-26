@@ -159,6 +159,27 @@ void TouchSettings_Columns(aref game, aref columns)
 	TouchSettings_AppRows(TouchSettings_Column(columns, debug.title), "debug");
 }
 
+// The groups that are only a row to another page of the game's window stand together, where the first of them stands.
+void TouchSettings_Links(aref columns)
+{
+	object spare;
+	string into = "";
+	for (int c = 0; c < GetAttributesNum(columns); c++)
+	{
+		aref column = GetAttributeN(columns, c);
+		if (column.title != "") continue;
+		if (into == "") { into = GetAttributeName(column); continue; }
+		aref link = TouchLib_Item(column, "rows", 0);
+		aref rows;
+		makearef(rows, columns.(into).rows);
+		aref at = TouchLib_Add(rows, "r");
+		CopyAttributes(at, link);
+		string name = GetAttributeName(column);
+		spare.(name) = "";
+	}
+	for (c = 0; c < GetAttributesNum(&spare); c++) DeleteAttribute(columns, GetAttributeName(GetAttributeN(&spare, c)));
+}
+
 void TouchSettings_View(aref game)
 {
 	DeleteAttribute(&TouchSettings, "");
@@ -191,6 +212,7 @@ void TouchSettings_View(aref game)
 		aref column = GetAttributeN(columns, c);
 		if (TouchLib_Count(column, "rows") == 0) DeleteAttribute(columns, GetAttributeName(column));
 	}
+	TouchSettings_Links(columns);
 	object done = {id = "done", label = UiText("settings.done"), disabled = !sti(game.done.can),
 	               reason = game.done.reason, busy = UiPending("done")};
 	aref at;

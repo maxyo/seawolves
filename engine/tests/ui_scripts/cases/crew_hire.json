@@ -244,7 +244,7 @@
    },
    "props": {
     "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
-    "notes": [{"icon": "money", "text": "Содержание корабля: 160 песо"}],
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
     "price": "23",
     "primary": {"busy": false, "disabled": true, "label": "<crew.hire>", "reason": "", "sub": ""},
     "q": {
@@ -579,7 +579,7 @@
    },
    "props": {
     "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
-    "notes": [{"icon": "money", "text": "Содержание корабля: 160 песо"}],
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
     "price": "23",
     "primary": {"busy": false, "disabled": true, "label": "<crew.hire>", "reason": "", "sub": ""},
     "q": {
@@ -901,7 +901,7 @@
    },
    "props": {
     "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
-    "notes": [{"icon": "money", "text": "Содержание корабля: 160 песо"}],
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
     "price": "23",
     "primary": {"busy": false, "disabled": true, "label": "<crew.hire>", "reason": "", "sub": ""},
     "q": {

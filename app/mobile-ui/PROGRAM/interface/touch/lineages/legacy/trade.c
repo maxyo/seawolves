@@ -356,8 +356,16 @@ void TouchLegTrade_Figures(aref data, aref model, aref out)
 	aref figures;
 	makearef(figures, out.figures);
 	object figure;
-	if (TouchLib_Figure(TouchLegLib_Label(model, "CAPACITY"), &figure))
+	string load = "CAPACITY";
+	if (CheckAttribute(data, "carry")) load = data.carry;
+	if (TouchLib_Figure(TouchLegLib_Label(model, load), &figure))
 		TouchLegTrade_Figure(figures, "carry", "", figure.value);
+	// a person's load has its limit, a chest's is a bare weight that limits nothing
+	if (CheckAttribute(data, "held") && findSubStr(TouchLegLib_Label(model, data.held), "/", 0) >= 0)
+	{
+		TouchLegTrade_Figure(figures, "place", UiText("trade.theirs"), UiOneLine(TouchLegLib_Label(model, data.held)));
+		return;
+	}
 	string place = UiOneLine(TouchLegLib_Label(model, "STORE_CAPACITY"));
 	bool placed = TouchLib_Figure(place, &figure);
 	if (placed)

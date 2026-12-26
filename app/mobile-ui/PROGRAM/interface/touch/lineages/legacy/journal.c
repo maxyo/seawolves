@@ -513,6 +513,7 @@ void TouchAdpJournal_State(aref ui, aref out)
 		if (now.day == "") now.day = today;
 	}
 	TouchLegLib_Sections(model, out);
+	TouchLegLib_Next(ui, model, out);
 	out.part = "";
 	aref pages, page, at, shown;
 	makearef(pages, ui.data.pages);
@@ -645,6 +646,11 @@ void TouchAdpJournal_Section(aref ui, string section)
 }
 
 // The player's back: a text shown in place of the titles closes first (the window's back), then the journal.
+void TouchAdpJournal_Next(aref ui)
+{
+	UiSend(ui.data.next.node, "press", "");
+}
+
 void TouchAdpJournal_Leave(aref ui)
 {
 	if (TouchLegJournal_Reading(TouchLegLib_Model(ui))) TouchLegJournal.leave = true;

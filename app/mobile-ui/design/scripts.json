@@ -87,6 +87,7 @@
     {"file": "interface/touch/contracts/goods_sections.c"},
     {"file": "interface/touch/contracts/map_supplies.c"},
     {"file": "interface/touch/contracts/cargo_weight.c"},
+    {"file": "interface/touch/contracts/skill_icon.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
     {"file": "interface/touch/contracts/map_facts.c"},
@@ -94,8 +95,14 @@
     {"file": "interface/touch/contracts/dialogue_reply.c"},
     {"file": "interface/touch/contracts/goods_order.c"},
     {"file": "interface/android_ui_bootstrap.c"},
+    {"file": "interface/touch/lineages/legacy/skill_icon.c", "provides": ["adapter:skill_icon"]},
+    {
+      "file": "interface/touch/lineages/cl/skill_icon.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/skill_icon.c", "provides": ["adapter:skill_icon"]
+    },
     {
       "file": "interface/touch/lineages/legacy/lib.c",
+      "uses": ["adapter:skill_icon"],
       "requires": [
         "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
         "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1"
@@ -167,6 +174,7 @@
             "types": false,
             "owners": "CHARACTERS_SCROLL",
             "tabs": {"t1": "common.all", "t2": "trade.tab_mine", "t3": "trade.tab_here", "t4": "trade.tab_weapons"},
+            "tabIcons": {"TABBTN_4": "swords"},
             "theirs": {"TABBTN_1": true, "TABBTN_3": true}
           }
         },
@@ -506,9 +514,11 @@
             ["QUEST_TITLE", "choice|text"], ["QUEST_TEXT", "text"], ["QUEST_TRACK", "text"], ["CURRENT_DATE_CAPTION", "text"],
             ["TABLE_*", "choice|table"], ["TRADEBOOK_TABLE_CITY", "choice|table"], ["TRADEBOOK_TABLE_GOODS", "choice|table"],
             ["DIFFICULTY", "text"], ["HEROTYPE", "text"], ["MAIN_BACK", "image"], ["EXIT_BTN", "button"], "@hero-sections",
-            ["I_*", "button"], ["MONEY", "text"], ["Dublon", "text"], ["KEY_STRS", "text"]
+            ["I_*", "button"], ["MONEY", "text"], ["Dublon", "text"], ["KEY_STRS", "text"],
+            ["BUTTON_MAP_ATLAS", "button"]
           ],
           "data": {
+            "next": {"node": "BUTTON_MAP_ATLAS", "icon": "map"},
             "pages": {
               "p0": {"node": "TABBTN_QUEST", "part": "quests", "entries": true},
               "p1": {"node": "TABBTN_QUESTARJ", "part": "done", "entries": true},
@@ -621,11 +631,6 @@
           ],
           "data": {
             "full": true, "value": "base", "groups": {"self": "TABBTN_1", "ship": "TABBTN_2"},
-            "skillIcons": {
-              "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
-              "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
-              "Grappling": "grapple", "Defence": "shield", "Repair": "repair", "Commerce": "commerce"
-            },
             "postIcons": {
               "navigator": "wheel", "boatswain": "grapple", "cannoner": "cannon", "doctor": "medicine",
               "treasurer": "commerce", "carpenter": "repair"
@@ -659,11 +664,6 @@
           ],
           "data": {
             "full": false, "value": "base", "groups": {"self": "TABBTN_1", "ship": "TABBTN_2"},
-            "skillIcons": {
-              "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
-              "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
-              "Grappling": "grapple", "Defence": "shield", "Repair": "repair", "Commerce": "commerce"
-            },
             "postIcons": {
               "navigator": "wheel", "boatswain": "grapple", "cannoner": "cannon", "doctor": "medicine",
               "treasurer": "commerce", "carpenter": "repair"
@@ -1298,11 +1298,6 @@
           ],
           "data": {
             "full": true, "value": "effective", "groups": {"self": "TABBTN_SELF_PERKS", "ship": "TABBTN_SHIP_PERKS"},
-            "skillIcons": {
-              "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
-              "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
-              "Grappling": "grapple", "Defence": "shield", "Repair": "repair", "Commerce": "commerce"
-            },
             "postIcons": {
               "navigator": "wheel", "boatswain": "grapple", "cannoner": "cannon", "doctor": "medicine",
               "treasurer": "commerce", "carpenter": "repair"
@@ -1451,6 +1446,7 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
+            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT",
             "theirs": {"TABBTN_1": true}, "stats": "TABLE_ITEM_STATS", "kinds": {"prefix": "DESCRIPTOR_", "suffix": "_VALUE"},
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
@@ -1469,6 +1465,7 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
+            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT",
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }

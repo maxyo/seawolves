@@ -69,6 +69,16 @@ string TouchLib_FigureOf(string text)
 	return TouchLib_Cut(text, from, to);
 }
 
+// A sum of money without the one word its text ends with, "Upkeep: 1 240 pesos" -> "Upkeep: 1 240"; a text that says
+// more after its figure ("1 240 pesos a month") as it is.
+string TouchLib_Sum(string text)
+{
+	int to = strlen(text);
+	while (to > 0 && !TouchLib_Digit(text, to - 1)) to--;
+	if (to == 0 || findSubStr(TouchLib_Trim(TouchLib_Cut(text, to, strlen(text))), " ", 0) >= 0) return text;
+	return TouchLib_Cut(text, 0, to);
+}
+
 // 1500 -> "1 500".
 string TouchLib_Thousands(int value)
 {

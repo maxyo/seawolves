@@ -336,7 +336,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}],
+     "facts": [{"icon": "weight", "v": "2 <transfer.cwt> <trade.per_units> 20"}],
      "id": "transfer:good:0",
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
@@ -652,7 +652,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}],
+     "facts": [{"icon": "weight", "v": "2 <transfer.cwt> <trade.per_units> 20"}],
      "id": "transfer:good:0",
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
@@ -912,7 +912,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}],
+     "facts": [{"icon": "weight", "v": "2 <transfer.cwt> <trade.per_units> 20"}],
      "id": "transfer:good:0",
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
@@ -1189,7 +1189,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}],
+     "facts": [{"icon": "weight", "v": "2 <transfer.cwt> <trade.per_units> 20"}],
      "id": "",
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
@@ -1354,7 +1354,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}],
+     "facts": [{"icon": "weight", "v": "2 <transfer.cwt> <trade.per_units> 20"}],
      "id": "",
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
@@ -2705,7 +2705,7 @@
     "chosen": null,
     "crew": {
      "notes": [
-      {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+      {"icon": "money", "text": "Содержание корабля:   8 018"},
       {"icon": "food", "text": "Провианта на корабле на 24 дня"}
      ],
      "q": {
@@ -3271,13 +3271,13 @@
      "kind": "captain",
      "name": "Флоран Габриель",
      "skills": [
-      {"icon": "wheel", "k": "<skill.sailing>", "tone": "", "v": "14"},
-      {"icon": "accuracy", "k": "<skill.accuracy>", "tone": "", "v": "19"},
-      {"icon": "cannon", "k": "<skill.cannons>", "tone": "", "v": "19"},
-      {"icon": "grapple", "k": "<skill.grappling>", "tone": "", "v": "17"},
-      {"icon": "shield", "k": "<skill.defence>", "tone": "", "v": "30"},
-      {"icon": "repair", "k": "<skill.repair>", "tone": "", "v": "17"},
-      {"icon": "commerce", "k": "<skill.commerce>", "tone": "", "v": "13"}
+      {"icon": "wheel", "k": "Sailing", "tone": "", "v": "14"},
+      {"icon": "accuracy", "k": "Accuracy", "tone": "", "v": "19"},
+      {"icon": "cannon", "k": "Cannons", "tone": "", "v": "19"},
+      {"icon": "grapple", "k": "Grappling", "tone": "", "v": "17"},
+      {"icon": "shield", "k": "Defence", "tone": "", "v": "30"},
+      {"icon": "repair", "k": "Repair", "tone": "", "v": "17"},
+      {"icon": "commerce", "k": "Commerce", "tone": "", "v": "13"}
      ],
      "title": "Назначение капитана корабля",
      "width": 720
@@ -3340,7 +3340,7 @@
    "chosen": null,
    "crew": {
     "notes": [
-     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "money", "text": "Содержание корабля:   8 018"},
      {"icon": "food", "text": "Провианта на корабле на 24 дня"}
     ],
     "q": {
@@ -3943,7 +3943,7 @@
    "chosen": null,
    "crew": {
     "notes": [
-     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "money", "text": "Содержание корабля:   8 018"},
      {"icon": "food", "text": "Провианта на корабле на 24 дня"}
     ],
     "q": {
@@ -4155,7 +4155,7 @@
    "chosen": null,
    "crew": {
     "notes": [
-     {"icon": "money", "text": "Содержание корабля:   8 018 песо"},
+     {"icon": "money", "text": "Содержание корабля:   8 018"},
      {"icon": "food", "text": "Провианта на корабле на 24 дня"}
     ],
     "q": {

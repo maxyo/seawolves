@@ -1,4 +1,4 @@
-<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" stats="{{ json(stats) }}" actions="{{ json(extras.actions) }}">
+<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" stats="{{ json(stats) }}" actions="{{ json(next ? (len(extras.actions) > 0 ? [next, extras.actions[0]] : [next]) : extras.actions) }}">
 <div class="jo-cols">
 <c-panel class="jo-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="section-{{s.id}}" class="jo-part" layout="tile" icon="{{s.icon}}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"><t-if test="s.fresh"><div class="jo-fresh">{{s.fresh}}</div></t-if></c-list-row></t-for></c-panel>
 <t-if test="in(section, 'quests', 'done', 'docs')">
@@ -24,7 +24,7 @@
 </c-panel></div>
 <t-else/><c-panel class="jo-sheet" tone="parchment" pad="0"><t-for each="[section + (len(tables) ? tables[0].id : '')]" as="page" key="page"><div class="jo-page">
 <t-if test="len(facts) > 0"><div class="jo-lines"><t-for each="facts" as="f"><div class="jo-line">{{f.text}}</div></t-for></div></t-if>
-<div class="jo-tables"><t-for each="tables" as="t"><div class="jo-tbl{{ t.pictures ? ' pictures' : '' }}" style="{{ t.narrow ? 'flex: ' + t.count + ' 1 ' + t.count * spec.column + 'dp;' : '' }}"><c-table head="{{ t.head ? 1 : 0 }}" interactive="0" surface="parchment" fade="0" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}"/></div></t-for></div>
+<div class="jo-tables"><t-for each="tables" as="t"><div class="jo-tbl{{ t.pictures ? ' pictures' : '' }}" style="{{ t.narrow ? 'flex: ' + t.count + ' 1 ' + t.count * spec.column + 'dp;' : '' }}"><c-table head="{{ t.head ? 1 : 0 }}" interactive="0" surface="parchment" fade="0" row-height="{{spec.row}}" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}"/></div></t-for></div>
 </div></t-for></c-panel></t-if></t-if>
 </div></t-if>
 </div>

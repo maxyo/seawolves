@@ -947,6 +947,8 @@ void TouchGeneric_Other(aref model)
 			if (TouchGeneric_Sheet.extras.note != "") TouchGeneric_Sheet.extras.note = TouchGeneric_Sheet.extras.note + TouchLib_Newline();
 			TouchGeneric_Sheet.extras.note = TouchGeneric_Sheet.extras.note + item.label;
 		}
+		// the game's own way out does what the header's ← does
+		if (type == "button" && TouchGeneric_Role(item.node, item.label) == "exit") continue;
 		if (type == "button" || type == "choice" || (type == "image" && item.label != ""))
 			TouchGeneric_ActionRow(rows, &TouchGeneric_SheetActs, model, item, "extra-");
 	}

@@ -692,6 +692,14 @@
         "kind": "link",
         "label": "<settings.sea_and_map>",
         "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
        }
       ],
       "title": ""
@@ -757,19 +765,6 @@
        }
       ],
       "title": "<settings.markers>"
-     },
-     {
-      "rows": [
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
-        "reason": ""
-       }
-      ],
-      "title": ""
      }
     ],
     "done": {
@@ -1412,12 +1407,7 @@
         "kind": "link",
         "label": "<settings.markers>",
         "reason": ""
-       }
-      ],
-      "title": ""
-     },
-     {
-      "rows": [
+       },
        {
         "disabled": false,
         "id": "show-autosaves",
@@ -2147,6 +2137,14 @@
         "kind": "link",
         "label": "<settings.sea_and_map>",
         "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
        }
       ],
       "title": ""
@@ -2212,19 +2210,6 @@
        }
       ],
       "title": "<settings.markers>"
-     },
-     {
-      "rows": [
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
-        "reason": ""
-       }
-      ],
-      "title": ""
      }
     ],
     "done": {
@@ -3005,7 +2990,6 @@
     "title": "<settings.title>",
     "columns": [
      {
-      "title": "",
       "rows": [
        {
         "disabled": true,
@@ -3014,12 +2998,7 @@
         "kind": "link",
         "label": "<settings.sea_and_map>",
         "reason": "<settings.preview_open>"
-       }
-      ]
-     },
-     {
-      "title": "",
-      "rows": [
+       },
        {
         "disabled": true,
         "id": "show-marks",
@@ -3027,11 +3006,7 @@
         "kind": "link",
         "label": "<settings.markers>",
         "reason": "<settings.preview_open>"
-       }
-      ]
-     },
-     {
-      "rows": [
+       },
        {
         "disabled": true,
         "id": "show-autosaves",
@@ -3326,6 +3301,14 @@
         "kind": "link",
         "label": "<settings.sea_and_map>",
         "reason": ""
+       },
+       {
+        "disabled": false,
+        "id": "show-autosaves",
+        "key": "autosaves",
+        "kind": "link",
+        "label": "<settings.autosaves>",
+        "reason": ""
        }
       ],
       "title": ""
@@ -3391,19 +3374,6 @@
        }
       ],
       "title": "<settings.markers>"
-     },
-     {
-      "rows": [
-       {
-        "disabled": false,
-        "id": "show-autosaves",
-        "key": "autosaves",
-        "kind": "link",
-        "label": "<settings.autosaves>",
-        "reason": ""
-       }
-      ],
-      "title": ""
      }
     ],
     "done": {
@@ -4237,16 +4207,11 @@
        {
         "disabled": false,
         "id": "show-sea",
+        "key": "sea",
         "kind": "link",
         "label": "<settings.sea_and_map>",
-        "reason": "",
-        "key": "sea"
-       }
-      ],
-      "title": ""
-     },
-     {
-      "rows": [
+        "reason": ""
+       },
        {
         "disabled": false,
         "id": "show-marks",

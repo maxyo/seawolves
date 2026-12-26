@@ -378,9 +378,6 @@ string TouchShipyard_Against(aref game, int chosen)
 // it is from our ship's.
 void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 {
-	object icons = {Hull = "hull", Sails = "sail-full", Rig = "sail-full", Speed = "speed", MaxSpeed = "speed",
-	                Maneuver = "maneuver", AgainstWind = "upwind", Capacity = "capacity", Crew = "crew",
-	                sCannons = "caliber", CannonType = "cannon"};
 	object larger = {Hull = true, Speed = true, MaxSpeed = true, Maneuver = true, Capacity = true, Crew = true,
 	                 sCannons = true};
 	string key = fact.key;
@@ -412,8 +409,8 @@ void TouchShipyard_Figure(aref facts, aref fact, bool offer, string against)
 			rest = UiText("common.of") + " " + UiDecimal(most);
 		}
 	}
-	object figure = {k = fact.label, icon = "ship", v = UiDecimal(now), rest = rest, low = false, d = "", dTone = ""};
-	if (CheckAttribute(&icons, key)) figure.icon = icons.(key);
+	object figure = {k = fact.label, icon = TouchLib_ShipFigureIcon(key), v = UiDecimal(now), rest = rest, low = false, d = "", dTone = ""};
+	if (figure.icon == "") figure.icon = "ship";
 	if ((key == "Hull" || key == "Sails") && slash >= 0) figure.low = TouchLib_Last(now) < TouchLib_Last(text) / 2.0;
 	if (against != "" && CheckAttribute(&larger, key) && CheckAttribute(&TouchShipyard, "own." + against + "." + key))
 	{
