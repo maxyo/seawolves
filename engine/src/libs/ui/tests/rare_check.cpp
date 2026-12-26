@@ -345,9 +345,10 @@ static void TradeBook(const std::string &models)
     const Json &prices = surface.props["prices"];
     Expect(prices.size() == 3 && prices[1]["cells"][0]["subTone"] == "ok" &&
                prices[2]["cells"][0]["subTone"] == "danger" && !prices[0]["cells"][0].contains("subTone") &&
-               prices[0]["cells"][0]["image"]["texture"] == "atlas:GOODS/Food" && prices[0]["cells"][1] == "1\u202f835" &&
-               prices[1]["cells"][2]["text"] == "10" && prices[1]["cells"][3]["text"] == "7" &&
-               prices[1]["cells"][3]["tone"] == "ok" && prices[1]["cells"][2]["tone"] == "",
+               prices[0]["cells"][0]["image"]["texture"] == "atlas:GOODS/Food" &&
+               prices[0]["cells"][1] == "1\u202f835" && prices[1]["cells"][2]["text"] == "10" &&
+               prices[1]["cells"][3]["text"] == "7" && prices[1]["cells"][3]["tone"] == "ok" &&
+               prices[1]["cells"][2]["tone"] == "",
            "goods: picture, trade type, stock, what the hero is paid and pays, the price that pays marked");
     Expect(surface.props["headerSection"] == "tradebook", "hero sections in the header");
     router.OnEvent({"towns", "row", Drawn(surface, "/towns", 0)});

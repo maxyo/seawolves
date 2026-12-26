@@ -38,8 +38,8 @@ std::optional<std::string> ResolveTextureFile(std::string_view name,
                                               const std::function<bool(const std::string &)> &exists);
 
 // `name` with its folder called `language` (any case) replaced by `other`: a game keeps the pictures with words on them
-// in a folder for each language ("interfaces\\maps\\english\\map_good.tga"). nullopt: no folder of that name, or `other`
-// is that language.
+// in a folder for each language ("interfaces\\maps\\english\\map_good.tga"). nullopt: no folder of that name, or
+// `other` is that language.
 std::optional<std::string> TextureNameInLanguage(std::string_view name, std::string_view language,
                                                  std::string_view other);
 

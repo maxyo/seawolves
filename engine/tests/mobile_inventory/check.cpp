@@ -154,7 +154,8 @@ int main()
             window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "43");
             window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "1");
             assert(CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, id));
-            assert(!CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window, "commerce:" + screen + ":item:44:owner:7:role:0"));
+            assert(!CommerceQuantityGuard(screen, "QTY_OK_BUTTON", &window,
+                                          "commerce:" + screen + ":item:44:owner:7:role:0"));
             window.GetAttributeClass("TABLE_LIST")->GetAttributeClass("tr1")->SetAttribute("index", "42");
             window.GetAttributeClass("TABLE_LIST")->SetAttribute("select", "0");
         }

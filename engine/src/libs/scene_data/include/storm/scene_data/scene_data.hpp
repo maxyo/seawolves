@@ -475,8 +475,8 @@ TimeOfDay ParseTimeOfDay(std::string_view json, Report &report);
 // ---- the engine's changes to a game's data -----------------------------------------------------
 
 // A game's data file with the engine's `adjustment` of it: "game_file_sha256", the exact files it is made for, and
-// "changes", the values it replaces, as a JSON merge patch. All of them are laid or none: nullopt without an error for a
-// file it is not made for, with errors for a broken adjustment (a change that replaces no value of the file is one).
+// "changes", the values it replaces, as a JSON merge patch. All of them are laid or none: nullopt without an error for
+// a file it is not made for, with errors for a broken adjustment (a change that replaces no value of the file is one).
 std::optional<std::string> AdjustGameData(std::string_view game_json, std::string_view adjustment, Report &report);
 
 // Resource/INI/main_menu_lighting.json: the hour the main menu stands at and its sun's arc (TimeOfDay::sun_height,

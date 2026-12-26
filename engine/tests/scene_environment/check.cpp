@@ -803,7 +803,8 @@ TEST_CASE("the engine's own environment data")
     const fs::path root = STORM_ENGINE_ENVIRONMENT;
     scene_data::Report report;
     const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(ReadFile(root / "ini/time_of_day.json"), report);
-    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(ReadFile(root / "ini/atmosphere.json"), report);
+    const scene_data::Atmosphere atmosphere =
+        scene_data::ParseAtmosphere(ReadFile(root / "ini/atmosphere.json"), report);
     for (const std::string &error : report.errors)
         UNSCOPED_INFO(error);
     CHECK(report.errors.empty());

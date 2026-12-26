@@ -562,9 +562,9 @@ int Degrees(double radians)
 }
 
 // A reading in a format: "degrees" (an angle in whole degrees 0…359), "degreesText" ("130°"), "point" (the compass
-// point of an angle, in words), "percent" (a share as a whole 0…100), "percentText" (a share as the language writes it, "82%"), "clock" (hours as
-// "HH:MM"), "whole" (a number rounded), "knots" (tenths with the language's decimal mark), "word" (a word reading as it
-// is).
+// point of an angle, in words), "percent" (a share as a whole 0…100), "percentText" (a share as the language writes it,
+// "82%"), "clock" (hours as "HH:MM"), "whole" (a number rounded), "knots" (tenths with the language's decimal mark),
+// "word" (a word reading as it is).
 Json Format(const Value &value, const std::string &as, Hud &hud)
 {
     if (as == "word")

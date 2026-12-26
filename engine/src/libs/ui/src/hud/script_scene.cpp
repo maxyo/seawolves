@@ -6,9 +6,9 @@
 // The script's view: {layout, log (1: the event lines), holds (1: the scene keeps the HUD through a blocked game),
 // elements.<id>.<props> (by the element's pack component; a prop may be a reading {reading, as, fill}),
 // controls.<id>.{kind: hold {control} | helm {left, right} | lever {up, down} |
-// stick {beyond: the control a push past the ring ahead holds, flick (1: aside or back it is a tap)} | deck | wheel {moves, dims,
-// captions.<move>} | fan}, covers.<id> = "map-labels" | "navigator", band.{after, row, under}, lingers.<id> = 1,
-// sheet = "<part>" with its props}.
+// stick {beyond: the control a push past the ring ahead holds, flick (1: aside or back it is a tap)} | deck | wheel
+// {moves, dims, captions.<move>} | fan}, covers.<id> = "map-labels" | "navigator", band.{after, row, under},
+// lingers.<id> = 1, sheet = "<part>" with its props}.
 #include "hud.h"
 #include "app_ui_names.hpp"
 #include "../component_spec.h"
@@ -718,8 +718,7 @@ class ScriptScene final : public Scene, private ScriptCall
             return;
         const bool out = value.ends_with(",1");
         const size_t comma = value.find(',');
-        const bool ahead =
-            comma != std::string::npos && std::strtod(value.c_str() + comma + 1, nullptr) < -kStickAhead;
+        const bool ahead = comma != std::string::npos && std::strtod(value.c_str() + comma + 1, nullptr) < -kStickAhead;
         const bool flicked = out && !beyond_ && !ahead && !control.b.empty();
         beyond_ = out;
         holds_.Hold(control.a, (out && ahead) || flicked);

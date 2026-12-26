@@ -2836,7 +2836,8 @@ struct ShipRun
             return surface.props["chosen"]["facts"][1]["v"];
         };
         Find(model, "QTY_EDIT", "edit")->value = "1";
-        ExpectEqual(load("189 / 700"), "Pack 20 \xC2\xB7 Pack weight 1", "a load that stays is not shown for the good's");
+        ExpectEqual(load("189 / 700"), "Pack 20 \xC2\xB7 Pack weight 1",
+                    "a load that stays is not shown for the good's");
         ExpectEqual(load("1562 / 1907"),
                     "Deadweight 189 \xE2\x80\xBA 1\xE2\x80\xAF"
                     "562 <common.of> 1\xE2\x80\xAF"
@@ -2852,7 +2853,8 @@ struct ShipRun
         view = surface.props;
         Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["name"] == "Gunpowder" &&
                    view["deal"]["value"] == 0 &&
-                   view["chosen"]["facts"][1]["v"] == "Deadweight 189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
+                   view["chosen"]["facts"][1]["v"] ==
+                       "Deadweight 189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
                    view["load"]["before"] == "189 \xE2\x80\xBA " && view["load"]["text"] == "178" &&
                    view["cargoActions"][1]["label"] == "<ship.overboard> 220",
                "the row stays in its place, the deadweight shows the drop: " + view["load"].dump());
@@ -3217,7 +3219,8 @@ struct LauncherRun
                                                    {"hasGame", true},
                                                    {"result", {{"key", "textures_lowered"}, {"args", {1}}}}}));
         Expect(surface.props["notices"].size() == 1 && surface.props["notices"][0]["tone"] == Json("ok") &&
-                   surface.props["notices"][0]["text"] == Json("<settings.texture_quality>: <settings.texture_quality.v1>"),
+                   surface.props["notices"][0]["text"] ==
+                       Json("<settings.texture_quality>: <settings.texture_quality.v1>"),
                "and what it is now is said");
         router.SetState("launcher", LauncherState({{"phase", "ready"},
                                                    {"hasGame", true},

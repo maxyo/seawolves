@@ -38,7 +38,7 @@ struct RichIcon
     int32_t width = 0;
     int32_t height = 0;
     int32_t voffset = 0;
-    bool back = false; // layer=back: drawn behind the text, takes no room on the line
+    bool back = false;           // layer=back: drawn behind the text, takes no room on the line
     uint32_t color = 0xFF808080; // pictures are drawn at twice their colour: this one leaves them as they are
 };
 

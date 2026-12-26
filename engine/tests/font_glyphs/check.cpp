@@ -39,14 +39,14 @@ TEST_CASE("font_glyphs.blank")
 {
     constexpr uint32_t kWidth = 16, kHeight = 12;
     const auto box = [](char character, int x, int y, int w, int h) {
-        return GlyphBox{character, (float(x) + .5f) / kWidth, (float(y) + .5f) / kHeight,
-                        (float(x + w) - .5f) / kWidth, (float(y + h) - .5f) / kHeight};
+        return GlyphBox{character, (float(x) + .5f) / kWidth, (float(y) + .5f) / kHeight, (float(x + w) - .5f) / kWidth,
+                        (float(y + h) - .5f) / kHeight};
     };
     const std::vector<GlyphBox> glyphs{box('a', 0, 4, 4, 4), box('b', 4, 4, 4, 4), box('c', 8, 5, 2, 2)};
     const storm::font::Rows rows = storm::font::GlyphRows(glyphs, kHeight);
     CHECK((rows.first == 4 && rows.last == 8));
     std::vector<uint8_t> alpha(kWidth * (rows.last - rows.first));
-    alpha[3 * kWidth + 3] = 1;                  // the last texel of 'a'
+    alpha[3 * kWidth + 3] = 1;                 // the last texel of 'a'
     alpha[8] = alpha[7 + 2] = alpha[10] = 255; // around 'b' and 'c', in neither
     CHECK(storm::font::BlankGlyphs(glyphs, alpha, rows, kWidth, kHeight) == "bc");
     alpha[kWidth + 9] = 255;

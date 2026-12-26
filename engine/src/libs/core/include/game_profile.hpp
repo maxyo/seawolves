@@ -136,8 +136,7 @@ inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
      StateModel::Storm,
      {}},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas,
-     "english"},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas, "english"},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

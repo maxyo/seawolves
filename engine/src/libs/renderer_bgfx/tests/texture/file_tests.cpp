@@ -284,8 +284,7 @@ void test_names()
     const auto inEnglish = [](const char *name, const char *language) {
         return TextureNameInLanguage(name, language, "english").value_or("none");
     };
-    CHECK(inEnglish("INTERFACES\\MAPS\\GERMAN\\MAP_GOOD.TGA", "German") ==
-          "INTERFACES\\MAPS\\english\\MAP_GOOD.TGA");
+    CHECK(inEnglish("INTERFACES\\MAPS\\GERMAN\\MAP_GOOD.TGA", "German") == "INTERFACES\\MAPS\\english\\MAP_GOOD.TGA");
     CHECK(inEnglish("german/map.tga", "german") == "english/map.tga");
     CHECK(inEnglish("maps\\germany\\map.tga", "german") == "none");
     CHECK(inEnglish("maps\\german", "german") == "none");

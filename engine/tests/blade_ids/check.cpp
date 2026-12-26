@@ -1,5 +1,6 @@
-// A character's blade in recycled memory. The ids it holds are entities it owns and erases: one it was never given has to
-// be none, not whatever the memory held before, which can be the id of an entity that lives (the location, its lights).
+// A character's blade in recycled memory. The ids it holds are entities it owns and erases: one it was never given has
+// to be none, not whatever the memory held before, which can be the id of an entity that lives (the location, its
+// lights).
 #include "blade.h"
 #include "core_fake.hpp"
 #include "shared/messages.h"
