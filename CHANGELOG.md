@@ -8,6 +8,8 @@
 - Скрипты игры выполняются быстрее: меньше работы процессора в городах и в сценах со многими персонажами.
 - Исправлено: после сортировки SmartSort запись находится по своему имени; call с именем функции в глобальной
   переменной вызывает нужную функцию.
+- Если функция скрипта прервана ошибкой, вызвавшая её продолжает работу с нулём вместо результата; прежде она могла
+  испортить свои переменные или остановить игру.
 - Исправлено: когда персонаж впервые брал в руки пистолет, игра могла удалить посторонний объект — саму локацию, её
   освещение или камеру — и иногда вылетала в бою в городе.
 - Caribbean Legend: новая сборка игры из Steam (2.0-beta) запускается: меню, новая игра, город, море, сохранение и
@@ -382,6 +384,8 @@
 - The games' scripts run faster: less processor work in towns and in scenes with many characters.
 - Fixed: a record sorted by SmartSort is found by its own name; call with a function name held in a global variable
   calls the right function.
+- When an error ends a script function, its caller goes on with a zero for the result; before, it could spoil the
+  caller's variables or stop the game.
 - Fixed: when a character took its first pistol in hand, the game could delete an unrelated object (the location itself,
   its lights or its camera) and sometimes crashed in a town fight.
 - Caribbean Legend: the game's new Steam build (2.0-beta) starts: menu, new game, a town, the sea, saving and loading.
