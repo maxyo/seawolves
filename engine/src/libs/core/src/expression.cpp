@@ -615,6 +615,14 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
             sttFuncCallType = CALL_FUNCTION;
         }
 
+        if (sttResult == UNKNOWN && IsUndeclaredCall())
+        {
+            if (!CompileUndeclaredCall(Segment))
+                return false;
+            CompileAuxiliaryTokens(Segment);
+            return true;
+        }
+
         switch (sttResult)
         {
         case DEFINE_VAL:
@@ -1170,6 +1178,28 @@ bool COMPILER::CompileCallOnValue(SEGMENT_DESC &Segment)
     CompileToken(Segment, CALL_NAMED);
     CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
     return true;
+}
+
+// On an identifier: "Name(" of a function no segment loaded so far declares, which Caribbean Legend looks up when the
+// call runs (its hire window includes a file that calls a function of a file only its other windows include).
+bool COMPILER::IsUndeclaredCall()
+{
+    uint32_t code;
+    return storm::script::Numbers::wide() && Token.GetData() && DetectUnknown(code) == UNKNOWN && NextIsOpenBracket();
+}
+
+// Name(args) of such a function, as "Name"(args)
+bool COMPILER::CompileUndeclaredCall(SEGMENT_DESC &Segment)
+{
+    const std::string name = Token.GetData();
+    logError_->warn("COMPILE WARNING in {}({}): function '{}' is not declared by anything loaded: it is looked up when "
+                    "the call runs",
+                    DebugSourceFileName, DebugSourceLine + 1, name);
+    const uint32_t size = static_cast<uint32_t>(name.size() + 1);
+    CompileToken(Segment, STACK_PUSH);
+    CompileToken(Segment, STRING, 2, &size, sizeof(uint32_t), name.c_str(), size);
+    Token.Get(); // '('
+    return CompileCallOnValue(Segment);
 }
 
 void COMPILER::WarnVariableNotCalled()

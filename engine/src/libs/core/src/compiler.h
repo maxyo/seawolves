@@ -422,6 +422,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     S_TOKEN_TYPE DetectCallThrough();
     bool CompileCallThrough(SEGMENT_DESC &Segment, S_TOKEN_TYPE call_type);
     bool CompileCallOnValue(SEGMENT_DESC &Segment);
+    bool IsUndeclaredCall();
+    bool CompileUndeclaredCall(SEGMENT_DESC &Segment);
     void WarnVariableNotCalled();
     bool CompileObjectLiteral(SEGMENT_DESC &Segment);
     bool IsAccessVariable();

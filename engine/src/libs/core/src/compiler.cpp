@@ -4304,6 +4304,12 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 if (FuncTab.GetFuncInfo(func_code)->return_type != TVOID)
                     CompileToken(Segment, STACK_POP_VOID);
             }
+            else if (IsUndeclaredCall())
+            {
+                if (!CompileUndeclaredCall(Segment))
+                    return false;
+                CompileToken(Segment, POP_NZ); // drop a returned value
+            }
             else if (!CompileUnknown(Segment))
                 return false;
         }
