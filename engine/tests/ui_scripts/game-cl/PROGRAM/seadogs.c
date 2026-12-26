@@ -412,8 +412,8 @@ void TestShip()
 		string bort = borts[b];
 		Characters[1].Ship.Cannons.Borts.(bort).qty = fitted[b];
 		Characters[1].TestPorts.(bort) = ports[b];
-		Characters[1].Ship.Cannons.(bort).Type = 3;
 	}
+	Characters[1].Ship.Cannons.Type = 3; // no side with a kind of its own
 	GameInterface.CANNONS_TABLE.tr1.index = 10;
 	Goods[10].CannonIdx = 3;
 	// The supplies' goods as the window's table keeps them by cell (TABLE_SUPPLIES tr<row>.td<column>.userdata).

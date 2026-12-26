@@ -298,8 +298,11 @@ void TouchLegShip_Places(aref ui, aref model, ref chr, aref cannons)
 		// A place full of the chosen guns: the game's button would take them off, which «off» says in words.
 		if (can && now == most)
 		{
-			string first = GetAttributeValue(GetAttributeN(borts, 0));
-			can = sti(chr.Ship.Cannons.(first).Type) != sti(Goods[UiGameInt(ui.data.chosen)].CannonIdx);
+			// a side without guns of its own kind has the ship's
+			string kind = chr.Ship.Cannons.Type;
+			string first = GetAttributeValue(GetAttributeN(borts, 0)) + ".Type";
+			if (CheckAttribute(chr, "Ship.Cannons." + first)) kind = chr.Ship.Cannons.(first);
+			can = kind != Goods[UiGameInt(ui.data.chosen)].CannonIdx;
 		}
 		object fitted = {key = GetAttributeName(place), label = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, set))), text = text,
 		                 now = now, most = most, can = can};
