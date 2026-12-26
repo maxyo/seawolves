@@ -6,7 +6,7 @@
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-screen.tabs"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "list": {"type": "json", "default": {}, "shape": {"label": "text", "quick": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}}},
+    "list": {"type": "json", "default": {}, "shape": {"label": "text", "quick": "text", "empty": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}}},
     "heads": {"type": "json", "default": [], "shape": {"$of": "c-compare.heads"}},
     "rows": {"type": "json", "default": [], "doc": "the two ships' figures (ships) or the two crews (crew)", "shape": {"$of": "c-compare.rows"}},
     "crew": {"type": "json", "default": null, "shape": {"$null": {"notes": {"$of": "c-notes.items"}, "q": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": ["int"], "all": "bool", "disabled": "bool"}}}},

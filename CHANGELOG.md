@@ -174,6 +174,7 @@
   закрывает окно, а выбирается та вещь, которой коснулись.
 - Caribbean Legend: вопрос игры «торговец не может заплатить всё» при продаже и вопрос о снятии офицера с должности
   видны на телефоне, на них можно ответить.
+- Обмен между кораблями: пустая вкладка товаров или орудий так и пишет: «Пусто».
 - Caribbean Legend: при обмене и осмотре сундука виден вес вещей у вас и у другого; при выборе капитана навыки названы
   так, как их называет сама игра.
 - Отношения держав: флаги корабля крупнее, выбранный обведён латунным кольцом.
@@ -501,6 +502,7 @@
   longer closes the window, and the item tapped is the one chosen.
 - Caribbean Legend, phone: the game's question when a merchant cannot pay for the whole sale, and the one before an
   officer leaves a post, are shown and can be answered.
+- The exchange between ships: an empty tab of goods or guns says so.
 - Caribbean Legend: an exchange and a chest show the weight you and the other side carry; the choice of a captain names
   the skills as the game itself does.
 - Nations: the ship's flags are larger, a brass ring round the chosen one.
