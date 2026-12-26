@@ -811,7 +811,7 @@ class ClampElement final : public ShadowedElement, public FitsText
     // that width is not given ("Кол-во" over a column of numbers is no two-line caption).
     void Natural(const std::string &text, int lines)
     {
-        const int base = static_cast<int>(std::lround(base_));
+        const int base = FontPixels(base_);
         float width = base > 0 ? std::ceil(Width(text, base)) + 1.0f : 0.0f;
         if (base > 0 && lines > 1)
         {
@@ -907,9 +907,9 @@ class ClampElement final : public ShadowedElement, public FitsText
     float LinesHeight(int count, int size)
     {
         const Rml::Style::LineHeight line = GetComputedValues().line_height();
-        const float one = line.inherit_type == Rml::Style::LineHeight::Number
-                              ? static_cast<float>(size) * line.inherit_value
-                              : line.value;
+        // The style sheet's size keeps its fraction in the line's height; a stepped-down one is whole pixels.
+        const float drawn = size == FontPixels(base_) ? base_ : static_cast<float>(size);
+        const float one = line.inherit_type == Rml::Style::LineHeight::Number ? drawn * line.inherit_value : line.value;
         return one * static_cast<float>(count);
     }
 
@@ -957,13 +957,12 @@ class ClampElement final : public ShadowedElement, public FitsText
         size = 0;
         breaks_.clear();
         const int lines = Fills()
-                              ? static_cast<int>((height_ + 1.0f) /
-                                                 std::max(1.0f, LinesHeight(1, static_cast<int>(std::lround(base_)))))
+                              ? static_cast<int>((height_ + 1.0f) / std::max(1.0f, LinesHeight(1, FontPixels(base_))))
                               : std::clamp(GetAttribute<int>("lines", 1), 1, 6);
         if (lines < 1)
             return {};
         const std::vector<Token> words = Words(text);
-        const int base = static_cast<int>(std::lround(base_));
+        const int base = FontPixels(base_);
         const Rml::Context *context = GetContext();
         const float ratio = context ? context->GetDensityIndependentPixelRatio() : 1.0f;
         const float min_dp = GetAttribute<float>("min-size", 0.0f);

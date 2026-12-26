@@ -159,23 +159,24 @@ bool Warmer::Step(Rml::RenderManager &render, double &made_ms, std::string &erro
     const Rml::Style::FontStyle style = use.italic ? Rml::Style::FontStyle::Italic : Rml::Style::FontStyle::Normal;
     const Rml::String language;
     const Rml::TextShapingContext shaping{language};
+    // The list rounds its sizes to 1/1000 dp.
+    const int pixels = FontPixels(static_cast<float>(use.size * dp_ratio_ + 1e-3));
     if (use.handle)
     {
         // RmlUi's handle for an element's font: made with ASCII and the Latin-1 supplement, nothing more.
-        if (!fonts->GetFontFaceHandle(use.family, style, static_cast<Rml::Style::FontWeight>(use.weight),
-                                      static_cast<int>(use.size * dp_ratio_ + 1e-3)))
+        if (!fonts->GetFontFaceHandle(use.family, style, static_cast<Rml::Style::FontWeight>(use.weight), pixels))
             error = "UI prewarm: the pack has no font face '" + use.family + "' its font uses name";
         made_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
         return !Done();
     }
     if (use.min > 0.0)
     {
-        // As Fit steps down: from the style sheet's size, rounded, to the size that fits, in a narrower layout smaller.
-        const int base = static_cast<int>(std::lround(use.size * dp_ratio_));
+        // As Fit steps down: from the style sheet's size to the size that fits, in a narrower layout smaller.
+        const int base = pixels;
         const int least = std::clamp(static_cast<int>(use.min * narrower_ * dp_ratio_ + 1e-3), 1, std::max(base, 1));
-        for (int pixels = base; pixels >= least; --pixels)
-            if (const Rml::FontFaceHandle handle = fonts->GetFontFaceHandle(
-                    use.family, style, static_cast<Rml::Style::FontWeight>(use.weight), pixels))
+        for (int step = base; step >= least; --step)
+            if (const Rml::FontFaceHandle handle =
+                    fonts->GetFontFaceHandle(use.family, style, static_cast<Rml::Style::FontWeight>(use.weight), step))
                 fonts->GetStringWidth(handle, sample_, shaping);
             else
             {
@@ -185,9 +186,6 @@ bool Warmer::Step(Rml::RenderManager &render, double &made_ms, std::string &erro
         made_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
         return !Done();
     }
-    // As RmlUi sizes a handle (ElementStyle: the computed pixel size, truncated); the 1/1000 dp of the list stays
-    // below.
-    const int pixels = static_cast<int>(use.size * dp_ratio_ + 1e-3);
     const Rml::FontFaceHandle handle =
         fonts->GetFontFaceHandle(use.family, style, static_cast<Rml::Style::FontWeight>(use.weight), pixels);
     if (!handle)

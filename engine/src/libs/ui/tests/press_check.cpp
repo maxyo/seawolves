@@ -158,7 +158,9 @@ static void WriteRowDocuments(const fs::path &pack)
         "block; height: 100%;\" text=\"a text of far more words than the lines its low box has room "
         "for\"/></div><div style=\"position: absolute; left: 700dp; top: 20dp; width: 90dp; "
         "display: flex; line-height: 20dp;\"><ui-clamp id=\"caption\" lines=\"2\" natural=\"2\" "
-        "text=\"Num-ber\"/></div></body></rml>");
+        "text=\"Num-ber\"/></div><div style=\"position: absolute; left: 500dp; top: 20dp; display: flex; "
+        "font-size: 20.95px;\"><ui-clamp id=\"fraction\" lines=\"2\" min-size=\"6\" "
+        "text=\"Character\"/></div></body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
           "100%; } c-roomy { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 60px; "
@@ -665,6 +667,15 @@ struct PressRun
         Expect(caption && caption->GetClientHeight() > 0.0f &&
                    caption->GetClientHeight() < 1.5f * caption->GetLineHeight(),
                "a caption of one hyphenated word stands on one line");
+        // A font size with a fraction (21 dp at 1.95): the box is as wide as the text drawn, so the text stays whole.
+        Rml::Element *fraction = nullptr;
+        for (int i = 0; i < context->GetNumDocuments() && !fraction; ++i)
+            fraction = context->GetDocument(i)->GetElementById("fraction");
+        Expect(fraction && fraction->GetInnerRML() == "Character" && fraction->GetComputedValues().font_size() > 20.9f,
+               "a text at a size of 20.95 px keeps its size and its letters: " +
+                   (fraction
+                        ? fraction->GetInnerRML() + " at " + std::to_string(fraction->GetComputedValues().font_size())
+                        : std::string("none")));
         // lines="fill": the whole lines the box has room for, more once it grows, none where not one fits.
         Rml::Element *box = nullptr;
         for (int i = 0; i < context->GetNumDocuments() && !box; ++i)

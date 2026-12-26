@@ -474,6 +474,10 @@
 - Самый низкий экран с крупным интерфейсом: разделы журнала — в полную высоту касания, в «Нациях» репутация держав
   стоит в две колонки, дата в меню паузы не касается кнопки.
 - Начальный экран называет бразильский, турецкий, японский и корейский языки игры словами, а не именами папок.
+- Интерфейс: на телефонах с дробной плотностью экрана (например, 2,75) заголовки и имена больше не уменьшаются и не
+  обрезаются («Перс…») там, где для них есть место.
+- Самый тесный экран: навыки героя заняли место, пустовавшее в его карточке, а внизу написано, какой навык или
+  характеристика выбраны.
 
 **English**
 
@@ -969,6 +973,10 @@
 - The lowest screen with a large interface: the journal's sections have a full touch height, "Nations" has the
   reputations in two columns, and the pause menu's date stands clear of the button.
 - The start screen names the game's Brazilian, Turkish, Japanese and Korean languages in words, not by their folders.
+- Interface: on phones with a fractional screen density (2.75, for one) headings and names are no longer shrunk or cut
+  («Перс…») where there is room for them.
+- The tightest screen: the hero's skills take the room that stood empty in the hero's card, and the foot says which skill
+  or attribute is chosen.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

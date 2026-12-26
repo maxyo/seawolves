@@ -27,6 +27,12 @@ bool TextClampsChanged();
 bool ScrollEdgesChanged(Rml::Element *root);
 // Whether <ui-clamp> text in `root` (itself one, or inside it) was cut to fit: 1 cut, 0 all of it shown, -1 none there.
 int ClampedTextIn(Rml::Element *root);
+// The pixel size of the font face RmlUi draws a computed font size with (ElementStyle::ComputeValues drops the
+// fraction). Text measured at another size than it is drawn at does not fit the box RmlUi sized by it.
+inline int FontPixels(float computed_px)
+{
+    return static_cast<int>(computed_px);
+}
 // A <ui-clamp> that may step its text down (min-size): its style sheet's font size and the size it shows, in px; its
 // last fit measured the text at sizes between them (prewarm.h). False for another element or a clamp without min-size.
 bool ClampSteps(Rml::Element *element, float &base_px, float &low_px);
