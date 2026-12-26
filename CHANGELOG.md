@@ -301,6 +301,8 @@
 - «Каждому своё»: экран гибели ждёт выбора, а не закрывается сам через пять секунд; «назад» ведёт в главное меню.
 - Caribbean Legend: спринт теперь в джойстике: толкни палец за кольцо — герой бежит изо всех сил, верни обратно —
   перестаёт. В бою такой же толчок вбок или назад — отскок. Отдельной кнопки больше нет.
+- Интерфейс: нажатая кнопка, пока игра отвечает, не становится шире и не толкает соседнюю: знак ожидания стоит на поле
+  рядом со словом.
 - Интерфейс: числа от тысячи везде записаны одинаково, с узким пробелом; орудия — «16 × 6 фунт», пределы — «до 12 × 6 фунт»;
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 
@@ -374,6 +376,8 @@
 - Caribbean Legend: a white sheet no longer covers the ships' decks.
 - Caribbean Legend: the crew hire shows the right price of a sailor in every language: in English, French and Polish it
   read 1.
+- Interface: a pressed button no longer grows and pushes its neighbour while the game answers: the waiting mark stands in
+  the margin beside the word.
 - Caribbean Legend: the best map of the archipelago is visible in every language: in German, French, Spanish and Polish
   it was black. Where the game has no picture in your language, its English one is shown.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower

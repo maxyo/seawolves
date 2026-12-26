@@ -21,6 +21,13 @@
   <c-button style="width: 150dp" label="Загрузка" busy="1"/>
 </div>
 <div class="g-row g-wood">
+  <c-button style="width: 150dp" label="Купить" variant="primary" sub="−500" busy="1"/>
+  <c-button label="Настройки" variant="quiet" busy="1"/>
+  <c-button label="Продать" icon="money" busy="1"/>
+  <c-button style="width: 200dp" label="В море" size="lg" variant="primary" icon="ship" busy="1"/>
+  <c-button style="width: 130dp" label="Выбор" size="tile" busy="1"/>
+</div>
+<div class="g-row g-wood">
   <c-button id="b-disabled" style="width: 170dp" label="Нанять" disabled="1" reason="Не хватает денег" sub="1 250"/>
   <c-button style="width: 170dp" label="Нанять" variant="primary" disabled="1" reason="Нет мест в команде" show-reason="1"/>
   <c-button style="width: 120dp" label="Малая" size="sm"/>
