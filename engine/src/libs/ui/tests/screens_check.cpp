@@ -2211,11 +2211,9 @@ static void Nations(const std::string &models)
            "the game's relations become the legend glyphs");
     Expect(view["columns"][4]["icon"] == "nation-pirates" && view["rows"][1]["icon"] == "nation-france",
            "our flags for the nations");
-    Expect(view["flag"]["label"] == "France" && view["apply"]["disabled"] == true && view["flagsDisabled"] == false &&
-               view["flags"].size() == 5 && view["flags"][1]["selected"] == true &&
-               view["flags"][1]["id"] == "France" && view["flags"][4]["icon"] == "nation-pirates" &&
-               view["flags"][4]["disabled"] == false,
-           "five flags to pick (the game says which it allows), the candidate selected, «change flag» not offered");
+    Expect(view["flag"]["label"] == "France" && view["apply"]["disabled"] == true && view["flags"].size() == 5 && view["flags"][1]["selected"] == true &&
+               view["flags"][1]["id"] == "France" && view["flags"][4]["icon"] == "nation-pirates",
+           "five flags, the candidate selected, «change flag» not offered");
     Expect(view["reputation"][1]["bar"] == 67 && view["reputation"][1]["tone"] == "ok" &&
                view["reputation"][2]["bar"] == 30 && view["reputation"][2]["tone"] == "danger" &&
                view["reputation"][0]["tone"] == "" && view["reputation"][0]["value"] == "Neutral",
@@ -2232,18 +2230,24 @@ static void Nations(const std::string &models)
                 widget.images[0].image = flag;
         router.SetInterface(model);
     };
+    ExpectEqual(surface.Last(), "widget:nationrelation\tRIGHTCHANGE_NATION\t-1\tpress",
+                "the opening goes round the flags the game allows");
+    answer("Spain");
+    answer("Holland");
+    Expect(surface.commands.size() == 3 && surface.props["flags"][1]["selected"] == true,
+           "› again until the cycle is back, the ship's flag chosen meanwhile");
+    answer("France");
+    Expect(surface.commands.size() == 3 && surface.props["flags"][4]["disabled"] == true &&
+               surface.props["flags"][4]["reason"] == "<nations.refusal_denied>" &&
+               surface.props["flags"][1]["selected"] == true && surface.props["flags"][2]["disabled"] == false,
+           "back where it started: a flag the game did not show is dim and says why");
+    surface.commands.clear();
     router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 1)});
     Expect(surface.commands.empty(), "picking the candidate again sends nothing");
-    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 4)});
-    ExpectEqual(surface.Last(), "widget:nationrelation\tRIGHTCHANGE_NATION\t-1\tpress", "a pick presses ›");
+    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 3)});
     answer("Spain");
     Expect(surface.commands.size() == 2, "the game's next candidate is not the flag asked for: › again");
-    answer("France");
-    Expect(surface.commands.size() == 2 && surface.props["flags"][4]["disabled"] == true &&
-               surface.props["flags"][1]["selected"] == true && surface.props["flags"][2]["disabled"] == false,
-           "back where it started: the game does not offer that flag, off for this opening");
-    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 4)});
-    Expect(surface.commands.size() == 2, "and it is not asked again");
+    answer("Holland");
     router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 2)});
     answer("Spain");
     Expect(surface.commands.size() == 3 && surface.props["flags"][2]["selected"] == true,

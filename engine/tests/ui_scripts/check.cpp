@@ -1076,6 +1076,14 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
                         widget.value = "0";
                 continue;
             }
+            // ["picture", node, image]: the game's window shows another picture of its atlas group there.
+            if (event.size() == 3 && event[0] == "picture")
+            {
+                for (auto &widget : calls.widgets)
+                    if (widget.node == event[1].get<std::string>())
+                        widget.images.at(0).image = event[2].get<std::string>();
+                continue;
+            }
             // ["answer", what]: the build of the game's answer to the hold (UiAnswer), on the same model.
             if (event.size() == 2 && event[0] == "answer")
             {

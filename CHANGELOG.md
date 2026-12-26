@@ -79,6 +79,7 @@
 - При обмене между кораблями у количества появились «Все» с обеих сторон.
 - Количество, которое игра не разрешила (трюм полон, не хватает денег), сразу возвращается к разрешённому, а не остаётся
   на экране.
+- Телефон: флаги, которые игра не даёт поднять, неяркие сразу при открытии окна наций, а касание говорит почему.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -414,6 +415,7 @@
 - The exchange between ships has «All» on both sides of the amount.
 - An amount the game does not allow (a full hold, a short purse) goes back to what it allows at once instead of staying
   on the screen.
+- Phone: the flags the game does not let you raise are dim as soon as the nations window opens, and a tap says why.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

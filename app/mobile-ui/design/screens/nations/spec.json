@@ -15,7 +15,6 @@
     "flagTitle": {"type": "text", "default": ""},
     "flag": {"type": "json", "default": null, "shape": {"$null": {"label": "text"}}},
     "flags": {"type": "json", "default": [], "shape": {"$of": "s-flags.flags"}},
-    "flagsDisabled": {"type": "bool", "default": false, "class": false},
     "apply": {"type": "json", "default": null,
               "shape": {"$null": {"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "facts": {"type": "json", "default": [], "shape": [{"title": "text", "value": "text", "warn": "bool", "bar": "int", "text": "text", "items": [{"label": "text", "image": {"$of": "c-row-image.image"}}]}]},

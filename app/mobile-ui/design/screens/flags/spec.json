@@ -2,8 +2,7 @@
   "tag": "s-flags",
   "doc": "Screen part of s-nations: the nations' flags in one row, each a coin in its own brass rim; a tap reports `pick <id>` (the selected one is the flag the ship will raise).",
   "props": {
-    "flags": {"type": "json", "default": [], "shape": [{"disabled": "bool", "icon": "text", "id": "text", "label": "text", "selected": "bool"}]},
-    "disabled": {"type": "bool", "default": false}
+    "flags": {"type": "json", "default": [], "shape": [{"disabled": "bool", "icon": "text", "id": "text", "label": "text", "reason": "text", "selected": "bool"}]}
   },
   "behaviors": ["press"],
   "constants": {"pressRoot": false, "flag": 38, "hit": @{size.touch}}
