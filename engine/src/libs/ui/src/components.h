@@ -164,6 +164,9 @@ class ComponentElement final : public ShadowedElement
     }
     // Merges the given props; the template's parts that read the changed ones follow on the next update.
     void SetProps(const Json &props);
+    // What a finger set in it (a stepper's amount, a toggle), ahead of its owners' figures: SetProps, and the owners
+    // take note, for the figure they give next may be the one they gave before (SetProp).
+    void SetByFinger(const Json &props);
     // The given props are the whole state: every prop they leave out goes back to its default (a screen's view).
     void ReplaceProps(const Json &props);
     // The props its owner gives (a HUD element's, by its scene): one given before and left out now goes back to its
@@ -252,6 +255,7 @@ class ComponentElement final : public ShadowedElement
     std::vector<const Json *> names_;     // what each name of the spec is now (BindNames)
     Rml::ObserverPtr<Rml::Element> slot_; // the template's slot, while it shows one
     Rml::ElementPtr held_;                // the content while the template shows no slot
+    bool finger_inside_ = false;          // a nested component was set by a finger since the last update
     bool error_ = false;                  // ReportError happened
     std::vector<bool> given_;             // the props the owner gave last (GiveProps)
 };

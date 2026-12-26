@@ -190,7 +190,7 @@ bool SetWithin(ComponentElement &self, const std::string &prop, double next, con
     next = std::clamp(next, low, high);
     if (!always && Number(self.Prop(prop)) == next)
         return false;
-    self.SetProps(Json{{prop, next}});
+    self.SetByFinger(Json{{prop, next}});
     self.Emit(verb, ToText(Json(next)));
     return true;
 }
@@ -566,7 +566,7 @@ class PressBehavior final : public Behavior
             const std::string flag = Attr(part, "data-toggle");
             const bool next = !self.Flag(flag);
             value = next ? "1" : "0";
-            self.SetProps(Json{{flag, next}});
+            self.SetByFinger(Json{{flag, next}});
         }
         else if (part->HasAttribute("data-select"))
         {
@@ -578,7 +578,7 @@ class PressBehavior final : public Behavior
                 for (size_t i = 0; i < items.size(); ++i)
                     if (items[i].is_object() && !items[i].contains("divider"))
                         items[i]["selected"] = static_cast<int>(i) == index;
-                self.SetProps(Json{{list, items}});
+                self.SetByFinger(Json{{list, items}});
             }
             if (value.empty())
                 value = std::to_string(index);
@@ -684,9 +684,9 @@ class RangeBehavior final : public Behavior
         const bool changed = Number(self.Prop(prop_), low - 1.0) != value;
         at_ = float(t);
         if (self.Flag("active") != active)
-            self.SetProps(Json{{prop_, value}, {"active", active}});
+            self.SetByFinger(Json{{prop_, value}, {"active", active}});
         else if (changed)
-            self.SetProps(Json{{prop_, value}});
+            self.SetByFinger(Json{{prop_, value}});
         Follow(self);
         if (changed)
             self.Emit("change", ToText(Json(value)));

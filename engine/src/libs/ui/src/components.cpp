@@ -811,6 +811,14 @@ void ComponentElement::SetProps(const Json &props)
     }
 }
 
+void ComponentElement::SetByFinger(const Json &props)
+{
+    SetProps(props);
+    for (Rml::Element *owner = GetParentNode(); owner; owner = owner->GetParentNode())
+        if (auto *component = dynamic_cast<ComponentElement *>(owner))
+            component->finger_inside_ = true;
+}
+
 void ComponentElement::ReplaceProps(const Json &props)
 {
     SetProps(props);
@@ -852,7 +860,12 @@ void ComponentElement::SetProp(const PropSpec &prop, const Json &value)
     const Json &before = found != props_.end() && !found->is_null() ? *found : prop.fallback;
     if (before == (value.is_null() ? prop.fallback : value))
         return;
-    changed_.names.set(static_cast<size_t>(&prop - spec_.props.data()));
+    const auto name = static_cast<size_t>(&prop - spec_.props.data());
+    // Two states of one frame, asked for by a finger and turned down (0, 21, 0): the parts are given each, for the
+    // template compares with what it gave last, and the nested component shows the finger's 21.
+    if (finger_inside_ && bound_ && changed_.names.test(name))
+        Update();
+    changed_.names.set(name);
     dirty_ = true;
     RequestUpdate();
     props_[prop.name] = value;
@@ -1081,6 +1094,7 @@ void ComponentElement::Update()
         ReportError(std::string("template: ") + error.what());
     }
     changed_ = Reads();
+    finger_inside_ = false;
     if (first || binder.structure)
         PlaceContent();
     ApplyBoxSize();

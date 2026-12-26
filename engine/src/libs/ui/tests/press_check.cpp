@@ -242,6 +242,16 @@ static void AddSliders(const fs::path &pack, Json &components)
                              "absolute; left: 0; top: 0; width: 800dp; height: 300dp; overflow-y: auto;\"><div "
                              "style=\"display: block; position: relative; height: 1000dp;\"><c-ends id=\"ends\" "
                              "value=\"5\" max=\"2000\" ceiling=\"1234\"/></div></div></body></rml>");
+    // The amount two components deep, as the trade screen passes its deal on (screen, list, amount).
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-ends-list", "props": {"deal": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "max": "int"}}}},
+        "template": "<div><c-ends id=\"deep-ends\" props=\"{{ json(deal) }}\"/></div>"})"));
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-ends-screen", "props": {"dock": {"type": "json", "default": null, "shape": {"$null": {"deal": {"value": "int", "max": "int"}}}}},
+        "template": "<div><c-ends-list deal=\"{{ json(dock.deal) }}\"/></div>"})"));
+    Write(pack / "deep-ends.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
+                                  "height: 400dp; }</style></head><body><c-ends-screen id=\"deep\" "
+                                  "dock='{\"deal\": {\"value\": 0, \"max\": 21}}'/></body></rml>");
     // A list whose open row shows its amount under itself (C-TradeList): behaviour reveal.
     components["components"].push_back(Json::parse(R"({
         "tag": "c-open-list", "behaviors": ["reveal"],
@@ -1436,6 +1446,26 @@ struct PressRun
         host->SubmitText(asked->token, "-5000", true);
         Expect(clicks == std::vector<std::string>{"ends change 1234"}, "a number too large is the most there is");
         config.on_text_request = nullptr;
+
+        // The game turns a step down at once: the screen's figures go 0, 1, 0 within one frame, and the amount the
+        // finger set two components deep goes back too.
+        Expect(host->LoadDocument("deep-ends.rml"), "the amount inside a screen's list loads");
+        Frames(0.1);
+        const auto shown = [] {
+            Rml::ElementList numbers;
+            Rml::GetContext("storm-ui")->GetRootElement()->QuerySelectorAll(numbers, "[data-ask]");
+            return numbers.size() == 1 ? std::string(numbers[0]->GetInnerRML()) : std::string("no number");
+        };
+        for (const char *turn : {"a step turned down", "and the next one"})
+        {
+            down(170);
+            Expect(clicks == std::vector<std::string>{"deep-ends change 1"}, std::string(turn) + " is offered");
+            for (const char *dock : {R"({"dock": {"deal": {"value": 1, "max": 21}}})",
+                                     R"({"dock": {"deal": {"value": 0, "max": 21}}})"})
+                Expect(storm::ui::tools::SetProps(*host, "deep", dock), "the screen is given its figures");
+            up(170);
+            Expect(shown() == "0", std::string(turn) + " leaves the game's amount (" + shown() + ")");
+        }
     }
 
     void ScrollDirection()
