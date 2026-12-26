@@ -3,7 +3,7 @@
 <c-label class="sy-sec" text="{{ tr('yard.ours') }}" aside="{{buyout}}"/>
 <t-for each="fleet" as="f"><c-list-row id="{{f.id}}" image="{{ json(f.image) }}" icon="{{f.icon}}" title="{{f.title}}" meta="{{f.meta}}" meta-tone="{{f.metaTone}}" value="{{f.value}}" value-tone="dim" selected="{{ f.selected ? 1 : 0 }}" disabled="{{ f.disabled ? 1 : 0 }}"/></t-for>
 <c-label class="sy-sec" text="{{ tr('yard.offers') }}" aside="{{ noOffers ? '' : tr('trade.price') }}"/>
-<t-for each="offers" as="o"><c-list-row id="{{o.id}}" image="{{ json(o.image) }}" icon="ship" title="{{o.title}}" meta="{{o.meta}}" value="{{o.value}}" selected="{{ o.selected ? 1 : 0 }}" disabled="{{ o.disabled ? 1 : 0 }}" reason="{{o.reason}}"/></t-for>
+<t-for each="offers" as="o"><c-list-row id="{{o.id}}" image="{{ json(o.image) }}" icon="ship" title="{{o.title}}" meta="{{o.meta}}" meta-lines="2" value="{{o.value}}" selected="{{ o.selected ? 1 : 0 }}" disabled="{{ o.disabled ? 1 : 0 }}" reason="{{o.reason}}"/></t-for>
 <t-if test="noOffers"><div class="sy-none">{{noOffers}}</div></t-if>
 <t-if test="extras.note"><div class="sy-note"><s-note id="extras-note" text="{{extras.note}}"/></div></t-if>
 </div></c-panel>

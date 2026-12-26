@@ -32,6 +32,7 @@ s-skill-grid .sg-cell.sel .sg-name { color: @{color.textSelected}; }
     s-skill-grid .sg-line .sg-cell { flex-basis: 25%; max-width: 25%; min-height: 57dp; }
     /* a characteristic says its number beside its name: two low rows of them leave the skills their room */
     s-skill-grid .sg-words .sg-cell { flex: 1 1 25%; max-width: 25%; min-height: 36dp; flex-direction: row-reverse; gap: 5dp; padding: 0; }
+    s-skill-grid .sg-words.six .sg-cell { flex-basis: 33%; max-width: 34%; }
     s-skill-grid .sg-words .sg-name, s-skill-grid .sg-words .sg-figure { flex: 0 0 auto; }
     s-skill-grid .sg-words .sg-value { font-size: @{type.name}dp; }
 }
