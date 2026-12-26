@@ -306,7 +306,6 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	if (sti(row.pack) > 1 && (weight != "" || sti(game.money))) pack = UiFill(UiText("trade.per_units"), row.pack);
 	if (weight != "" && pack != "") weight += " " + pack;
 	if (weight != "") TouchLib_Fact(facts, "weight", weight, "");
-	else if (pack != "") TouchLib_Fact(facts, "", pack, "");
 	if (about != "") TouchLib_Fact(facts, "", about, ""); // the cannons' range, damage and reload
 	if (!sti(at.described))
 	{
@@ -340,8 +339,8 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 		ours.amount = TouchLib_Thousands(sti(row.own));
 		theirs.place = captions.other;
 		theirs.amount = TouchLib_Thousands(sti(row.other));
-		TouchTrade_Price(row, "sell", ours);
-		TouchTrade_Price(row, "buy", theirs);
+		TouchTrade_Price(row, "sell", pack, ours);
+		TouchTrade_Price(row, "buy", pack, theirs);
 	}
 	aref quantity;
 	makearef(quantity, TouchTrade_View.deal);
@@ -356,10 +355,12 @@ string TouchTrade_PriceTone(aref row, string price)
 	return "";
 }
 
-// A side's price: a dash where the game does not trade the row this way.
-void TouchTrade_Price(aref row, string price, aref side)
+// A side's price, of `pack` where the game counts it for more than one piece: a dash where the game does not trade the
+// row this way.
+void TouchTrade_Price(aref row, string price, string pack, aref side)
 {
 	side.word = UiText("trade." + price);
+	if (pack != "") side.pack = pack;
 	side.price = "—";
 	side.tone = "dim";
 	if (!CheckAttribute(row, price)) return;

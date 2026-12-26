@@ -581,7 +581,8 @@
        "place": "<trade.in_hold>",
        "price": "3",
        "tone": "",
-       "word": "<trade.sell>"
+       "word": "<trade.sell>",
+       "pack": "<trade.per_units> 20"
       },
       {
        "amount": "1 840",
@@ -589,7 +590,8 @@
        "place": "<trade.in_store>",
        "price": "5",
        "tone": "",
-       "word": "<trade.buy>"
+       "word": "<trade.buy>",
+       "pack": "<trade.per_units> 20"
       }
      ],
      "text": ""
@@ -1594,7 +1596,8 @@
        "place": "<trade.in_hold>",
        "price": "3",
        "tone": "",
-       "word": "<trade.sell>"
+       "word": "<trade.sell>",
+       "pack": "<trade.per_units> 20"
       },
       {
        "amount": "1 840",
@@ -1602,7 +1605,8 @@
        "place": "<trade.in_store>",
        "price": "5",
        "tone": "",
-       "word": "<trade.buy>"
+       "word": "<trade.buy>",
+       "pack": "<trade.per_units> 20"
       }
      ],
      "text": "Чугунные ядра для корабельных орудий."
@@ -1983,8 +1987,8 @@
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
      "sides": [
-      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>"},
-      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>"}
+      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>", "pack": "<trade.per_units> 20"},
+      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>", "pack": "<trade.per_units> 20"}
      ],
      "text": "Чугунные ядра для корабельных орудий."
     },
@@ -2164,8 +2168,8 @@
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
      "sides": [
-      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>"},
-      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>"}
+      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>", "pack": "<trade.per_units> 20"},
+      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>", "pack": "<trade.per_units> 20"}
      ],
      "text": "Чугунные ядра для корабельных орудий."
     },
@@ -2338,8 +2342,8 @@
      "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
      "name": "Ядра",
      "sides": [
-      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>"},
-      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>"}
+      {"amount": "200", "off": false, "place": "<trade.in_hold>", "price": "3", "tone": "", "word": "<trade.sell>", "pack": "<trade.per_units> 20"},
+      {"amount": "1 840", "off": false, "place": "<trade.in_store>", "price": "5", "tone": "", "word": "<trade.buy>", "pack": "<trade.per_units> 20"}
      ],
      "text": "Чугунные ядра для корабельных орудий."
     },

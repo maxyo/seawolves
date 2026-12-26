@@ -103,6 +103,8 @@ c-trade-list .tl-side + .tl-side { padding-left: @{space.md}dp; padding-right: 0
 c-trade-list .tl-side.off { opacity: 0.5; }
 c-trade-list .tl-price { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6dp; line-height: 24dp; white-space: nowrap; color: @{color.text}; }
 c-trade-list .tl-word { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; color: @{color.textSecond}; }
+/* how many pieces the price is for */
+c-trade-list .tl-pack { display: block; font-size: @{type.caption}dp; line-height: 16dp; color: @{color.textSecond}; }
 c-trade-list .tl-figure { font-size: @{type.title}dp; font-weight: bold; }
 c-trade-list .tl-price.tone-ok { color: @{color.ok}; }
 c-trade-list .tl-price.tone-dim { color: @{color.textMuted}; }

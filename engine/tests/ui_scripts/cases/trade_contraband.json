@@ -253,7 +253,8 @@
        "place": "<trade.in_hold>",
        "price": "46",
        "tone": "",
-       "word": "<trade.sell>"
+       "word": "<trade.sell>",
+       "pack": "<trade.per_units> 10"
       },
       {
        "amount": "0",
@@ -261,7 +262,8 @@
        "place": "<trade.theirs>",
        "price": "—",
        "tone": "dim",
-       "word": "<trade.buy>"
+       "word": "<trade.buy>",
+       "pack": "<trade.per_units> 10"
       }
      ],
      "text": ""
@@ -774,7 +776,8 @@
        "place": "<trade.in_hold>",
        "price": "46",
        "tone": "",
-       "word": "<trade.sell>"
+       "word": "<trade.sell>",
+       "pack": "<trade.per_units> 10"
       },
       {
        "amount": "0",
@@ -782,7 +785,8 @@
        "place": "<trade.theirs>",
        "price": "—",
        "tone": "dim",
-       "word": "<trade.buy>"
+       "word": "<trade.buy>",
+       "pack": "<trade.per_units> 10"
       }
      ],
      "text": "Контрабандный табак."

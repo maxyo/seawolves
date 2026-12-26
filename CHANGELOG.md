@@ -88,6 +88,7 @@
   товары» — по-прежнему одно касание.
 - Таверна: увольнение ниже наименьшей команды корабля подтверждается удержанием красной кнопки, а цена матроса при
   увольнении гаснет: она только для найма.
+- Магазин и контрабандист: под ценой написано, за сколько штук она.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -428,6 +429,7 @@
   is still one tap.
 - Tavern: dismissing below the ship's least crew is confirmed by holding a red button, and the price of a sailor dims
   while dismissing: it is for hiring only.
+- Store and smugglers: the price says how many pieces it is for.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
