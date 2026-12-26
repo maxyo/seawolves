@@ -487,6 +487,7 @@
 - Узкий экран телефона: на суше строки событий («Взято: ром») снова помещаются; прежде от них оставался один значок.
 - Телефон с очень крупным масштабом экрана: кнопки, дата и рычаг паруса в море не налезают друг на друга; интерфейс
   там чуть мельче, чтобы всё поместилось. При крупном размере интерфейса всплывающие сообщения стоят на своём месте.
+- Приказы в море на низком экране: «Северо-Запад» и «Северо-Восток» написаны целиком.
 
 **English**
 
@@ -995,6 +996,7 @@
 - A narrow phone screen: the event lines on land ("Taken: rum") have their room again; only their sign was left of them.
 - A phone with a very large display size: the buttons, the date and the sail lever at sea no longer lie over each other;
   the interface is a little smaller there, so that everything fits. With a large UI size the toasts stand in their place.
+- Orders at sea on a low screen: the long names of the headings are written whole.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

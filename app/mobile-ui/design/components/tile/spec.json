@@ -10,6 +10,7 @@
     "layout": {"type": "enum", "options": ["row", "column"], "default": "row"},
     "size": {"type": "int", "default": 32},
     "image": {"type": "json", "default": null, "shape": {"$of": "c-row-image.image"}},
+    "lines": {"type": "int", "default": 2},
     "reason": {"type": "text", "default": ""},
     "pressed": {"type": "bool", "default": false, "class": false}
   },
@@ -20,7 +21,6 @@
   "constants": {
     "minHeight": 56,
     "font": {"label": @{type.body}, "sub": @{type.caption}},
-    "imageExtra": 4,
-    "labelLines": 2
+    "imageExtra": 4
   }
 }

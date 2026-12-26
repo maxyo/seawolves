@@ -29,6 +29,7 @@ s-hud-orders .ho-tile c-tile { width: 100%; height: @{spec.tile}dp; box-sizing: 
 s-hud-orders .ho-tile c-tile .ti-label { white-space: normal; text-align: center; max-height: 2.5em; }
 /* three rows of orders (a companion's) stand under the header of a 360 dp screen whole, a two-line name too */
 s-hud-orders .ho-tiles.many c-tile { height: @{spec.tileMany}dp; padding: 4dp; gap: 3dp; }
-/* the eight headings round the compass: all three rows in view under the order's name */
+/* the eight headings round the compass: all three rows in view under the order's name, each heading in one line
+   (its hyphen would break it into a second one the low tile has no room for) */
 s-hud-orders .ho-tiles.rose c-tile { height: @{spec.tileRose}dp; padding: 4dp; gap: 3dp; }
 s-hud-orders .ho-card { display: flex; align-items: center; justify-content: center; }
