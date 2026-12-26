@@ -84,6 +84,8 @@ c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
 /* the lit section or tab says where one is: beside a subject or four tabs on a very narrow row the title would be a
    lone «…» */
 @media (max-width: @{spec.titleAbove}dp) {
+    /* a ship's two words between the arrows stay on one line over «1 of 2»: the title steps down first */
+    c-header > .subject.pair { min-width: @{spec.subjectPairName}dp; }
     c-header.untitled > .titles { display: none; }
     c-header.untitled > .subject.pair { min-width: @{spec.subjectPairNarrow}dp; }
     c-header.untitled > .sections > .section { width: @{spec.subjectArrowNarrow}dp; }

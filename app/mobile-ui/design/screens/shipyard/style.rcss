@@ -82,6 +82,8 @@ s-shipyard c-dialog.variant-sheet > .outer > .box > .body { flex: 1 1 0; min-hei
 @media (max-width: 700dp) {
     s-shipyard .sy-left { flex-grow: 1.45; }
     s-shipyard .sy-portrait { display: none; }
+    /* the guns and the class whole beside a price of six digits */
+    s-shipyard .sy-list c-list-row { gap: @{space.sm}dp; padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
     s-shipyard .sy-nothing { flex-grow: 2; }
     s-shipyard .sy-head { display: flex; margin-bottom: 0; }
     s-shipyard .sy-title { display: block; }

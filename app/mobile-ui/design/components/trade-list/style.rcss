@@ -88,10 +88,10 @@ c-trade-list .tl-object { display: flex; flex-direction: row; align-items: cente
 c-trade-list .tl-object-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 /* one line of the title size, or two smaller ones in the same height: the figures under it stand still from row to row */
 c-trade-list .tl-title { font-size: @{type.title}dp; font-family: "@{font.carved}"; font-weight: normal; line-height: 1.15; max-height: 35dp; color: @{color.text}; }
-c-trade-list .tl-facts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
+c-trade-list .tl-facts { text-align: left; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
 c-trade-list .tl-fact { flex: 0 0 auto; max-width: 100%; display: flex; flex-direction: row; align-items: center; gap: 3dp; }
-/* a fact in words stands beside the figures and takes its lines there */
-c-trade-list .tl-fact.words { flex: 1 1 120dp; min-width: 0; line-height: 1.2; }
+/* a fact in words stands beside the figures while it has a line's room there, else under them at the full width */
+c-trade-list .tl-fact.words { flex: 1 1 @{spec.wordsMin}dp; min-width: 0; line-height: 1.2; }
 c-trade-list .tl-fact.tone-gold { color: @{color.brass}; }
 c-trade-list .tl-fact.tone-ok { color: @{color.ok}; }
 c-trade-list .tl-fact.tone-danger { color: @{color.danger}; }
@@ -178,6 +178,9 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-chip.marked .tl-chipword { display: none; }
     c-trade-list .tl-chip.marked .tl-chipmark { display: inline-block; vertical-align: middle; }
     c-trade-list .tl-chip { padding: 0 4dp; font-size: @{type.caption}dp; }
+    /* marks alone share the row: four stand whole beside three figure columns */
+    c-trade-list .tl-chip.marked { flex: 1 1 0; min-width: @{spec.markMin}dp; }
+    c-trade-list .tl-facts { line-height: 16dp; }
     c-trade-list .tl-side { padding-right: 6dp; }
     c-trade-list .tl-side + .tl-side { padding-left: 6dp; }
     c-trade-list .tl-stock { gap: 3dp; }

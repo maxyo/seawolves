@@ -4,7 +4,7 @@
 <t-for each="ready" as="r"><c-list-row id="{{r.id}}" image="{{ json(r.image) }}" icon="potion" title="{{r.title}}" lines="2" meta="{{r.meta}}" value="{{r.value}}" value-tone="ok" selected="{{ r.selected ? 1 : 0 }}" disabled="{{ r.disabled ? 1 : 0 }}"/></t-for>
 <t-if test="len(short) > 0"><c-label class="al-sec" text="{{ tr('alchemy.lacking') }}"/></t-if>
 <t-for each="short" as="r"><c-list-row id="{{r.id}}" image="{{ json(r.image) }}" icon="potion" title="{{r.title}}" lines="2" meta="{{r.meta}}" value="{{r.value}}" value-tone="ok" selected="{{ r.selected ? 1 : 0 }}" disabled="{{ r.disabled ? 1 : 0 }}"/></t-for>
-</div><t-if test="tools"><c-list-row id="tools" class="al-tools" icon="repair" title="{{tools.title}}" value="{{tools.value}}" chevron="1"/></t-if></c-panel></div>
+</div><t-if test="tools"><c-list-row id="tools" class="al-tools" icon="repair" lines="1" title="{{tools.title}}" value="{{tools.value}}" chevron="1"/></t-if></c-panel></div>
 <div class="al-right"><c-panel pad="0" gap="0" style="width: 100%; height: 100%">
 <t-if test="recipe"><div class="al-card"><c-object-header title="{{recipe.title}}" sub="{{recipe.sub}}" image="{{ json(recipe.image) }}" icon="potion" size="44" title-size="20" sub-size="15" style="flex: 1 1 0"/><t-if test="recipe.info"><c-icon-button id="info" icon="info" label="{{ tr('common.description') }}" look="bare"/></t-if></div></t-if>
 <t-if test="len(parts) > 0"><div class="al-head"><c-label class="al-word" text="{{ tr('alchemy.component') }}"/><div class="al-num">{{ tr('alchemy.need') }}</div><div class="al-num">{{ tr('alchemy.have') }}</div></div></t-if>

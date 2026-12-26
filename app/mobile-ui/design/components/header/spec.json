@@ -33,6 +33,7 @@
     "mainWidth": 112,
     "subjectWidth": 320,
     "subjectPair": 184,
+    "subjectPairName": 204,
     "subjectPairNarrow": 160,
     "subjectGrow": 1000,
     "titleGrow": 700,

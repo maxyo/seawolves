@@ -31,6 +31,8 @@
     "quickHit": @{size.touchMin},
     "head": @{size.touch},
     "chip": 45,
+    "markMin": 40,
+    "wordsMin": 160,
     "dockMin": 320,
     "dockNarrow": 264,
     "narrowBelow": 700,
