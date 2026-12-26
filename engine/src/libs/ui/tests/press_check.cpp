@@ -583,7 +583,11 @@ struct PressRun
                                std::abs(value->GetBox().GetSize(Rml::BoxArea::Border).x - std::ceil(natural)) < 0.01f,
                            "density-only resize remeasures current natural glyph width");
                 }
+                const float widest = value->GetBox().GetSize(Rml::BoxArea::Border).x;
                 value->GetChild(0)->SetInnerRML("1");
+                Frames(0.1);
+                Expect(std::abs(value->GetBox().GetSize(Rml::BoxArea::Border).x - widest) < 0.01f,
+                       "shorter figures of the same table do not move its columns");
                 host->Resize(800, 400, 1.f);
                 table->SetProperty("width", "160dp");
                 table->SetProperty("height", "100dp");
