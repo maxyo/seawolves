@@ -51,9 +51,14 @@ s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{ty
     s-nations .na-legend { flex-wrap: wrap; justify-content: center; column-gap: @{space.lg}dp; padding: @{space.xs}dp @{space.lg}dp; }
     s-nations .na-key-text { white-space: nowrap; }
 }
-/* a low screen (a large interface on a phone): the whole table without its legend */
+/* a low screen (a large interface on a phone): the whole table without its legend, the four reputations two in a
+   row */
 @media (max-height: 320dp) {
     s-nations .na-head { min-height: 38dp; }
     s-nations .na-row { min-height: 30dp; }
     s-nations .na-legend, s-nations .na-flag .na-title { display: none; }
+    s-nations .na-reps { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+    s-nations .na-rep { width: auto; min-width: 48%; gap: @{space.xs}dp; } /* a price on the head takes a row of its own */
+    s-nations .na-rep-bar { display: none; } /* the word and its tone say it */
+    s-nations .na-rep-value { font-size: @{type.small}dp; }
 }

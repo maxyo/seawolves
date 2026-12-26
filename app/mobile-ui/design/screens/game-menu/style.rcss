@@ -9,3 +9,8 @@ s-game-menu > s-extras > .sx-sheet { top: auto; right: auto; left: 12dp; bottom:
 @media (max-width: 740dp) and (max-height: 330dp) {
 s-game-menu .gm-hero { font-size: 26dp; }
 }
+/* a phone whose text is set large: the hero's two lines stand clear of the button under them */
+@media (max-height: 300dp) {
+    s-game-menu .gm-hero { font-size: 22dp; line-height: 1.1; }
+    s-game-menu .gm-line { font-size: @{type.small}dp; line-height: 1.2; }
+}

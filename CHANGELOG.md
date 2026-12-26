@@ -468,6 +468,8 @@
 - Окна на пергаменте: длинный текст гаснет у самого края листа, без полосы посреди бумаги.
 - Caribbean Legend на китайском, японском и корейском: телефонный интерфейс показывает тексты игры шрифтом системы, а
   не квадратами, и переносит строки между иероглифами. Подписи самого интерфейса на этих языках остаются английскими.
+- Самый низкий экран с крупным интерфейсом: разделы журнала — в полную высоту касания, в «Нациях» репутация держав
+  стоит в две колонки, дата в меню паузы не касается кнопки.
 - Начальный экран называет бразильский, турецкий, японский и корейский языки игры словами, а не именами папок.
 
 **English**
@@ -958,6 +960,8 @@
 - Parchment windows: a long text fades out at the very edge of the sheet, with no band across the paper.
 - Caribbean Legend in Chinese, Japanese and Korean: the phone interface shows the game's texts in the system's font
   instead of boxes, and ends lines between characters. The interface's own labels stay English in these languages.
+- The lowest screen with a large interface: the journal's sections have a full touch height, "Nations" has the
+  reputations in two columns, and the pause menu's date stands clear of the button.
 - The start screen names the game's Brazilian, Turkish, Japanese and Korean languages in words, not by their folders.
 
 ## 1.0.0-alpha.3 — 2026-12-06

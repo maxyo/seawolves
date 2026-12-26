@@ -72,9 +72,9 @@ s-journal .jo-tbl.pictures .tb-row:first-child .tb-t { font-size: @{type.caption
 @media (max-width: @{spec.titleless}dp) {
     s-journal c-header > .titles { display: none; }
 }
-/* a phone whose text is set large: the five parts still stand whole */
+/* a phone whose text is set large: the five parts keep a finger's height, the last one is scrolled to */
 @media (max-height: @{spec.short}dp) {
-    s-journal c-list-row.jo-part { min-height: 42dp; padding: 1dp 2dp; gap: 0; }
+    s-journal c-list-row.jo-part { padding: 1dp 2dp; gap: 0; }
     s-journal c-list-row.jo-part .lr-lead { margin: -3dp 0; }
     /* a place scrolls whole: its head must not take the room of its goods */
     s-journal .jo-places { width: 31%; }
