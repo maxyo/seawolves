@@ -178,6 +178,8 @@ void HostImpl::OverlayToast(const std::string &text, const std::string &tone, do
     notice->SetAttribute("tone", tone.empty() ? "info" : tone);
     notice->SetAttribute("text", text);
     notice->SetAttribute("compact", "");
+    if (InterfaceActive()) // over a screen's words, not over the game
+        notice->SetAttribute("plate", "");
     changed_ = true;
     Toast_ toast;
     toast.element = stack->AppendChild(std::move(notice))->GetObserverPtr();

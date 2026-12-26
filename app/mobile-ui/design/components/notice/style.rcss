@@ -45,6 +45,9 @@ c-notice .ntc-pill[data-toast] { pointer-events: auto; }
 c-notice .ntc-open { flex: 0 0 auto; font-size: @{type.name}dp; line-height: 1; color: @{color.brass}; }
 c-notice .ntc-pill.opens.pressed { color: @{color.textSelected}; }
 c-notice.compact .ntc-pill { min-height: @{spec.toastCompactHeight}dp; padding: 2dp 8dp; font-size: @{spec.font.compact}dp; }
+/* over a screen the picture is the screen's own words: the line lies on a wooden plate that hides them */
+c-notice.plate .ntc-pill { padding: 6dp 14dp; background-color: @{color.woodHead/.96}; border: 1dp @{color.brassLine/.6}; border-radius: 2dp; font-effect: none;
+    shadow: @{color.black/.55} 0 4dp 12dp 0; }
 
 c-notice.log .ntc-outer { flex-direction: column; align-items: center; justify-content: flex-start; gap: @{spec.gap.log}dp; }
 c-notice.log .ntc-pill.line { min-height: @{spec.logHeight}dp; padding: 2dp 8dp; font-size: @{spec.font.compact}dp; line-height: 1.3; max-width: 100%; }

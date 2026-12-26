@@ -195,7 +195,7 @@ index ebed838..ba67c2b 100644
  #include "../../../Include/RmlUi/Core/Log.h"
  #include "../../../Include/RmlUi/Core/Profiling.h"
  #include "ContainerBox.h"
-@@ -30,4 +33,49 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
+@@ -30,4 +33,50 @@ void LayoutEngine::FormatElement(Element* element, Vector2f containing_block)
  	}
  }
  
@@ -226,11 +226,12 @@ index ebed838..ba67c2b 100644
 +	// item's or a set height is the one it has.
 +	const bool flex_item = parent && (parent->GetDisplay() == Style::Display::Flex || parent->GetDisplay() == Style::Display::InlineFlex);
 +	// An item of a flex row that does not grow and has an automatic width is as wide as its contents: they are
-+	// measured again, and another width changes the row around it.
++	// measured again, whatever room the row has (its own width may come from theirs), and another width changes the
++	// row around it.
 +	if (flex_item && parent->GetComputedValues().flex_direction() == Style::FlexDirection::Row && element->GetComputedValues().flex_grow() == 0.f &&
 +		element->GetComputedValues().width().type == Style::Width::Auto)
 +	{
-+		const float fit = LayoutDetails::GetShrinkToFitWidth(element, parent->GetBox().GetSize());
++		const float fit = LayoutDetails::GetShrinkToFitWidth(element, Vector2f(-1.f));
 +		if (Math::Absolute(fit - box.GetSize().x) >= 0.01f)
 +			return false;
 +	}
