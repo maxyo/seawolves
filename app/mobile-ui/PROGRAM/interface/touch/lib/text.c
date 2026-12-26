@@ -218,11 +218,10 @@ bool TouchLib_CrewFigure(string text, aref out)
 	return true;
 }
 
-// The separator of a line of items: a space, the dot, and a no-break space after it, so that a line never ends with the dot
-// and the dot goes with the item after it.
+// The separator of a line of items: a no-break space, the dot and a space, so that no line begins with the dot.
 string TouchLib_Bullet()
 {
-	return " · ";
+	return " · ";
 }
 
 // A factor the game writes with a latin x, "x1.5", as "×1.5"; any other text as it is.

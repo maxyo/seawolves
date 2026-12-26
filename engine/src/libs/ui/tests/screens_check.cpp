@@ -1520,7 +1520,7 @@ struct CommerceRun
         router.SetInterface(model);
         ExpectEqual(surface.props["chosen"]["facts"][0]["v"], "6 <transfer.cwt>", "cannons: the weight");
         ExpectEqual(surface.props["chosen"]["facts"][1]["v"],
-                    "Дист.\u00A0450 ·\u00A0Урон\u00A0×1,5 ·\u00A0Время\u00A011",
+                    "Дист.\u00A0450\u00A0· Урон\u00A0×1,5\u00A0· Время\u00A011",
                     "cannons: range, damage, reload apart from the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());

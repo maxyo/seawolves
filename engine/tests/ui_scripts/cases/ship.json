@@ -6396,7 +6396,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Cannon_3"
           },
-          "sub": "Range 350 · Damage ×1,0 · Time 10",
+          "sub": "Range 350 · Damage ×1,0 · Time 10",
           "text": "Cannon 3 lb"
          },
          "8"
@@ -6411,7 +6411,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Cannon_6"
           },
-          "sub": "Range 450 · Damage ×1,5 · Time 11",
+          "sub": "Range 450 · Damage ×1,5 · Time 11",
           "text": "Cannon 6 lb"
          },
          "1"
