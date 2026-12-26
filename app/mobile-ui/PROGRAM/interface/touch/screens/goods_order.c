@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The purchase list (pack screen s-goods-order): per good of the list, what the ship carries and the standing order.
 // The chosen row's amount stands in the dock; the amount set is the player's draft, which «Сохранить N» gives the game
-// as the good's order and «Отмена» drops: a standing order is a setting, not a transfer.
+// as the good's order and «Отмена» drops: a standing order is a setting, not a transfer. The switch of the contraband is
+// a draft of the same button.
 
 #event_handler("UiBuild", "TouchGoodsOrder_Build");
 #event_handler("UiTap", "TouchGoodsOrder_Tap");
 
 // The screen's state while its window is open: the good chosen (.open, its key), the draft {key, ship,
-// value} and the adapter's state of the last build in .game (the taps act on what that build showed).
+// value}, the contraband's (.bought: set to it) and the adapter's state of the last build in .game (the taps act on what that build showed).
 object TouchGoodsOrder;
 object TouchGoodsOrder_View;
 
@@ -135,25 +136,55 @@ void TouchGoodsOrder_Contraband(aref game, aref view)
 	view.contraband = "";
 	if (!CheckAttribute(game, "contraband")) return;
 	view.contraband.label = game.contraband.label;
-	view.contraband.on = sti(game.contraband.on);
+	view.contraband.on = TouchGoodsOrder_Bought(game);
 	view.contraband.disabled = !sti(game.contraband.can);
 	view.contraband.reason = game.contraband.reason;
 	UiOn("contraband", "change");
 }
 
-// «Сохранить N» with «Отмена» beside it while the chosen good's draft differs from the game's order, else at rest.
+// Whether contraband is bought: as set on the switch, else as the game holds it.
+bool TouchGoodsOrder_Bought(aref game)
+{
+	if (CheckAttribute(&TouchGoodsOrder, "bought")) return sti(TouchGoodsOrder.bought);
+	return sti(game.contraband.on);
+}
+
+bool TouchGoodsOrder_Switched(aref game)
+{
+	return CheckAttribute(game, "contraband") && TouchGoodsOrder_Bought(game) != sti(game.contraband.on);
+}
+
+// The chosen good's draft differs from the game's order.
+bool TouchGoodsOrder_Changed(aref game)
+{
+	int k = TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open);
+	if (k < 0 || sti(game.window) >= 0) return false;
+	aref row = TouchLib_Item(game, "rows", k);
+	return TouchGoodsOrder_Amount(game, row) != sti(row.order);
+}
+
+void TouchGoodsOrder_Drop()
+{
+	DeleteAttribute(&TouchGoodsOrder, "draft");
+	DeleteAttribute(&TouchGoodsOrder, "bought");
+}
+
+// «Сохранить» with «Отмена» beside it while something set differs from what the game holds, with the amount of a good's
+// order when that is what differs; else at rest.
 void TouchGoodsOrder_Primary(aref game, aref view)
 {
 	view.actions = "";
 	TouchLib_Rest(view, "goods.save");
-	int k = TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open);
-	if (k < 0 || sti(game.window) >= 0) return;
-	aref row = TouchLib_Item(game, "rows", k);
-	if (!TouchGoodsOrder_Drafted(game, row)) return;
-	int value = sti(TouchGoodsOrder.draft.value);
-	if (value == sti(row.order)) return;
-	object primary = {label = UiText("goods.save") + " " + value, sub = "", disabled = !sti(row.can),
-	                  reason = row.reason, busy = UiPending("primary")};
+	bool changed = TouchGoodsOrder_Changed(game);
+	if (!changed && !TouchGoodsOrder_Switched(game)) return;
+	object primary = {label = UiText("goods.save"), sub = "", disabled = false, reason = "", busy = UiPending("primary")};
+	if (changed)
+	{
+		aref row = TouchLib_Item(game, "rows", TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open));
+		primary.label = primary.label + " " + TouchLib_Thousands(TouchGoodsOrder_Amount(game, row));
+		primary.disabled = !sti(row.can);
+		primary.reason = row.reason;
+	}
 	aref at;
 	makearef(at, view.primary);
 	CopyAttributes(at, &primary);
@@ -175,19 +206,21 @@ void TouchGoodsOrder_Tap()
 	if (id == "header")
 	{
 		TouchGoodsOrder.open = "";
-		DeleteAttribute(&TouchGoodsOrder, "draft");
+		TouchGoodsOrder_Drop();
 		TouchAdpGoodsOrder_Ship(ui, TouchLib_StepTap(verb, sti(game.ship), TouchLib_Count(game, "ships"), "the ship"));
 		UiHold();
 		return;
 	}
-	if (id == "contraband") { TouchAdpGoodsOrder_Contraband(ui, value == "1"); UiHold(); return; }
-	if (id == "deal-cancel") { DeleteAttribute(&TouchGoodsOrder, "draft"); UiRebuild(); return; }
+	if (id == "contraband") { TouchGoodsOrder.bought = value == "1"; UiRebuild(); return; }
+	if (id == "deal-cancel") { TouchGoodsOrder_Drop(); UiRebuild(); return; }
 	int k = TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open);
 	if (id == "primary")
 	{
 		if (UiPending("primary")) return; // saved, the game's answer not drawn yet
-		if (k < 0 || !CheckAttribute(&TouchGoodsOrder, "draft")) UiError("goods order: a save with no amount set");
-		TouchAdpGoodsOrder_Order(ui, k, sti(TouchGoodsOrder.draft.value));
+		bool changed = TouchGoodsOrder_Changed(game), switched = TouchGoodsOrder_Switched(game);
+		if (!changed && !switched) UiError("goods order: a save with nothing set");
+		if (switched) TouchAdpGoodsOrder_Contraband(ui, TouchGoodsOrder_Bought(game));
+		if (changed) TouchAdpGoodsOrder_Order(ui, k, sti(TouchGoodsOrder.draft.value));
 		UiHold();
 		return;
 	}
@@ -208,17 +241,12 @@ void TouchGoodsOrder_Tap()
 	UiRebuild();
 }
 
-// Back closes the game's amount window it opened itself, then drops a changed amount, then leaves.
+// Back closes the game's amount window it opened itself, then drops what was set, then leaves.
 void TouchGoodsOrder_Back(aref ui, aref game)
 {
 	if (sti(game.window) >= 0) { TouchAdpGoodsOrder_Close(ui); UiHold(); return; }
-	int k = TouchLib_Find(game, "rows", "key", TouchGoodsOrder.open);
-	if (k >= 0 && CheckAttribute(&TouchGoodsOrder, "draft"))
-	{
-		aref row = TouchLib_Item(game, "rows", k);
-		bool changed = TouchGoodsOrder_Drafted(game, row) && sti(TouchGoodsOrder.draft.value) != sti(row.order);
-		DeleteAttribute(&TouchGoodsOrder, "draft");
-		if (changed) { UiRebuild(); return; }
-	}
+	bool set = TouchGoodsOrder_Changed(game) || TouchGoodsOrder_Switched(game);
+	TouchGoodsOrder_Drop();
+	if (set) { UiRebuild(); return; }
 	TouchAdpGoodsOrder_Leave(ui);
 }

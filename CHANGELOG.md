@@ -329,6 +329,7 @@
   отдыха, а не прежнее.
 - Телефон: в ремонте своими силами целая часть корабля показана без ползунка, а неяркая кнопка по касанию говорит,
   почему чинить нельзя.
+- Телефон: переключатель контрабанды в списке закупок ждёт «Сохранить», как и количества; «Отмена» возвращает его.
 
 **English**
 
@@ -673,6 +674,7 @@
   end of the rest again, not the former one.
 - Phone: in the self repair a sound part of the ship has no slider, and a dim button says on a tap why nothing can be
   repaired.
+- Phone: the contraband switch of the purchase list waits for «Save», as the amounts do; «Cancel» puts it back.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

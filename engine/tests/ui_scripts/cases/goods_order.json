@@ -288,8 +288,7 @@
     ]
    ],
    "calls": [
-    "send CHECK_BUYCONTRABAND#0 toggle 1",
-    "hold",
+    "rebuild",
     "send BTN_CHOOSESHIP_RIGHT press ",
     "hold",
     "back EXIT_BTN",
@@ -712,6 +711,116 @@
    ],
    "calls": [
     "send TG_CANCEL_BUTTON press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "contraband waits for the save",
+   "like": 0,
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": true,
+     "facts": [{"v": "<goods.hold> 400"}],
+     "id": "Balls",
+     "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+     "name": "Ядра",
+     "sides": [],
+     "text": ""
+    },
+    "contraband": {"disabled": false, "label": "Закупать контрабанду", "on": false, "reason": ""},
+    "deal": {
+     "all": false,
+     "disabled": false,
+     "label": "<goods.order>",
+     "max": 1200,
+     "min": 0,
+     "reason": "",
+     "summary": "-",
+     "value": 600
+    },
+    "list": {
+     "cols": [{"icon": "", "label": "<goods.hold>"}, {"icon": "", "label": "<goods.order>"}],
+     "label": "<goods.good>",
+     "rows": [
+      {
+       "cells": ["400", "600"],
+       "disabled": false,
+       "id": "Balls",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Balls"},
+       "name": "Ядра",
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["160", "200"],
+       "disabled": false,
+       "id": "Food",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Food"},
+       "name": "Провиант",
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["60", "100"],
+       "disabled": false,
+       "id": "Rum",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Rum"},
+       "name": "Ром",
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["300", "400"],
+       "disabled": false,
+       "id": "Powder",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Powder"},
+       "name": "Порох",
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["—", "0"],
+       "disabled": false,
+       "id": "Planks",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Planks"},
+       "name": "Доски",
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["12", "0"],
+       "disabled": false,
+       "id": "Sailcloth",
+       "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"},
+       "name": "Парусина",
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<goods.save>", "reason": "", "sub": ""},
+    "subject": {"label": "Люггер 'Ласточка'", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "<goods.title>"
+   },
+   "events": [
+    ["contraband", "change", "1"],
+    ["build"],
+    ["header-back", "click", ""],
+    ["build"],
+    ["contraband", "change", "1"],
+    ["build"],
+    ["goods", "change", "520"],
+    ["build"],
+    ["primary", "click", ""]
+   ],
+   "calls": [
+    "rebuild",
+    "rebuild",
+    "rebuild",
+    "rebuild",
+    "send CHECK_BUYCONTRABAND#0 toggle 1",
+    "send ANDROID_GOODS_ORDER#0 order Balls=520",
     "hold"
    ]
   }
