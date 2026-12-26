@@ -30,6 +30,11 @@ class Program
     virtual Attached Attach(const char *segment) = 0;
     // Unloads an attached segment, as UnloadSegment does one of the game's.
     virtual void Detach(const char *segment) = 0;
+    // The scripts' calls of the game's function `game` reach `ours`, a function of an attached segment, from now until
+    // either's segment is gone; that segment's own calls of `game` still reach the game's. Both take the same
+    // arguments.
+    // "" when it stands in, else why it cannot.
+    virtual std::string StandIn(const std::string &game, const std::string &ours) = 0;
     // A script is running now: engine code called from inside it must not raise script events.
     virtual bool Executing() const = 0;
     // The file of the segment whose function runs now ("" outside scripts): engine code a script calls learns which

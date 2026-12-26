@@ -245,6 +245,9 @@ SegmentList ParseSegments(std::string_view text)
                 segment.binds.push_back({ParseBinding(binding, sets, where), binding.value("set", std::string())});
             for (const Json &screen : entry.value("screens", Json::array()))
                 segment.screens.push_back(ParseScreen(screen, sets, segment.file, where));
+            const Json stands_in = entry.value("standsIn", Json::object());
+            for (const auto &[game, ours] : stands_in.items())
+                segment.stands_in.emplace_back(game, ours.get<std::string>());
             segment.set = entry.value("set", std::string());
             segment.replaces = entry.value("replaces", std::string());
             segment.with = entry.value("with", std::string());
@@ -417,6 +420,12 @@ std::string Attacher::AttachOne(const Segment &segment, const GameSurface &surfa
     case storm::script::Attached::NotCompiled:
         return "does not compile (see the compile log)";
     }
+    for (const auto &[game, ours] : segment.stands_in)
+        if (std::string unmet = program_->StandIn(game, ours); !unmet.empty())
+        {
+            program_->Detach(segment.file.c_str());
+            return unmet;
+        }
     return {};
 }
 

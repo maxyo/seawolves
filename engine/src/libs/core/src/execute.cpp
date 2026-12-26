@@ -224,6 +224,7 @@ bool COMPILER::BC_CallFunction(uint32_t func_code, uint32_t arguments, DATA *&pV
 {
     CompilerStage = CS_RUNTIME;
 
+    func_code = static_cast<uint32_t>(FuncTab.Called(func_code, RunningSegmentID));
     const FuncInfo *const call_pfi = FuncTab.GetFuncPtr(func_code);
     if (call_pfi == nullptr)
     {

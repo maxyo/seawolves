@@ -11,7 +11,8 @@ arguments, globals, event handlers, the `Interfaces[]` ini names, files), logs i
 segment on its own: one whose requirements (`fn:Name/n`, `var:`, `ev:`, `interface:`, `file:`, `node:interface#NODE`: a
 section of the interface's ini) the game does not meet is not compiled; one that fails is left out with its screens, an
 error line naming both; one listed `with` a segment of the game's is attached when a script loads that one, may name
-what only it has, and goes with it; a `core` one that fails stops the start. Of the segments providing a contract the first attached
+what only it has, and goes with it; one with `standsIn` ({game's function: its own}) answers the game's calls of those
+functions in their place (its own calls still reach the game's); a `core` one that fails stops the start. Of the segments providing a contract the first attached
 is chosen and the later ones are skipped; one using a contract needs it provided. A binding (an adapter's interface,
 nodes (lists or named `nodeSets`) and `data`) whose interface or required nodes the game lacks is off alone, its
 provider and other bindings kept; a screen without an interface takes the interface, nodes and data of its capability's

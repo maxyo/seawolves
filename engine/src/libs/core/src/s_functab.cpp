@@ -111,6 +111,12 @@ void FuncTable::InvalidateBySegmentID(uint32_t segment_id)
 {
     for (auto &fi : funcs_)
     {
+        if (fi.stand_in != INVALID_FUNC_CODE &&
+            (fi.segment_id == segment_id || funcs_[fi.stand_in].segment_id == segment_id))
+            fi.stand_in = INVALID_FUNC_CODE;
+    }
+    for (auto &fi : funcs_)
+    {
         if (fi.segment_id == segment_id)
         {
             fi.segment_id = INVALID_SEGMENT_ID; // hash is not deleted from table

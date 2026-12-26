@@ -66,6 +66,9 @@ struct FuncInfo
     std::string decl_file_name;
     uint32_t decl_line;
 
+    // the function of an attached segment that scripts reach by this one's name (storm::script::Program::StandIn)
+    uint32_t stand_in = INVALID_FUNC_CODE;
+
     // imported func info
     SIMPORTFUNC imported_func;
     uint32_t extern_arguments;
@@ -162,6 +165,17 @@ class FuncTable
     }
     // defaults of the trailing arguments and "..." from the declaration
     void SetFuncSignature(size_t func_index, std::vector<DefaultArgument> default_args, bool varargs);
+    // the function calls of `func_index` reach from the segment `caller`: its stand-in, but for that one's own segment
+    size_t Called(size_t func_index, uint32_t caller) const
+    {
+        const size_t stand_in = func_index < funcs_.size() ? funcs_[func_index].stand_in : INVALID_FUNC_CODE;
+        return stand_in == INVALID_FUNC_CODE || funcs_[stand_in].segment_id == caller ? func_index : stand_in;
+    }
+    // calls of `func_index` reach `stand_in` until either's segment is gone
+    void StandIn(size_t func_index, size_t stand_in)
+    {
+        funcs_[func_index].stand_in = static_cast<uint32_t>(stand_in);
+    }
     // invalidate all segment's functions
     void InvalidateBySegmentID(uint32_t segment_id);
 

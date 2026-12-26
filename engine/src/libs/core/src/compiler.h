@@ -367,6 +367,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     {
         UnloadSegment(segment);
     }
+    std::string StandIn(const std::string &game, const std::string &ours) override;
     // LoadSegment of a script: a segment newly loaded is told to the engine's attacher.
     bool LoadGameSegment(const char *segment);
     bool Executing() const override

@@ -12,6 +12,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace storm::ui_scripts
@@ -62,6 +63,9 @@ struct Segment
     // A screen with no interface takes it and its nodes from the attached binding of its capability; one no segment
     // of the running set binds is a window that set's games do not have, and is not offered.
     std::vector<storm::ui::ScriptScreen> screens;
+    // Functions of the game this segment's stand in for (the game's name, ours: script_program.hpp StandIn): what the
+    // game's scripts ask of one, ours answers. Each needs its fn: requirement; one that cannot turns the segment off.
+    std::vector<std::pair<std::string, std::string>> stands_in;
     // The adapter set the segment is of ("" the common one, `base`), and the segment of the set's base it stands
     // for ("" none: it adds to the base).
     std::string set, replaces;

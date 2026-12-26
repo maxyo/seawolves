@@ -555,6 +555,25 @@ storm::script::Attached COMPILER::Attach(const char *segment)
     return Attached::Yes;
 }
 
+std::string COMPILER::StandIn(const std::string &game, const std::string &ours)
+{
+    const size_t replaced = FuncTab.FindFunc(game), stand_in = FuncTab.FindFunc(ours);
+    const FuncInfo *const from = FuncTab.GetFuncPtr(replaced), *const to = FuncTab.GetFuncPtr(stand_in);
+    if (!from || !to)
+        return (from ? ours : game) + " is not a function of the program";
+    const auto script = [](const FuncInfo &function) {
+        return function.segment_id != INTERNAL_SEGMENT_ID && function.segment_id != IMPORTED_SEGMENT_ID;
+    };
+    if (!script(*from) || !script(*to) || from->segment_id == to->segment_id)
+        return ours + " and " + game + " are not script functions of two segments";
+    // A call is compiled to pass what the game's function declares.
+    if (from->arguments != to->arguments || from->default_args.size() != to->default_args.size() ||
+        from->return_type != to->return_type)
+        return ours + " is not declared as " + game + " is";
+    FuncTab.StandIn(replaced, stand_in);
+    return {};
+}
+
 bool COMPILER::LoadGameSegment(const char *segment)
 {
     const bool known = segment && BC_SegmentIsLoaded(segment);

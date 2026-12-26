@@ -1169,3 +1169,10 @@ int GameErring()
 	float none = 1.0 / zero;
 	return 7;
 }
+
+// A function of the program that an attached segment stands in for (interface/test/stand_in.c).
+string KeyName(string control, string group = "land") { return "key " + control + " " + group; }
+string NameOfKey(string control) { return control; }
+
+string KeysNamed;
+void NameKeys() { KeysNamed = KeyName("fire", "sea") + "; " + KeyName("jump"); }
