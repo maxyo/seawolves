@@ -817,6 +817,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {
@@ -1740,6 +1742,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {

@@ -675,7 +675,7 @@
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"
@@ -1416,7 +1416,7 @@
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"
@@ -2102,7 +2102,7 @@
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"
@@ -2809,7 +2809,7 @@
     "modal": null,
     "primary": {"busy": false, "disabled": true, "label": "<trade.take>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"
@@ -3603,7 +3603,7 @@
     },
     "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"
@@ -4550,7 +4550,7 @@
     "prize": {
      "facts": [
       {"k": "<transfer.captain>", "v": "Hero"},
-      {"k": "Корпус", "tone": "", "v": "88 %"},
+      {"k": "Корпус", "tone": "", "v": "<common.percent> 88"},
       {"k": "Команда", "tone": "danger", "v": "37 / 140"}
      ],
      "image": null,
@@ -5306,7 +5306,7 @@
     },
     "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {
-     "facts": [{"k": "Корпус", "tone": "", "v": "88 %"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
+     "facts": [{"k": "Корпус", "tone": "", "v": "<common.percent> 88"}, {"k": "Команда", "tone": "danger", "v": "37 / 140"}],
      "image": null,
      "sub": "Бриг · <yard.class> 4",
      "title": "Святая Урсула"

@@ -231,6 +231,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {
@@ -580,6 +582,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {
@@ -963,6 +967,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -1350,6 +1356,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {
@@ -1750,6 +1758,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "hand",
      "rows": [
       {
@@ -2208,6 +2218,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
@@ -2331,7 +2343,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "1 000"
+      "value": "1 000"
      }
     ],
     "subject": null,
@@ -2449,6 +2461,8 @@
        "selected": false
       }
      ],
+     "foot": "",
+     "footIcon": "food",
      "quick": "",
      "rows": [
       {
