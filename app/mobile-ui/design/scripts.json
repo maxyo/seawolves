@@ -1279,7 +1279,7 @@
       "requires": [
         "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1",
         "fn:LAi_GetCharacterHP/1", "fn:LAi_GetCharacterMaxHP/1", "fn:LAi_GetCharacterMaxEnergy/1",
-        "fn:CanTakePerk/3", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
+        "fn:CanTakePerk/3", "fn:GetPerkPrice/1", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
         "var:ChrPerksList", "var:GameInterface"
       ],
       "binds": [

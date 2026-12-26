@@ -145,6 +145,10 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 		node.ship = CheckAttribute(&ChrPerksList, "list." + perk + ".BaseType") && ChrPerksList.list.(perk).BaseType == "ship";
 		node.learned = CheckCharacterPerk(chr, perk);
 		node.officer = hero && !sti(node.learned) && GetOfficersPerkUsing(chr, perk);
+		// The game answers in its perk window only (ChoosePerk).
+		node.can = true;
+		node.why = "";
+		node.price = "";
 		aref image;
 		makearef(image, node.image);
 		TouchLegCharacterWindow_PerkImage(ui, model, perk, node.key, sti(node.learned), image);

@@ -1728,11 +1728,13 @@
       "free": "1",
       "next": "340 / 1 000",
       "nudge": false,
+      "price": "",
       "value": 34
      },
      "requires": [],
      "text": "perkcriticalhit (AbilityDescribe.txt)",
-     "title": "Critical hit"
+     "title": "Critical hit",
+     "why": ""
     },
     "dialog": null,
     "headerSection": "hero",
@@ -7093,7 +7095,8 @@
      "points": null,
      "requires": [],
      "text": "perkbasicdefense (AbilityDescribe.txt)",
-     "title": "Навык основной защиты"
+     "title": "Навык основной защиты",
+     "why": ""
     },
     "dialog": null,
     "headerSection": "",

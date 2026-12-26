@@ -447,7 +447,7 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 	bool learned = sti(node.learned);
 	bool external = !sti(node.table);
 	bool shipPerk = sti(node.ship);
-	bool can = full && !external && !learned && game.refused != node.id;
+	bool can = full && !external && !learned && sti(node.can) && game.refused != node.id;
 	object needs, opens;
 	for (int e = 0; e < TouchLib_Count(game, "perks.edges"); e++)
 	{
@@ -478,6 +478,8 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 	TouchCharacter_Links(game, rows, &opens);
 	detail.note = "";
 	if (!external && sti(node.officer)) detail.note = UiText("hero.officer_has");
+	detail.why = "";
+	if (full && !external && !learned) detail.why = node.why;
 	detail.points = "";
 	detail.learn = "";
 	detail.go = "";
@@ -501,6 +503,8 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 		UiOn("perk-learn", "refused");
 		int rate = sti(game.next.(group).rate);
 		detail.points.free = free;
+		detail.points.price = "";
+		if (!learned) detail.points.price = node.price;
 		detail.points.next = "";
 		detail.points.value = 0;
 		detail.points.nudge = false;
@@ -519,7 +523,7 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 		aref need = TouchLib_Item(detail, "requires", k);
 		need.nudge = !sti(need.met);
 	}
-	detail.points.nudge = free <= 0;
+	detail.points.nudge = free <= 0 || (node.price != "" && sti(node.price) > free);
 }
 
 string TouchCharacter_Group(bool ship)

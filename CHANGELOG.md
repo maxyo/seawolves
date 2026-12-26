@@ -326,6 +326,8 @@
   команда в сравнении кораблей — «40, мин. 9, макс. 40»; проценты одним видом на язык; пустое значение — «—».
 - Caribbean Legend: пустой раздел снаряжения (например, «Амулеты») показывает пустой список, а не сбрасывает экран в
   общий вид; то же для пустой таблицы любого другого окна.
+- Caribbean Legend: «Изучить» горит, только когда игра отдаёт способность; рядом с очками стоит её цена, а под
+  описанием — ранг, которого не хватает.
 
 **English**
 
@@ -667,6 +669,8 @@
   a crew in the ship comparison reads «40, min 9, max 40»; one percent form per language; an empty value is «—».
 - Caribbean Legend: an empty category of the equipment (the amulets, say) shows an empty list instead of dropping the
   screen to the generic layout; so does an empty table of any other window.
+- Caribbean Legend: "Learn" is lit only when the game gives the ability; its price stands beside the points, and the
+  rank it still needs under its description.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

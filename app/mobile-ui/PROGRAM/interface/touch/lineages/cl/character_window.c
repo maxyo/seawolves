@@ -76,11 +76,32 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 		node.learned = state == "active";
 		node.officer = state == "officer";
 		node.table = true;
+		TouchClCharacterWindow_Answer(chr, entity, node);
 		aref image;
 		makearef(image, node.image);
 		TouchLegLib_NodeImage(model, name, image);
 	}
 	TouchClCharacterWindow_Links(out);
+}
+
+// The game's answer to learning a perk, as its perk window gives it (abilities.c ChoosePerk): the button is there for a
+// perk this person may have and lit when they may take it now; the window names the points it costs, the rank it needs
+// or why this person never has it.
+void TouchClCharacterWindow_Answer(ref chr, aref entity, aref node)
+{
+	string words = "AbilityDescribe.txt";
+	string reason = "";
+	string never = "";
+	bool can = CanTakePerk(chr, entity, &reason);
+	string offered = "CouldTakePerk";
+	bool may = call offered(chr, entity, &never);
+	node.can = can && may;
+	node.why = "";
+	node.price = "";
+	if (reason == "alreadyHave") return;
+	if (reason == "notEnoughRank") node.why = DLG_Convert("rankRequired", words, entity);
+	else { if (never != "") node.why = DLG_Convert("disabled_" + never, words); }
+	if (may && reason != "disabled") node.price = GetPerkPrice(entity);
 }
 
 // The links between the perks drawn, as the game keeps them (ChrPerksList.list.<perk>.condition: every one needed);

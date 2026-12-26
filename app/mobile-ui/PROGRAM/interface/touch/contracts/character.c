@@ -21,7 +21,9 @@
 //     bonus (the game's effective value minus the base), bonusOk (the game wrote a bonus it can be read from), icon,
 //     added (points put in this visit)}}; specialPoints (characteristics take points: the start window)
 //   perks.{complete (every perk with its links), nodes.n<k>.{id, label, text, ship, learned, officer (an officer
-//     of the hero has it), table (one of the shown group's), image (picture)}, edges.e<k>.{from, to, met}}
+//     of the hero has it), table (one of the shown group's), image (picture),
+//     can (the game gives it now; a game that says so only when asked: true, its refusal is `refused`), why (the game's
+//     words why it does not, "" none), price (its points, "" the game names none)}, edges.e<k>.{from, to, met}}
 //   learning (a perk is being learned); refused (the perk the game refused in this state, "" none)
 //   posts.p<k>.{slot, post, icon (ours of the post), role, label ("" free), image, character (-1 free), skillValue
 //     (the holder's in the post's key skill, "" free)}

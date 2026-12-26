@@ -14,6 +14,7 @@ s-perk-detail .pd-group { flex: 0 0 auto; display: flex; flex-direction: row; al
 s-perk-detail .pd-text { font-size: @{type.body}dp; line-height: 1.6; color: @{color.text}; white-space: pre-line; }
 s-perk-detail .pd-word { color: @{color.brass}; font-weight: bold; margin-right: 4dp; }
 s-perk-detail .pd-note { font-size: @{type.caption}dp; line-height: 1.35; color: @{color.ok}; }
+s-perk-detail .pd-why { font-size: @{type.caption}dp; line-height: 1.35; color: @{color.danger}; }
 /* an icon in the text: 30 dp in the line, its touch box 48 dp around it */
 s-perk-detail .pd-dep { display: inline-block; position: relative; width: 30dp; height: 30dp; margin: 0 2dp; vertical-align: middle; }
 s-perk-detail .pd-hit { position: absolute; left: -9dp; top: -9dp; width: 48dp; height: 48dp; }
