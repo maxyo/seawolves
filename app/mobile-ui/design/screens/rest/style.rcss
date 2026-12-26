@@ -1,3 +1,5 @@
 /* s-rest: the wood rest dialog centred over the paused scene. */
 s-rest { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 s-rest .rs-more { position: absolute; top: 8dp; right: 8dp; z-index: 30; }
+/* the words of the four kinds differ in length: each takes its own, the free room is shared */
+s-rest c-tabs#kinds.look-segment.stretch .tabs-tab { flex: 1 1 auto; }
