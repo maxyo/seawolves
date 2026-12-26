@@ -882,6 +882,127 @@
    ]
   },
   {
+   "name": "after a game ended without a record to go on with the list of saves is on the plate",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 2,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Один",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "NEW_GAME_INFO",
+      "type": "text",
+      "label": "Строка Семь",
+      "index": -1
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Три",
+      "index": -1
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Четыре",
+      "index": -1
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Пять",
+      "index": -1
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Шесть",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "load",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Три",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "Строка Семь",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Четыре",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Пять",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Шесть",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": [
+    "pass saves from=title",
+    "send LOAD_GAME press "
+   ]
+  },
+  {
    "name": "the title of the game's own buttons under its logo: its captions, each presses its button",
    "capability": "menu_title",
    "folder": "title",

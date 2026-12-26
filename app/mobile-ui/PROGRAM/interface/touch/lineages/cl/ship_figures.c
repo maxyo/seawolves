@@ -99,8 +99,8 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 				fact.label = TouchLib_Trim(TouchLib_Cut(text, 0, digit));
 				fact.value = TouchLib_Trim(TouchLib_Cut(text, digit, strlen(text)));
 			}
-			fact.icon = "";
-			if (c == 0) fact.icon = "money";
+			fact.icon = "money";
+			if (c == 1) fact.icon = "swords";
 			fact.image = "";
 		}
 	}

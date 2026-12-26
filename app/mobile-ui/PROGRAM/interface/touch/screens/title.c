@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The title: the game's logo and its main menu commands over the game's menu scene, the game's exit question when it asks
-// one. The main plate is the first way to play that works now: the newest record, else a new game. What the death screen chose or the host asked (a note, UiTake) is done once the title is
-// up.
+// one. The main plate is the first way to play that works now: the newest record, else a new game, else the list of
+// saves (a game that starts anew only after a restart). What the death screen chose or the host asked (a note, UiTake)
+// is done once the title is up.
 
 #event_handler("UiBuild", "TouchTitle_Build");
 #event_handler("UiTap", "TouchTitle_Tap");
@@ -53,11 +54,12 @@ void TouchTitle_Play(aref game, aref front)
 			game.commands.load.reason = UiText("menu.no_saves");
 		}
 	}
-	TouchTitle_Button(game, pairs, "load", "menu.load");
-	if (goes || !CheckAttribute(game, "commands.new") || !sti(game.commands.new.can))
-		TouchTitle_Button(game, pairs, "new", "menu.new_game");
-	else
-		TouchTitle_Button(game, plate, "new", "menu.new_game");
+	bool fresh = !goes && CheckAttribute(game, "commands.new") && sti(game.commands.new.can);
+	bool loads = !goes && !fresh && CheckAttribute(game, "commands.load") && sti(game.commands.load.can);
+	if (fresh) TouchTitle_Button(game, plate, "new", "menu.new_game");
+	if (loads) TouchTitle_Button(game, plate, "load", "menu.load");
+	else TouchTitle_Button(game, pairs, "load", "menu.load");
+	if (!fresh) TouchTitle_Button(game, pairs, "new", "menu.new_game");
 }
 
 // An intent of the death screen or the host: its command's name.
