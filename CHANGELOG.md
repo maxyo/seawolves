@@ -328,6 +328,7 @@
   общий вид; то же для пустой таблицы любого другого окна.
 - Caribbean Legend: «Изучить» горит, только когда игра отдаёт способность; рядом с очками стоит её цена, а под
   описанием — ранг, которого не хватает.
+- Caribbean Legend: у всех способностей есть своя картинка; прежде часть показывалась полосатым кругом.
 
 **English**
 
@@ -671,6 +672,7 @@
   screen to the generic layout; so does an empty table of any other window.
 - Caribbean Legend: "Learn" is lit only when the game gives the ability; its price stands beside the points, and the
   rank it still needs under its description.
+- Caribbean Legend: every ability has its picture; some showed a striped disc.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

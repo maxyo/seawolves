@@ -1990,10 +1990,10 @@ static void Atlas()
     PictureAtlas atlas;
     const size_t count = atlas.Load(
         "; comment\n[GOODS]\nsTextureName\t= goods.tga\nwTextureWidth = 1024\nwTextureHeight = 512\n"
-        "picture = Balls,128,256,256,384\npicture = Rum,1,2,x,4\n\n[icons]\nsTextureName = "
+        "picture = Balls,128,256,256,384\npicture = Rum,1,2,x,4\npicture = Wine,0,0,512,128 #row9\n\n[icons]\nsTextureName = "
         "..\\BATTLE_INTERFACE\\land_icon.tga\n"
         "wTextureWidth = 256\nwTextureHeight = 256\npicture = talk, 0,0,64,64 ; first\npicture = broken,1\n");
-    Expect(count == 2, "two well-formed pictures");
+    Expect(count == 3, "three well-formed pictures");
     const AtlasPicture *balls = atlas.Find("goods", "BALLS");
     Expect(balls && balls->texture == "INTERFACES/goods" && balls->uv[0] == 0.125f && balls->uv[1] == 0.5f &&
                balls->uv[2] == 0.25f && balls->uv[3] == 0.75f,
@@ -2001,6 +2001,8 @@ static void Atlas()
     const AtlasPicture *talk = atlas.Find("ICONS", "talk");
     Expect(talk && talk->texture == "BATTLE_INTERFACE/land_icon" && talk->uv[2] == 0.25f,
            "a texture outside INTERFACES is resolved");
+    const AtlasPicture *wine = atlas.Find("GOODS", "wine");
+    Expect(wine && wine->uv[2] == 0.5f && wine->uv[3] == 0.25f, "a remark after the numbers is not the picture's");
     Expect(!atlas.Find("GOODS", "Rum") && !atlas.Find("ICONS", "broken"),
            "unknown and malformed pictures are not found");
 }
