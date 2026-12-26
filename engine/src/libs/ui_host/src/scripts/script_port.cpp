@@ -4,6 +4,7 @@
 
 #include "core.h"
 #include "game_profile.hpp"
+#include "game_text_pads.hpp"
 #include "platform/android_script_errors.hpp"
 #include "istring.hpp"
 #include "string_compare.hpp"
@@ -392,7 +393,7 @@ uint32_t UiDecimal(VS_STACK *stack)
 
 uint32_t UiOneLine(VS_STACK *stack)
 {
-    const std::string text = PopText(stack);
+    const std::string text = storm::game_text::Unpadded(PopText(stack));
     return ReturnText(stack, "UiOneLine", [&](storm::ui::ScriptCall &call) { return call.OneLine(text); });
 }
 
@@ -402,9 +403,16 @@ uint32_t UiPlainText(VS_STACK *stack)
 {
     const std::string text = PopText(stack);
     return ReturnText(stack, "UiPlainText", [&](storm::ui::ScriptCall &) {
-        return storm::xi::RichPlainText(storm::xi::ParseRichText(
-            text, [](std::string_view tag) { spdlog::warn("UiPlainText: unknown rich text tag {}", tag); }));
+        return storm::game_text::Unpadded(storm::xi::RichPlainText(storm::xi::ParseRichText(
+            text, [](std::string_view tag) { spdlog::warn("UiPlainText: unknown rich text tag {}", tag); })));
     });
+}
+
+// A text a game function returns, without the pads the game's font draws as nothing (game_text_pads.hpp).
+uint32_t UiUnpad(VS_STACK *stack)
+{
+    const std::string text = PopText(stack);
+    return ReturnText(stack, "UiUnpad", [&](storm::ui::ScriptCall &) { return storm::game_text::Unpadded(text); });
 }
 
 // A value the game's scripts hold, by `path`: "global" or "global.attribute.…" (of an object or a reference to one).
@@ -933,6 +941,7 @@ class UiScripts : public SCRIPT_LIBRIARY
             {"UiDecimal", "string", 1, UiDecimal},
             {"UiOneLine", "string", 1, UiOneLine},
             {"UiPlainText", "string", 1, UiPlainText},
+            {"UiUnpad", "string", 1, UiUnpad},
             {"UiFill", "string", 2, UiFill},
             {"UiDeal", "void", 2, UiDeal},
             {"UiOrder", "void", 3, UiOrder},

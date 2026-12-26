@@ -49,6 +49,15 @@ void BadBuild()
 		InsideText = UiGameText("GameName") + "|" + UiGameText("InsideRef.TABLE_LIST.tr2.index") + "|" +
 		             UiGameText("GameInterface.TABLE_LIST.blank") + "|";
 	}
+	if (ui.capability == "pads")
+	{
+		string stock = "TouchLegLib_StockText"; // by name: some programs of the checks have no such segment
+		InsideText = UiOneLine("~~Coin ~") + "|" + UiPlainText("[color=255,1,2,3]Copper.[/color] ~Shines") + "|" +
+		             call stock("~
+Rope. ~Holds
+~
+long") + "|";
+	}
 	if (ui.capability == "textint") UiGameText("iHourWait");
 	if (ui.capability == "textpath") UiGameText("GameInterface.TABLE_LIST.nothing");
 	if (ui.capability == "nogame")

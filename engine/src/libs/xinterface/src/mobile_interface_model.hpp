@@ -5,6 +5,7 @@
 // only when the collected widgets differ from the last ones (MobileWidget::operator==).
 #include "mobile_widget.hpp"
 #include "storm_ui/interface_model.h"
+#include "game_text_pads.hpp"
 #include "platform/jni_text.hpp"
 
 #include <string>
@@ -75,7 +76,8 @@ inline std::vector<storm::ui::Cell> MobileModelCells(std::vector<MobileCell> &&c
 // The model of the open interface `screen` (opening `opening`) from its collected widgets in
 // reading order: `order` is the position. Slider bounds belong to sliders and `exclusive` to
 // checks only (other types keep the defaults). Nodes with text in a broken encoding are added to
-// `repaired` (their text repaired: jni_text RepairUtf8, never a quiet repair).
+// `repaired` (their text repaired: jni_text RepairUtf8, never a quiet repair). What the player reads goes without the
+// game's pads; ids, facts by their key and the text of an input field, which goes back to the game, stay as they are.
 inline storm::ui::InterfaceModel MobileInterfaceModel(std::string screen, std::string language, uint64_t opening,
                                                       uint64_t revision, std::vector<MobileWidget> widgets,
                                                       std::vector<std::string> *repaired = nullptr)
@@ -127,6 +129,17 @@ inline storm::ui::InterfaceModel MobileInterfaceModel(std::string screen, std::s
         if (to.header_cells)
             for (storm::ui::Cell &cell : *to.header_cells)
                 repair(cell.text);
+        game_text::Unpad(to.label);
+        game_text::Unpad(to.unavailable_reason);
+        if (to.type != "edit")
+            game_text::Unpad(to.value);
+        for (std::string &header : to.column_headers)
+            game_text::Unpad(header);
+        for (storm::ui::Cell &cell : to.cells)
+            game_text::Unpad(cell.text);
+        if (to.header_cells)
+            for (storm::ui::Cell &cell : *to.header_cells)
+                game_text::Unpad(cell.text);
         if (broken && repaired)
             repaired->push_back(to.node);
         model.widgets.push_back(std::move(to));

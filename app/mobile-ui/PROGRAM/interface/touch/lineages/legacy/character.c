@@ -141,11 +141,10 @@ string TouchLegCharacter_PostSkill(aref ui, ref chr, string post)
 }
 
 // A skill table's bonus column (FillSkillTables): "" when the value used is the base, else "(+N)" or "(-N)" (TEHO),
-// or "+N" or "-N" after the "~" Caribbean Legend pads a short one with. Anything else the games never write.
+// or "+N" or "-N" (Caribbean Legend). Anything else the games never write.
 int TouchLegCharacter_Bonus(string text, string what)
 {
 	text = TouchLib_Trim(text);
-	while (TouchLib_StartsWith(text, "~")) text = TouchLib_Cut(text, 1, strlen(text));
 	if (text == "") return 0;
 	int n = strlen(text);
 	if (TouchLib_Cut(text, 0, 1) == "(" && TouchLib_Cut(text, n - 1, n) == ")") { text = TouchLib_Cut(text, 1, n - 1); n = n - 2; }

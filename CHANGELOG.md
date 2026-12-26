@@ -169,6 +169,8 @@
 - Caribbean Legend: при обмене и осмотре сундука виден вес вещей у вас и у другого; при выборе капитана навыки названы
   так, как их называет сама игра.
 - Отношения держав: флаги корабля крупнее, выбранный обведён латунным кольцом.
+- Caribbean Legend: в сообщениях, диалогах, описаниях и окнах больше нет знака «~»: игра пишет его вместо отступа, и её
+  собственный шрифт рисует его пустым.
 - Кнопка заданий на суше видна, только когда какое-то задание отслеживается: прежде без него она ничего не делала.
 - Тысячи в числах отделяются пробелом везде; длинные названия кораблей и умений не обрезаются и не касаются соседних.
 - Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
@@ -467,6 +469,8 @@
 - Caribbean Legend: an exchange and a chest show the weight you and the other side carry; the choice of a captain names
   the skills as the game itself does.
 - Nations: the ship's flags are larger, a brass ring round the chosen one.
+- Caribbean Legend: messages, dialogues, descriptions and windows no longer show the "~" the game writes for room and its
+  own font draws as nothing.
 - The quest button ashore is shown only while a quest is tracked: without one it did nothing.
 - Thousands are set apart by a space everywhere; long names of ships and skills are neither cut nor touch their
   neighbours.

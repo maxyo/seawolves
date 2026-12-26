@@ -636,6 +636,8 @@ private:
     // (storm::texture::TextureTree::FindNear), when `fname` alone names no file
     void FindTextureNearPath(const std::string &name, const char *fname);
     const storm::texture::TextureTree &Tree(); // built on first use
+    // What the default font draws as nothing, for the touch interface (game_text_pads.hpp)
+    void FindTextPads();
     std::optional<storm::texture::TextureTree> textureTree_; // made at the first name not found where it is named
     std::set<std::string> textureTreeReported_;
     // The slot of a loaded texture of that name (TextureVariantName), or -1.
