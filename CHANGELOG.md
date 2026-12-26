@@ -401,6 +401,7 @@
 - Выброс товара за борт: вес груза подписан, пока количество не выбрано, виден вес самого товара.
 - Справки о навыках закрываются крестиком, как остальные справки; вес вещей — не больше двух знаков после запятой; в верфи на узком экране виден класс корабля.
 - Магазин: у товаров, что продаются пачками на вывоз или ввоз, видно, сколько их в трюме и в магазине.
+- Орудия: дальность, урон и перезарядка стоят рядом с весом, а число орудий в трюме и в магазине больше не прячется под затемнением.
 - Герой в «Каждому своё»: в сведениях по портрету назван опыт до следующего ранга, прежде там стояли числа без подписи.
 - Сделки: описание вещи идёт строками, как его пишет игра; характеристики пушки стоят одной строкой.
 
@@ -821,6 +822,7 @@
 - Throwing goods overboard: the hold's load is named, and the good's own weight is shown until an amount is set.
 - Skill help closes with a cross like the other help windows; item weights have at most two decimals; on a narrow screen the shipyard shows a ship's class.
 - The store: goods sold by the pack and marked export or import show how much of them the hold and the store have.
+- Guns: range, damage and reload stand beside the weight, and how many the hold and the store have is no longer hidden under the fade.
 - The hero in To Each His Own: the sheet under the portrait names the experience towards the next rank instead of bare numbers.
 - Deals: a thing's description keeps the game's own lines; a gun's figures stand in one line.
 
