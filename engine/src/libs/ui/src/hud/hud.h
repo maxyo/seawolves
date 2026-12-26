@@ -490,6 +490,7 @@ class Hud
         std::string target;    // where a tap on it leads, "" = nowhere
     };
     bool MenuClosing();
+    bool Returning();
     void Refresh();
     // The states that moved go into the view shown when nothing else changed; false: Refresh is needed.
     bool Follow();
@@ -545,6 +546,10 @@ class Hud
     bool failing_ = false;
     bool menu_held_ = false;         // the scene held through its open menu at the last Refresh
     double menu_closed_at_ = -1.0;   // since when that menu is closed and the game does not play yet (MenuClosing)
+    View covered_;                   // the scene's HUD as it was when a window covered it (Returning)
+    double uncovered_at_ = -1.0;     // since when that window is closed and the game does not play yet
+    bool scene_shown_ = false;       // the view shown is a scene's own
+    bool returning_ = false;         // the view shown is covered_
     bool leads_to_dialogue_ = false; // the last tap chose something the game answers with a dialogue (AwaitDialogue)
     bool disabling_ = false;         // Disable is ending the held controls of the scene it turns off
     std::string language_;           // game language last given to the mount

@@ -52,7 +52,6 @@ class AndroidGame
     android::GameplayShortcuts shortcuts_;
     android::QuickGame quickGame_;
     android::GameplayState gameplay_;
-    uint32_t lastCinematicCheck_ = 0;
 };
 } // namespace storm::engine
 #endif

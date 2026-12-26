@@ -300,9 +300,9 @@ void AndroidGame::AfterFrame()
         }
         Answer(sails->request, set, android::shipTelemetry.sequence());
     }
-    if (core_private->initialized() && SDL_GetTicks() - lastCinematicCheck_ >= 200)
+    // Every frame, as the gameplay's state: a late one would hide the HUD after a scripted moment is over.
+    if (core_private->initialized())
     {
-        lastCinematicCheck_ = SDL_GetTicks();
         bool cinematic = false;
         auto *index = static_cast<VDATA *>(core.GetScriptVariable("nMainCharacterIndex"));
         auto *characters = static_cast<VDATA *>(core.GetScriptVariable("Characters"));

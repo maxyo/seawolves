@@ -456,6 +456,8 @@ bool Hud::OnEvent(const Event &event)
         return true; // a disabled control's tap: its shake answered it, as on screens (Router::Maps)
     if (found == input_.handlers_.end())
         found = input_.handlers_.find(event.id + "\n");
+    if (found == input_.handlers_.end() && returning_)
+        return true; // drawn as before the window, the game does not play yet (Returning)
     if (found == input_.handlers_.end())
     {
         Error("HUD scene " + std::string(entry_ ? entry_->name : "?") + ": event '" + event.id + " " + event.verb +
@@ -617,6 +619,23 @@ bool Hud::MenuClosing()
     return now < menu_closed_at_ + kMenuClosing;
 }
 
+// A window over the game is closed, and the game has not yet reported that it plays: the HUD of before the window, as
+// it was drawn, until it does (kMenuClosing at most). Its controls answer when the scene draws it again.
+bool Hud::Returning()
+{
+    // "interface": the states of while the window was open, the scripted moment of its own too (a lesson's hero is an
+    // actor); then what the window leaves behind it (as in MenuClosing).
+    const std::string &why = states_.gameplay.blocked;
+    if (covered_.layout.empty() || states_.gameplay.mode != "unknown" ||
+        (why != "interface" && why != "commands" && why != "group") ||
+        (why != "interface" && states_.presentation.cinematic))
+        return false;
+    const double now = mount_.Now();
+    if (uncovered_at_ < 0.0)
+        uncovered_at_ = now;
+    return now < uncovered_at_ + kMenuClosing;
+}
+
 void Hud::Refresh()
 {
     changed_ = false;
@@ -691,6 +710,19 @@ void Hud::Refresh()
     const bool full = free && (scene_ || spyglass) && !shown.cinematic;
     if (!free)
     {
+        if (shown.loading || dialogue)
+            covered_ = View();
+        else if (interface_ && visible_ && !menu_only_ && scene_shown_)
+        {
+            covered_ = view_;
+            // The window was opened from the scene's own menu, or the event lines are over by now.
+            covered_.sheet.clear();
+            covered_.sheet_props = Json::object();
+            covered_.modal = covered_.back = covered_.log = false;
+            covered_.dimmed.clear();
+            covered_.elements.erase("log");
+        }
+        uncovered_at_ = -1.0;
         if (!ShowTip(shown))
             Conceal();
         return;
@@ -713,10 +745,20 @@ void Hud::Refresh()
         });
     }
     Present(true, !full); // Build may read LogLines and send input
+    const bool returning = !full && Returning();
+    scene_shown_ = full && scene_;
     if (!full)
     {
-        view.layout = kMenuLayout;
-        view.elements["pause"] = Json::object();
+        if (returning)
+        {
+            view = covered_;
+            changed_ = true; // looked at again in the next frame
+        }
+        else
+        {
+            view.layout = kMenuLayout;
+            view.elements["pause"] = Json::object();
+        }
         input.On("pause", "click", [this](const Event &) { Send(Shortcut{app::shortcut::mainmenu}); });
     }
     else if (scene_)
@@ -738,6 +780,9 @@ void Hud::Refresh()
         return;
     }
     view_ = std::move(view);
+    returning_ = returning;
+    if (!returning)
+        covered_ = View();
 }
 
 // The loading cover's tip, while a load whose game gives one is under way; false when there is none to show.

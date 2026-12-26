@@ -360,7 +360,7 @@ bool HostImpl::Between() const
         return false;
     const hud::States &states = hud_->Current();
     // Engine states only (gameplay, video, spyglass): they arrive in the engine's own frame.
-    // The presentation's cinematic flag is polled (every 200 ms, main.cpp) and stays stale
+    // The presentation's cinematic flag is read only while the game's loop runs and stays stale
     // through a load that follows a video (the title).
     if ((states.spyglass.known && states.spyglass.on) || hud_->InGameplay())
         return false;

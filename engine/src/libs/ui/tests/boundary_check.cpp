@@ -427,6 +427,64 @@ static void CheckMenuClosing()
     Expect(!hud.Visible(), "a place chosen in the menu: nothing of the HUD waits over the way there");
 }
 
+// A window closes, and the game keeps the controls for its last frames: the HUD of before the window comes back whole.
+static void CheckWindowClosing()
+{
+    HudBench bench;
+    FakeMount &mount = bench.mount;
+    Hud &hud = bench.hud;
+    Expect(mount.shown.layout == "probe", "the game plays");
+    const auto close = [&](const char *blocked) {
+        hud.Edit().gameplay.mode = "unknown";
+        hud.Edit().gameplay.blocked = blocked;
+        mount.interface = true;
+        hud.Tick();
+        Expect(!hud.Visible(), "a window hides the HUD");
+        mount.now += 600.0;
+        hud.Tick();
+        mount.interface = false;
+        hud.Tick();
+    };
+    const auto play = [&] {
+        hud.Edit().gameplay.mode = "explore";
+        hud.Edit().gameplay.blocked.clear();
+        hud.Tick();
+        Expect(mount.shown.layout == "probe" && !hud.MenuOnly(), "the game plays again: its HUD");
+    };
+    close("interface");
+    Expect(mount.shown.layout == "probe", "the window closed, the game's state still of before: the HUD of before it");
+    play();
+    hud.Edit().presentation.cinematic = true;
+    close("interface");
+    Expect(mount.shown.layout == "probe", "a window that played a scripted moment closed: the HUD of before it");
+    hud.Edit().gameplay.blocked = "group";
+    hud.Tick();
+    Expect(mount.shown.layout == "menu", "the moment goes on without the window: the game-menu button alone");
+    hud.Edit().presentation.cinematic = false;
+    play();
+    close("commands");
+    Expect(mount.shown.layout == "probe", "the window closed, the game not yet playing: the HUD of before it");
+    const size_t sent = mount.commands.size();
+    Expect(hud.OnEvent({"button", "click", ""}) && mount.commands.size() == sent,
+           "what is drawn there does nothing yet");
+    play();
+    close("group");
+    mount.now += 1.0;
+    hud.Tick();
+    Expect(hud.MenuOnly() && mount.shown.layout == "menu", "a game that stays blocked: the game-menu button alone");
+    play();
+    close("cutscene");
+    Expect(mount.shown.layout == "menu", "a cut-scene after the window: the game-menu button at once");
+    play();
+    hud.Edit().presentation.loading = true;
+    hud.Tick();
+    hud.Edit().presentation.loading = false;
+    hud.Edit().gameplay.mode = "unknown";
+    hud.Edit().gameplay.blocked = "group";
+    hud.Tick();
+    Expect(mount.shown.layout == "menu", "after a load nothing of the place before it");
+}
+
 // Throws `flag` once (a build, a tick or an event), then clears it.
 static void ThrowOnce(HudBench &bench, bool &flag, bool event)
 {
@@ -487,6 +545,7 @@ int main()
     CheckUnfit();
     CheckConsumers();
     CheckMenuClosing();
+    CheckWindowClosing();
     CheckHudComponent("Build", scene_throws_in_build, false);
     CheckHudComponent("Tick", scene_throws_in_tick, false);
     CheckHudComponent("event handler", scene_throws_in_handler, true);
