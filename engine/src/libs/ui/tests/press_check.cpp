@@ -242,6 +242,16 @@ static void AddSliders(const fs::path &pack, Json &components)
                              "absolute; left: 0; top: 0; width: 800dp; height: 300dp; overflow-y: auto;\"><div "
                              "style=\"display: block; position: relative; height: 1000dp;\"><c-ends id=\"ends\" "
                              "value=\"5\" max=\"2000\" ceiling=\"1234\"/></div></div></body></rml>");
+    // A note that is a button only while its text is cut.
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-cut-note", "behaviors": ["press"], "constants": {"pressCut": true},
+        "props": {"text": {"type": "text", "default": ""}},
+        "template": "<ui-clamp style=\"display: block;\" lines=\"1\" text=\"{{text}}\"/>"})"));
+    Write(pack / "cut-notes.rml",
+          "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: 400dp; } c-cut-note "
+          "{ display: block; width: 200dp; height: 60dp; }</style></head><body><c-cut-note id=\"whole\" text=\"In "
+          "order\"/><c-cut-note id=\"cut\" text=\"A text far too long for the one line it is given here\"/>"
+          "</body></rml>");
     // The amount two components deep, as the trade screen passes its deal on (screen, list, amount).
     components["components"].push_back(Json::parse(R"({
         "tag": "c-ends-list", "props": {"deal": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "max": "int"}}}},
@@ -1450,6 +1460,14 @@ struct PressRun
         host->SubmitText(asked->token, "-5000", true);
         Expect(clicks == std::vector<std::string>{"ends change 1234"}, "a number too large is the most there is");
         config.on_text_request = nullptr;
+
+        Expect(host->LoadDocument("cut-notes.rml"), "the notes load");
+        Frames(0.1);
+        clicks.clear();
+        Tap(50, 20);
+        Expect(clicks.empty(), "a note shown whole has nothing to open");
+        Tap(50, 80);
+        Expect(clicks == std::vector<std::string>{"cut click"}, "a cut one opens");
 
         // The game turns a step down at once: the screen's figures go 0, 1, 0 within one frame, and the amount the
         // finger set two components deep goes back too.

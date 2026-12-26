@@ -177,10 +177,13 @@ std::vector<std::string> Split(const std::string &text)
     return parts;
 }
 
-// The whole component is a button too (no marked part under the finger): constants.pressRoot, not prop `inert`.
-bool PressesRoot(const ComponentElement &self)
+// The whole component is a button too (no marked part under the finger): constants.pressRoot, not prop `inert`; with
+// constants.pressCut only while its text is cut (a note whose press opens the text whole).
+bool PressesRoot(ComponentElement &self)
 {
-    return Truthy(self.Spec().constants.value("pressRoot", Json(true))) && !self.Flag("inert");
+    const Json &constants = self.Spec().constants;
+    return Truthy(constants.value("pressRoot", Json(true))) && !self.Flag("inert") &&
+           !(Truthy(constants.value("pressCut", Json(false))) && ClampedTextIn(&self) == 0);
 }
 
 // Sets `prop` to `next` as far as it goes and reports it; false when it is there already.
