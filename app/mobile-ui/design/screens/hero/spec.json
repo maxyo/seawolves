@@ -18,7 +18,7 @@
     },
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "card": {"type": "json", "default": {}, "shape": {"title": "text", "sub": "text", "roles": "text", "portrait": "texture", "health": {"$of": "c-hero-card.health"}, "energy": {"$of": "c-hero-card.energy"}, "lines": {"$of": "c-hero-card.lines"}, "facts": {"$of": "c-hero-card.facts"}, "actions": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]}},
-    "skills": {"type": "json", "default": {}, "shape": {"words": {"$of": "s-skill-grid.words"}, "columns": {"$of": "s-skill-grid.columns"}}},
+    "skills": {"type": "json", "default": {}, "shape": {"words": {"$of": "s-skill-grid.words"}, "columns": {"$of": "s-skill-grid.columns"}, "traits": {"$of": "s-skill-grid.traits"}}},
     "spend": {"type": "json", "default": null, "shape": {"$null": {"icon": "text", "name": "text", "free": "text", "value": "text", "tone": "text", "bonus": "text", "bonusTone": "text", "up": "bool", "down": "bool"}}},
     "perksEmpty": {
       "type": "text",

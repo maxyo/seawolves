@@ -17,6 +17,7 @@ string TouchAdpCharacterWindow_Loyalty(ref chr)
 
 void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 {
+	TouchClCharacterWindow_Traits(chr, out);
 	aref model = TouchLegLib_Model(ui);
 	object card = {name = GetFullName(chr), rank = XI_ConvertString("Rank"), rankValue = chr.rank, healthWord = "",
 	               healthCaption = "", healthBad = false, reputation = "", salary = 0, portrait = ""};
@@ -58,36 +59,85 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 	at.salary = GetMoneyForOfficerFull(chr);
 }
 
-// The perks of the group shown, as the game draws them: a picture PERK_<id> each, its state the game's own word.
+// A person's nature: their backstory (for others the archetype), trait and hobby, each as the game's tooltip of its
+// picture tells it (SetPersonalityTooltip): the kind over a text whose first line is the name.
+void TouchClCharacterWindow_Traits(ref chr, aref out)
+{
+	aref traits;
+	makearef(traits, out.traits);
+	string pictures[3];
+	pictures[0] = GetChrBackstoryName(chr, "HeroType"); // (the pictures as XI_SetPersonalityIcons picks them)
+	if (pictures[0] == "") pictures[0] = GetCharacterArchetype(chr, "main");
+	pictures[1] = GetTrait(chr);
+	pictures[2] = GetHobby(chr);
+	if (pictures[2] == "") pictures[2] = GetCharacterArchetype(chr, "secondary");
+	string newline = TouchLib_Newline();
+	for (int n = 0; n < 3; n++)
+	{
+		if (pictures[n] == "") continue;
+		string kind = "";
+		string text = "";
+		string bad = "";
+		string good = "";
+		call ("SetPersonalityTooltip")(chr, "PERSONALITY_ICON/" + (n + 1), &kind, &text, &bad, &good);
+		text = UiPlainText(text);
+		int end = findSubStr(text, newline, 0);
+		if (end < 0) UiError("character: the game's text of " + pictures[n] + " has no name");
+		string name = TouchLib_Trim(TouchLib_Cut(text, 0, end));
+		if (name == "") continue; // the game has no word for this archetype
+		aref trait = TouchLib_Add(traits, "t");
+		trait.id = pictures[n];
+		trait.kind = TouchLib_Trim(kind);
+		trait.name = name;
+		trait.text = TouchLegLib_StockText(TouchLib_Cut(text, end + strlen(newline), strlen(text)));
+		trait.image.kind = "atlas";
+		trait.image.group = "FEATS";
+		trait.image.image = pictures[n];
+	}
+}
+
+// The perks of the group shown, as the game draws them: those of the person's backstory, which it draws beside the
+// tree (BACKSTORY_<n>, the perk kept in its press), and a picture PERK_<id> each of the tree; a perk's state is the
+// game's own word.
 void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
-	aref nodes;
-	makearef(nodes, out.perks.nodes);
-	string stateOf = "GetCharPerkInterfaceState";
+	string name;
+	for (int n = 1; n <= 2; n++)
+	{
+		name = "BACKSTORY_" + n;
+		if (CheckAttribute(model, name))
+			TouchClCharacterWindow_Perk(model, name, GameInterface.(name).userdata.clickInput.perkName, chr, out);
+	}
 	for (int k = 0; k < GetAttributesNum(model); k++)
 	{
-		string name = GetAttributeName(GetAttributeN(model, k));
-		if (!TouchLib_StartsWith(name, "PERK_")) continue;
-		string perk = TouchLib_Cut(name, 5, strlen(name));
-		if (!CheckAttribute(&ChrPerksList, "list." + perk)) UiError("character: the game has no perk " + perk);
-		aref entity;
-		makearef(entity, ChrPerksList.list.(perk));
-		string state = call stateOf(chr, entity);
-		aref node = TouchLib_Add(nodes, "n");
-		node.id = perk;
-		node.label = GetConvertStrB(perk, "AbilityDescribe.txt");
-		node.text = TouchLegLib_StockText(UiPlainText(GetPerkDescribe(entity, chr)));
-		node.ship = CheckAttribute(entity, "BaseType") && entity.BaseType == "ship";
-		node.learned = state == "active";
-		node.officer = state == "officer";
-		node.table = true;
-		TouchClCharacterWindow_Answer(chr, entity, node);
-		aref image;
-		makearef(image, node.image);
-		TouchLegLib_NodeImage(model, name, image);
+		name = GetAttributeName(GetAttributeN(model, k));
+		if (TouchLib_StartsWith(name, "PERK_"))
+			TouchClCharacterWindow_Perk(model, name, TouchLib_Cut(name, 5, strlen(name)), chr, out);
 	}
 	TouchClCharacterWindow_Links(out);
+}
+
+// The perk the game's picture `name` stands for.
+void TouchClCharacterWindow_Perk(aref model, string name, string perk, ref chr, aref out)
+{
+	if (!CheckAttribute(&ChrPerksList, "list." + perk)) UiError("character: the game has no perk " + perk);
+	aref entity, nodes, image;
+	makearef(entity, ChrPerksList.list.(perk));
+	makearef(nodes, out.perks.nodes);
+	string stateOf = "GetCharPerkInterfaceState";
+	string state = call stateOf(chr, entity);
+	aref node = TouchLib_Add(nodes, "n");
+	node.id = perk;
+	node.label = GetConvertStrB(perk, "AbilityDescribe.txt");
+	node.text = TouchLegLib_StockText(UiPlainText(GetPerkDescribe(entity, chr)));
+	node.ship = CheckAttribute(entity, "BaseType") && entity.BaseType == "ship";
+	node.learned = state == "active";
+	node.officer = state == "officer";
+	node.table = true;
+	TouchClCharacterWindow_Answer(chr, entity, node);
+	makearef(image, node.image);
+	TouchLegLib_NodeImage(model, name, image);
 }
 
 // The game's answer to learning a perk, as its perk window gives it (abilities.c ChoosePerk): the button is there for a

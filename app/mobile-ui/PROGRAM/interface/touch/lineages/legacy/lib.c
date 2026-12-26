@@ -567,8 +567,8 @@ void TouchLegLib_Section(aref model, string section)
 	UiSend(node, "press", "");
 }
 
-// A description of the game's text files as a sheet shows it: a line of only "~" (their paragraph mark) empty, no
-// empty lines before or after it.
+// A description of the game's text files as a sheet shows it: a line of only "~" (their paragraph mark) empty, one
+// empty line where they leave several, none before or after it.
 string TouchLegLib_StockText(string text)
 {
 	string newline = TouchLib_Newline();
@@ -585,7 +585,7 @@ string TouchLegLib_StockText(string text)
 		from = end + 1;
 		if (UiOneLine(line) == "~" || UiOneLine(line) == "")
 		{
-			if (out != "") held += newline;
+			if (out != "") held = newline + newline;
 			continue;
 		}
 		out += held + line;

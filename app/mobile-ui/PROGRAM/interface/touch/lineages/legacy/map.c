@@ -439,6 +439,9 @@ void TouchAdpMap_State(aref ui, aref out)
 		}
 	}
 	out.mapsTitle = TouchLegLib_Label(model, "STR_1");
+	out.other = "";
+	if (CheckAttribute(model, "SWITCH_MAP_BUTTON") && UiOffers("SWITCH_MAP_BUTTON", "press"))
+		out.other = TouchLegLib_Label(model, "SWITCH_MAP_BUTTON");
 	aref maps;
 	makearef(maps, out.maps);
 	for (k = 0; k < TouchLib_Count(model, "TABLE_MAPS.rows"); k++)
@@ -518,6 +521,11 @@ void TouchAdpMap_Release(aref ui)
 void TouchAdpMap_Choose(aref ui, int map)
 {
 	TouchLegLib_Choose(TouchLegLib_Model(ui), "TABLE_MAPS", map);
+}
+
+void TouchAdpMap_Other(aref ui)
+{
+	if (UiOffers("SWITCH_MAP_BUTTON", "press")) UiSend("SWITCH_MAP_BUTTON", "press", "");
 }
 
 // A window without its exit button (MapBest's model has none) is left the game's own way, by its back.

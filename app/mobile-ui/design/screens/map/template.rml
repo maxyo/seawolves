@@ -1,7 +1,7 @@
 <c-screen id="header" key="header" title="{{title}}" stats="{{ json(stats) }}" actions="{{ json(extras.actions) }}">
 <t-if test="empty"><c-empty class="mp-empty" icon="map" text="{{empty}}"/><t-else/>
 <t-if test="len(maps) > 0"><div class="mp-list{{ info || placesOpen ? ' aside' : '' }}"><c-panel tone="inset" pad="0" gap="0"><c-table id="maps" columns="{{ json(mapColumns) }}" rows="{{ json(maps) }}" row-height="52" style="flex: 1 1 0; height: auto"/></c-panel></div></t-if>
-<div class="mp-map"><c-map-view id="map" points="1" texture="{{map.texture}}" uv="{{map.uv}}" base="{{ json(map.base) }}" view="{{ json(map.view) }}" markers="{{ json(map.markers) }}" home="{{map.home}}" focus="{{map.focus}}" cover="{{ info || placesOpen ? spec.cover : 0 }}"><t-if test="len(places) > 0"><c-icon-button id="places-key" icon="search" label="{{ tr('map.find') }}"/></t-if></c-map-view>
+<div class="mp-map"><c-map-view id="map" points="1" texture="{{map.texture}}" uv="{{map.uv}}" base="{{ json(map.base) }}" view="{{ json(map.view) }}" markers="{{ json(map.markers) }}" home="{{map.home}}" focus="{{map.focus}}" cover="{{ info || placesOpen ? spec.cover : 0 }}"><t-if test="len(places) > 0"><c-icon-button id="places-key" icon="search" label="{{ tr('map.find') }}"/></t-if><t-if test="other"><c-icon-button id="other-map" icon="exchange" label="{{other}}"/></t-if></c-map-view>
 <t-if test="extras.note"><div class="mp-note"><s-note id="extras-note" text="{{extras.note}}"/></div></t-if>
 <t-if test="info"><div class="mp-side" style="width: {{spec.side}}dp;"><c-colony-sheet key="info" title="{{info.title}}" nation="{{info.nation}}" sub="{{info.sub}}" tabs="{{ json(info.tabs) }}">
 <t-for each="info.notes" as="l"><div class="mp-siege">{{l.text}}</div></t-for>

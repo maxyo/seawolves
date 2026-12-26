@@ -461,6 +461,11 @@
 - Исправлено: когда игра не даёт сменить абордажников, касание поста показывает её сообщение, а не проходит молча.
 - Caribbean Legend: окно найма матросов открывается и тогда, когда после загрузки игры его открыли раньше других.
 - Caribbean Legend: в окне корабля можно сменить капитана на корабле компаньона — кнопка рядом с его именем.
+- Caribbean Legend: экран персонажа показывает его предысторию или призвание, черту характера и увлечение; нажатие
+  читает их описание. Умения предыстории стоят в дереве умений первыми.
+- Caribbean Legend: в атласе у карты есть клавиша, которая меняет её на другую карту тех же мест — обычную или
+  адмиральскую.
+- Окна на пергаменте: длинный текст гаснет у самого края листа, без полосы посреди бумаги.
 
 **English**
 
@@ -943,6 +948,11 @@
 - Fixed: when the game does not let you change boarders, a tap on the post shows its message instead of doing nothing.
 - Caribbean Legend: the crew hiring window opens even when it is the first window opened after a game is loaded.
 - Caribbean Legend: the ship window lets you give a companion's ship another captain, by the button at the captain's name.
+- Caribbean Legend: the character screen shows a person's backstory or calling, trait and hobby; a tap reads what each
+  of them does. The perks of the backstory stand first in the tree of perks.
+- Caribbean Legend: in the atlas a key by the map changes it to the other map of the same place, the common or the
+  admiral's.
+- Parchment windows: a long text fades out at the very edge of the sheet, with no band across the paper.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

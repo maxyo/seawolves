@@ -25,6 +25,7 @@
       "type": "text",
       "default": ""
     },
+    "other": {"type": "text", "default": ""},
     "mapColumns": {"type": "json", "default": [], "shape": {"$of": "c-table.columns"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-header.stats"}},
     "places": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},

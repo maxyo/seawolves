@@ -14,6 +14,7 @@
 //   card.{name, rank (caption), rankValue, portrait (texture, "" none), health.{now, max}, energy.{now, max},
 //     healthWord ("" none), healthCaption, healthBad, standing.{caption, value ("" none), authority (bool)},
 //     salary (0 none), facts (the game's other figures, a line each: "caption: value")}
+//   traits.t<k>.{id, kind (caption), name, text, image} (what the person is by nature; absent where the game has none)
 //   actions.a<k>.{id, label, primary, can} (the game's own answer buttons of its start window; none: absent)
 //   free.{skill, special, self, ship} (points to spend); next.{self, ship}.{exp, rate} (towards the next perk point)
 //   groups.{self, ship} (the game's captions of its perk groups, "" none); groupShip (the game shows the ship group)

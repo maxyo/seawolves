@@ -26,6 +26,14 @@ s-skill-grid .sg-cell.pressed { background-color: @{color.brassGlow/.3}; }
 s-skill-grid .sg-cell.sel { decorator: linear-gradient(@{color.brassGlow/.08}, @{color.brassGlow/.42}); }
 s-skill-grid .sg-cell.sel .sg-name { color: @{color.textSelected}; }
 
+/* the nature closes the page: a picture with its name over the kind, side by side */
+s-skill-grid .sg-traits { flex: 0 0 auto; display: flex; flex-direction: row; align-items: stretch; background-color: @{color.black/.24}; border-top: 1dp @{color.brassLine/.35}; }
+s-skill-grid .sg-trait { flex: 1 1 0; min-width: 0; min-height: 56dp; box-sizing: border-box; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: @{space.sm}dp; padding: 4dp 6dp; }
+s-skill-grid .sg-trait.pressed { background-color: @{color.brassGlow/.3}; }
+s-skill-grid .sg-nature { flex: 0 1 auto; min-width: 0; }
+s-skill-grid .sg-nature-name { line-height: 1.1; font-size: @{type.small}dp; color: @{color.text}; }
+s-skill-grid .sg-nature-kind { line-height: 1.25; font-size: @{type.caption}dp; color: @{color.textSecond}; }
+
 @media (min-width: @{spec.wideFrom}dp) { s-skill-grid .sg-name { font-size: @{type.small}dp; } }
 @media (max-width: @{spec.narrowBelow}dp) {
     s-skill-grid .sg-line { flex-wrap: wrap; }

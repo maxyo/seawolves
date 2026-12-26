@@ -8,7 +8,7 @@
 #event_handler("UiTap", "TouchCharacter_Tap");
 
 // The adapter's state of the last build (.game), the tab (skills, perks, officers), the perk described (.perk), the
-// skill row described (.help.{table, row (its id)}, absent none), the one points go into (.skill.{table, row}), the group asked for until the game shows it
+// skill row described (.help.{table, row (its id)}, absent none; the table "trait": one of the person's traits), the one points go into (.skill.{table, row}), the group asked for until the game shows it
 // (.wanted, -1 none, 0 personal, 1 ship), the post tapped (.posted, -1), the people's list open (.open), a refused learn tapped
 // (.nudge: its build shows what is missing), the person the HUD asked for (.asked, -1).
 object TouchCharacter;
@@ -267,6 +267,17 @@ void TouchCharacter_Skills(aref game, aref view)
 			makearef(cells, column.cells);
 			TouchCharacter_Figure(cells, table, TouchLib_Item(game, "tables." + table + ".rows", k));
 		}
+	}
+	aref traits;
+	makearef(traits, view.skills.traits);
+	for (k = 0; k < TouchLib_Count(game, "traits"); k++)
+	{
+		aref trait = TouchLib_Item(game, "traits", k);
+		aref at = TouchLib_Add(traits, "t");
+		at.id = "trait:" + trait.id;
+		at.kind = trait.kind;
+		at.name = trait.name;
+		TouchLib_Copy(at, "image", trait, "image");
 	}
 	UiOn("skills", "row");
 }
@@ -582,16 +593,24 @@ void TouchCharacter_Officers(aref game, aref view)
 void TouchCharacter_Help(aref ui, aref game, aref view)
 {
 	string table = TouchCharacter.help.table;
+	aref dialog, steps;
+	makearef(dialog, view.dialog);
+	makearef(steps, dialog.steps);
+	dialog.kind = "skill";
+	if (table == "trait")
+	{
+		aref trait = TouchLib_Item(game, "traits", TouchLib_Find(game, "traits", "id", TouchCharacter.help.row));
+		dialog.title = trait.name;
+		dialog.subtitle = trait.kind;
+		dialog.text = trait.text;
+		return;
+	}
 	int k = TouchLib_Find(game, "tables." + table + ".rows", "id", TouchCharacter.help.row);
 	object help;
 	TouchAdpCharacter_Help(ui, table, k, &help);
 	aref row = TouchLib_Item(game, "tables." + table + ".rows", k);
-	aref dialog, steps;
-	makearef(dialog, view.dialog);
-	dialog.kind = "skill";
 	dialog.title = row.name;
 	dialog.text = help.text;
-	makearef(steps, dialog.steps);
 	if (help.base != "" && TouchLib_Count(&help, "steps") > 0)
 	{
 		aref line = TouchCharacter_Line(steps, UiText("hero.step_base"), help.base, "dim");
@@ -898,9 +917,11 @@ void TouchCharacter_Tap()
 		int colon = findSubStr(value, ":", 0);
 		string group = TouchLib_Cut(value, 0, colon);
 		string skill = TouchLib_Cut(value, colon + 1, strlen(value));
-		if (TouchLib_Find(game, "tables." + group + ".rows", "id", skill) < 0) return; // the skill tapped is no longer listed
+		string listed = "tables." + group + ".rows";
+		if (group == "trait") listed = "traits";
+		if (TouchLib_Find(game, listed, "id", skill) < 0) return; // the skill or trait tapped is no longer listed
 		string kind = "help";
-		if (TouchCharacter_Spends(game, group)) kind = "skill"; // chosen for the points; described by the foot's own button
+		if (group != "trait" && TouchCharacter_Spends(game, group)) kind = "skill"; // chosen for the points; described by the foot's own button
 		TouchCharacter.(kind).table = group;
 		TouchCharacter.(kind).row = skill;
 		UiRebuild();

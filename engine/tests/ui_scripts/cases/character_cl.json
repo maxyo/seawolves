@@ -833,6 +833,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -1300,6 +1301,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -1525,6 +1527,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -1722,6 +1725,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -1951,6 +1955,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -2368,6 +2373,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -2762,6 +2768,7 @@
        ]
       }
      ],
+     "traits": [],
      "words": [
       {
        "added": "",
@@ -3079,6 +3086,865 @@
         "texture": "atlas:PERKS_DISABLE/chance"
        },
        "left": 260,
+       "name": "chance",
+       "other": false,
+       "reveal": "",
+       "revealTop": -8,
+       "selected": false,
+       "state": "open",
+       "top": 8
+      }
+     ],
+     "width": 496
+    }
+   }
+  },
+  {
+   "name": "a person's nature in the game's words, a picture without a word left out; the tapped one is read",
+   "capability": "character",
+   "like": 0,
+   "game": {
+    "nCurScrollNum": 2,
+    "xi_refCharacter.TestNature.backstory": "HeroType_1",
+    "xi_refCharacter.TestNature.trait": "Wiry",
+    "xi_refCharacter.TestNature.hobby": "Hunt",
+    "xi_refCharacter.perks.FreePoints_self": 0
+   },
+   "props": {
+    "card": {
+     "actions": [],
+     "energy": {
+      "text": "100",
+      "value": 100
+     },
+     "facts": [],
+     "health": {
+      "text": "60",
+      "value": 100
+     },
+     "lines": [
+      {
+       "k": "Authority",
+       "v": "49 / 100"
+      }
+     ],
+     "portrait": {
+      "texture": "portrait:201",
+      "uv": ""
+     },
+     "roles": "Captain",
+     "sub": "Rank 1",
+     "title": "Hero"
+    },
+    "dialog": null,
+    "headerSection": "hero",
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
+     "columns": [
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "5"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "2"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "7"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "cannon",
+         "id": "ship:Cannons",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "3"
+        }
+       ]
+      }
+     ],
+     "traits": [
+      {
+       "id": "trait:HeroType_1",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:FEATS/HeroType_1"
+       },
+       "kind": "Backstory",
+       "name": "Duellist"
+      },
+      {
+       "id": "trait:Wiry",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:FEATS/Wiry"
+       },
+       "kind": "Trait",
+       "name": "Wiry"
+      }
+     ],
+     "words": [
+      {
+       "added": "",
+       "id": "special:Strength",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Perception",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "7"
+      }
+     ]
+    },
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "tabs": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "Officers",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "Passengers",
+       "selected": false
+      }
+     ],
+     "title": "<hero.subjects>"
+    },
+    "tab": "skills",
+    "tabs": [
+     {
+      "badge": "",
+      "id": "skills",
+      "label": "<hero.tab_skills>",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "id": "perks1",
+      "label": "Personal",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "perks2",
+      "label": "Ship",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "officers",
+      "label": "<hero.tab_officers>",
+      "selected": false
+     }
+    ],
+    "title": ""
+   },
+   "modals": [],
+   "events": [
+    [
+     "skills",
+     "row",
+     "trait:Wiry"
+    ],
+    [
+     "build"
+    ]
+   ],
+   "calls": [
+    "rebuild"
+   ],
+   "after": {
+    "card": {
+     "actions": [],
+     "energy": {
+      "text": "100",
+      "value": 100
+     },
+     "facts": [],
+     "health": {
+      "text": "60",
+      "value": 100
+     },
+     "lines": [
+      {
+       "k": "Authority",
+       "v": "49 / 100"
+      }
+     ],
+     "portrait": {
+      "texture": "portrait:201",
+      "uv": ""
+     },
+     "roles": "Captain",
+     "sub": "Rank 1",
+     "title": "Hero"
+    },
+    "dialog": {
+     "kind": "skill",
+     "steps": [],
+     "subtitle": "Trait",
+     "text": "Hard to tire",
+     "title": "Wiry"
+    },
+    "headerSection": "hero",
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
+     "columns": [
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "5"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "2"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "7"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "cannon",
+         "id": "ship:Cannons",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "3"
+        }
+       ]
+      }
+     ],
+     "traits": [
+      {
+       "id": "trait:HeroType_1",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:FEATS/HeroType_1"
+       },
+       "kind": "Backstory",
+       "name": "Duellist"
+      },
+      {
+       "id": "trait:Wiry",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:FEATS/Wiry"
+       },
+       "kind": "Trait",
+       "name": "Wiry"
+      }
+     ],
+     "words": [
+      {
+       "added": "",
+       "id": "special:Strength",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Perception",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "7"
+      }
+     ]
+    },
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "tabs": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "Officers",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "Passengers",
+       "selected": false
+      }
+     ],
+     "title": "<hero.subjects>"
+    },
+    "tab": "skills",
+    "tabs": [
+     {
+      "badge": "",
+      "id": "skills",
+      "label": "<hero.tab_skills>",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "id": "perks1",
+      "label": "Personal",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "perks2",
+      "label": "Ship",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "officers",
+      "label": "<hero.tab_officers>",
+      "selected": false
+     }
+    ],
+    "title": ""
+   }
+  },
+  {
+   "name": "the perk of the backstory, drawn beside the game's tree, stands with the others as learned",
+   "capability": "character",
+   "like": 0,
+   "with": [
+    {
+     "node": "BACKSTORY_1",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 34,
+       "imageRevision": 1,
+       "source": {
+        "kind": "atlas",
+        "group": "PERKS_ENABLE",
+        "image": "DeathWalz"
+       }
+      }
+     ]
+    }
+   ],
+   "game": {
+    "nCurScrollNum": 2,
+    "xi_refCharacter.TestPerks.DeathWalz": 1,
+    "GameInterface.BACKSTORY_1.userdata.clickInput.perkName": "DeathWalz",
+    "xi_refCharacter.perks.FreePoints_self": 0,
+    "xi_refCharacter.TestNature.backstory": "",
+    "xi_refCharacter.TestNature.trait": "",
+    "xi_refCharacter.TestNature.hobby": ""
+   },
+   "props": {
+    "card": {
+     "actions": [],
+     "energy": {
+      "text": "100",
+      "value": 100
+     },
+     "facts": [],
+     "health": {
+      "text": "60",
+      "value": 100
+     },
+     "lines": [
+      {
+       "k": "Authority",
+       "v": "49 / 100"
+      }
+     ],
+     "portrait": {
+      "texture": "portrait:201",
+      "uv": ""
+     },
+     "roles": "Captain",
+     "sub": "Rank 1",
+     "title": "Hero"
+    },
+    "dialog": null,
+    "headerSection": "hero",
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
+     "columns": [
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "5"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "2"
+        }
+       ]
+      },
+      {
+       "cells": [
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "7"
+        },
+        {
+         "added": "",
+         "experience": 100,
+         "icon": "cannon",
+         "id": "ship:Cannons",
+         "name": "x",
+         "selected": false,
+         "tone": "ok",
+         "value": "3"
+        }
+       ]
+      }
+     ],
+     "traits": [],
+     "words": [
+      {
+       "added": "",
+       "id": "special:Strength",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Perception",
+       "name": "x",
+       "selected": false,
+       "tone": "",
+       "value": "7"
+      }
+     ]
+    },
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "tabs": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "Officers",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "Passengers",
+       "selected": false
+      }
+     ],
+     "title": "<hero.subjects>"
+    },
+    "tab": "skills",
+    "tabs": [
+     {
+      "badge": "",
+      "id": "skills",
+      "label": "<hero.tab_skills>",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "id": "perks1",
+      "label": "Personal",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "perks2",
+      "label": "Ship",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "officers",
+      "label": "<hero.tab_officers>",
+      "selected": false
+     }
+    ],
+    "title": ""
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-tabs",
+     "select",
+     "perks1"
+    ],
+    [
+     "build"
+    ],
+    [
+     "perks",
+     "row",
+     "DeathWalz"
+    ],
+    [
+     "build"
+    ]
+   ],
+   "calls": [
+    "rebuild",
+    "rebuild"
+   ],
+   "after": {
+    "card": {
+     "actions": [],
+     "energy": {
+      "text": "100",
+      "value": 100
+     },
+     "facts": [],
+     "health": {
+      "text": "60",
+      "value": 100
+     },
+     "lines": [
+      {
+       "k": "Authority",
+       "v": "49 / 100"
+      }
+     ],
+     "portrait": {
+      "texture": "portrait:201",
+      "uv": ""
+     },
+     "roles": "Captain",
+     "sub": "Rank 1",
+     "title": "Hero"
+    },
+    "detail": {
+     "go": null,
+     "group": "",
+     "groupIcon": "hero",
+     "id": "detail:self:DeathWalz",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:PERKS_ENABLE/DeathWalz"
+     },
+     "learn": {
+      "busy": false,
+      "disabled": true,
+      "id": "perk-learn",
+      "label": "<hero.learned>"
+     },
+     "note": "",
+     "opens": [],
+     "points": {
+      "free": "0",
+      "next": "0 / 11",
+      "nudge": false,
+      "price": "",
+      "value": 0
+     },
+     "requires": [],
+     "text": "What DeathWalz does",
+     "title": "DeathWalz",
+     "why": ""
+    },
+    "dialog": null,
+    "headerSection": "hero",
+    "headerSections": " hero ship journal tradebook nations items ",
+    "perksEmpty": "<hero.no_perks>",
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "tabs": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "Officers",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "Passengers",
+       "selected": false
+      }
+     ],
+     "title": "<hero.subjects>"
+    },
+    "tab": "perks",
+    "tabs": [
+     {
+      "badge": "",
+      "id": "skills",
+      "label": "<hero.tab_skills>",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "perks1",
+      "label": "Personal",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "id": "perks2",
+      "label": "Ship",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "id": "officers",
+      "label": "<hero.tab_officers>",
+      "selected": false
+     }
+    ],
+    "title": "",
+    "tree": {
+     "height": 156,
+     "links": "1 161,60 161,97",
+     "nodes": [
+      {
+       "groupIcon": "hero",
+       "id": "DeathWalz",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_ENABLE/DeathWalz"
+       },
+       "left": 217,
+       "name": "DeathWalz",
+       "other": false,
+       "reveal": "self:DeathWalz",
+       "revealTop": -8,
+       "selected": true,
+       "state": "learned",
+       "top": 8
+      },
+      {
+       "groupIcon": "hero",
+       "id": "fasthands",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_ENABLE/fasthands"
+       },
+       "left": 130,
+       "name": "fasthands",
+       "other": false,
+       "reveal": "",
+       "revealTop": -8,
+       "selected": false,
+       "state": "learned",
+       "top": 8
+      },
+      {
+       "groupIcon": "hero",
+       "id": "ammorig",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_DISABLE/ammorig"
+       },
+       "left": 130,
+       "name": "ammorig",
+       "other": false,
+       "reveal": "",
+       "revealTop": 76,
+       "selected": false,
+       "state": "open",
+       "top": 92
+      },
+      {
+       "groupIcon": "hero",
+       "id": "chance",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:PERKS_DISABLE/chance"
+       },
+       "left": 304,
        "name": "chance",
        "other": false,
        "reveal": "",

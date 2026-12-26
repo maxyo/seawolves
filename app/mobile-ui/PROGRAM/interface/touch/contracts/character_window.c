@@ -2,7 +2,7 @@
 // The parts of the running game's character window it draws its own way (provides "adapter:character_window"; its
 // provider also binds the game's character windows, design/scripts.json), for the character adapter
 // (lineages/legacy/character.c) and the shapes of contracts/character.c's out:
-//   Card(ui, chr, out): out.card of the person chr shown. Perks(ui, chr, out): out.perks (out.character, out.free and
+//   Card(ui, chr, out): out.card of the person chr shown, and out.traits where the game has them. Perks(ui, chr, out): out.perks (out.character, out.free and
 //   out.groupShip already filled). Help(ui, table, id, chr, out): TouchAdpCharacter_Help's out for skill row `id`.
 //   Loyalty(chr): an officer's loyalty in the word the game's own windows write.
 //   Open(model): the game's perk window is open; Close(model): closed by its own way out, false where it offers none.

@@ -12,6 +12,7 @@
 //   ship ("" none: the id of the marker that is the hero's ship)
 //   supplies (absent: the game writes none over this map).{food, rum} (days of each)
 //   maps.m<k>.{key (the game's map), label, selected, can} (absent: one map); mapsTitle
+//   other ("" none): the game's words for showing the other map of the same waters (the usual, the admiral's)
 //   colony (absent: none pointed at).{title, nation (our flag icon), sub, factsTitle, facts.f<k>.{k, v},
 //     notes.n<k>.{text}, sections.s<k>.{title, page ("trade", "assistant"), goods.g<k>.{image, label, value (absent:
 //     none)}, lines.l<k>.{text}}}
@@ -20,4 +21,5 @@ extern void TouchAdpMap_Point(aref ui, string at); // "x,y" in the map's units: 
 extern void TouchAdpMap_Pick(aref ui, string id);  // markers' id: the game shows what is at that marker
 extern void TouchAdpMap_Release(aref ui);          // the colony shown let go
 extern void TouchAdpMap_Choose(aref ui, int map);  // maps m<k>
+extern void TouchAdpMap_Other(aref ui);            // that other map shown
 extern void TouchAdpMap_Leave(aref ui);

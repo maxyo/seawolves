@@ -788,6 +788,7 @@ void TestAbilitiesWindow()
 	TestPerk("chance", "self", 1);
 	ChrPerksList.list.chance.rank = 5;
 	TestPerk("flagEng", "self", 0);
+	TestPerk("DeathWalz", "self", -1);
 	Characters[1].rank = 1;
 	Characters[2].rank = 3;
 	Characters[3].rank = 2;
@@ -921,6 +922,28 @@ bool CanTakePerk(ref chr, aref perk, ref reason)
 bool CouldTakePerk(ref chr, ref perk, ref reason)
 {
 	return findSubStr(GetAttributeName(perk), "flag", 0) != 0;
+}
+
+// What a person is by nature, and the game's tooltip of each picture of it: its kind, its name over its words.
+string TestNature(ref chr, string key)
+{
+	if (!CheckAttribute(chr, "TestNature." + key)) return "";
+	return chr.TestNature.(key);
+}
+
+string GetChrBackstoryName(ref chr, string format) { return TestNature(chr, "backstory"); }
+string GetTrait(ref chr) { return TestNature(chr, "trait"); }
+string GetHobby(ref chr) { return TestNature(chr, "hobby"); }
+string GetCharacterArchetype(ref chr, string type) { return TestNature(chr, type); }
+
+void SetPersonalityTooltip(ref chr, string node, ref header, ref text, ref bad, ref good)
+{
+	switch (node)
+	{
+		case "PERSONALITY_ICON/1": header = "Backstory"; text = "[scale=1.2]Duellist[/scale]\nBorn with a blade"; break;
+		case "PERSONALITY_ICON/2": header = "Trait"; text = "[scale=1.2]Wiry[/scale]\nHard to tire"; break;
+		case "PERSONALITY_ICON/3": header = "Hobby"; text = "\nNo word for it"; break;
+	}
 }
 
 string GetCharPerkInterfaceState(ref chr, aref perk)

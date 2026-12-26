@@ -99,6 +99,7 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "other": "",
     "title": "xxxxxxxxxxxxxxxx xxxxx"
    },
    "modals": [],
@@ -294,7 +295,7 @@
     ],
     "maps": [],
     "mapsTitle": "",
-    "title": "<map.title>",
+    "other": "",
     "placeColumns": [
      {
       "w": "1"
@@ -314,7 +315,8 @@
       "selected": false
      }
     ],
-    "placesOpen": false
+    "placesOpen": false,
+    "title": "<map.title>"
    },
    "modals": [],
    "events": [
@@ -590,6 +592,179 @@
       "node": "MAP",
       "rowId": "PShip",
       "type": "map_marker",
+      "value": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "the other map of the same waters (the admiral's): the game's button, in its words",
+   "capability": "map_atlas",
+   "props": {
+    "map": {
+     "base": [
+      2048,
+      1355
+     ],
+     "view": [
+      0,
+      0,
+      2048,
+      1355
+     ],
+     "focus": "",
+     "home": "",
+     "markers": [],
+     "texture": "interfaces/maps/russian/map_1",
+     "uv": "0,0,1,1"
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "other": "xxxxxxx xxx xxxxx",
+    "title": "xxxxxxxxxxxxxxxx xxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "other-map",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send SWITCH_MAP_BUTTON press "
+   ],
+   "model": {
+    "language": "russian",
+    "revision": 197,
+    "schemaVersion": 2,
+    "screen": "mapview",
+    "screenRevision": 48,
+    "widgets": [
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": false,
+      "images": [
+       {
+        "handle": 557,
+        "height": 0,
+        "imageRevision": 557,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        },
+        "tintArgb": 2155905152,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "FADER",
+      "rowId": "",
+      "type": "image",
+      "value": ""
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxxxxxxxxxxx xxxxx",
+      "node": "TITLE",
+      "rowId": "",
+      "type": "heading",
+      "value": ""
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [],
+        "text": "xxxxxxxxx"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxx xxxxx"
+      ],
+      "enabled": true,
+      "headerCells": [
+       {
+        "colorArgb": 4294967295,
+        "column": 0,
+        "images": [],
+        "text": "xxxxx xxxxx"
+       }
+      ],
+      "images": [],
+      "index": 0,
+      "label": "xxxxxxxxx",
+      "node": "TABLE_MAPS",
+      "rowId": "mapview:item:323",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [],
+      "cells": [],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048",
+       "left": "500",
+       "top": "130",
+       "right": "1770",
+       "bottom": "970"
+      },
+      "enabled": true,
+      "images": [
+       {
+        "handle": 558,
+        "height": 0,
+        "imageRevision": 558,
+        "source": {
+         "image": "interfaces/maps/russian/map_1",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        },
+        "tintArgb": 4286611584,
+        "width": 0
+       }
+      ],
+      "index": -1,
+      "label": "",
+      "node": "MAPS",
+      "rowId": "",
+      "type": "map",
+      "value": ""
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "cells": [],
+      "enabled": true,
+      "images": [],
+      "index": -1,
+      "label": "xxxxxxx xxx xxxxx",
+      "node": "SWITCH_MAP_BUTTON",
+      "rowId": "",
+      "type": "button",
       "value": ""
      }
     ]

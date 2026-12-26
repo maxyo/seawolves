@@ -52,8 +52,14 @@ c-dialog > .outer > .edge-line { position: absolute; left: 0; top: 0; right: 0; 
 c-dialog.tone-parchment > .outer > .box {
     color: @{color.ink}; background-color: transparent;
     decorator: image(textures/paper-grain.png repeat), linear-gradient(@{color.paperTop}, @{color.paperBottom});
-    shadow: @{color.paperEdge/.42} 0 0 26dp 0 inset, @{color.black/.7} 0 8dp 28dp 2dp;
+    shadow: @{color.black/.7} 0 8dp 28dp 2dp;
 }
+/* the sheet's dark rim lies over what is on it, and what scrolls runs under it to the sheet's edges: the fade of a cut
+   text has no edge of its own on the paper */
+c-dialog > .outer > .rim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none; shadow: @{color.paperEdge/.42} 0 0 26dp 0 inset; }
+c-dialog.tone-parchment > .outer > .box > .text, c-dialog.tone-parchment > .outer > .box > .body { margin: 0 -18dp; padding: 0 18dp; }
+c-dialog.tone-parchment > .outer > .box > .text:last-child, c-dialog.tone-parchment > .outer > .box > .body:last-child { margin-bottom: -16dp; padding-bottom: 16dp; }
+c-dialog.tone-parchment.aged > .outer > .box > .text, c-dialog.tone-parchment.aged > .outer > .box > .body { margin: 0; padding: 0; }
 c-dialog.tone-parchment > .outer > .box > .head > .titles > .subtitle,
 c-dialog.tone-parchment > .outer > .box > .consequence { color: @{color.inkMuted}; }
 c-dialog.tone-parchment > .outer > .box > .text { color: @{color.ink}; }

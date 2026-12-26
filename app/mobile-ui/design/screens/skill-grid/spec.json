@@ -1,9 +1,10 @@
 {
   "tag": "s-skill-grid",
-  "doc": "Screen part of s-hero: a person's figures at one glance. `words` (the characteristics) stand in a band, the value over its name; `columns` pair a personal skill with a ship skill, each cell its icon beside the value, the name, the experience as a line at the foot. A tap reports `row <id>`.",
+  "doc": "Screen part of s-hero: a person's figures at one glance. `words` (the characteristics) stand in a band, the value over its name; `columns` pair a personal skill with a ship skill, each cell its icon beside the value, the name, the experience as a line at the foot; `traits`, what the person is by nature, close the page, each its picture beside its name and kind. A tap reports `row <id>`.",
   "props": {
     "words": {"type": "json", "default": [], "shape": [{"added": "text", "id": "text", "name": "text", "selected": "bool", "tone": "text", "value": "text"}]},
-    "columns": {"type": "json", "default": [], "shape": [{"cells": [{"added": "text", "experience": "int", "icon": "text", "id": "text", "name": "text", "selected": "bool", "tone": "text", "value": "text"}]}]}
+    "columns": {"type": "json", "default": [], "shape": [{"cells": [{"added": "text", "experience": "int", "icon": "text", "id": "text", "name": "text", "selected": "bool", "tone": "text", "value": "text"}]}]},
+    "traits": {"type": "json", "default": [], "shape": [{"id": "text", "image": {"$of": "c-row-image.image"}, "kind": "text", "name": "text"}]}
   },
   "behaviors": ["press"],
   "constants": {

@@ -199,6 +199,8 @@ void TouchMap_Build()
 		row.disabled = !sti(listed.can);
 	}
 	if (TouchLib_Count(&game, "maps") == 1) DeleteAttribute(rows, ""); // one map needs no list to choose it from
+	TouchMap.other = game.other;
+	if (game.other != "") UiOn("other-map", "");
 	UiOn("map", "point");
 	UiOn("map", "marker");
 	UiOn("maps", "row");
@@ -239,6 +241,7 @@ void TouchMap_Tap()
 		return;
 	}
 	if (id == "info-close") { TouchAdpMap_Release(ui); return; }
+	if (id == "other-map") { TouchAdpMap_Other(ui); return; }
 	if (id == "header-back") { TouchAdpMap_Leave(ui); return; }
 	if (id == "info-tabs")
 	{
