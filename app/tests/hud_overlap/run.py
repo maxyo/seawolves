@@ -40,8 +40,11 @@ assert any('block' in line for line in build.check_hud_overlap(broken, notice, r
 marked = copy.deepcopy(layout)
 marked['scenes']['sea']['elements'].append({'id': 'marker', 'component': 'c-hud-plate', 'anchor': 'left-top',
                                              'left': 200, 'top': 120, 'width': 40, 'height': 20})
-hits = [line for line in build.check_hud_overlap(marked, notice, rest) if 'marker' in line]
+lines = build.check_hud_overlap(marked, notice, rest)
+hits = [line for line in lines if 'log overlaps marker' in line]
 assert hits and all('640' in line for line in hits), f'the dropped sea band is not checked: {hits}'
+# Under the game's task the band runs lower on every screen: there the marker is met on the wide ones too.
+assert '915x412 sea: log under task overlaps marker' in lines, f'the band under the task is not checked: {lines}'
 # The deck walk zone lies under the helm and the squadron because it comes first (drawn under them) ...
 walk = next(e for e in layout['scenes']['sea']['elements'] if e['id'] == 'walk')
 assert layout['scenes']['sea']['elements'][0] is walk and walk['props']['floating'], 'the deck walk zone is the first sea element'
