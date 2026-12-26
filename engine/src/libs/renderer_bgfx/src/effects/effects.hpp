@@ -384,6 +384,7 @@ class Host
     bgfx::TextureHandle sea_no_reflection_ = BGFX_INVALID_HANDLE;
     bool sea_reflection_logged_ = false;
     bool sea_depth_logged_ = false;
+    bool sea_after_scene_logged_ = false;
     // Under the loading cover: the backdrop and the depth capture left out (world.cpp).
     bool sea_depth_covered(const shim::Device &device);
     uint32_t sea_covered_frame_ = UINT32_MAX; // submitted frame of the last covered sea draw
