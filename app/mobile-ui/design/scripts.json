@@ -1234,7 +1234,8 @@
             ["A_*", "image"], ["STR_BUTTONS", "text"], ["RANK", "text"], ["RANK2", "text"], ["RANK_PROGRESS", "text"],
             ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"],
             ["QTY_*", "text|button|edit|image"], ["V_QTY_EDIT", "image"], ["HAT_CHECKBOX", "check"],
-            ["MUSKET_PRIORITY_CHECKBOX", "image"], ["EXCHANGE_BUTTON", "button"], ["TABLE_OTHER", "choice"]
+            ["MUSKET_PRIORITY_CHECKBOX", "image"], ["EXCHANGE_BUTTON", "button"], ["TABLE_OTHER", "choice"],
+            ["MAP_*", "text|image|button"]
           ],
           "data": {
             "more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON",
@@ -1244,6 +1245,7 @@
             "show": {"node": "HAT_CHECKBOX", "group": "hat", "on": "items.hat_show", "off": "items.hat_hide"},
             "first": {"node": "MUSKET_PRIORITY_CHECKBOX", "blade": "items.first_blade", "musket": "items.first_musket"},
             "exchange": "EXCHANGE_BUTTON",
+            "chosen": "CurRow",
             "discard": {
               "free": "iCharQty", "quest": "bQuestItem", "wornWords": "DropErrore", "questWords": "DropErrorq",
               "ok": "QTY_OK_BUTTON QTY_OK_BUTTON_S", "cancel": "QTY_CANCEL_BUTTON QTY_CANCEL_BUTTON_S"

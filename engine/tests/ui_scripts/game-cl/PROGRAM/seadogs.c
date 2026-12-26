@@ -235,6 +235,7 @@ object Items[13];
 
 // Of the chosen item (inventory.c): how many may be thrown away, whether a quest needs it.
 int iCharQty;
+string CurRow = "tr1"; // the row the equipment window's buttons act on
 int iCurGoodsIdx = 0;
 int bQuestItem;
 

@@ -1572,7 +1572,10 @@
     "send I_NATIONS_2 press ",
     "hold",
     "back "
-   ]
+   ],
+   "game": {
+    "CurRow": "tr1"
+   }
   },
   {
    "name": "ammunition: the window hides its button and shows two others",
@@ -1945,13 +1948,17 @@
    "calls": [
     "send LOADGUN_BUTTON press ",
     "hold"
-   ]
+   ],
+   "game": {
+    "CurRow": "tr1"
+   }
   },
   {
    "name": "a free thing: the bin opens the window's own question",
    "like": 0,
    "game": {
-    "iCharQty": 20
+    "iCharQty": 20,
+    "CurRow": "tr1"
    },
    "events": [
     [
@@ -2285,7 +2292,8 @@
    "like": 0,
    "game": {
     "iCharQty": 20,
-    "bQuestItem": 1
+    "bQuestItem": 1,
+    "CurRow": "tr1"
    },
    "events": [
     [
@@ -2616,7 +2624,8 @@
    "like": 0,
    "game": {
     "iCharQty": 20,
-    "bQuestItem": 0
+    "bQuestItem": 0,
+    "CurRow": "tr1"
    },
    "with": [
     {
@@ -3031,7 +3040,8 @@
    "name": "the window of throwing one away: no amount",
    "like": 0,
    "game": {
-    "iCharQty": 1
+    "iCharQty": 1,
+    "CurRow": "tr1"
    },
    "with": [
     {
@@ -4056,7 +4066,10 @@
    "calls": [
     "send HAT_CHECKBOX#0 toggle 0",
     "hold"
-   ]
+   ],
+   "game": {
+    "CurRow": "tr7"
+   }
   },
   {
    "name": "the worn hat hidden: its slot says so, the switch shows it",
@@ -4694,7 +4707,10 @@
    "calls": [
     "send HAT_CHECKBOX#0 toggle 1",
     "hold"
-   ]
+   ],
+   "game": {
+    "CurRow": "tr7"
+   }
   },
   {
    "name": "an officer with a musket: the weapon taken up first, the exchange, what the pistol is loaded with, the charge left in the hat",
@@ -5159,7 +5175,10 @@
     "hold",
     "send EXCHANGE_BUTTON press ",
     "hold"
-   ]
+   ],
+   "game": {
+    "CurRow": "tr1"
+   }
   },
   {
    "name": "two things of one picture carry their names; a map's only button is the main one",
@@ -5785,7 +5804,10 @@
    "calls": [
     "send OPENMAP_BUTTON press ",
     "hold"
-   ]
+   ],
+   "game": {
+    "CurRow": "tr4"
+   }
   },
   {
    "name": "a category with nothing in it: its table has no rows, the list says so",
@@ -6068,6 +6090,413 @@
    ],
    "calls": [
     "send TABBTN_1 press ",
+    "hold"
+   ],
+   "game": {
+    "CurRow": "tr1"
+   }
+  },
+  {
+   "name": "a new list whose current row the game never selected: its buttons act on the row of the list before, so the row is selected first",
+   "like": 0,
+   "game": {
+    "CurRow": "tr4"
+   },
+   "props": {
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": true,
+      "hold": false,
+      "id": "item-equip",
+      "label": "xxxxx",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "",
+     "discard": null,
+     "figures": [],
+     "id": "blade1",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_15/itm4"
+     },
+     "more": [],
+     "sub": "<items.slot_blade>",
+     "text": "",
+     "title": "xxxxxxxxx",
+     "turn": null,
+     "weight": {
+      "d": "",
+      "dTone": "",
+      "of": "",
+      "v": "2,3"
+     },
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "blade1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "xxxxxxxxx",
+      "name": "",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "lantern1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_37/itm8"
+      },
+      "label": "xxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×20",
+      "id": "gem1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm3"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_28/itm11"
+      },
+      "label": "xxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "gem3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm3"
+      },
+      "label": "xxxxxxxxxx xxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×2",
+      "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm4"
+      },
+      "label": "xxxxx x xxxxxxxxxxx",
+      "name": "",
+      "selected": false
+     },
+     {
+      "badge": "check",
+      "count": "×3",
+      "id": "hat1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_25/itm7"
+      },
+      "label": "xxxxxxx xxxxxxx",
+      "name": "",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "label": "<items.slot_hat>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5,3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": true
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "item-equip",
+     "",
+     ""
+    ]
+   ],
+   "calls": [
+    "send TABLE_ITEMS#0 select inventory:726:character:1:role:0",
+    "hold"
+   ]
+  },
+  {
+   "name": "the treasure map open: its picture and words over the screen, back closes it",
+   "like": 0,
+   "game": {
+    "CurRow": "tr1"
+   },
+   "with": [
+    {
+     "node": "MAP_CAPTION",
+     "type": "text",
+     "label": "A map",
+     "value": "1",
+     "index": 0
+    },
+    {
+     "node": "MAP_TEXT",
+     "type": "text",
+     "label": "A cross on the shore.",
+     "value": "1",
+     "index": 0
+    },
+    {
+     "node": "MAP_PICTURE",
+     "type": "image",
+     "index": -1,
+     "images": [
+      {
+       "handle": 1,
+       "imageRevision": 1,
+       "source": {
+        "kind": "texture",
+        "image": "interfaces/maps/treasure map"
+       }
+      }
+     ]
+    },
+    {
+     "node": "MAP_EXIT_BTN",
+     "type": "button",
+     "label": "×",
+     "index": -1,
+     "actions": [
+      "press"
+     ]
+    }
+   ],
+   "props": {
+    "headerSection": "",
+    "headerSections": " items ship journal nations ",
+    "map": {
+     "image": {
+      "texture": "interfaces/maps/treasure map",
+      "uv": "0,0,1,1"
+     },
+     "text": "A cross on the shore.",
+     "title": "A map"
+    },
+    "title": "xxxxxxxxxx"
+   },
+   "modals": [
+    "items-map map-close"
+   ],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send MAP_EXIT_BTN press ",
     "hold"
    ]
   }

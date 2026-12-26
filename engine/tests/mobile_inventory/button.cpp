@@ -58,6 +58,9 @@ int main()
     assert(widgets.size() == 1 && widgets[0].node == "MAP_EXIT_BTN" && widgets[0].label == "×");
     assert(widgets[0].type == "button" && widgets[0].index == -1 && widgets[0].enabled);
     assert(widgets[0].actions == std::vector<std::string>{"press"});
+    screen = "inventory"; // a later game's window of the same things
+    assert(collect().size() == 1);
+    screen = "items";
     for (bool *flag : {&button.m_bUse, &button.m_bClickable})
     {
         *flag = false;
