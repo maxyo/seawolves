@@ -38,8 +38,12 @@ s-nations .na-fact-item { display: flex; flex-direction: column; align-items: ce
 s-nations .na-fact-label { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
 s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{type.caption}dp; color: @{color.textSecond}; }
 
-/* a narrow screen: a nation is its flag, the legend takes two lines */
+/* a narrow screen: a nation is its flag, the legend takes two lines; the standing with the four nations stands clear of
+   the fade over what follows it */
 @media (max-width: 700dp) {
+    s-nations .na-side-scroll { gap: 0; }
+    s-nations .na-side-scroll.long { padding-right: 6dp; } /* the bar beside further figures takes the other 4 */
+    s-nations .na-rep { height: 20dp; }
     s-nations .na-axis { flex-grow: 0.7; }
     s-nations .na-name { display: none; }
     s-nations .na-legend { flex-wrap: wrap; justify-content: center; column-gap: @{space.lg}dp; padding: @{space.xs}dp @{space.lg}dp; }

@@ -1694,7 +1694,7 @@ static void Repair(const std::string &models)
            "hull: 75 % on the 0…100 % scale from its state, 62 % (75 shown less the 13 the game's order has set), to "
            "the 80 % the planks allow (the game's 67 and the 13 ordered): " +
                parts.dump());
-    ExpectEqual(parts[0]["q"]["allLabel"], "<common.all>", "fill to the end is «Все», as everywhere");
+    ExpectEqual(parts[0]["q"]["allLabel"], "<repair.full>", "fill to the end is a word for a part made whole");
     Expect(parts[2]["short"] == true && parts[2]["takes"] == "<repair.sailcloth> 21" &&
                parts[2]["q"]["ceiling"] == 48 && parts[2]["q"]["moreReason"] == "<repair.no_sailcloth>",
            "sails without sailcloth: what they need, no way up and why: " + parts[2].dump());

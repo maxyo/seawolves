@@ -599,7 +599,7 @@
       "value": "Уважение"
      }
     ],
-    "reputationTitle": "Hunter_type",
+    "reputationTitle": "<hero.reputation>",
     "rows": [
      {
       "cells": [
@@ -1343,7 +1343,7 @@
       "value": "Уважение"
      }
     ],
-    "reputationTitle": "Hunter_type",
+    "reputationTitle": "<hero.reputation>",
     "rows": [
      {
       "cells": [

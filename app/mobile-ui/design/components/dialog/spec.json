@@ -15,6 +15,8 @@
     "actions": {"type": "json", "default": [], "shape": [{"busy": "bool", "disabled": "bool", "id": "text", "label": "text", "variant": "text", "reason": "text", "sub": "text", "hold": "bool"}]},
     "scrim": {"type": "bool", "default": true, "class": false},
     "subtitle": {"type": "text", "default": ""},
+    "aside": {"type": "text", "default": ""},
+    "asideIcon": {"type": "text", "default": ""},
     "closable": {"type": "bool", "default": false, "class": false},
     "aged": {"type": "bool", "default": false, "class": false},
     "edge": {"type": "bool", "default": false, "class": false},

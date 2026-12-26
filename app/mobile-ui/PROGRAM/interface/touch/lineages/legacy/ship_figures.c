@@ -46,6 +46,7 @@ void TouchLegShipFigures_Ship(aref ui, aref model, ref chr, aref out)
 			figure.key = keys.(id);
 			figure.label = TouchLib_Trim(TouchLegLib_Cell(row, 1));
 			TouchLegShipFigures_Pair(text, id, figure);
+			figure.text = TouchLib_Trim(text);
 		}
 		if (id == "Crew")
 		{
@@ -79,7 +80,7 @@ void TouchLegShipFigures_Ship(aref ui, aref model, ref chr, aref out)
 	if (!CheckAttribute(out, "crew.count")) UiError("ship: the game's TABLE_OTHER has no Crew row");
 }
 
-// "now / most" (most -1 without the slash) of the game's text.
+// "now / most" (most -1 without the slash) of the game's text, whole numbers.
 void TouchLegShipFigures_Pair(string text, string what, aref out)
 {
 	out.now = UiAmount(text, what);

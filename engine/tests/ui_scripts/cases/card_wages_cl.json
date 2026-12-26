@@ -197,12 +197,14 @@
       "id": "answer-a0",
       "label": "xxxxxxxxx xxx",
       "reason": "",
+      "sub": "−25 883 xxxx",
       "variant": "primary"
      }
     ],
-    "icon": "money",
+    "icon": "crew",
     "mode": "card",
-    "text": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.\nxxxxx: -25  883 xxxx\nxxxxxxxxxx  -25  883",
+    "purse": "500",
+    "text": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.\nxxxxxxxxxx  −25 883",
     "title": "xxxx xxxxxxxx"
    },
    "modals": [

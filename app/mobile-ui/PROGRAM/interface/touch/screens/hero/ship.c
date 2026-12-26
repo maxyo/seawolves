@@ -140,18 +140,17 @@ void TouchShip_Papers(aref game, aref view)
 		aref figure = TouchLib_Item(game, "figures", k);
 		string key = figure.key;
 		if (!CheckAttribute(&icons, key)) continue;
-		string rest = "";
-		string now = figure.now;
-		if (key == "upwind") now += "°";
-		else if (sti(figure.most) >= 0) rest = " " + UiText("common.of") + " " + figure.most;
-		if (key == "speed") rest += " " + UiText("common.knots_short");
-		TouchShip_Paper(papers, icons.(key), figure.label, now, rest);
+		object shown = {now = figure.now + "°", rest = ""};
+		if (key != "upwind") TouchLib_OfMost(figure.text, &shown);
+		if (key == "speed") shown.rest = shown.rest + " " + UiText("common.knots_short");
+		TouchShip_Paper(papers, icons.(key), figure.label, shown.now, shown.rest);
 	}
 	// The lines the window writes in words of its own.
 	for (k = 0; k < TouchLib_Count(game, "written"); k++)
 	{
 		aref line = TouchLib_Item(game, "written", k);
-		paper = TouchShip_Paper(papers, line.icon, line.label, line.value, "");
+		TouchLib_OfMost(line.value, &shown);
+		paper = TouchShip_Paper(papers, line.icon, line.label, shown.now, shown.rest);
 		TouchLib_Copy(paper, "image", line, "image");
 	}
 	if (CheckAttribute(game, "guns.caliber"))

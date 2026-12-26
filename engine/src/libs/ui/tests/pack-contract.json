@@ -287,6 +287,9 @@
     {"name": "settings toggle, predicted", "interface": "flows/settings-directsail-0.json", "states": ["appSettings=models/app-settings.json"],
      "taps": ["c-setting#DIRECTSAIL_CHECKBOX change"], "predicted": true,
      "frames": [{"wait": 6, "answer": true, "model": "flows/settings-directsail-1.json"}], "after": "s-settings"},
+    {"name": "pause menu, the game slow to open the settings", "interface": "models/real-game-menu.json", "taps": ["c-button#options click"],
+     "frames": [{"wait": 6, "answer": true, "model": "models/real-game-menu.json"}],
+     "steady": ["c-button#options", "c-button#exit"], "after": "s-game-menu"},
     {"name": "title continue", "interface": "models/title.json", "taps": ["c-button#continue click"],
      "frames": [{"states": ["presentation=states/presentation-menu.json"]}, {"states": ["presentation=states/presentation-menu.json"]}, {"states": ["presentation=states/presentation-menu.json"]}, {"states": ["presentation=states/presentation-menu.json"]}, {"states": ["presentation=states/presentation-menu.json"]}, {"states": ["presentation=states/presentation-menu.json"]}, {"close": true}], "after": "nothing"}
   ],

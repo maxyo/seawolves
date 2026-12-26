@@ -66,7 +66,7 @@ void TouchNations_Matrix(aref game, aref view)
 
 void TouchNations_Standing(aref game, aref view)
 {
-	view.reputationTitle = game.standingTitle;
+	view.reputationTitle = UiText("hero.reputation");
 	aref list;
 	makearef(list, view.reputation);
 	for (int k = 0; k < TouchLib_Count(game, "standing"); k++)

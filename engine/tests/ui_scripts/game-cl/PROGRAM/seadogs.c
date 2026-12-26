@@ -332,6 +332,7 @@ void TestItems()
 	}
 	Characters[1].index = 1;
 	Characters[1].name = "Hero";
+	Characters[1].nation = 0;
 	Characters[1].FaceId = "201";
 	Characters[1].equip.blade = "blade1";
 	Characters[1].equip.hat = "hat1";

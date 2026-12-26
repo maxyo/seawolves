@@ -68,7 +68,7 @@ void TouchRepair_Part(aref game, aref part, aref at)
 	if (part.key == "masts") at.icon = "sail-furled";
 	if (part.key == "sails") at.icon = "sail-full";
 	object q = {value = part.amount, min = 0, max = full, floor = state, label = part.label, unit = "%", summary = "-",
-	            moreReason = "", all = true, allLabel = UiText("common.all"), disabled = whole || !sti(part.can)};
+	            moreReason = "", all = true, allLabel = UiText("repair.full"), disabled = whole || !sti(part.can)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	if (pieces)

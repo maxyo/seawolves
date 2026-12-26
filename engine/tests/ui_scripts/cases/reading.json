@@ -488,11 +488,11 @@
       "id": "ok",
       "label": "<reading.salary_pay>",
       "reason": "<reading.no_money>",
-      "sub": "−1 860 песо",
+      "sub": "−1 860 песо",
       "variant": "primary"
      }
     ],
-    "icon": "money",
+    "icon": "crew",
     "mode": "card",
     "text": "Команда ждёт жалованье.",
     "title": "Жалованье"

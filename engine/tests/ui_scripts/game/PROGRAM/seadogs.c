@@ -615,7 +615,10 @@ void Main()
 		}
 	}
 	TestNations.r1_3 = RELATION_FRIEND;
-	GameInterface.strings.titul = "Reputation with the nations";
+	TestHero.nation = 0;
+	// what the chest's window writes beside its nodes (itemsbox.c)
+	GameInterface.strings.MyCharacterWeightStr = "Вес: 34.5 / 120";
+	GameInterface.strings.ToCharacterWeightStr = "";
 	TestNations.score2 = -40;
 	TestNations.score1 = 35;
 	// the crew hire of the recorded models (ui/tests/models/hirecrew*.json): the hero's ship of 40 men, a tavern of 25

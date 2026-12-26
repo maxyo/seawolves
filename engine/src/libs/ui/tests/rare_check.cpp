@@ -54,9 +54,9 @@ static void Card(const std::string &models)
 
     router.SetInterface(Load(models, "reading-salary.json"));
     const Json &pay = surface.props["actions"][1];
-    Expect(surface.props["icon"] == "money" && surface.props["title"] == "Жалованье", "salary: caption and money");
+    Expect(surface.props["icon"] == "crew" && surface.props["title"] == "Жалованье", "salary: caption and crew");
     ExpectEqual(surface.props["text"], "Команда ждёт жалованье.", "the amount is not part of the text");
-    Expect(pay["label"] == "<reading.salary_pay>" && pay["sub"] == "−1 860 песо" && pay["disabled"] == true &&
+    Expect(pay["label"] == "<reading.salary_pay>" && pay["sub"] == "−1 860 песо" && pay["disabled"] == true &&
                pay["reason"] == "<reading.no_money>",
            "pay: the amount on the primary, disabled without money");
     Expect(surface.props["actions"][0]["label"] == "<reading.salary_refuse>", "refuse is named for what it does");

@@ -952,7 +952,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 700",
        "v": "192"
@@ -970,7 +970,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 12"
@@ -2025,7 +2025,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "",
        "v": "80"
@@ -2043,7 +2043,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 0"
@@ -3109,7 +3109,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "",
        "v": "80"
@@ -3127,7 +3127,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 0"
@@ -4254,7 +4254,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 700",
        "v": "192"
@@ -4272,7 +4272,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 12"
@@ -5358,7 +5358,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 700",
        "v": "192"
@@ -5376,7 +5376,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 12"
@@ -5454,7 +5454,7 @@
        "busy": false,
        "disabled": false,
        "id": "sheet-all",
-       "label": "<common.all>",
+       "label": "<repair.full>",
        "reason": "",
        "sub": "",
        "variant": "secondary"
@@ -5518,7 +5518,7 @@
      {
       "icon": "money",
       "tone": "gold",
-      "value": "2 500"
+      "value": "2 500"
      }
     ],
     "subject": null,
@@ -7205,7 +7205,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 700",
        "v": "192"
@@ -7223,7 +7223,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 12"
@@ -8493,7 +8493,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "<common.of> 700",
        "v": "192"
@@ -8511,7 +8511,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 12"
@@ -9040,7 +9040,7 @@
        "d": "",
        "dTone": "",
        "icon": "capacity",
-       "k": "Дедвейт",
+       "k": "<ship.tab_cargo>",
        "low": false,
        "rest": "",
        "v": "80"
@@ -9058,7 +9058,7 @@
        "d": "",
        "dTone": "",
        "icon": "caliber",
-       "k": "Вооружение",
+       "k": "<ship.caliber>",
        "low": false,
        "rest": "",
        "v": "<common.guns_up_to> 0"
