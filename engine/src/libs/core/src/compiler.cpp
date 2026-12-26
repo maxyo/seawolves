@@ -5286,9 +5286,14 @@ DATA *COMPILER::NewValue()
     return &value;
 }
 
-std::string COMPILER::HighSeasMismatch(const storm::save::HighSeasState &loaded) const
+bool COMPILER::HasRoomForNames(const std::vector<std::string> &names) const
 {
-    return storm::save::mismatchOf(loaded, VarTab);
+    return SCodec.HasRoomFor({names.begin(), names.end()});
+}
+
+storm::LoadProblem COMPILER::CheckHighSeasState(storm::save::HighSeasState &loaded) const
+{
+    return storm::save::checkHighSeasState(loaded, VarTab, SCodec);
 }
 
 storm::save::HighSeasSummary COMPILER::ApplyHighSeasState(const storm::save::HighSeasState &loaded,

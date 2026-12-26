@@ -22,7 +22,7 @@ and 3.9). Values and attributes nest at most 64 deep (the game's saves: 9).
 
 Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib). The container
 is core's (`src/libs/core/src/save_file.hpp`, the one production unpacks every save with): a part decodes to at most
-its declared size (up to 128 MiB) and keeps the size it decodes to, as their loader does; a description is required.
+its declared size (up to 128 MiB) and keeps the size it decodes to, as the game does; a description is required.
 Whatever it refuses is `Problem::Container`.
 
 The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the

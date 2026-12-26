@@ -288,6 +288,15 @@ struct Error
     std::string text;
 };
 
+// The memory the typed values of a state may take, by the bytes of the unpacked state: 5 per byte and 1 MiB. The game's
+// saves take 3.7 and 3.9 per byte (25.8 MB for 7.1 MB, 26.2 MB for 6.8 MB), and a state of the game's largest size
+// (128 MiB) is held to 640 MiB. Shapes that cost more (empty attributes, null strings, short names) are refused.
+inline constexpr size_t kBudgetPerByte = 5;
+inline constexpr size_t valueBudget(size_t stateBytes)
+{
+    return stateBytes * kBudgetPerByte + (1 << 20);
+}
+
 // Reads a whole file image. False with `error` set for anything that is not such a save of a version this reader
 // knows; `save` is then unspecified.
 bool parse(std::span<const char> image, SaveFile &save, Error &error);

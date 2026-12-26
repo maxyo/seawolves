@@ -1,28 +1,30 @@
 #pragma once
 
 // A script state written by Caribbean Legend's own engine (read by save_highseas at the entry, CoreImpl::ReadStateFile)
-// put into the freshly loaded program, as that engine's loader puts it:
+// put into the freshly loaded program as that engine puts it:
 //
 // - variables by their names: one the program does not declare is reported and its value left; one saved with
-//   another type than declared is refused at the entry (mismatchOf; a declared bool, which is this VM's int, takes
-//   their bool, int and uint);
+//   another type than declared is refused at the entry (a declared bool, which is this VM's int, takes a saved bool,
+//   int and uint);
 // - an array takes its saved size; then the values; then the references (ref, aref, and an attribute holding one),
 //   so that a reference meets the final storage of its target;
-// - a value written inside a reference (their "wild" value: a `new` array, a value no global owns) becomes a value of
+// - a value written inside a reference (a "wild" value: a `new` array, a value no global owns) becomes a value of
 //   the program's pool of `new` arrays, made where it is first needed; a later mention of its wild id is the same
-//   value; a value an attribute holds is copied into the attribute (ATTRIBUTES::Hold), and its wild id names that copy;
+//   value; a value an attribute holds becomes the attribute's (ATTRIBUTES::Hold), and its wild id names it there;
 // - attribute names go through the saved name table into this program's codec.
 //
-// What this VM cannot take is refused before the running game is touched (problemOf): a uint above the int64 range
-// (the VM has no uint type: a uint becomes an int64), an attribute holding an object or an array. The game's own
-// engine writes an aref whose object no global owns as an aref to itself: it loads empty and is counted as such.
+// What this VM cannot take is refused before the running game is touched (checkHighSeasState). A reference whose target
+// the program or the state no longer has loads empty and is counted; so does an aref to itself, which the game's own
+// engine writes for an aref whose object no global owns.
 
 #include "attributes.h"
 #include "data.h"
+#include "load_watch.hpp"
 #include "s_vartab.h"
 #include "save_file.hpp"
 #include "save_state.hpp"
 #include "script_events.hpp"
+#include "string_codec.h"
 #include "storm/save_highseas/save_file.hpp"
 
 #include <spdlog/spdlog.h>
@@ -101,108 +103,195 @@ inline bool isReference(highseas::Type type)
 {
     return type == highseas::Type::Ref || type == highseas::Type::ARef;
 }
+
+// A global of the loaded program, nullptr for one it does not declare.
+inline const VarInfo *declared(const VarTable &table, std::string_view name)
+{
+    const size_t code = table.FindVar(name);
+    const VarInfo *info = code == INVALID_VAR_CODE ? nullptr : table.GetVarX(code);
+    return info != nullptr && info->value != nullptr ? info : nullptr;
+}
+
+// The form the game's engine writes for an aref whose object no global owns.
+inline bool namesItself(const highseas::State &state, uint32_t inlineValue)
+{
+    const auto &references = std::get<std::vector<highseas::Reference>>(state.inlineValues[inlineValue].elements);
+    return references.size() == 1 &&
+           (references.front().kind == highseas::Reference::Kind::Inline ||
+            references.front().kind == highseas::Reference::Kind::Earlier) &&
+           state.wild[references.front().wild].inlineValue == inlineValue;
+}
 } // namespace detail
 
-// Why this VM cannot take the state ("" when it can), asked at the entry.
-inline std::string problemOf(const HighSeasState &loaded)
+// Whether this VM and the running program can take the variables of a state, asked at the entry. Two kinds of refusal:
+//
+// - ForeignEngine, a form this build does not load: a uint above the int64 range (the VM has no uint type); an
+//   attribute holding an object, an array or an element of one, or a value another attribute holds too (the VM's
+//   attribute owns the one value it holds); a reference to a reference an attribute holds; an aref to another aref,
+//   but for the form the game's engine writes for an aref whose object no global owns (the value names itself: it
+//   loads empty); more names than a bucket of the VM's name table takes; arrays beyond the reader's memory budget;
+// - Damaged, what the game's own engine never writes: a variable of another type or shape than the program declares
+//   (its loader reads only the declared type), an aref to anything but an object. A variable the program does not
+//   declare is no refusal: that engine leaves it too (an older save's globals the newer program dropped).
+class HighSeasCheck
 {
-    const auto valueProblem = [](const highseas::Value &value) -> std::string {
+  public:
+    HighSeasCheck(const highseas::State &state, const VarTable &table, const STRING_CODEC &codec)
+        : state_(state), table_(table), codec_(codec), holders_(state.inlineValues.size(), 0)
+    {
+    }
+
+    LoadProblem Run()
+    {
+        Names();
+        Memory();
+        // The holders first: a reference may name a value an attribute further on holds.
+        EveryValue([this](const highseas::Value &value) { Objects(value); });
+        EveryValue([this](const highseas::Value &value) { Numbers(value); });
+        EveryValue([this](const highseas::Value &value) { References(value); });
+        Declarations();
+        return problem_;
+    }
+
+  private:
+    // The first refusal stands.
+    void Refuse(LoadRefusal kind, std::string text)
+    {
+        if (problem_.empty())
+            problem_ = {kind, variable_.empty() ? std::move(text) : text + " (variable '" + variable_ + "')"};
+    }
+
+    template <typename Visit> void EveryValue(Visit visit)
+    {
+        for (const auto &variable : state_.variables)
+        {
+            variable_ = variable.name.view();
+            visit(variable.value);
+        }
+        variable_.clear();
+        for (const auto &value : state_.inlineValues)
+            visit(value);
+    }
+
+    // The load registers the saved names, then compiles the program, whose own names are among the running one's.
+    void Names()
+    {
+        std::vector<std::string_view> names;
+        names.reserve(state_.names.size());
+        for (const auto &name : state_.names)
+            names.push_back(name.view());
+        if (!codec_.HasRoomFor(names))
+            Refuse(LoadRefusal::ForeignEngine, "its name table has more names of one hash than this VM's takes");
+    }
+
+    // An element takes a whole script value in the VM, whatever it takes in the file (a null string: one byte).
+    void Memory()
+    {
+        size_t elements = 0;
+        EveryValue([&](const highseas::Value &value) { elements += detail::elementCount(value); });
+        if (elements > highseas::valueBudget(state_.bytes.size()) / sizeof(DATA))
+            Refuse(LoadRefusal::ForeignEngine, "its " + std::to_string(elements) + " values need more memory than a " +
+                                                   "state of its size may take");
+    }
+
+    void Numbers(const highseas::Value &value)
+    {
         if (const auto *uints = std::get_if<std::vector<uint64_t>>(&value.elements))
             for (const uint64_t element : *uints)
                 if (element > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
-                    return "it holds the uint " + std::to_string(element) +
-                           ", beyond the 64-bit int this VM keeps a "
-                           "uint in";
-        return {};
-    };
-    for (const auto &variable : loaded.state.variables)
-        if (auto problem = valueProblem(variable.value); !problem.empty())
-            return problem + " (variable '" + std::string(variable.name.view()) + "')";
-    for (const auto &value : loaded.state.inlineValues)
-        if (auto problem = valueProblem(value); !problem.empty())
-            return problem;
+                    Refuse(LoadRefusal::ForeignEngine,
+                           "it holds the uint " + std::to_string(element) + ", beyond this VM's 64-bit int");
+    }
 
-    // An aref that names an aref value: only the form the game's engine writes for an aref whose object no global
-    // owns (the value names itself) is known; it loads empty.
-    const auto inlineIndex = [&](const highseas::Reference &reference) -> std::optional<uint32_t> {
-        if (reference.kind == highseas::Reference::Kind::Inline)
-            return reference.inlineValue;
-        if (reference.kind == highseas::Reference::Kind::Earlier)
-            return loaded.state.wild[reference.wild].inlineValue;
-        return std::nullopt;
-    };
-    const auto arefProblem = [&](const highseas::Value &value) -> std::string {
-        if (value.type != highseas::Type::ARef)
-            return {};
-        for (const auto &reference : std::get<std::vector<highseas::Reference>>(value.elements))
-        {
-            const auto target = inlineIndex(reference);
-            if (!target || loaded.state.inlineValues[*target].type != highseas::Type::ARef)
-                continue;
-            const auto &inner = std::get<std::vector<highseas::Reference>>(loaded.state.inlineValues[*target].elements);
-            if (inner.size() != 1 || inlineIndex(inner.front()) != target)
-                return "an aref names another aref, which this VM's arefs cannot";
-        }
-        return {};
-    };
-    for (const auto &variable : loaded.state.variables)
-        if (auto problem = arefProblem(variable.value); !problem.empty())
-            return problem + " (variable '" + std::string(variable.name.view()) + "')";
-    for (const auto &value : loaded.state.inlineValues)
-        if (auto problem = arefProblem(value); !problem.empty())
-            return problem;
-
-    // An attribute holds a single number, text, function reference or reference (ATTRIBUTES::Hold).
-    std::function<std::string(const highseas::Attribute &)> attributeProblem =
-        [&](const highseas::Attribute &attribute) -> std::string {
-        if (attribute.held && attribute.held->kind == highseas::Reference::Kind::Inline)
-        {
-            const auto &value = loaded.state.inlineValues[attribute.held->inlineValue];
-            if (value.array || value.type == highseas::Type::Object)
-                return std::string("an attribute holds ") + (value.array ? "an array" : "an object") +
-                       ", which this VM's attributes cannot hold";
-        }
-        for (const auto &child : attribute.children)
-            if (auto problem = attributeProblem(child); !problem.empty())
-                return problem;
-        return {};
-    };
-    const auto objectsProblem = [&](const highseas::Value &value) -> std::string {
+    void Objects(const highseas::Value &value)
+    {
         if (const auto *objects = std::get_if<std::vector<highseas::Object>>(&value.elements))
             for (const auto &object : *objects)
-                if (auto problem = attributeProblem(object.root); !problem.empty())
-                    return problem;
-        return {};
-    };
-    for (const auto &variable : loaded.state.variables)
-        if (auto problem = objectsProblem(variable.value); !problem.empty())
-            return problem + " (variable '" + std::string(variable.name.view()) + "')";
-    for (const auto &value : loaded.state.inlineValues)
-        if (auto problem = objectsProblem(value); !problem.empty())
-            return problem;
-    return {};
-}
-
-// Why the running program cannot take the state's variables ("" when it can), asked at the entry: a variable saved
-// with another type or shape than the program declares it. The game's own engine never writes one (its loader reads
-// only the declared type), so such a file is damaged or not this game's. A variable the program does not declare is
-// no refusal: the game's own engine leaves it too (an older save's globals the newer program dropped).
-inline std::string mismatchOf(const HighSeasState &loaded, const VarTable &table)
-{
-    for (const auto &variable : loaded.state.variables)
-    {
-        const std::string name(variable.name.view());
-        const size_t code = table.FindVar(name);
-        const VarInfo *info = code == INVALID_VAR_CODE ? nullptr : table.GetVarX(code);
-        if (info == nullptr || info->value == nullptr)
-            continue;
-        if (info->type != detail::vmType(variable.value.type) || variable.value.array != info->value->IsArray())
-            return "variable '" + name + "' is declared " + (info->value->IsArray() ? "an array of " : "") +
-                   typeName(info->type) + " but saved as " + (variable.value.array ? "an array of " : "") +
-                   highseas::typeName(variable.value.type);
+                Attribute(object.root);
     }
-    return {};
-}
+
+    void Attribute(const highseas::Attribute &attribute)
+    {
+        if (attribute.held)
+            Held(*attribute.held);
+        for (const auto &child : attribute.children)
+            Attribute(child);
+    }
+
+    // An attribute's held value: Inline or Earlier (save_highseas).
+    void Held(const highseas::Reference &held)
+    {
+        const highseas::WildSlot &slot = state_.wild[held.wild];
+        const highseas::Value &value = state_.inlineValues[slot.inlineValue];
+        if (value.array || value.type == highseas::Type::Object)
+            Refuse(LoadRefusal::ForeignEngine,
+                   std::string("an attribute holds ") +
+                       (value.type == highseas::Type::Object       ? "an object"
+                        : slot.element == highseas::kWholeVariable ? "an array"
+                                                                   : "an element of an array") +
+                       ", which this VM's attributes cannot hold");
+        if (++holders_[slot.inlineValue] > 1)
+            Refuse(LoadRefusal::ForeignEngine, "two attributes hold one value, which this VM's attributes cannot");
+        if (detail::isReference(value.type) && held.kind == highseas::Reference::Kind::Earlier)
+            Refuse(LoadRefusal::ForeignEngine, "an attribute holds a reference that another reference names");
+    }
+
+    void References(const highseas::Value &value)
+    {
+        if (const auto *references = std::get_if<std::vector<highseas::Reference>>(&value.elements))
+            for (const auto &reference : *references)
+                Reference(reference, value.type == highseas::Type::ARef);
+    }
+
+    void Reference(const highseas::Reference &reference, bool aref)
+    {
+        if (reference.kind == highseas::Reference::Kind::Empty)
+            return;
+        if (reference.kind == highseas::Reference::Kind::Variable)
+        {
+            const VarInfo *info = detail::declared(table_, reference.variable.view());
+            if (aref && info != nullptr && info->type != VAR_OBJECT)
+                Refuse(LoadRefusal::Damaged,
+                       "an aref names '" + std::string(reference.variable.view()) + "', which is no object");
+            return;
+        }
+        const uint32_t target = state_.wild[reference.wild].inlineValue;
+        const highseas::Value &value = state_.inlineValues[target];
+        if (aref && value.type == highseas::Type::ARef)
+        {
+            if (!detail::namesItself(state_, target))
+                Refuse(LoadRefusal::ForeignEngine, "an aref names another aref, which this VM's arefs cannot");
+        }
+        else if (aref && value.type != highseas::Type::Object)
+            Refuse(LoadRefusal::Damaged, std::string("an aref names a value of type ") +
+                                             highseas::typeName(value.type) + ", which is no object");
+        else if (detail::isReference(value.type) && holders_[target] != 0)
+            Refuse(LoadRefusal::ForeignEngine, "a reference names a reference that an attribute holds");
+    }
+
+    void Declarations()
+    {
+        for (const auto &variable : state_.variables)
+        {
+            const VarInfo *info = detail::declared(table_, variable.name.view());
+            if (info == nullptr)
+                continue;
+            if (info->type != detail::vmType(variable.value.type) || variable.value.array != info->value->IsArray())
+                Refuse(LoadRefusal::Damaged, "variable '" + std::string(variable.name.view()) + "' is declared " +
+                                                 (info->value->IsArray() ? "an array of " : "") + typeName(info->type) +
+                                                 " but saved as " + (variable.value.array ? "an array of " : "") +
+                                                 highseas::typeName(variable.value.type));
+        }
+    }
+
+  private:
+    const highseas::State &state_;
+    const VarTable &table_;
+    const STRING_CODEC &codec_;
+    std::vector<uint32_t> holders_; // by inline value: the attributes that hold it
+    std::string variable_;          // the one being asked about, for the refusal
+    LoadProblem problem_;
+};
 
 // Puts the variables of `loaded` into `table` (the program the state was saved from, just loaded; `compiler` its,
 // whose codec takes the saved names). `warn` receives one line for each value left; `newValue` makes an empty value in
@@ -235,9 +324,8 @@ class HighSeasApplier
             const std::string name(variable.name.view());
             if (name == kEventsVariable)
                 continue;
-            const size_t code = table_.FindVar(name);
-            const VarInfo *info = code == INVALID_VAR_CODE ? nullptr : table_.GetVarX(code);
-            if (info == nullptr || info->value == nullptr)
+            const VarInfo *info = detail::declared(table_, name);
+            if (info == nullptr)
             {
                 ++summary_.unknown;
                 warn_("variable '" + name + "' is not declared by the program; its saved value is left");
@@ -246,25 +334,32 @@ class HighSeasApplier
             DATA *value = info->value.get();
             if (info->type != detail::vmType(variable.value.type) || variable.value.array != value->IsArray())
                 throw std::logic_error("Load: variable '" + name +
-                                       "' is of another type than declared, which the "
-                                       "entry refuses (mismatchOf)");
+                                       "' is of another type than declared, which the entry refuses (HighSeasCheck)");
             const auto elements = static_cast<uint32_t>(detail::elementCount(variable.value));
             if (value->IsArray() && elements != value->GetArraySize())
             {
                 value->SetElementsNum(elements);
-                table_.SetElementsNum(code, elements);
+                table_.SetElementsNum(table_.FindVar(name), elements);
             }
             ++summary_.applied;
             targets.push_back({&variable, value});
         }
 
-        // 2. The values, 3. the references, now that every array has its saved size and every object its attributes.
-        for (const bool references : {false, true})
+        // 2. The values, then the objects written inside references: every value an attribute holds has its place
+        // before a reference names it.
+        const auto fill = [&](bool references) {
             for (const auto &[saved, value] : targets)
                 if (detail::isReference(saved->value.type) == references)
                     Fill(*value, saved->value, std::string(saved->name.view()));
+        };
+        fill(false);
+        for (uint32_t index = 0; index < state_.inlineValues.size(); ++index)
+            if (state_.inlineValues[index].type == highseas::Type::Object)
+                InlineValue(index, "a written object");
+        // 3. The references, now that every array has its saved size and every object its attributes.
+        fill(true);
         for (const auto &held : heldReferences_)
-            HoldReference(*held.attribute, *held.reference, held.label);
+            Hold(*held.attribute, state_.wild[held.reference->wild].inlineValue, held.label);
         return summary_;
     }
 
@@ -293,7 +388,7 @@ class HighSeasApplier
                     if constexpr (std::is_same_v<Elements, std::vector<int64_t>>)
                         into.SetInteger(elements[n]);
                     else if constexpr (std::is_same_v<Elements, std::vector<uint64_t>>)
-                        into.SetInteger(static_cast<int64_t>(elements[n])); // problemOf: within the int64 range
+                        into.SetInteger(static_cast<int64_t>(elements[n])); // HighSeasCheck: within the int64 range
                     else if constexpr (std::is_same_v<Elements, std::vector<bool>>)
                         into.SetInteger(elements[n] ? 1 : 0);
                     else if constexpr (std::is_same_v<Elements, std::vector<double>>)
@@ -339,43 +434,26 @@ class HighSeasApplier
         }
     }
 
-    // An attribute's held value (Inline or Earlier): a reference waits for step 3, anything else is held now.
+    // An attribute's held value (Inline or Earlier): a reference waits for step 3, anything else is held now. The
+    // value the attribute holds is the one its wild id names: no other attribute holds it (HighSeasCheck).
     void Held(ATTRIBUTES &node, const highseas::Reference &held, const std::string &label)
     {
-        const highseas::Type type = HeldType(held);
-        if (detail::isReference(type))
-        {
+        if (detail::isReference(*WildType(held)))
             heldReferences_.push_back({&node, &held, label});
-            return;
-        }
-        if (held.kind == highseas::Reference::Kind::Earlier)
-        {
-            node.Hold(*Wild(held.wild, label));
-            return;
-        }
-        const auto &value = state_.inlineValues[held.inlineValue];
-        DATA copy(detail::vmType(type));
-        copy.SetVCompiler(&compiler_);
-        Fill(copy, value, label);
-        node.Hold(copy);
-        wild_[held.inlineValue] = static_cast<DATA *>(node.GetHeld());
+        else
+            Hold(node, state_.wild[held.wild].inlineValue, label);
     }
 
-    void HoldReference(ATTRIBUTES &node, const highseas::Reference &held, const std::string &label)
+    void Hold(ATTRIBUTES &node, uint32_t index, const std::string &label)
     {
-        const highseas::Type type = HeldType(held);
-        if (held.kind == highseas::Reference::Kind::Earlier)
-        {
-            node.Hold(*Wild(held.wild, label));
-            return;
-        }
-        DATA reference(detail::vmType(type));
-        reference.SetVCompiler(&compiler_);
-        Fill(reference, state_.inlineValues[held.inlineValue], label);
-        if (type == highseas::Type::Ref && reference.IsNull())
+        const highseas::Value &saved = state_.inlineValues[index];
+        DATA value(detail::vmType(saved.type));
+        value.SetVCompiler(&compiler_);
+        Fill(value, saved, label);
+        if (saved.type == highseas::Type::Ref && value.IsNull())
             return; // a ref whose target is gone (counted where it was resolved): the attribute stays plain
-        node.Hold(reference);
-        wild_[held.inlineValue] = static_cast<DATA *>(node.GetHeld());
+        node.Hold(value);
+        wild_[index] = static_cast<DATA *>(node.GetHeld());
     }
 
     // The type of the wild value an Inline or Earlier reference names (nullopt for the others).
@@ -386,11 +464,6 @@ class HighSeasApplier
         if (reference.kind == highseas::Reference::Kind::Earlier)
             return state_.inlineValues[state_.wild[reference.wild].inlineValue].type;
         return std::nullopt;
-    }
-
-    highseas::Type HeldType(const highseas::Reference &held) const
-    {
-        return *WildType(held); // a held value is Inline or Earlier (save_highseas)
     }
 
     // The value a wild id stands for: its inline value (made in the pool when no attribute holds it), or one element.
@@ -438,8 +511,6 @@ class HighSeasApplier
             break;
         case highseas::Reference::Kind::Inline:
             target = InlineValue(saved.inlineValue, label);
-            if (saved.element != highseas::kWholeVariable)
-                target = target->GetArrayElement(saved.element);
             break;
         case highseas::Reference::Kind::Earlier:
             target = Wild(saved.wild, label);
@@ -452,19 +523,27 @@ class HighSeasApplier
             into.SetReference(target);
             return;
         }
-        if (target->AttributesClass == nullptr)
-            target->AttributesClass = new ATTRIBUTES(*compiler_.GetVSC());
-        ATTRIBUTES *root = target->AttributesClass;
-        into.SetAReference(saved.path.null() ? root
-                                             : root->CreateSubAClass(root, std::string(saved.path.view()).c_str()));
+        ATTRIBUTES *attribute = target->AttributesClass; // of an object (HighSeasCheck)
+        const std::string path(saved.path.view());
+        if (attribute == nullptr)
+            attribute = target->AttributesClass = new ATTRIBUTES(*compiler_.GetVSC());
+        if (!path.empty())
+            attribute = attribute->FindAClass(attribute, path.c_str());
+        if (attribute == nullptr)
+        {
+            ++summary_.emptied;
+            warn_("aref '" + label + "' names attribute '" + path +
+                  "', which its object does not have; it is left empty");
+            return;
+        }
+        into.SetAReference(attribute);
     }
 
     DATA *Global(const highseas::Reference &saved, const std::string &label)
     {
         const std::string name(saved.variable.view());
-        const size_t code = table_.FindVar(name);
-        const VarInfo *info = code == INVALID_VAR_CODE ? nullptr : table_.GetVarX(code);
-        if (info == nullptr || info->value == nullptr)
+        const VarInfo *info = detail::declared(table_, name);
+        if (info == nullptr)
         {
             ++summary_.emptied;
             warn_("reference '" + label + "' names variable '" + name +
@@ -494,12 +573,13 @@ class HighSeasApplier
     std::vector<HeldReference> heldReferences_;
     HighSeasSummary summary_;
 };
+
 // The event table of the state (`__eventsData`, save_highseas) as this VM's handlers and posted events
 // (script_events.hpp), or why it cannot be taken ("" in `problem` when it can), asked at the entry. Ported: handlers
 // (flags 0), posted events without arguments and with arguments of the letters l, f, s and a, i, e naming a global (an
-// element of it at most one index deep, an attribute path for a). Refused until they are ported: the letters b, w,
-// p, c, an argument holding a copy of an attribute no global owns, handler flags other than 0, a message of an
-// object (isThisObject) and the real-time mark (bNoTimeScale 1); the two saves of the game read here hold none.
+// element of it at most one index deep, an attribute path for a), the real-time mark (bNoTimeScale). Refused until they
+// are ported: the letters b, w, p, c (the game's scripts post none), an argument holding a copy of an attribute no
+// global owns, handler flags other than 0 and a message of an object (isThisObject).
 inline script::EventState eventsOf(const HighSeasState &loaded, std::string &problem)
 {
     script::EventState state;
@@ -524,10 +604,12 @@ inline script::EventState eventsOf(const HighSeasState &loaded, std::string &pro
             error != std::errc() || end != text.data() + text.size() || !std::isfinite(period) ||
             period > std::numeric_limits<uint32_t>::max())
             return fail("the delay '" + std::string(text) + "' of event '" + name + "'");
-        if (!posted.noTimeScale.null() && posted.noTimeScale.view() != "0")
-            return fail("the real-time mark of event '" + name + "'");
+        const auto realTime = posted.noTimeScale.null() ? "0" : posted.noTimeScale.view(); // null: older files
+        if (realTime != "0" && realTime != "1")
+            return fail("the real-time mark '" + std::string(realTime) + "' of event '" + name + "'");
         auto &out = state.posted.emplace_back();
         out.name = name;
+        out.noTimeScale = realTime == "1";
         // Milliseconds left; one already due (a negative remainder) runs at the next frame, as in the game's engine.
         out.remaining = period <= 0 ? 0u : static_cast<uint32_t>(std::lround(period));
         if (!posted.hasMessage)
@@ -605,5 +687,16 @@ inline script::EventState eventsOf(const HighSeasState &loaded, std::string &pro
         }
     }
     return state;
+}
+
+// Why the running program (`table`, `codec`) cannot take the state (empty when it can), asked at the entry: from here
+// on nothing of the state can fail. Sets `loaded.restored`.
+inline LoadProblem checkHighSeasState(HighSeasState &loaded, const VarTable &table, const STRING_CODEC &codec)
+{
+    if (auto problem = HighSeasCheck(loaded.state, table, codec).Run(); !problem.empty())
+        return problem;
+    std::string events;
+    loaded.restored = eventsOf(loaded, events);
+    return {LoadRefusal::ForeignEngine, events};
 }
 } // namespace storm::save

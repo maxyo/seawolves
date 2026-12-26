@@ -849,6 +849,12 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &lo
         problem = {storm::LoadRefusal::Damaged, "the script state is damaged or written by another engine: " + error};
         return false;
     }
+    if (!Compiler->HasRoomForNames(loaded.ours.codec))
+    {
+        problem = {storm::LoadRefusal::Damaged, "the script state is damaged: it has more names of one hash than the "
+                                                "name table takes"};
+        return false;
+    }
     problem = {storm::LoadRefusal::OtherProgram,
                Compiler->BindStateProgram(loaded.ours.programDirectory.value_or(""), loaded.ours.segments)};
     return problem.empty();
@@ -876,7 +882,7 @@ const CoreImpl::CheckedRecord &CoreImpl::CheckRecord(const char *file_name)
 }
 
 // A state Caribbean Legend's own engine wrote: read whole (save_highseas), its program bound, and what this VM cannot
-// take refused (save_state_highseas.hpp problemOf).
+// take refused (COMPILER::CheckHighSeasState).
 bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, storm::LoadProblem &problem)
 {
     loaded.theirs = std::make_unique<storm::save::HighSeasState>();
@@ -894,15 +900,7 @@ bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, storm::LoadPr
     problem = {storm::LoadRefusal::OtherProgram,
                Compiler->BindStateProgram(theirs.state.programDirectory.view(), theirs.segments)};
     if (problem.empty())
-        problem = {storm::LoadRefusal::ForeignEngine, storm::save::problemOf(theirs)};
-    if (problem.empty())
-        problem = {storm::LoadRefusal::Damaged, Compiler->HighSeasMismatch(theirs)};
-    if (problem.empty())
-    {
-        std::string events;
-        theirs.restored = storm::save::eventsOf(theirs, events);
-        problem = {storm::LoadRefusal::ForeignEngine, events};
-    }
+        problem = Compiler->CheckHighSeasState(theirs);
     return problem.empty();
 }
 

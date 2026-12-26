@@ -14,7 +14,7 @@
 //   byte   extPacked[...]      the same of extSize bytes (description + thumbnail)
 //
 // This engine writes zlib. Caribbean Legend's own engine writes zstd in its newer builds and zlib in older ones, and
-// its loader takes both and keeps the size a part decodes to: so does this container, for that engine's files too
+// takes both and keeps the size a part decodes to: so does this container, for that engine's files too
 // (save_highseas reads their state through it). zlib streams end with an Adler-32 of the uncompressed data, so a
 // stream that inflates with Z_OK within the declared size is intact; a zstd frame is taken when it is the whole
 // packed part and decodes within the declared size. Nothing here trusts a size field before checking it against the

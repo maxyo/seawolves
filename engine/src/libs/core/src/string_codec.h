@@ -25,6 +25,8 @@ class STRING_CODEC : public VSTRING_CODEC
   public:
     static constexpr uint32_t kBuckets = 512; // a power of 2
     static constexpr uint32_t kInvalidCode = 0xffffffff;
+    // One more name of a bucket and the 16-bit position would wrap: two names would share a code.
+    static constexpr size_t kBucketNames = 0x10000;
 
     uint32_t GetNum() override
     {
@@ -71,8 +73,7 @@ class STRING_CODEC : public VSTRING_CODEC
 
         const uint32_t bucketIndex = BucketOf(name);
         auto &bucket = buckets_[bucketIndex];
-        // 65536 names of one bucket: the 16-bit position would wrap and two names would share a code.
-        if (bucket.size() > 0xffff)
+        if (bucket.size() >= kBucketNames)
             throw std::runtime_error("script name codec: a bucket is full");
         const uint32_t code = (bucketIndex << 16) | static_cast<uint32_t>(bucket.size());
         bucket.push_back({std::make_unique<char[]>(name.size() + 1), static_cast<uint32_t>(name.size())});
@@ -83,6 +84,18 @@ class STRING_CODEC : public VSTRING_CODEC
         else
             Insert(hash, code);
         return code;
+    }
+
+    // Whether Convert takes all of `names` (none twice) beside the names it has: no bucket fills up.
+    bool HasRoomFor(const std::vector<std::string_view> &names) const
+    {
+        std::vector<size_t> taken(kBuckets);
+        for (uint32_t bucket = 0; bucket < kBuckets; ++bucket)
+            taken[bucket] = buckets_[bucket].size();
+        for (const std::string_view name : names)
+            if (!Find(name) && ++taken[BucketOf(name)] > kBucketNames)
+                return false;
+        return true;
     }
 
     std::optional<uint32_t> Find(std::string_view name) const override

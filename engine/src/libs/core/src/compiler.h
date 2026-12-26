@@ -28,11 +28,12 @@
 #include "platform/frame_work.hpp"
 #include "call_stack.hpp"
 #include "script_program.hpp"
+#include "load_watch.hpp"
 #include "script_events.hpp"
 
 #include <chrono>
-#include <functional>
 #include <cstring>
+#include <functional>
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
@@ -389,10 +390,12 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     std::string BindStateProgram(std::string_view directory, std::vector<std::string> &segments) const;
     bool LoadState(const storm::save::LoadedState &loaded);
     void LoadOwnState(const storm::save::LoadedState &loaded);
-    // The variables of a state Caribbean Legend's own engine wrote into the loaded program (save_state_highseas.hpp);
-    // `warn` receives one line for each value left.
-    // Why the loaded program cannot take that state's variables ("" when it can: save_state_highseas.hpp mismatchOf).
-    std::string HighSeasMismatch(const storm::save::HighSeasState &loaded) const;
+    // Whether the name table takes the names a state registers at its load (STRING_CODEC::HasRoomFor).
+    bool HasRoomForNames(const std::vector<std::string> &names) const;
+    // Why the running program cannot take a state Caribbean Legend's own engine wrote (empty when it can;
+    // save_state_highseas.hpp checkHighSeasState).
+    storm::LoadProblem CheckHighSeasState(storm::save::HighSeasState &loaded) const;
+    // Puts that state's variables into the loaded program; `warn` receives one line for each value left.
     storm::save::HighSeasSummary ApplyHighSeasState(const storm::save::HighSeasState &loaded,
                                                     const std::function<void(const std::string &)> &warn);
     bool OnLoad();

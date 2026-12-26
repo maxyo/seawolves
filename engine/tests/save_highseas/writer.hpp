@@ -181,12 +181,16 @@ inline uint32_t Code(std::string_view name)
     throw std::invalid_argument("no name " + std::string(name));
 }
 
-// The head of a state: program directory, name table, one segment, then the variable count.
-inline void Head(Writer &w, uint32_t variables, std::string_view segment = "main.c")
+// The head of a state: program directory, name table (`more` after the fixtures' own), one segment, then the variable
+// count.
+inline void Head(Writer &w, uint32_t variables, std::string_view segment = "main.c",
+                 const std::vector<std::string> &more = {})
 {
-    w.String("Program\\").VDword(static_cast<uint32_t>(std::size(kNames)));
+    w.String("Program\\").VDword(static_cast<uint32_t>(std::size(kNames) + more.size()));
     for (const auto &entry : kNames)
         w.String(entry.name);
+    for (const auto &name : more)
+        w.String(name);
     w.VDword(1).String(segment).VDword(variables);
 }
 

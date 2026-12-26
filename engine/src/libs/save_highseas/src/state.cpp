@@ -47,12 +47,6 @@ constexpr uint16_t kKString = 0xc4;
 // Bounds the recursion on a damaged file: the game's saves nest 9 deep (two files). A level of nested references
 // takes 480 bytes of stack on arm64 at -O2 (1.8 KB at -O0 on x86-64): 64 levels need 31 KB, on a game thread of 1 MB.
 constexpr int kMaxDepth = 64;
-// The memory the typed values of a state may take, per byte of the unpacked state. The game's two saves take 3.7 and
-// 3.9 (25.8 MB for 7.1 MB, 26.2 MB for 6.8 MB): 5 keeps a quarter above them, and a state of the game's largest
-// size (128 MiB) is held to 640 MiB. Shapes that cost more per byte (empty attributes, null strings, short names) are
-// refused.
-constexpr size_t kBudgetPerByte = 5;
-constexpr size_t kBudgetFloor = 1 << 20;
 // A node of the hash tables the reader keeps (libc++: two pointers and the value, with the allocation's header).
 constexpr size_t kTableNodeBytes = 32;
 // The smallest encodings, to refuse a count before anything is allocated for it.
@@ -146,8 +140,7 @@ uint32_t nameHash(std::string_view name)
 class Reader
 {
   public:
-    Reader(State &state, Error &error)
-        : state_(state), error_(error), budget_(state.bytes.size() * kBudgetPerByte + kBudgetFloor)
+    Reader(State &state, Error &error) : state_(state), error_(error), budget_(valueBudget(state.bytes.size()))
     {
     }
 

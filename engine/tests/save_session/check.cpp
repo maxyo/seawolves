@@ -553,6 +553,8 @@ ref gWildElement;
 aref gSelf;
 int gKept = 9;
 int gTouched = 0;
+object gCrew[2];
+ref gLists[2];
 
 int gCalls = 0;
 string gArgs = "";
@@ -607,7 +609,7 @@ int HeroBack()
 int HeldBack()
 {
 	aref ship = gHero.x;
-	return gHero.held + 1 == 43 && gHero.aaaa == 3000000000 && gHero.ppq == "kept" && GetAttributeName(ship) == "Ship";
+	return gHero.held + 1 == 43 && gHero.y == 0.1 && gHero.z == "Answer" && gHero.aaaa == 3000000000 && gHero.ppq == "kept" && GetAttributeName(ship) == "Ship";
 }
 
 int RefsBack()
@@ -624,6 +626,25 @@ int WildBack()
 {
 	gWildElement = 80;
 	return gWild[0] == 7 && gWild[1] == 80 && gWild[2] == 9;
+}
+
+// The number the reference gWild names is the one the attribute gHero.held holds.
+int SharedBack()
+{
+	gWild = 43;
+	return gHero.held == 43;
+}
+
+int CrewBack()
+{
+	ref first = gLists[0];
+	ref second = gLists[1];
+	return @gCrew == 3 && gCrew[2].name == "third" && first[1] == 2 && second[0] == 3;
+}
+
+int HeroAttributes()
+{
+	return GetAttributesNum(&gHero);
 }
 
 int SelfEmpty()
@@ -831,6 +852,18 @@ void RewriteProgram(const std::optional<std::string> &directory, const std::vect
     REQUIRE(storm::save::appendExtData(image, "save", description.data(), static_cast<uint32_t>(description.size()),
                                        error));
     std::ofstream(SlotFile(), std::ios::binary | std::ios::trunc).write(image.data(), image.size());
+}
+
+// More names than a bucket of the VM's name table takes: seven letters whose last three are the same share the low 9
+// bits of the hash.
+std::vector<std::string> NamesOfOneBucket()
+{
+    static constexpr std::string_view kDigits = "0123456789abcdefghijklmnopqrstuvwxyz";
+    std::vector<std::string> names;
+    for (size_t n = 0; names.size() <= STRING_CODEC::kBucketNames; ++n)
+        names.push_back(
+            {kDigits[n / 46656], kDigits[n / 1296 % 36], kDigits[n / 36 % 36], kDigits[n % 36], 'b', 'c', 'd'});
+    return names;
 }
 
 // The record's file with its state changed by `edit`.
@@ -1488,6 +1521,25 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     {
         fs::resize_file(SlotFile(), sizeof(storm::save::Header) + 2 * sizeof(uint32_t) + 20);
     }
+    SECTION("a name table that fills a bucket")
+    {
+        RewriteState([](Bytes &raw) {
+            storm::save::StateReader in(raw.data(), raw.size());
+            std::optional<std::string> text;
+            uint32_t count = 0;
+            REQUIRE(in.String(text));
+            const auto table = static_cast<ptrdiff_t>(in.Position());
+            REQUIRE(in.VDword(count));
+            const auto names = static_cast<ptrdiff_t>(in.Position());
+            fixture::Writer more;
+            const auto added = NamesOfOneBucket();
+            more.VDword(count + static_cast<uint32_t>(added.size()));
+            for (const auto &name : added)
+                more.String(name);
+            raw.erase(raw.begin() + table, raw.begin() + names);
+            raw.insert(raw.begin() + table, more.bytes.begin(), more.bytes.end());
+        });
+    }
     SECTION("a segment the game does not run, in a file that changed after the load was accepted")
     {
         storm::loadWatch().Requested(kSlot);
@@ -1528,24 +1580,26 @@ TEST_CASE("a guard's verdict on a record does not outlive its frame")
 namespace
 {
 // A state of Caribbean Legend's own engine for kTheirsProgram: every kind of value, held values, references by name,
-// wild values (wild ids: 0-3 the held values, 4 the array of gWild and 5-7 its elements, 8 gSelf's aref) and a
-// variable the program does not declare.
+// wild values (wild ids: 0-5 the held values, 6 the array of gWild and 7-9 its elements, 10 gSelf's aref, then the
+// arrays of gLists), an array of objects and a variable the program does not declare.
 Bytes TheirState(std::string_view segment = "theirs.c")
 {
     using namespace fixture;
     Writer w;
-    Head(w, 15, segment);
+    Head(w, 17, segment);
     w.String("gInts").Array(Int, 3).Raw(int64_t{5}).Raw(int64_t{-6}).Raw(int64_t{4294967296});
     w.String("gReal").Single(Float).Raw(0.1);
     w.String("gFlag").Single(Bool).Raw(int64_t{1});
     w.String("gTexts").Array(String, 3).String(std::nullopt).String("").String("Привет");
     w.String("gFn").Single(String).String("Answer");
     w.String("gHero").Single(Object).Raw(uint64_t{0x1122334455667788});
-    w.Attribute(7, Code("hero"), std::nullopt);
+    w.Attribute(9, Code("hero"), std::nullopt);
     w.Attribute(0, Code("name"), "Charles");
     w.Attribute(0, Code("money"), "2500");
     w.Attribute(1, Code("Ship"), std::nullopt).Attribute(0, Code("list"), "");
     w.HoldingAttribute(0, Code("held")).VDword(kInline).Single(Int, kWild).Raw(int64_t{42}).Observers();
+    w.HoldingAttribute(0, Code("y")).VDword(kInline).Single(Float, kWild).Raw(0.1).Observers();
+    w.HoldingAttribute(0, Code("z")).VDword(kInline).Single(FRef, kWild).String("Answer").Observers();
     w.HoldingAttribute(0, Code("aaaa")).VDword(kInline).Single(Uint, kWild).Raw(uint64_t{3000000000}).Observers();
     w.HoldingAttribute(0, Code("ppq")).VDword(kInline).Single(String, kWild).String("kept").Observers();
     w.HoldingAttribute(0, Code("x")).VDword(kInline).Single(ARef, kWild).VDword(kByName).VDword(kWhole);
@@ -1554,9 +1608,18 @@ Bytes TheirState(std::string_view segment = "theirs.c")
     w.String("gElement").Single(Ref).VDword(kByName).VDword(2).String("gInts");
     w.String("gShip").Single(ARef).VDword(kByName).VDword(kWhole).String("gHero").String("Ship");
     w.String("gWild").Single(Ref).VDword(kInline).Array(Int, 3, kWild).Raw(int64_t{7}).Raw(int64_t{8}).Raw(int64_t{9});
-    w.String("gWildElement").Single(Ref).VDword(kEarlier).VDword(6);
-    w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kEarlier).VDword(8).String("x");
+    w.String("gWildElement").Single(Ref).VDword(kEarlier).VDword(8);
+    w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kEarlier).VDword(10).String("x");
     w.String("x");
+    w.String("gCrew").Array(Object, 3);
+    for (const char *name : {"first", "second", "third"})
+    {
+        w.Raw(uint64_t{0}).Attribute(1, Code("hero"), std::nullopt);
+        w.Attribute(0, Code("name"), name);
+    }
+    w.String("gLists").Array(Ref, 2);
+    w.VDword(kInline).Array(Int, 2, kWild).Raw(int64_t{1}).Raw(int64_t{2});
+    w.VDword(kInline).Array(Int, 1, kWild).Raw(int64_t{3});
     w.String("gGone").Single(Int).Raw(int64_t{1});
     w.String("gKept").Single(Int).Raw(int64_t{9});
     // The handler fn of "Tick"; "Tick" posted now without arguments, now with l, s and a, and in 250.4 ms.
@@ -1586,6 +1649,26 @@ Bytes TheirState(std::string_view segment = "theirs.c")
     return w.bytes;
 }
 
+// A state of nothing but events: the handler fn of "Tick" with these flags, and "Tick" posted in 10 ms with this
+// real-time mark.
+Bytes EventsOf(const char *flags, const char *realTime)
+{
+    using namespace fixture;
+    Writer w;
+    Head(w, 1, "theirs.c");
+    w.String("__eventsData").Single(Object).Raw(uint64_t{0});
+    w.Attribute(2, Code("__eventsData"), std::nullopt);
+    w.Attribute(1, Code("eventTable"), std::nullopt);
+    w.Attribute(2, Code("Tick"), std::nullopt);
+    w.Attribute(1, Code("common"), std::nullopt).Attribute(0, Code("fn"), flags);
+    w.Attribute(0, Code("object"), std::nullopt);
+    w.Attribute(1, Code("postEventTable"), std::nullopt);
+    w.Attribute(3, Code("0"), std::nullopt);
+    w.Attribute(0, Code("nPeriod"), "10").Attribute(0, Code("pEventName"), "Tick");
+    w.Attribute(0, Code("bNoTimeScale"), realTime);
+    return w.bytes;
+}
+
 void PutTheirs(const Bytes &state)
 {
     const Bytes file =
@@ -1596,7 +1679,7 @@ void PutTheirs(const Bytes &state)
 } // namespace
 
 // A file of Caribbean Legend's own engine: the save container unpacks its zstd (or zlib); its state is read whole and
-// its program bound at the entry, then put into the program as their loader does.
+// its program bound at the entry, then put into the program as the game puts it.
 TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it keeps")
 {
     Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
@@ -1628,6 +1711,7 @@ TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it 
     CHECK(game.Run("HeldBack") == 1);
     CHECK(game.Run("RefsBack") == 7);
     CHECK(game.Run("WildBack") == 1);
+    CHECK(game.Run("CrewBack") == 1);
     CHECK(game.Run("SelfEmpty") == 1);
     CHECK(game.Run("KeptBack") == 1);
     // The handler and the posted events are back: the two due ones run at the next frame, the third 250 ms later.
@@ -1700,6 +1784,83 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
         });
         expected = storm::LoadRefusal::ForeignEngine;
     }
+    // Attributes holding a value written before (marker 0xcc): only a value no other attribute holds can be one with
+    // the attribute here.
+    const auto earlier = [&](const std::function<void(Writer &)> &value, uint32_t id) {
+        Writer w;
+        Head(w, 3, "theirs.c");
+        w.String("gWild").Single(Ref).VDword(kInline);
+        value(w);
+        w.String("gHero").Single(Object).Raw(uint64_t{0});
+        w.Attribute(1, Code("hero"), std::nullopt);
+        w.HoldingAttribute(0, Code("held")).VDword(kEarlier).VDword(id).Observers();
+        EmptyEvents(w);
+        return w.bytes;
+    };
+    SECTION("an attribute holding an object written before")
+    {
+        state = earlier(
+            [](Writer &w) { w.Single(Object, kWild).Raw(uint64_t{0}).Attribute(0, Code("hero"), std::nullopt); }, 0);
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    SECTION("an attribute holding an array written before")
+    {
+        state = earlier([](Writer &w) { w.Array(Int, 2, kWild).Raw(int64_t{7}).Raw(int64_t{8}); }, 0);
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    SECTION("an attribute holding an element of an array written before")
+    {
+        state = earlier([](Writer &w) { w.Array(Int, 2, kWild).Raw(int64_t{7}).Raw(int64_t{8}); }, 1);
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    SECTION("two attributes holding one value")
+    {
+        state = one([](Writer &w) {
+            w.String("gHero").Single(Object).Raw(uint64_t{0});
+            w.Attribute(2, Code("hero"), std::nullopt);
+            w.HoldingAttribute(0, Code("held")).VDword(kInline).Single(Int, kWild).Raw(int64_t{1}).Observers();
+            w.HoldingAttribute(0, Code("x")).VDword(kEarlier).VDword(0).Observers();
+        });
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    // More names than one bucket of this VM's name table takes: the load registers them after the game is erased.
+    SECTION("a name table that fills a bucket of this VM's")
+    {
+        const auto names = NamesOfOneBucket();
+        Writer w;
+        Head(w, 2, "theirs.c", names);
+        w.String("gFn").Single(String).String(std::string(1 << 20, 'x')); // the reader's budget grows with the state
+        EmptyEvents(w);
+        state = w.bytes;
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    // A null string takes a byte in the file and a whole script value in the VM.
+    SECTION("arrays that take far more memory than their bytes")
+    {
+        Writer w;
+        Head(w, 3, "theirs.c");
+        w.String("gInts").Array(Int, 20000);
+        w.bytes.resize(w.bytes.size() + 20000 * sizeof(int64_t));
+        w.String("gTexts").Array(String, 100000);
+        w.bytes.resize(w.bytes.size() + 100000);
+        EmptyEvents(w);
+        state = w.bytes;
+        expected = storm::LoadRefusal::ForeignEngine;
+    }
+    SECTION("an aref to a variable that is no object")
+    {
+        state = one([](Writer &w) {
+            w.String("gShip").Single(ARef).VDword(kByName).VDword(kWhole).String("gKept").String(std::nullopt);
+        });
+        expected = storm::LoadRefusal::Damaged;
+    }
+    SECTION("an aref to a written value that is no object")
+    {
+        state = one([](Writer &w) {
+            w.String("gShip").Single(ARef).VDword(kInline).Single(Int, kWild).Raw(int64_t{1}).String(std::nullopt);
+        });
+        expected = storm::LoadRefusal::Damaged;
+    }
     SECTION("an aref naming another aref")
     {
         state = one([](Writer &w) {
@@ -1708,30 +1869,10 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
         });
         expected = storm::LoadRefusal::ForeignEngine;
     }
-    // Event shapes not ported yet: an event posted to run by real time, a handler with other flags.
-    const auto events = [](const char *flags, const char *realTime) {
-        Writer w;
-        Head(w, 1, "theirs.c");
-        w.String("__eventsData").Single(Object).Raw(uint64_t{0});
-        w.Attribute(2, Code("__eventsData"), std::nullopt);
-        w.Attribute(1, Code("eventTable"), std::nullopt);
-        w.Attribute(2, Code("Tick"), std::nullopt);
-        w.Attribute(1, Code("common"), std::nullopt).Attribute(0, Code("fn"), flags);
-        w.Attribute(0, Code("object"), std::nullopt);
-        w.Attribute(1, Code("postEventTable"), std::nullopt);
-        w.Attribute(3, Code("0"), std::nullopt);
-        w.Attribute(0, Code("nPeriod"), "10").Attribute(0, Code("pEventName"), "Tick");
-        w.Attribute(0, Code("bNoTimeScale"), realTime);
-        return w.bytes;
-    };
-    SECTION("an event posted by real time")
-    {
-        state = events("0", "1");
-        expected = storm::LoadRefusal::ForeignEngine;
-    }
+    // Not ported: a handler with other flags.
     SECTION("a handler with other flags")
     {
-        state = events("4", "0");
+        state = EventsOf("4", "0");
         expected = storm::LoadRefusal::ForeignEngine;
     }
     PutTheirs(state);
@@ -1749,6 +1890,78 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
     core_internal.ProcessSaveLoad();
     CHECK(game.compiler.BC_SegmentIsLoaded("theirs.c"));
     CHECK(game.Run("KeptBack") == 1);
+}
+
+// What a save of the game's own engine may hold beside the plain values of TheirState.
+TEST_CASE("a save of Caribbean Legend's own engine keeps what its references and attributes share")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
+    using namespace fixture;
+    Writer w;
+    SECTION("an attribute and a reference written before it name one number")
+    {
+        Head(w, 3, "theirs.c");
+        w.String("gWild").Single(Ref).VDword(kInline).Single(Int, kWild).Raw(int64_t{42});
+        w.String("gHero").Single(Object).Raw(uint64_t{0});
+        w.Attribute(1, Code("hero"), std::nullopt);
+        w.HoldingAttribute(0, Code("held")).VDword(kEarlier).VDword(0).Observers();
+        EmptyEvents(w);
+        PutTheirs(w.bytes);
+        INFO(core_internal.StateFileProblem(kSlot).text);
+        REQUIRE(Load());
+        CHECK(game.Run("SharedBack") == 1);
+    }
+    SECTION("an event posted by real time keeps its mark")
+    {
+        PutTheirs(EventsOf("0", "1"));
+        REQUIRE(Load());
+        CHECK(game.compiler.EventPosted("Tick"));
+        game.compiler.ProcessFrame(20);
+        game.compiler.ProcessFrame(0);
+        CHECK(game.Run("Calls") == 1);
+    }
+    SECTION("an aref to an attribute its object does not have is left empty")
+    {
+        Head(w, 3, "theirs.c");
+        w.String("gHero").Single(Object).Raw(uint64_t{0}).Attribute(0, Code("hero"), std::nullopt);
+        w.String("gShip").Single(ARef).VDword(kByName).VDword(kWhole).String("gHero").String("Ship.list");
+        EmptyEvents(w);
+        PutTheirs(w.bytes);
+        game.diagnostics.clear();
+        REQUIRE(Load());
+        CHECK(game.Run("HeroAttributes") == 0);
+        CHECK(game.diagnostics.size() == 1);
+    }
+}
+
+// Damaged copies of TheirState: whatever the entry accepts loads without an exception, for the running game is gone
+// by then.
+TEST_CASE("a save of Caribbean Legend's own engine that passes the entry loads")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
+    const Bytes base = TheirState();
+    std::mt19937 random(7);
+    size_t loaded = 0;
+    for (int n = 0; n < 1500; ++n)
+    {
+        Bytes state = base;
+        for (int edit = 0; edit <= n % 2; ++edit)
+        {
+            const size_t at = random() % state.size();
+            if (random() % 2 != 0)
+                state[at] = static_cast<char>(random());
+            else
+                state[at] ^= static_cast<char>(1 << random() % 8);
+        }
+        PutTheirs(state);
+        INFO("copy " << n);
+        bool accepted = false;
+        REQUIRE_NOTHROW(accepted = Load());
+        loaded += accepted;
+        core_internal.ProcessSaveLoad();
+        REQUIRE(game.compiler.BC_SegmentIsLoaded("theirs.c"));
+    }
+    CHECK(loaded > 100); // else the copies only meet the refusals
 }
 
 // The same record of this engine is described and loads: only a state without the wide mark is refused.
