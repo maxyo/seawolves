@@ -825,7 +825,7 @@ void TouchShip_Tap()
 	if (TouchLib_StartsWith(id, "trait-"))
 	{
 		aref read = TouchLib_Item(game, "traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
-		UiRead(read.title, read.text);
+		UiRead(read.name, read.body);
 		return;
 	}
 	if (id == "goods" && verb == "row")
