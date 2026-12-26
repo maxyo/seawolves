@@ -366,10 +366,6 @@ void InterfaceBackScene::Realize(uint32_t Delta_Time, Stage models)
     }
 
     m_bMenuPending = true;
-    // A scene without items of its own (Caribbean Legend's; the touch title's) ends here: what the scripts draw after
-    // it, its sea too, keeps its own colours, outside the tone curve and the colour grade.
-    if (!m_eiMenu)
-        m_pRS->MakePostProcess();
 }
 
 void InterfaceBackScene::DrawMenu(uint32_t Delta_Time, Stage models)

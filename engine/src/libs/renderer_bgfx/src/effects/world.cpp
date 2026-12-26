@@ -217,6 +217,9 @@ void Host::prepare_sea(shim::Device &device)
         s_sea_scene_ = bgfx::createUniform("s_seaScene", bgfx::UniformType::Sampler);
         s_sea_lace_ = bgfx::createUniform("s_seaLace", bgfx::UniformType::Sampler);
     }
+    if (device.rt == device.back_color && device.scene_done && render::Once(sea_after_scene_logged_))
+        render::Log().error("effects: the sea is drawn after an interface ended the 3D scene: it is outside the tone "
+                            "curve and the colour grade (logged once)");
     float near_plane = 0.1f, far_plane = 4000.0f;
     clip_planes(device.s.proj, near_plane, far_plane);
     bool soft_edges = device_ready_ && settings_.sea_soft_edges;
@@ -687,12 +690,7 @@ void Host::sea_backdrop_clear(const shim::Device &device, float z)
 
 bool Host::sea_backdrop_target(const shim::Device &device) const
 {
-    // The game picture before the scene boundary, and after it while the picture's depth is the multisampled scene
-    // depth, which is write-only (a scene at the display size, Device::create_scene_stores; the title's sea is drawn
-    // after its interface ended the scene). At a render scale the picture after the boundary has a single-sample depth
-    // of its own, captured in place.
-    return device.rt == device.back_color &&
-           (!device.scene_done || (device.back_depth->store->target_flags & BGFX_TEXTURE_RT_WRITE_ONLY));
+    return device.rt == device.back_color && !device.scene_done; // the game picture before the scene boundary
 }
 
 bool Host::sea_backdrop_armed(const shim::Device &device) const
