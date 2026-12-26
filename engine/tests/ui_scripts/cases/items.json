@@ -5955,20 +5955,6 @@
   {
    "name": "nothing carried: one empty state, no sheet",
    "like": 0,
-   "without": [
-    [
-     "TABLE_ITEMS",
-     "inventory:7:character:1:role:0"
-    ],
-    [
-     "TABLE_ITEMS",
-     "inventory:9:character:1:role:0"
-    ],
-    [
-     "TABLE_ITEMS",
-     "inventory:30:character:1:role:0"
-    ]
-   ],
    "events": [],
    "props": {
     "empty": {
@@ -6141,7 +6127,16 @@
     ],
     "title": "  Items  "
    },
-   "calls": []
+   "calls": [],
+   "with": [
+    {
+     "node": "TABLE_ITEMS",
+     "type": "table",
+     "label": "",
+     "value": "0",
+     "index": -1
+    }
+   ]
   },
   {
    "name": "more carried than the limit: the weight in red",

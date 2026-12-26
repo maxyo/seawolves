@@ -98,8 +98,8 @@ A required node is looked up in the interface's ini file: a node the engine adds
 without `true`, and the adapter that needs it says so with `UiError` when it is absent.
 
 The node types of `binds` are the model's widget types (`engine/src/libs/ui/include/storm_ui/interface_model.h`):
-`choice` (a list's rows, a scroll of ships or characters), `table` (a list with no rows), `edit`, `slider`, `check`,
-`button`, `text`, `heading`, `image`; `a|b` takes either. A node name ending in `*` takes every node it starts
+`choice` (a list's rows, a scroll of ships or characters; a table with none, whose widget is a `table`, is taken by it
+too), `edit`, `slider`, `check`, `button`, `text`, `heading`, `image`; `a|b` takes either. A node name ending in `*` takes every node it starts
 (`TABBTN_*`, `QTY_*`), and `"@set"` a named set of `nodeSets`.
 
 The pack screen a capability fills (`component`) is `../../../design/screens/<name>/` (its `spec.json` names the

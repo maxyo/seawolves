@@ -5786,6 +5786,290 @@
     "send OPENMAP_BUTTON press ",
     "hold"
    ]
+  },
+  {
+   "name": "a category with nothing in it: its table has no rows, the list says so",
+   "like": 0,
+   "without": [
+    [
+     "EQUIP_BUTTON",
+     ""
+    ],
+    [
+     "INFO_NAME",
+     ""
+    ],
+    [
+     "INFO_TEXT",
+     ""
+    ],
+    [
+     "ITEM_TYPE",
+     ""
+    ],
+    [
+     "INFO_PIC",
+     ""
+    ],
+    [
+     "TABLE_ITEM_STATS",
+     ""
+    ]
+   ],
+   "with": [
+    {
+     "node": "TABLE_ITEMS",
+     "type": "table",
+     "label": "",
+     "value": "0",
+     "index": -1
+    },
+    {
+     "node": "TABBTN_1",
+     "type": "image",
+     "index": -1,
+     "actions": [
+      "press"
+     ],
+     "images": [
+      {
+       "handle": 46,
+       "imageRevision": 46,
+       "source": {
+        "group": "TABS4",
+        "image": "TabDeSelected",
+        "kind": "atlas"
+       }
+      }
+     ]
+    },
+    {
+     "node": "TABBTN_4",
+     "type": "image",
+     "index": -1,
+     "actions": [
+      "press"
+     ],
+     "images": [
+      {
+       "handle": 46,
+       "imageRevision": 46,
+       "source": {
+        "group": "TABS4",
+        "image": "TabSelected",
+        "kind": "atlas"
+       }
+      }
+     ]
+    }
+   ],
+   "props": {
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items ship journal nations ",
+    "rows": [],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_15/itm4"
+      },
+      "label": "<items.slot_blade>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "lantern",
+      "id": "ITEM_4L",
+      "label": "<items.slot_lantern>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "hero",
+      "id": "ITEM_11",
+      "label": "<items.slot_hat>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "mark": "",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "5,3 / 150"
+     }
+    ],
+    "subject": {
+     "label": "Hero",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_201/face"
+       },
+       "label": "Hero",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "2",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_202/face"
+       },
+       "label": "Officer",
+       "meta": "Officer",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "icon": "chest",
+      "id": "TABBTN_1",
+      "label": "xxx",
+      "selected": false
+     },
+     {
+      "icon": "swords",
+      "id": "TABBTN_2",
+      "label": "xxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "potion",
+      "id": "TABBTN_3",
+      "label": "xxxxxxxx",
+      "selected": false
+     },
+     {
+      "icon": "c-amulet",
+      "id": "TABBTN_4",
+      "label": "xxxxxxx",
+      "selected": true
+     },
+     {
+      "icon": "sack",
+      "id": "TABBTN_5",
+      "label": "xxxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "item-tabs",
+     "select",
+     "TABBTN_1"
+    ]
+   ],
+   "calls": [
+    "send TABBTN_1 press ",
+    "hold"
+   ]
   }
  ]
 }

@@ -420,7 +420,8 @@ struct Calls final : storm::ui::ScriptCall
     }
     // What the runtime gives the screen of the window: the nodes its binding names, with the types it expects. A
     // screen that names none (the generic layout, a probe) is given the whole window.
-    std::vector<const storm::ui::Widget *> Admitted(const storm::ui::ScriptScreen &screen) const
+    std::vector<const storm::ui::Widget *> Admitted(const storm::ui::ScriptScreen &screen,
+                                                    std::string *missing = nullptr) const
     {
         storm::ui::InterfaceModel window;
         window.widgets = widgets;
@@ -428,7 +429,10 @@ struct Calls final : storm::ui::ScriptCall
         for (const auto &node : screen.nodes)
             rules.push_back({node.node.c_str(), node.type.c_str(), node.required});
         std::vector<const storm::ui::Widget *> out;
-        for (const storm::ui::Widget *known : storm::ui::screens::Admit(window, rules).known)
+        const storm::ui::screens::Admission admitted = storm::ui::screens::Admit(window, rules);
+        if (missing)
+            *missing = admitted.missing;
+        for (const storm::ui::Widget *known : admitted.known)
             out.push_back(&widgets[known - window.widgets.data()]);
         if (rules.empty())
             for (const auto &widget : widgets)
@@ -1038,7 +1042,11 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
                               Catch::Contains(recorded.at("fails").get<std::string>()));
             continue;
         }
-        port.Build(screen, calls.Admitted(screen), calls);
+        // The runtime draws no window that lacks a node its binding requires.
+        std::string missing;
+        const auto admitted = calls.Admitted(screen, &missing);
+        CHECK(missing.empty());
+        port.Build(screen, admitted, calls);
         // "stray": a tap of an id the build bound nothing to (a template's id the handler forgot) fails aloud.
         if (recorded.contains("stray"))
         {

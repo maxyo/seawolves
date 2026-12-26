@@ -57,6 +57,10 @@ static void Admission_()
     Expect(!Admit(model, rules).accepted, "missing required node → not accepted");
     model.widgets.push_back(Make("TABLE_LIST", "text", "not a table"));
     Expect(!Admit(model, rules).accepted, "required node with another type → not accepted");
+    model.widgets.back() = Make("TABLE_LIST", "table", "");
+    const Admission empty = Admit(model, rules);
+    Expect(empty.accepted && empty.One("TABLE_LIST") != nullptr && empty.Rows("TABLE_LIST").empty(),
+           "required list with no rows (the engine's table widget) → accepted, no rows");
 
     Expect(Hidden(Make("ANY_SCROLL", "stepper")) && !Hidden(Make("SHIPS_SCROLL", "choice", "Ship", {"select"})),
            "scroll bars are hidden, scroll lists are not");

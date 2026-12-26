@@ -35,6 +35,7 @@ bool Matches(const NodeRule &rule, const Widget &widget)
     return true;
 }
 
+// Any list may be empty: a rule that takes a table's rows ("choice") takes the "table" widget of one without rows.
 bool TypeFits(const NodeRule &rule, const Widget &widget)
 {
     std::string_view types = rule.type;
@@ -42,7 +43,7 @@ bool TypeFits(const NodeRule &rule, const Widget &widget)
     {
         const size_t bar = types.find('|');
         const std::string_view one = types.substr(0, bar);
-        if (one == "*" || one == widget.type)
+        if (one == "*" || one == widget.type || (one == "choice" && widget.type == "table"))
             return true;
         types = bar == std::string_view::npos ? std::string_view() : types.substr(bar + 1);
     }
