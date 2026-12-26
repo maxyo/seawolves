@@ -1,6 +1,7 @@
 #include "rich_text.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <numeric>
 #include <optional>
@@ -301,15 +302,25 @@ std::string RichPlainText(const std::vector<RichItem> &items)
     return plain;
 }
 
+namespace
+{
+// The games name their fonts by their weight: INTERFACE_NORMAL_BOLD_SHADOWLESS.
+bool Bold(const std::string &font)
+{
+    static constexpr std::string_view bold = "BOLD";
+    return !std::ranges::search(font, bold, {}, [](unsigned char c) { return std::toupper(c); }).empty();
+}
+} // namespace
+
 std::string RichHeadLines(const std::vector<RichItem> &items, float scale)
 {
     std::string heads;
     int line = 0;
-    bool large = false, small = false;
+    bool head = false, plain = false;
     const auto end = [&] {
-        if (large && !small)
+        if (head && !plain)
             heads += (heads.empty() ? "" : ",") + std::to_string(line);
-        large = small = false;
+        head = plain = false;
         ++line;
     };
     for (const auto &item : items)
@@ -317,7 +328,7 @@ std::string RichHeadLines(const std::vector<RichItem> &items, float scale)
         if (const auto *text = std::get_if<RichText>(&item))
         {
             if (text->text.find_first_not_of(' ') != std::string::npos)
-                (text->style.scale.value_or(scale) > scale ? large : small) = true;
+                (text->style.scale.value_or(scale) > scale || Bold(text->style.font) ? head : plain) = true;
         }
         else if (std::holds_alternative<RichLineBreak>(item))
             end();

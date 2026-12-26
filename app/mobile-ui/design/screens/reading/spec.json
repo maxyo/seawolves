@@ -26,6 +26,7 @@
       "type": "text",
       "default": ""
     },
+    "parts": {"type": "json", "default": [], "doc": "a page's text by its paragraphs, the game's headings among them", "shape": [{"text": "text", "head": "bool"}]},
     "flags": {
       "type": "json",
       "default": [],

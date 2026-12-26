@@ -269,7 +269,7 @@
 - Caribbean Legend: рядом с именем собеседника видно, кто он; у реплик нет номеров клавиш.
 - Caribbean Legend на телефоне: уроки, задания и подсказки игры показывают кнопки экрана — парирование, удар, штурвал,
   паруса, направление джойстика — их же значками прямо в строке. Прежде на месте клавиш стояли пустые квадратики или
-  картинки мыши и клавиатуры.
+  картинки мыши и клавиатуры. Подзаголовки уроков выделены.
 - Судовой журнал переработан: он сразу открыт на задании, где что-то произошло последним, сверху — свежая запись, под ней
   вся история с начала. В списке у каждого задания дата последней записи и отметка «новое», в шапке — дата и время в игре.
 - Журнал: склады, корабли на приколе, кредиты и вклады, статистика видны целиком, без обрезанных колонок; у склада —
@@ -761,7 +761,7 @@
 - Caribbean Legend: who the speaker is stands beside the name; the replies have no key numbers.
 - Caribbean Legend on the phone: the game's lessons, tasks and tips show the buttons of the screen — parry, strike, the
   helm, the sails, the way to push the stick — by their own icons in the line. Empty boxes or pictures of the mouse and
-  the keyboard stood in place of the keys before.
+  the keyboard stood in place of the keys before. The headings of the lessons stand out.
 - The journal is redone: it opens at once on the task where something happened last, the newest record on top and the
   whole story from its start below. Each task in the list has the date of its last record and a "new" mark; the header
   shows the game's date and time.

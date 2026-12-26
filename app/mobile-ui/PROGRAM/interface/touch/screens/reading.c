@@ -153,7 +153,7 @@ void TouchReading_Notice(aref ui, aref game)
 void TouchReading_Page(aref ui, aref game)
 {
 	TouchReading.title = game.title;
-	TouchReading.text = TouchReading_Joined(game, TouchLib_Newline() + TouchLib_Newline());
+	TouchLib_Copy(&TouchReading, "parts", game, "parts");
 	if (CheckAttribute(game, "check"))
 	{
 		object check = {label = game.check.label, on = game.check.on, disabled = !sti(game.check.can),

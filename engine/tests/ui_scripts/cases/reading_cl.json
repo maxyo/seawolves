@@ -3,7 +3,7 @@
  "fixture": "game-cl",
  "cases": [
   {
-   "name": "a lesson as a page: its title and paragraphs, its OK the window's second one",
+   "name": "a lesson as a page: its title, a heading and paragraphs, its OK the window's second one",
    "capability": "lesson",
    "model": {
     "schemaVersion": 2,
@@ -102,7 +102,10 @@
       "index": 0,
       "actions": [
        "press"
-      ]
+      ],
+      "context": {
+       "heads": "2"
+      }
      },
      {
       "node": "B_OK2",
@@ -139,8 +142,34 @@
     ],
     "icon": "",
     "mode": "page",
-    "text": "xxxxx xxxxxxxxxx x xxxxxxxxx xxxx!\n\nxxxxxxx xxxx xxxxx x xxxxxxx xxxxxx xxxxxxxx. xxxxxxx - xxxxxxx xxxxxx x xxxxxxx xxxxxxxx, x xxxxxxxxxxxx xx xxxxxxxx. xxxxxxxxxxxxx xxx.\n\nxxxxxxxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxxxxxxxx x xxxxxxx xxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx.\n\nxxxxxxx xxxxxxx xxxxx 3: xxxxxx, xxxxxx x xxxxxxxxx. xx xxxxxx xxxxxxx xxxxx xxxxxxx, xx xxxxxx - xxxxx xxxxxxxxxxxxx, x xxxxxxxxx xxxxxx xxxxxxxx x xxxxxxx xxxxxxxxx.\n\nx xxxxxxx x xxx xxxxx xxxxxxxxxx xxxxxx xxxxx xxxxxxx, xxx xxxxxxxxxx x xxxxxxxxxxxx - xxxxxxx x xxxxxx xxxxx, x xxx xxxxxxxxxxxxx xxxxx xxx xxxxxx xxxxx xxxxxx xxxxxxx.\n\nxxxxxxxxxx xxxxxx xxxxxx xxxxxxx x xxxxxxxx, xxxxxxxxxxxx xxxxxxx xxxxx x xxxxxxxxxxx xxxxxxxx xxxxxxx!",
-    "title": "xxxxxxxxxx xxxxxxxx"
+    "text": "",
+    "title": "xxxxxxxxxx xxxxxxxx",
+    "parts": [
+     {
+      "text": "xxxxx xxxxxxxxxx x xxxxxxxxx xxxx!",
+      "head": false
+     },
+     {
+      "text": "xxxxxxx xxxx xxxxx x xxxxxxx xxxxxx xxxxxxxx. xxxxxxx - xxxxxxx xxxxxx x xxxxxxx xxxxxxxx, x xxxxxxxxxxxx xx xxxxxxxx. xxxxxxxxxxxxx xxx.",
+      "head": true
+     },
+     {
+      "text": "xxxxxxxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxxxxxxxx x xxxxxxx xxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx.",
+      "head": false
+     },
+     {
+      "text": "xxxxxxx xxxxxxx xxxxx 3: xxxxxx, xxxxxx x xxxxxxxxx. xx xxxxxx xxxxxxx xxxxx xxxxxxx, xx xxxxxx - xxxxx xxxxxxxxxxxxx, x xxxxxxxxx xxxxxx xxxxxxxx x xxxxxxx xxxxxxxxx.",
+      "head": false
+     },
+     {
+      "text": "x xxxxxxx x xxx xxxxx xxxxxxxxxx xxxxxx xxxxx xxxxxxx, xxx xxxxxxxxxx x xxxxxxxxxxxx - xxxxxxx x xxxxxx xxxxx, x xxx xxxxxxxxxxxxx xxxxx xxx xxxxxx xxxxx xxxxxx xxxxxxx.",
+      "head": false
+     },
+     {
+      "text": "xxxxxxxxxx xxxxxx xxxxxx xxxxxxx x xxxxxxxx, xxxxxxxxxxxx xxxxxxx xxxxx x xxxxxxxxxxx xxxxxxxx xxxxxxx!",
+      "head": false
+     }
+    ]
    },
    "modals": [],
    "events": [
@@ -291,8 +320,22 @@
     ],
     "icon": "",
     "mode": "page",
-    "text": "xxxxxx xxxx x xxxx xxxxxxxxxx xxxxxxxx xxxxxxxx. xxxxxxxx, xxxxx xxxxxx xxxxxxx xxx xxxxxxxxxxx xxxxx.\n\nxx xxxxxx xxxxxxxx x xxxxxxxxx xxxxx x xxxx, xx xxxx x xx xxxxxxxxxx xxxxx.\n\nxxxxxxxxxxxxx xxxxxx xxx xxxxxxxx x xxxxxxxxxxxxx xx xxxxxx xxxxxxx. x xxxx xxxxx xxxxxxxxxx.",
-    "title": "xxxxxxxxxx xxxxxxxx"
+    "text": "",
+    "title": "xxxxxxxxxx xxxxxxxx",
+    "parts": [
+     {
+      "text": "xxxxxx xxxx x xxxx xxxxxxxxxx xxxxxxxx xxxxxxxx. xxxxxxxx, xxxxx xxxxxx xxxxxxx xxx xxxxxxxxxxx xxxxx.",
+      "head": false
+     },
+     {
+      "text": "xx xxxxxx xxxxxxxx x xxxxxxxxx xxxxx x xxxx, xx xxxx x xx xxxxxxxxxx xxxxx.",
+      "head": false
+     },
+     {
+      "text": "xxxxxxxxxxxxx xxxxxx xxx xxxxxxxx x xxxxxxxxxxxxx xx xxxxxx xxxxxxx. x xxxx xxxxx xxxxxxxxxx.",
+      "head": false
+     }
+    ]
    },
    "modals": [],
    "events": [

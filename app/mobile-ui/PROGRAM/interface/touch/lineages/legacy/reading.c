@@ -78,6 +78,8 @@ void TouchAdpReading_State(aref ui, aref out)
 	}
 	aref lines;
 	makearef(lines, out.lines);
+	aref parts;
+	makearef(parts, out.parts);
 	int k;
 	out.paragraphs = CheckAttribute(data, "lines");
 	if (CheckAttribute(data, "lines"))
@@ -88,7 +90,8 @@ void TouchAdpReading_State(aref ui, aref out)
 		for (k = 0; k < GetAttributesNum(&named); k++)
 		{
 			aref word = GetAttributeN(&named, k);
-			if (CheckAttribute(model, word.text)) TouchLegLib_Lines(model, word.text, lines, "l");
+			TouchLegLib_Lines(model, word.text, lines, "l");
+			TouchLegLib_Parts(model, word.text, parts);
 		}
 	}
 	else
@@ -97,7 +100,9 @@ void TouchAdpReading_State(aref ui, aref out)
 		{
 			aref node = GetAttributeN(model, k);
 			string name = GetAttributeName(node);
-			if (TouchLib_StartsWith(name, "INFO_TEXT") && name != data.amount) TouchLegLib_Lines(model, name, lines, "l");
+			if (!TouchLib_StartsWith(name, "INFO_TEXT") || name == data.amount) continue;
+			TouchLegLib_Lines(model, name, lines, "l");
+			TouchLegLib_Parts(model, name, parts);
 		}
 	}
 	aref facts;

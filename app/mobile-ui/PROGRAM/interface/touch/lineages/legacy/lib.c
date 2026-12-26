@@ -215,6 +215,46 @@ string TouchLegLib_Text(aref model, string node)
 	return text;
 }
 
+// The paragraphs of an optional node's text, {text, head}: an empty line parts them; a head is a line of its own, by the
+// numbers of the node's `heads`.
+void TouchLegLib_Parts(aref model, string node, aref out)
+{
+	string text = TouchLegLib_Text(model, node);
+	object heads;
+	if (CheckAttribute(model, node + ".context.heads")) TouchLib_Numbers(model.(node).context.heads, &heads);
+	string line = TouchLib_Newline();
+	string part = "";
+	int from = 0;
+	int next = 0; // the head awaited
+	for (int n = 0; from <= strlen(text); n++)
+	{
+		int end = findSubStr(text, line, from);
+		if (end < 0) end = strlen(text);
+		string words = TouchLib_Trim(TouchLib_Cut(text, from, end));
+		from = end + 1;
+		string at = "n" + next;
+		bool head = false;
+		if (CheckAttribute(&heads, at)) head = sti(heads.(at)) == n;
+		if (words == "" || head)
+		{
+			TouchLegLib_Part(part, false, out);
+			part = "";
+		}
+		if (head) { TouchLegLib_Part(words, true, out); next++; continue; }
+		if (part != "") part = part + line;
+		part = part + words;
+	}
+	TouchLegLib_Part(part, false, out);
+}
+
+void TouchLegLib_Part(string text, bool head, aref out)
+{
+	if (text == "") return;
+	aref at = TouchLib_Add(out, "p");
+	at.text = text;
+	at.head = head;
+}
+
 // A node's first picture copied to `out` ({kind, group, image, uv}), false without one.
 bool TouchLegLib_NodeImage(aref model, string node, aref out)
 {

@@ -107,7 +107,7 @@ int32_t RichTextWidth(const std::vector<RichItem> &items,
 std::string RichPlainText(const std::vector<RichItem> &items);
 
 // The lines of that plain text which are heads, by number from 0 between commas: all their words larger than the
-// node's (`scale`, its font scale). "" without any.
+// node's (`scale`, its font scale) or in a bold face. "" without any.
 std::string RichHeadLines(const std::vector<RichItem> &items, float scale);
 
 // The icons of that plain text as "line:picture" between commas, lines from 0. An icon behind the text lifted by more

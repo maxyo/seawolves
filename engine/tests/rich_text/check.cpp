@@ -172,6 +172,10 @@ TEST_CASE("rich_text.heads")
     CHECK(RichHeadLines(text, 1.0f) == "2,5");
     CHECK(RichHeadLines(text, 1.2f).empty());
     CHECK(RichHeadLines(Parse(""), 1.0f).empty());
+    // Caribbean Legend's lessons write one in a bold face, smaller than the text
+    CHECK(RichHeadLines(Parse("[font=Interface_Bold][scale=0.8]Head[/scale][/font]\na [font=INTERFACE_BOLD]b[/font]\n"
+                              "[font=KEYS]c[/font]"),
+                        1.6f) == "0");
 }
 
 TEST_CASE("rich_text.marks")

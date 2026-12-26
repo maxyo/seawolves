@@ -17,46 +17,6 @@ void TouchClEncyclopedia_Sections(aref model, aref out)
 	}
 }
 
-// The text's paragraphs: an empty line parts them; a head is a line of its own, by the numbers of the node's `heads`.
-void TouchClEncyclopedia_Parts(aref model, aref out)
-{
-	string text = TouchLegLib_Text(model, "ARTICLE_TEXT");
-	object heads;
-	if (CheckAttribute(model, "ARTICLE_TEXT.context.heads"))
-		TouchLib_Numbers(model.ARTICLE_TEXT.context.heads, &heads);
-	string line = TouchLib_Newline();
-	string part = "";
-	int from = 0;
-	int next = 0; // the head awaited
-	for (int n = 0; from <= strlen(text); n++)
-	{
-		int end = findSubStr(text, line, from);
-		if (end < 0) end = strlen(text);
-		string words = TouchLib_Trim(TouchLib_Cut(text, from, end));
-		from = end + 1;
-		string at = "n" + next;
-		bool head = false;
-		if (CheckAttribute(&heads, at)) head = sti(heads.(at)) == n;
-		if (words == "" || head)
-		{
-			TouchClEncyclopedia_Part(part, false, out);
-			part = "";
-		}
-		if (head) { TouchClEncyclopedia_Part(words, true, out); next++; continue; }
-		if (part != "") part = part + line;
-		part = part + words;
-	}
-	TouchClEncyclopedia_Part(part, false, out);
-}
-
-void TouchClEncyclopedia_Part(string text, bool head, aref out)
-{
-	if (text == "") return;
-	aref at = TouchLib_Add(out, "p");
-	at.text = text;
-	at.head = head;
-}
-
 void TouchAdpEncyclopedia_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -74,7 +34,7 @@ void TouchAdpEncyclopedia_State(aref ui, aref out)
 	makearef(image, out.article.image);
 	if (!TouchLegLib_NodeImage(model, "ARTICLE_IMAGE", image)) DeleteAttribute(out, "article.image");
 	makearef(parts, out.article.parts);
-	TouchClEncyclopedia_Parts(model, parts);
+	TouchLegLib_Parts(model, "ARTICLE_TEXT", parts);
 	TouchLegLib_ButtonAs(model, "PAGE_TOGGLE", out, "more");
 }
 

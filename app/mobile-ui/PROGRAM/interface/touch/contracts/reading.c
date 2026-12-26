@@ -5,7 +5,8 @@
 //
 // State(ui, out), once a build:
 //   title (the game's caption, "" none); lines.l<k> (the game's texts in its order, "" left out); paragraphs (1: each
-//   line is a text of its own, 0: the lines run on as one text); amount (the sum the
+//   line is a text of its own, 0: the lines run on as one text); parts.p<k>.{text, head} (the same texts by their
+//   paragraphs, head: the game writes it as a heading); amount (the sum the
 //   window is about, as written, "-" before what we pay, "" none); purse (our money, where the window writes it, "" none); picture (absent: none).{kind, group, image, uv}: the window's own picture
 //   flags.f<k>.{icon} (the nations it is about, our flag icons); relation ("war", "alliance", "peace": between the two
 //   flags, "" none)
