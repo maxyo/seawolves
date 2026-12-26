@@ -27,7 +27,8 @@
 //   foot ("" none), footOf (an icon id): a line the window writes under the list, about what the ship holds (how long its
 //     provisions last)
 //   question (absent: none open).{text, yes, no (the answers' captions)}: the game asks before the move asked for
-//   buttons.b<k>.{label, can, reason, whole (it moves every good of the list)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
+//   buttons.b<k>.{label, can, reason, whole (it moves every good of the list), supplies (it sells
+//     what the ship lives on too)}: the place's own; takeAll.{label ("" ours), can, reason} (absent: none)
 //   best (absent: none).{label ("" ours), weight (what the plan of the most valuable fills, as the game counts it; ""
 //     nothing fits), can, reason}
 extern void TouchAdpTrade_State(aref ui, aref out);

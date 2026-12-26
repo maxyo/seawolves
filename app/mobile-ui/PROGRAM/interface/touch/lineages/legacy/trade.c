@@ -388,6 +388,7 @@ void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole)
 	aref at = TouchLib_Add(buttons, "b");
 	at.node = node;
 	at.whole = whole;
+	at.supplies = node == "SELL_ALL_BUTTON"; // the game's other sale leaves the ship her supplies
 	TouchLegLib_Button(model, node, at);
 }
 

@@ -461,7 +461,10 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	{
 		aref own = GetAttributeN(buttons, b);
 		if (sti(own.whole)) makearef(bar, view.list.whole);
-		TouchLib_Button(bar, "action-" + b, own.label, "secondary", own);
+		aref shown = TouchLib_Button(bar, "action-" + b, own.label, "secondary", own);
+		if (!sti(own.whole)) continue;
+		shown.hold = own.supplies;
+		if (sti(own.supplies)) shown.variant = "dire";
 	}
 	if (CheckAttribute(deal, "button"))
 	{
