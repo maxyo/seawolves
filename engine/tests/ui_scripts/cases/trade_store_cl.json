@@ -712,13 +712,16 @@
      "max": 940,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 40,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 40,
-     "zones": true
+     "zones": true,
+     "ceiling": 940,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -883,6 +886,8 @@
    },
    "events": [],
    "calls": [
+    "send QTY_EDIT reach 900,40 @commerce:store:item:0:owner:1:role:0",
+    "hold",
     "deal commerce:store:item:0:owner:1:role:0 0..940 answer 40"
    ]
   },
@@ -1194,13 +1199,16 @@
      "max": 940,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 40,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 40,
-     "zones": true
+     "zones": true,
+     "ceiling": 940,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -1377,6 +1385,8 @@
     ]
    ],
    "calls": [
+    "send QTY_EDIT reach 900,40 @commerce:store:item:0:owner:1:role:0",
+    "hold",
     "deal commerce:store:item:0:owner:1:role:0 0..940 answer 40",
     "send SHIPS_SCROLL#1 select 1:1",
     "hold"

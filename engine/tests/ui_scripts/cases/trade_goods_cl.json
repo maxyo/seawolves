@@ -542,13 +542,16 @@
      "max": 905,
      "min": 0,
      "moreLabel": "<trade.take>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 5,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 11,
-     "zones": true
+     "zones": true,
+     "ceiling": 905,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -917,13 +920,16 @@
      "max": 50,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 50,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 30,
-     "zones": true
+     "zones": true,
+     "ceiling": 50,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -1316,13 +1322,16 @@
      "max": 900,
      "min": 0,
      "moreLabel": "<trade.take>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 0,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 0,
-     "zones": true
+     "zones": true,
+     "ceiling": 900,
+     "floor": 0,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -1452,6 +1461,8 @@
     ]
    ],
    "calls": [
+    "send QTY_EDIT reach 900,0 @commerce:colonycapture:item:0:owner:1:role:0",
+    "hold",
     "deal commerce:colonycapture:item:0:owner:1:role:0 0..900 answer 0",
     "send LOOT_ALL_BUTTON press ",
     "send LOOT_GOODS_BUTTON press "
@@ -1718,13 +1729,16 @@
      "max": 900,
      "min": 0,
      "moreLabel": "<trade.take>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 0,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 0,
-     "zones": true
+     "zones": true,
+     "ceiling": 900,
+     "floor": 0,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -1844,6 +1858,8 @@
    },
    "events": [],
    "calls": [
+    "send QTY_EDIT reach 900,0 @commerce:colonycapture:item:0:owner:1:role:0",
+    "hold",
     "deal commerce:colonycapture:item:0:owner:1:role:0 0..900 answer 0"
    ]
   },
@@ -2162,13 +2178,16 @@
      "max": 940,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 40,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 40,
-     "zones": true
+     "zones": true,
+     "ceiling": 940,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -2357,6 +2376,8 @@
     ]
    ],
    "calls": [
+    "send QTY_EDIT reach 900,40 @commerce:store:item:0:owner:1:role:0",
+    "hold",
     "deal commerce:store:item:0:owner:1:role:0 0..940 answer 40",
     "send SELL_ALL_BUTTON press "
    ],
@@ -2411,13 +2432,16 @@
      "max": 50,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 50,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 30,
-     "zones": true
+     "zones": true,
+     "ceiling": 50,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [

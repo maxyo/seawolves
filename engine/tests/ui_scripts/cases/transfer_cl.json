@@ -2065,7 +2065,11 @@
      "steps": [1, 10, 100],
      "summary": "-",
      "value": 2,
-     "zones": true
+     "zones": true,
+     "ceiling": 8,
+     "floor": 0,
+     "lessReason": "",
+     "moreReason": ""
     },
     "dealing": true,
     "heads": [],
@@ -2791,7 +2795,11 @@
       "steps": [1, 10],
       "summary": "-",
       "value": 41,
-      "zones": true
+      "zones": true,
+      "ceiling": 78,
+      "floor": 0,
+      "lessReason": "<trade.limit>",
+      "moreReason": "<trade.limit>"
      }
     },
     "deal": null,

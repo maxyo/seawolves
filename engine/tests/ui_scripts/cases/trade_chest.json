@@ -355,7 +355,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 23,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -857,7 +858,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 23,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [

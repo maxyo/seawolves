@@ -35,17 +35,22 @@ void TouchCrew_Build()
 	UiShow(view);
 }
 
-// The amount as the player sets it (UiDeal: value, change, button) over every man of the ship and the tavern.
+// The amount as the player sets it (UiDeal: value, change, button) over every man of the ship and the tavern, as many as
+// the ship takes.
 void TouchCrew_Deal(aref game, aref deal)
 {
 	int ship = TouchCrew_Current(game);
 	aref at = TouchLib_Item(game, "ships", ship);
+	int most = sti(game.base) + sti(game.baseAshore);
 	object spec = {key = at.key, element = "crew", origin = game.base, other = game.baseAshore, low = 0,
-	               high = sti(game.base) + sti(game.baseAshore), answer = game.aboard,
-	               cutReason = UiText("trade.limit"), more = "crew.hire", less = "crew.fire",
+	               high = most, answer = game.aboard,
+	               moreReason = game.more, lessReason = UiText("trade.limit"), more = "crew.hire", less = "crew.fire",
 	               reason = game.reason, disabled = !sti(game.confirm) || !sti(game.edit),
 	               commit = "crew-commit", offer = "crew-offer"};
+	if (sti(game.ship.holds) < most) spec.high = sti(game.ship.holds);
+	if (sti(spec.high) < sti(game.base)) spec.high = game.base; // more men aboard than it takes: they may stay
 	UiDeal(&spec, deal);
+	deal.most = most;
 	deal.high = spec.high;
 }
 
@@ -123,7 +128,7 @@ void TouchCrew_Dock(aref game, aref deal, aref view)
 {
 	view.price = game.price;
 	TouchLib_Notes(game, view);
-	object q = {value = deal.value, min = 0, max = deal.high, zones = true, origin = game.base,
+	object q = {value = deal.value, min = 0, max = deal.most, ceiling = deal.high, moreReason = game.more, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
 	            summary = "-", all = true,
 	            disabled = !sti(game.edit)};
@@ -132,7 +137,13 @@ void TouchCrew_Dock(aref game, aref deal, aref view)
 	aref at;
 	makearef(at, view.q);
 	CopyAttributes(at, &q);
-	if (!CheckAttribute(deal, "button")) { TouchLib_Rest(view, "crew.hire"); return; }
+	if (!CheckAttribute(deal, "button"))
+	{
+		string way = "crew.hire";
+		if (sti(deal.high) == sti(game.base)) way = "crew.fire";
+		TouchLib_Rest(view, way);
+		return;
+	}
 	TouchLib_Copy(view, "primary", deal, "button");
 	view.primary.sub = "";
 	if (sti(game.cost) > 0) view.primary.sub = TouchLib_Thousands(sti(game.cost));

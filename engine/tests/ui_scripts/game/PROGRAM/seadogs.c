@@ -1017,6 +1017,12 @@ int GetMinCrewQuantity(ref chr)
 	return sti(RealShips[sti(chr.Ship.Type)].MinCrew);
 }
 
+int GetMaxCrewQuantity(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return 0;
+	return makeint(GetOptCrewQuantity(chr) * 1.25);
+}
+
 int GetOptCrewQuantity(ref chr)
 {
 	if (!CheckAttribute(chr, "Ship.Type")) return 0;

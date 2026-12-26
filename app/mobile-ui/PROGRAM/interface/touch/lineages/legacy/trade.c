@@ -100,6 +100,13 @@ int TouchLegTrade_Theirs(aref ui, int k)
 	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.other), "the other amount column");
 }
 
+// What our side holds of row k: none of a good only the second list has.
+int TouchLegTrade_Ours(aref ui, int k)
+{
+	if (!TouchLegTrade_InOwn(k)) return 0;
+	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.own), "the own amount column");
+}
+
 // k of the row the game's lists have selected, -1 none.
 int TouchLegTrade_Selected()
 {
@@ -476,6 +483,58 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	}
 	if (CheckAttribute(data, "stats")) TouchLegLib_Figures(model, data.stats, at);
 	TouchLegTrade_Answer(data, model, row, at);
+	TouchLegLib_Reached(model, row.key, at);
+	at.more = "";
+	at.less = "";
+}
+
+// Nothing more fits a load "502 / 270" (the last figure `kind` of the header; false where the window shows none): it is
+// full, or has no more room than one pack takes.
+bool TouchLegTrade_Full(aref out, string kind, float room)
+{
+	int k = TouchLib_Find(out, "figures", "kind", kind);
+	if (k < 0) return false;
+	aref figure = TouchLib_Item(out, "figures", k);
+	string load = figure.value;
+	int slash = findSubStr(load, "/", 0);
+	if (slash < 0) return false;
+	return TouchLib_Last(load) - TouchLib_Last(TouchLib_Cut(load, 0, slash)) <= room;
+}
+
+// Why the open deal goes no further than it has, each way, by the figures the window itself shows (out.deal.more,
+// .less; "" where that side has nothing left, which needs no words): the game only turns an amount down.
+void TouchLegTrade_Reasons(aref out)
+{
+	aref row = TouchLib_Item(out, "rows", sti(out.deal.row));
+	int amount = sti(out.deal.amount);
+	bool money = sti(out.money);
+	string room = "trade.no_carry";
+	if (sti(out.weighs)) room = "trade.no_room";
+	float pack = TouchLib_Last(row.weight);
+	int purse = TouchLib_Find(out, "figures", "kind", "purse");
+	if (sti(row.other) > amount)
+	{
+		string more = "trade.limit";
+		if (TouchLegTrade_Full(out, "carry", pack)) more = room;
+		if (money && CheckAttribute(row, "buy") && purse >= 0)
+		{
+			aref ours = TouchLib_Item(out, "figures", purse);
+			int left = UiAmount(ours.value, "our money");
+			if (amount > 0) left -= sti(out.deal.total);
+			if (left < sti(row.buy)) more = "trade.no_money";
+		}
+		if (TouchLegTrade_Full(out, "carry", 0.0)) more = room;
+		if (money && !CheckAttribute(row, "buy")) more = "trade.no_buy";
+		out.deal.more = UiText(more);
+	}
+	if (sti(row.own) + amount > 0)
+	{
+		string less = "trade.limit";
+		if (TouchLegTrade_Full(out, "place", pack)) less = "trade.no_room_there";
+		else if (CheckAttribute(out, "deal.give") && sti(out.deal.give) == 0) less = "trade.no_give";
+		if (money && !CheckAttribute(row, "sell")) less = "trade.no_sell";
+		out.deal.less = UiText(less);
+	}
 }
 
 // What the window says the item is: its nodes <prefix>1<suffix>, <prefix>2<suffix>…, a word each, as one line.
@@ -651,6 +710,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	TouchLegLib_TabIcons(data, "tabIcons", out);
 	TouchLegTrade_Figures(data, model, out);
+	if (open >= 0) TouchLegTrade_Reasons(out);
 	TouchLegTrade_Places(model, out);
 	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
 	out.footOf = "food";
@@ -749,6 +809,14 @@ void TouchAdpTrade_Deal(aref ui, int row)
 	}
 	TouchLegTrade_Cancel(ui);
 	TouchLegTrade_Activate(ui, row);
+}
+
+void TouchAdpTrade_Reach(aref ui)
+{
+	int open = TouchLegTrade_Open(ui);
+	if (open < 0) UiError("trade: the reach of a deal is asked with no amount window open");
+	TouchLegLib_Reach(TouchLegLib_Model(ui), TouchLegTrade_Theirs(ui, open), TouchLegTrade_Ours(ui, open),
+	                  TouchLegTrade_Key(ui, open));
 }
 
 void TouchAdpTrade_Commit(aref ui, int amount)

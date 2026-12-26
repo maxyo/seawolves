@@ -7,7 +7,7 @@
 #event_handler("UiTap", "TouchTrade_Tap");
 
 // The screen's state while its window is open: its filter, its sort, the row whose deal was last asked for without a tap
-// (.opened, "" none), the adapter's state of the last build in .game (the taps act on what that build showed) and the
+// (.opened, "" none), the row whose reach was asked for (.asked, "" once it is known), the adapter's state of the last build in .game (the taps act on what that build showed) and the
 // header's figures as they were with no amount set in .figures.
 object TouchTrade;
 object TouchTrade_View;
@@ -21,7 +21,7 @@ void TouchTrade_Build()
 	if (ui.screen != "trade") return;
 	if (UiFirst() || TouchTrade.capability != ui.capability)
 	{
-		object fresh = {capability = ui.capability, filter = 0, takeAll = false, opened = ""};
+		object fresh = {capability = ui.capability, filter = 0, takeAll = false, opened = "", asked = ""};
 		DeleteAttribute(&TouchTrade, "");
 		CopyAttributes(&TouchTrade, &fresh);
 		TouchTrade.sort.by = -1;
@@ -70,6 +70,7 @@ void TouchTrade_Build()
 
 // The engine's take-all says what was too heavy once answered. The selected row's deal is open: asked for once a row,
 // again after a move that closed it (TouchTrade_Moved); a window may select its first row a frame after its list came.
+// An open deal with nothing set is asked how far it goes, once: the control promises no more than the game gives.
 void TouchTrade_Opening(aref ui, aref game)
 {
 	if (UiAnswer() == "waiting" || CheckAttribute(game, "question")) return;
@@ -86,6 +87,17 @@ void TouchTrade_Opening(aref ui, aref game)
 		if (sti(game.waits) || !sti(row.can) || TouchTrade.opened == row.key) return;
 		TouchAdpTrade_Deal(ui, k);
 		UiHold();
+	}
+	else
+	{
+		row = TouchLib_Item(game, "rows", sti(game.deal.row));
+		if (CheckAttribute(game, "deal.take")) TouchTrade.asked = "";
+		else if (sti(game.deal.edit) && !sti(game.waits) && sti(game.deal.amount) == 0 && TouchTrade.asked != row.key)
+		{
+			TouchTrade.asked = row.key;
+			TouchAdpTrade_Reach(ui);
+			UiHold();
+		}
 	}
 	TouchTrade.opened = row.key;
 }
@@ -116,7 +128,7 @@ void TouchTrade_Captions(aref look, aref out)
 }
 
 // The open deal as the player sets it (UiDeal: value, change, button): the control spans what the two sides hold
-// (a side the game does not trade with this row, its price a dash, gives nothing) and follows the amount the game's
+// (a side the game does not trade with this row, its price a dash, gives nothing), goes as far as the window lets it and follows the amount the game's
 // window answers to each move; the total, weight and note are the game's for that amount.
 void TouchTrade_Deal(aref ui, aref game, aref deal)
 {
@@ -126,7 +138,7 @@ void TouchTrade_Deal(aref ui, aref game, aref deal)
 	bool money = sti(game.money);
 	object spec = {key = row.key, element = "goods", origin = row.own, other = row.other, low = 0,
 	               high = sti(row.own) + sti(row.other), answer = sti(row.own) + sti(game.deal.amount),
-	               cutReason = UiText("trade.limit"), more = "trade.take", less = "trade.give",
+	               moreReason = game.deal.more, lessReason = game.deal.less, more = "trade.take", less = "trade.give",
 	               reason = game.deal.reason, disabled = !sti(game.deal.confirm) || !sti(game.deal.edit),
 	               commit = "deal-commit", offer = "deal-offer"};
 	if (money)
@@ -136,7 +148,15 @@ void TouchTrade_Deal(aref ui, aref game, aref deal)
 		if (!CheckAttribute(row, "sell")) spec.low = row.own;
 		if (!CheckAttribute(row, "buy")) spec.high = row.own;
 	}
+	int least = sti(spec.low), most = sti(spec.high);
+	if (CheckAttribute(game, "deal.take"))
+	{
+		if (sti(row.own) - sti(game.deal.give) > least) spec.low = sti(row.own) - sti(game.deal.give);
+		if (sti(row.own) + sti(game.deal.take) < most) spec.high = sti(row.own) + sti(game.deal.take);
+	}
 	UiDeal(&spec, deal);
+	deal.least = least;
+	deal.most = most;
 	deal.low = spec.low;
 	deal.high = spec.high;
 	deal.total = game.deal.total;
@@ -152,7 +172,7 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 	bool open = CheckAttribute(deal, "value");
 	object quantity = {value = row.own, min = 0, max = sti(row.own) + sti(row.other), zones = true, origin = row.own,
 	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
-	                   summary = "-", moreReason = "", reason = row.reason,
+	                   summary = "-", moreReason = "", lessReason = "", reason = row.reason,
 	                   disabled = !sti(row.can), all = true, surface = "wood"};
 	if (!open)
 	{
@@ -162,8 +182,12 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 	else
 	{
 		quantity.value = deal.value;
-		quantity.min = deal.low;
-		quantity.max = deal.high;
+		quantity.min = deal.least;
+		quantity.max = deal.most;
+		quantity.floor = deal.low;
+		quantity.ceiling = deal.high;
+		quantity.moreReason = game.deal.more;
+		quantity.lessReason = game.deal.less;
 		quantity.disabled = !sti(game.deal.edit);
 		quantity.reason = "";
 	}
@@ -481,6 +505,11 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	bool money = sti(game.money);
 	bool more = sti(row.other) > 0 && (!money || CheckAttribute(row, "buy"));
 	bool less = sti(row.own) > 0 && (!money || CheckAttribute(row, "sell"));
+	if (CheckAttribute(deal, "high"))
+	{
+		more = more && sti(deal.high) > sti(row.own);
+		less = less && sti(deal.low) < sti(row.own);
+	}
 	if (!more && !less) return;
 	string way = "trade.give";
 	if (money) way = "trade.sell";

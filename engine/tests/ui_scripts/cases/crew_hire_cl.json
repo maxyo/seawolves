@@ -415,7 +415,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 41,
-     "zones": true
+     "zones": true,
+     "ceiling": 78,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {
@@ -897,7 +899,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 46,
-     "zones": true
+     "zones": true,
+     "ceiling": 78,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {
@@ -1368,7 +1372,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 36,
-     "zones": true
+     "zones": true,
+     "ceiling": 78,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {

@@ -1,8 +1,11 @@
 #pragma once
 
+#include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <tuple>
 
 #include "storm_ui/action.h"
 
@@ -68,9 +71,48 @@ class UiAction
 };
 inline UiAction uiAction;
 
-// Rounds of the game's answer in one frame: the trade adapter's longest chain is two (a confirmed deal opened again:
-// the row's selection answered, then its window; a quick take: the window, then its whole stack confirmed). A screen
-// that sends again on every build would never end.
+// How much the game's amount window lets the player take and give of the row it is open on ("reach", asked of the
+// amount field): what its script leaves in the field when offered the whole of either side.
+struct AmountReach
+{
+    std::string node;     // the field
+    std::string row;      // the guard it was asked under, the row the window is open on
+    uint64_t opening = 0; // of the interface
+    int take = 0;
+    int give = 0;
+};
+
+// Asks it: `action.value` is "<all of theirs>,<all of ours>"; `offer(text)` puts a text into the field and runs its
+// script events, `held()` is the number the field holds then. The window's script reads every number after a negative
+// one as giving until a zero, so a zero goes before each and last, which leaves the window as it was: nothing set.
+template <class Offer, class Held>
+ActionOutcome AskReach(const storm::ui::Action &action, Offer &&offer, Held &&held, AmountReach &reach)
+{
+    const char *const end = action.value.data() + action.value.size();
+    int theirs = -1, ours = -1;
+    const auto first = std::from_chars(action.value.data(), end, theirs);
+    if (first.ec != std::errc() || first.ptr == end || *first.ptr != ',' ||
+        std::from_chars(first.ptr + 1, end, ours).ptr != end || theirs < 0 || ours < 0)
+        return {ActionOutcome::Refused, "a reach is asked as '<theirs>,<ours>'"};
+    AmountReach found{action.node, action.guard, action.opening};
+    for (const auto &[most, sign, result] : {std::tuple(theirs, "", &found.take), std::tuple(ours, "-", &found.give)})
+        for (const bool zero : {true, false})
+        {
+            const auto outcome = offer(zero ? std::string("0") : sign + std::to_string(most));
+            if (outcome.state != ActionOutcome::Applied)
+                return outcome;
+            if (!zero)
+                *result = std::max(0, held());
+        }
+    const auto outcome = offer("0");
+    if (outcome.state == ActionOutcome::Applied)
+        reach = std::move(found);
+    return outcome;
+}
+
+// Rounds of the game's answer in one frame: the trade adapter's longest chain is three (a confirmed deal opened
+// again: the row's selection answered, its window, its reach asked). A screen that sends again on every build would
+// never end.
 inline constexpr int kSettleRounds = 4;
 
 // The touch UI's answer in the frame of its action: while `pending()` (actions queued, the interface the same),

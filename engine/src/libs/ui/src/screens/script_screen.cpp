@@ -360,10 +360,11 @@ class ScriptScreenImpl final : public Screen, private ScriptCall
         if (deal.asking && bindings_->AnsweredSince(deal.floor) != Bindings::Answers::Waiting)
         {
             deal.asking = false;
-            if (spec.answer != deal.asked && !spec.cut_reason.empty() && bindings_->Now() - deal.said_at > 1.5)
+            const std::string &reason = spec.answer < deal.asked ? spec.more_reason : spec.less_reason;
+            if (spec.answer != deal.asked && !reason.empty() && bindings_->Now() - deal.said_at > 1.5)
             {
                 deal.said_at = bindings_->Now();
-                bindings_->Toast(spec.cut_reason);
+                bindings_->Toast(reason);
             }
         }
         if (!deal.asking)

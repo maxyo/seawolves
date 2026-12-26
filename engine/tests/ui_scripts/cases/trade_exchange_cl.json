@@ -766,7 +766,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 500,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -1692,7 +1695,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 500,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -2706,7 +2712,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 500,
-     "zones": true
+     "zones": true,
+     "ceiling": 1,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [

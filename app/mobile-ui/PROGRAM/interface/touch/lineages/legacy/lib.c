@@ -379,6 +379,26 @@ void TouchLegLib_Offer(aref model, int amount, string row)
 	UiSendTo(&value);
 }
 
+// Asks how much of `theirs` and of `ours` the window lets the player take and give of its row: the engine offers it the
+// whole of either and leaves it as it was (TouchLegLib_Reached). Only for a window whose script does nothing but write
+// its own texts when an amount is offered.
+void TouchLegLib_Reach(aref model, int theirs, int ours, string row)
+{
+	object ask = {node = TouchLegLib_Edit(model), verb = "reach", value = "" + theirs + "," + ours, guard = row};
+	UiSendTo(&ask);
+}
+
+// The answer for the open row, out.{take, give}; false while it was not asked.
+bool TouchLegLib_Reached(aref model, string row, aref out)
+{
+	string edit = TouchLegLib_Edit(model);
+	if (!CheckAttribute(model, edit + ".context.row")) return false;
+	if (model.(edit).context.row != row) return false;
+	out.take = model.(edit).context.take;
+	out.give = model.(edit).context.give;
+	return true;
+}
+
 // The window takes `amount` and its OK.
 void TouchLegLib_Confirm(aref model, int amount, string row)
 {
@@ -558,6 +578,7 @@ void TouchLegLib_CrewLimits(ref captain, aref out)
 {
 	out.least = GetMinCrewQuantity(captain);
 	out.most = GetOptCrewQuantity(captain);
+	out.holds = GetMaxCrewQuantity(captain);
 }
 
 // A ship's lines of its window as out.notes.n<k>.{of, text}, by what each is of: its upkeep and how long its supplies

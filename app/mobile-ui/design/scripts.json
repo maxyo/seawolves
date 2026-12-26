@@ -110,7 +110,7 @@
       "uses": ["adapter:skill_icon"],
       "requires": [
         "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
-        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1"
+        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:GetMinCrewQuantity/1", "fn:GetOptCrewQuantity/1", "fn:GetMaxCrewQuantity/1"
       ]
     },
     {

@@ -12,7 +12,9 @@
 //   purse (our money as written, "" not shown); notes.n<k>.{of ("money": the upkeep, "food", "rum", "medicine": how long
 //     each lasts), text}: the game's other lines of the ship
 //   ship, tavern: the crews' quality .{groups.g<k>.{key (Sailors, Cannoners, Soldiers, "" for the whole crew's), label,
-//     value, word}, morale, moraleWord}; ship.{least, most}: the men it sails with and holds
+//     value, word}, morale, moraleWord}; ship.{least, most, holds}: the men it sails with, is meant for and takes at the
+//     most
+//   more (why no more men can be hired now, "" nothing to say)
 //   effects (absent: the game tells of none).{title, text, items.i<k>.{label, text, level (1..3 draws men to the hero,
 //     -1..-3 keeps them away)}}: why as many men as there are offer to sail
 extern void TouchAdpCrew_State(aref ui, aref out);

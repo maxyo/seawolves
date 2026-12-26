@@ -280,7 +280,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 50,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -794,13 +795,16 @@
      "max": 50,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.no_buy>",
      "origin": 50,
      "reason": "",
      "summary": "-",
      "surface": "wood",
      "value": 0,
-     "zones": true
+     "zones": true,
+     "ceiling": 50,
+     "floor": 0,
+     "lessReason": ""
     },
     "list": {
      "cols": [

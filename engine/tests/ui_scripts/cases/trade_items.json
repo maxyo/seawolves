@@ -334,7 +334,8 @@
      "summary": "-",
      "surface": "wood",
      "value": 3,
-     "zones": true
+     "zones": true,
+     "lessReason": ""
     },
     "list": {
      "cols": [
@@ -926,7 +927,7 @@
      "max": 15,
      "min": 0,
      "moreLabel": "<trade.buy>",
-     "moreReason": "",
+     "moreReason": "<trade.limit>",
      "origin": 3,
      "reason": "",
      "steps": [
@@ -936,7 +937,10 @@
      "summary": "-",
      "surface": "wood",
      "value": 8,
-     "zones": true
+     "zones": true,
+     "ceiling": 15,
+     "floor": 0,
+     "lessReason": "<trade.limit>"
     },
     "list": {
      "cols": [
@@ -1147,6 +1151,129 @@
     "send QTY_OK_BUTTON press  @commerce:itemstrade:item:1:owner:1:role:0",
     "hold"
    ]
+  },
+  {
+   "name": "an item the window lets no one have: ours stays whole, the reason says why",
+   "like": 1,
+   "with": [
+    {"node": "QTY_INFO_SHIP_QTY", "type": "text", "label": "3", "index": -1},
+    {"node": "QTY_Result", "type": "text", "label": "", "index": -1},
+    {
+     "node": "QTY_EDIT",
+     "type": "edit",
+     "value": "0",
+     "index": -1,
+     "context": {"row": "commerce:itemstrade:item:1:owner:1:role:0", "take": "12", "give": "0"}
+    }
+   ],
+   "props": {
+    "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [{"icon": "weight", "v": "0,5"}],
+     "id": "commerce:itemstrade:item:1:owner:1:role:0",
+     "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm1"},
+     "name": "Лечебное зелье",
+     "sides": [
+      {"amount": "3", "off": false, "place": "<trade.yours>", "price": "75", "tone": "", "word": "<trade.sell>"},
+      {"amount": "12", "off": false, "place": "<trade.theirs>", "price": "150", "tone": "", "word": "<trade.buy>"}
+     ],
+     "text": "Восстанавливает здоровье."
+    },
+    "deal": {
+     "all": true,
+     "ceiling": 15,
+     "disabled": false,
+     "floor": 3,
+     "label": "<trade.yours>",
+     "lessLabel": "<trade.sell>",
+     "lessReason": "<trade.no_give>",
+     "max": 15,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "<trade.limit>",
+     "origin": 3,
+     "reason": "",
+     "steps": [1, 10],
+     "summary": "-",
+     "surface": "wood",
+     "value": 3,
+     "zones": true
+    },
+    "list": {
+     "cols": [
+      {"icon": "", "iconTone": "", "label": "<trade.yours>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.theirs>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_sell>", "sort": "", "sortable": true},
+      {"icon": "", "iconTone": "", "label": "<trade.head_buy>", "sort": "", "sortable": true}
+     ],
+     "empty": "<trade.empty>",
+     "filters": [{"label": "<common.all>", "selected": true}, {"label": "<trade.yours>", "selected": false}],
+     "foot": "",
+     "footIcon": "food",
+     "quick": "",
+     "rows": [
+      {
+       "cells": ["3", "12", {"bold": true, "text": "75", "tone": ""}, {"bold": true, "text": "150", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:1:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm1"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Лечебное зелье",
+       "quick": false,
+       "reason": "",
+       "selected": true
+      },
+      {
+       "cells": ["0", "4", {"bold": true, "text": "160", "tone": ""}, {"bold": true, "text": "320", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:2:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm2"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Эликсир",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["20", "60", {"bold": true, "text": "8", "tone": ""}, {"bold": true, "text": "16", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:3:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm3"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Свинцовые пули",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      },
+      {
+       "cells": ["1", "1", {"bold": true, "text": "600", "tone": ""}, {"bold": true, "text": "1200", "tone": ""}],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:4:owner:1:role:0",
+       "image": {"kind": "item", "texture": "atlas:ITEMS_9/itm4"},
+       "meta": "",
+       "metaTone": "",
+       "name": "Строевой пистоль",
+       "quick": false,
+       "reason": "",
+       "selected": false
+      }
+     ]
+    },
+    "primary": {"busy": false, "disabled": true, "label": "<trade.buy>", "reason": "", "sub": ""},
+    "stats": [
+     {"icon": "weight", "preview": "34 / 120", "previewTone": "neutral", "value": "34 / 120"},
+     {"icon": "money", "tone": "gold", "value": "1 500"}
+    ],
+    "subject": {"label": "Шарль де Мор", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Торговля предметами"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["deal commerce:itemstrade:item:1:owner:1:role:0 3..15 answer 3"]
   }
  ]
 }

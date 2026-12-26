@@ -259,7 +259,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 40,
-     "zones": true
+     "zones": true,
+     "ceiling": 65,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {
@@ -594,7 +596,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 50,
-     "zones": true
+     "zones": true,
+     "ceiling": 65,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {
@@ -916,7 +920,9 @@
      "steps": [1, 10],
      "summary": "-",
      "value": 35,
-     "zones": true
+     "zones": true,
+     "ceiling": 65,
+     "moreReason": "<trade.limit>"
     },
     "rows": [
      {
@@ -986,6 +992,82 @@
     "send QTY_OK_BUTTON press  @1:0",
     "hold"
    ]
+  },
+  {
+   "name": "more men aboard than the ship is meant for, as many as it takes: no more are promised",
+   "like": 0,
+   "with": [{"node": "CREW_QTY", "type": "text", "label": "325", "index": -1}],
+   "game": {"NullCharacter.TavernBak.Hero.Quantity": 325},
+   "props": {
+    "heads": [{"sub": "Аделина", "title": "<crew.on_ship>"}, {"sub": "", "title": "<crew.in_tavern>"}],
+    "notes": [{"icon": "money", "text": "Содержание корабля: 160"}],
+    "price": "23",
+    "primary": {"busy": false, "disabled": true, "label": "<crew.fire>", "reason": "", "sub": ""},
+    "q": {
+     "all": true,
+     "ceiling": 325,
+     "disabled": false,
+     "label": "<crew.on_ship>",
+     "lessLabel": "<crew.fire>",
+     "max": 350,
+     "min": 0,
+     "moreLabel": "<crew.hire>",
+     "moreReason": "<crew.full>",
+     "origin": 325,
+     "steps": [1, 10],
+     "summary": "-",
+     "value": 325,
+     "zones": true
+    },
+    "rows": [
+     {
+      "cells": [
+       {"bar": 0, "kind": "", "sub": "<crew.least> 9, <crew.most> 260", "text": "325", "tone": "danger"},
+       {"bar": 0, "kind": "", "sub": "", "text": "25", "tone": ""}
+      ],
+      "icon": "crew",
+      "k": "<crew.title>"
+     },
+     {
+      "cells": [
+       {"bar": 71, "kind": "crew", "sub": "", "text": "опытные", "tone": ""},
+       {"bar": 22, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "sail-full",
+      "k": "Матросы"
+     },
+     {
+      "cells": [
+       {"bar": 34, "kind": "crew", "sub": "", "text": "салаги", "tone": ""},
+       {"bar": 30, "kind": "crew", "sub": "", "text": "салаги", "tone": ""}
+      ],
+      "icon": "cannon",
+      "k": "Канониры"
+     },
+     {
+      "cells": [
+       {"bar": 18, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""},
+       {"bar": 12, "kind": "crew", "sub": "", "text": "неопытные", "tone": ""}
+      ],
+      "icon": "swords",
+      "k": "Солдаты"
+     },
+     {
+      "cells": [
+       {"bar": 62, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""},
+       {"bar": 55, "kind": "brass", "sub": "", "text": "Хорошая", "tone": ""}
+      ],
+      "icon": "morale",
+      "k": "<ship.morale>"
+     }
+    ],
+    "stats": [{"icon": "money", "tone": "gold", "value": "500"}],
+    "subject": {"label": "Аделина", "list": false, "next": true, "prev": false, "sub": "1 <common.of> 2"},
+    "title": "Таверна"
+   },
+   "modals": [],
+   "events": [],
+   "calls": ["deal 1:0 0..325 answer 325"]
   }
  ]
 }

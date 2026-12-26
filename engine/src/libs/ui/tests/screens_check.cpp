@@ -1620,9 +1620,9 @@ static void Crew(const std::string &models)
     // hirecrew.json: 40 on the ship, 25 in the tavern, 23 a man; the window started from 40 (the game's
     // TavernBak). The amount goes to the game (hirecrew.c ChangeQTY_EDIT clamps it and sets it on both crews); the
     // screen shows what the game answered, not a limit or a cost of its own.
-    Expect(crew_q()["value"] == 40 && crew_q()["origin"] == 40 && crew_q()["min"] == 0 &&
-               !crew_q().contains("moreReason") && surface.errors.empty(),
-           "the hire opens on the pivot, with no reason of ours: " + crew_q().dump());
+    Expect(crew_q()["value"] == 40 && crew_q()["origin"] == 40 && crew_q()["min"] == 0 && crew_q()["ceiling"] == 65 &&
+               surface.errors.empty(),
+           "the hire opens on the pivot, every man of the tavern within reach: " + crew_q().dump());
     InterfaceModel model = Load(models, "hirecrew.json");
     surface.commands.clear();
     router.OnEvent({"crew", "commit", "60"});
@@ -4003,7 +4003,8 @@ static void SailEmblem(const std::string &models)
     Expect(emblems.size() == 32 && emblems[0]["selected"] == true && emblems[1]["applied"] == true &&
                emblems[0]["texture"] == "ships/gerald/pir2",
            "emblems with their textures, the chosen one and the one on the sails");
-    Expect(surface.props["title"] == "Выбрать символику на парус" && surface.props["stats"][0]["value"] == "12\u202f480",
+    Expect(surface.props["title"] == "Выбрать символику на парус" &&
+               surface.props["stats"][0]["value"] == "12\u202f480",
            "the game's caption and the hero's money");
     Expect(surface.props["primary"]["label"] == "<sails.apply>" && surface.props["primary"]["sub"] == "1\u202f250" &&
                surface.props["primary"]["disabled"] == false,

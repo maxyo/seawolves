@@ -81,6 +81,9 @@
   на экране.
 - Торговля, наём, обмен: крупное число — сколько будет у нас после сделки, поэтому «−» его уменьшает, а «+»
   увеличивает; над ним сделка с её количеством («Продать 1»). Край ползунка, где брать нечего, не загорается.
+- Торговля, наём, обмен командой: «Купить», «Взять», «Нанять» обещают столько, сколько и вправду можно, а у
+  остановившегося «+» или «−» есть причина: нет места в трюме, не хватает денег, команда полна, это нельзя отдать,
+  здесь это не продают.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -414,6 +417,9 @@
   on the screen.
 - Trade, hire and exchange: the large number is what we will hold after the deal, so «−» lowers it and «+» raises it;
   over it stands the deal with its amount ("Sell 1"). An end of the slider with nothing to take stays dim.
+- Trade, hire and the exchange of crews: «Buy», «Take» and «Hire» promise as much as can really be had, and a «+» or
+  «−» that goes no further says why: no room in the hold, not enough money, the crew is full, this cannot be given
+  away, not sold here.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.

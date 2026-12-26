@@ -215,3 +215,59 @@ TEST_CASE("a widget action of an earlier opening is refused with the reason")
             "made on an earlier opening of the interface");
     REQUIRE(std::string(storm::mobile::ActionMisdirected(press, "items", 7)) == "another interface is open");
 }
+
+// The amount window of the games' trade scripts (ChangeQTY_EDIT): the field keeps the way it was given until a zero,
+// and holds what the window made of the amount asked, without its sign.
+TEST_CASE("the reach of an amount window is what its script leaves of either side, and the window ends as it was")
+{
+    struct Window
+    {
+        int most_taken, most_given;
+        std::string field = "3"; // left giving three
+        bool giving = true;
+        storm::mobile::ActionOutcome Offer(const std::string &text)
+        {
+            int amount = std::stoi(text);
+            giving = amount != 0 && (giving || amount < 0);
+            amount = std::min(std::abs(amount), giving ? most_given : most_taken);
+            field = std::to_string(amount);
+            return {};
+        }
+    };
+    storm::ui::Action ask;
+    ask.node = "QTY_EDIT";
+    ask.verb = "reach";
+    ask.value = "79,19";
+    ask.guard = "row";
+    ask.opening = 3;
+    storm::mobile::AmountReach reach;
+    // -5: the games' storages leave a negative amount where the hold of the other side is over its limit
+    for (const auto &[taken, given] : {std::pair(27, 0), std::pair(0, 19), std::pair(100, 100), std::pair(4, -5)})
+    {
+        Window window{taken, given};
+        const auto outcome = storm::mobile::AskReach(
+            ask, [&](const std::string &text) { return window.Offer(text); }, [&] { return std::stoi(window.field); },
+            reach);
+        REQUIRE(outcome.state == storm::mobile::ActionOutcome::Applied);
+        CHECK(reach.take == std::min(taken, 79));
+        CHECK(reach.give == std::clamp(given, 0, 19));
+        CHECK((window.field == "0" && !window.giving));
+        CHECK((reach.node == "QTY_EDIT" && reach.row == "row" && reach.opening == 3));
+    }
+
+    // A field that refuses keeps the last answer and says why; so does an ask that is no pair of amounts.
+    const auto refused = storm::mobile::AskReach(
+        ask,
+        [](const std::string &) {
+            return storm::mobile::ActionOutcome{storm::mobile::ActionOutcome::Refused, "locked"};
+        },
+        [] { return 1; }, reach);
+    CHECK((refused.reason == "locked" && reach.take == 4));
+    for (const char *wrong : {"", "79", "79,", "-1,2", "1,2,3"})
+    {
+        ask.value = wrong;
+        CHECK(storm::mobile::AskReach(
+                  ask, [](const std::string &) { return storm::mobile::ActionOutcome(); }, [] { return 1; }, reach)
+                  .state == storm::mobile::ActionOutcome::Refused);
+    }
+}

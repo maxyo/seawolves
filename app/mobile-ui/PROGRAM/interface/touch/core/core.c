@@ -69,8 +69,8 @@ native string UiUnpad(string text);
 native string UiFill(string text, string argument);
 
 // The open deal of a quantity control, the amount the game answers until the player presses its button: spec {key,
-// element, origin, other, low, high, answer (our side as the game holds it now), cutReason, more, less (string keys),
-// disabled, reason, commit, offer (the event each move raises with the change asked)}; out {value, change, button
+// element, origin, other, low, high, answer (our side as the game holds it now), moreReason, lessReason (said when the
+// game holds less or more than was asked, "" nothing), more, less (string keys), disabled, reason, commit, offer (the event each move raises with the change asked)}; out {value, change, button
 // (absent while the amount is unchanged)}.
 native void UiDeal(aref spec, aref out);
 
