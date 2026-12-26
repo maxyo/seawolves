@@ -431,6 +431,14 @@
 - Телефон, карта: у колонии, цен которой герой не знает, больше не стоят ядра среди выгодных товаров; «Торговля»
   остаётся первой вкладкой, неяркой, и говорит почему; числа в сведениях о городе разделены по тысячам.
 - Телефон, трюм: вес до и после сброса показан, только если он меняется, и числа разделены по тысячам.
+- Телефон, Caribbean Legend: в окне команды снова можно нанять и уволить матросов — подтверждение не срабатывало.
+- Телефон, Caribbean Legend: выбор капитана при покупке и передаче корабля открывается, а не обрывается ошибкой.
+- Телефон, Caribbean Legend: в описании снарядов подписано, какой урон идёт по корпусу, команде и парусам.
+- Телефон, Caribbean Legend: в сундук и из сундука можно переложить любую сумму, а не только до 9 999.
+- Телефон, Caribbean Legend: сообщение игры на экранах героя и корабля открывается окном с кнопкой, а не полосой поперёк
+  экрана; у кандидата на пост показан навык этого поста (у штурмана — навигация), а не лучший клинок.
+- Телефон, обмен с кораблём: длинное имя корабля не режется над количеством.
+- Телефон, торговля и снаряжение: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
 
 **English**
 
@@ -882,6 +890,15 @@
 - Phone, map: a colony the hero has no prices of no longer lists cannonballs among the profitable goods; «Trade» stays
   the first tab, dim, and says why; the town's figures are grouped by thousands.
 - Phone, hold: the load before and after a drop is shown only when it changes, with its figures grouped by thousands.
+- Phone, Caribbean Legend: sailors can be hired and dismissed again in the crew window; its confirm did nothing.
+- Phone, Caribbean Legend: choosing a captain while buying or handing over a ship opens instead of failing.
+- Phone, Caribbean Legend: a shot's description says which damage goes to the hull, the crew and the sails.
+- Phone, Caribbean Legend: any sum can be moved to and from a chest, not only up to 9,999.
+- Phone, Caribbean Legend: the game's notice on the hero and ship screens opens as a window with its button, not as a
+  strip across the screen; a candidate for a post shows that post's skill (navigation for a navigator), not the best
+  blade.
+- Phone, exchange with a ship: a long ship name is not cut above the amount.
+- Phone, trade and items: the right panel stays in an empty section, so the tabs no longer move from under the finger.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

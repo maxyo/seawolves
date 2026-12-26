@@ -825,7 +825,22 @@ int GetSkillValue(ref chr, string type, string skill)
 
 string GetSkillNameByIdx(int k)
 {
-	return "";
+	string skills[6] = {"", "Leadership", "FencingL", "Sailing", "Cannons", "Grappling"};
+	if (k > 5) return "";
+	return skills[k];
+}
+
+string JobByIdx(int k)
+{
+	string jobs[4] = {"navigator", "boatswain", "cannoner", "fighter"};
+	return jobs[k];
+}
+
+string GetSkillNameByJob(string job)
+{
+	if (job == "navigator") return "Sailing";
+	if (job == "boatswain") return "Grappling";
+	return "Cannons";
 }
 
 string GetOfficerTypeByNum(int slot)

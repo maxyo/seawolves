@@ -218,6 +218,24 @@ TEST_CASE("a widget action of an earlier opening is refused with the reason")
 
 // The amount window of the games' trade scripts (ChangeQTY_EDIT): the field keeps the way it was given until a zero,
 // and holds what the window made of the amount asked, without its sign.
+TEST_CASE("an amount is not held to the length a keyboard may type")
+{
+    using storm::mobile::FieldTakes;
+    storm::ui::Action offer;
+    offer.guard = "row";
+    offer.value = "-104813";
+    CHECK(FieldTakes(offer, 7, 5));
+    offer.value = "99999999999"; // no int
+    CHECK(!FieldTakes(offer, 11, 5));
+    offer.value = "12a456";
+    CHECK(!FieldTakes(offer, 6, 5));
+    CHECK(FieldTakes(offer, 6, -1));
+    offer.value = "104813";
+    offer.guard.clear(); // a name of digits
+    CHECK(!FieldTakes(offer, 6, 5));
+    CHECK(FieldTakes(offer, 6, 6));
+}
+
 TEST_CASE("the reach of an amount window is what its script leaves of either side, and the window ends as it was")
 {
     struct Window

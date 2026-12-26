@@ -326,6 +326,23 @@ std::string RichHeadLines(const std::vector<RichItem> &items, float scale)
     return heads;
 }
 
+std::string RichMarks(const std::vector<RichItem> &items)
+{
+    std::string marks;
+    int line = 0;
+    for (const auto &item : items)
+    {
+        if (const auto *icon = std::get_if<RichIcon>(&item))
+        {
+            const bool above = icon->back && line > 0 && icon->voffset * 2 > icon->height;
+            marks += (marks.empty() ? "" : ",") + std::to_string(above ? line - 1 : line) + ":" + icon->picture;
+        }
+        else if (std::holds_alternative<RichLineBreak>(item))
+            ++line;
+    }
+    return marks;
+}
+
 void AppendTextLine(std::string &text, bool &broken, std::string_view line)
 {
     bool ends = false;

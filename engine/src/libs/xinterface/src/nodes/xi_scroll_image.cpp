@@ -1607,7 +1607,7 @@ storm::mobile::ImageRef CXI_SCROLLIMAGE::MobileRowImage(ATTRIBUTES *list, int in
     if (!group || !picture) return {};
     return storm::mobile::AtlasReference(pPictureService, group, picture);
 }
-bool CXI_SCROLLIMAGE::MobileHireCrewGuard(const std::string &node, const std::string &guard) const
+bool CXI_SCROLLIMAGE::MobileHireCrewGuard(const std::string &guard) const
 {
     if (storm::android::mobileScreen != "hirecrew" || !m_nodeName || std::string_view(m_nodeName) != "SHIPS_SCROLL") return false;
     storm::mobile::OfficerListIdentity state; std::vector<MobileWidget> rows;
@@ -1615,7 +1615,7 @@ bool CXI_SCROLLIMAGE::MobileHireCrewGuard(const std::string &node, const std::st
     auto *character = static_cast<VDATA *>(core.GetScriptVariable("refCharacter"));
     if (!storm::mobile::HireCrewBoundOwner(core.Entity_GetAttributeClass(g_idInterface, m_nodeName),
         character ? character->GetAClass() : nullptr)) return false;
-    return storm::mobile::HireCrewQuantityGuard(storm::android::mobileScreen, node, m_mobileOwners, state, rows, guard);
+    return storm::mobile::HireCrewQuantityGuard(storm::android::mobileScreen, m_mobileOwners, state, rows, guard);
 }
 bool CXI_SCROLLIMAGE::MobileApply(const storm::ui::Action &action)
 {

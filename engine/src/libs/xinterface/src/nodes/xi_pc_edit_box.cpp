@@ -2,6 +2,7 @@
 
 #include "string_compare.hpp"
 #include "platform/jni_text.hpp"
+#include "../mobile_action_frame.hpp"
 #include "xi_image.h"
 #include "xi_util.h"
 #include <stdio.h>
@@ -460,7 +461,7 @@ bool CXI_PCEDITBOX::MobileApply(const storm::ui::Action &action)
 {
     const std::string &value=action.value;
     if(action.verb!="edit" || action.index!=-1 || !m_bUse || m_bLockedNode || m_bLockStatus || value.size()>4096 ||
-       (m_nMaxSize>=0 && utf8::Utf8StringLength(value.c_str())>m_nMaxSize))
+       !storm::mobile::FieldTakes(action, utf8::Utf8StringLength(value.c_str()), m_nMaxSize))
     {
         core.Trace("Interface: %s refused the text '%s' (locked, hidden or longer than %d)", m_nodeName, value.c_str(), m_nMaxSize);
         return false;

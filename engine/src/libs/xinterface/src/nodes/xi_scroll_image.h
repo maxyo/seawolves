@@ -48,7 +48,7 @@ class CXI_SCROLLIMAGE : public CINODE
 #ifdef STORM_TOUCH_UI
     void MobileCollect(std::vector<MobileWidget> &widgets) const override;
     bool MobileApply(const storm::ui::Action &action) override;
-    bool MobileHireCrewGuard(const std::string &node, const std::string &guard) const;
+    bool MobileHireCrewGuard(const std::string &guard) const;
     // Alchemy's recipe scroll: whether it is still animating, and selecting an image the way a
     // tap does (the node becomes current, the script is told).
     bool MobileMoving() const { return m_bDoMove; }

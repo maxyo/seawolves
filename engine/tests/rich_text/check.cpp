@@ -174,6 +174,15 @@ TEST_CASE("rich_text.heads")
     CHECK(RichHeadLines(Parse(""), 1.0f).empty());
 }
 
+TEST_CASE("rich_text.marks")
+{
+    // Caribbean Legend writes an icon after the break of the line it stands on and lifts it there
+    CHECK(RichMarks(Parse("Damage:\\n  x1.8\\n[icon:group=G,pic=Hull,voffset=16,width=28,height=28,layer=back]  x0.4\\n"
+                          "[icon:group=G,pic=Crew,voffset=16,width=28,height=28,layer=back]")) == "1:Hull,2:Crew");
+    CHECK(RichMarks(Parse("a\n[icon:group=G,pic=P,width=8,height=8] b")) == "1:P");
+    CHECK(RichMarks(Parse("a\nb")).empty());
+}
+
 TEST_CASE("rich_text.lines")
 {
     std::string text;

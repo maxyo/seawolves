@@ -475,7 +475,7 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	aref row = TouchLib_Item(out, "rows", open);
 	object deal = {row = open, edit = UiOffers(TouchLegLib_Edit(model), "edit"), confirm = false, reason = "",
 	               title = TouchLegLib_Label(model, "QTY_CAPTION"),
-	               text = TouchLegLib_Label(model, "QTY_GOODS_INFO")};
+	               text = TouchLegLib_MarkedText(model, "QTY_GOODS_INFO")};
 	if (sti(data.goods))
 	{
 		aref place = TouchLegTrade_At(open);

@@ -60,13 +60,15 @@ void TouchLegLib_Next(aref ui, aref model, aref out)
 // CONFIRM_WINDOW_MB_YES/NO with CONFIRM_WINDOW_STRINGS, CONFIRM_EXIT_YES/NO with CONFIRM_EXIT_TEXT (whose "no"
 // caption is not the answer's), CONFIRM_YES/NO with CONFIRM_TEXT, a notice CONFIRM_YES1 with CONFIRM_TEXT (one answer,
 // no "no"), the popup a later game's scripts make over any window (OK_ / CANCEL_BUTTON_CONFIRMATION_POPUP with
-// TEXT_ or RICH_TEXT_CONFIRMATION_POPUP). False while none is open.
+// TEXT_ or RICH_TEXT_CONFIRMATION_POPUP) and its notice (OK_BUTTON_ERROR with TEXT_ERROR, one answer). False while none
+// is open.
 bool TouchLegLib_Question(aref model, aref out)
 {
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_WINDOW_MB_YES", "CONFIRM_WINDOW_MB_NO", "CONFIRM_WINDOW_STRINGS", true)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_EXIT_YES", "CONFIRM_EXIT_NO", "CONFIRM_EXIT_TEXT", false)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_YES", "CONFIRM_NO", "CONFIRM_TEXT", true)) return true;
 	if (TouchLegLib_QuestionOf(model, out, "CONFIRM_YES1", "", "CONFIRM_TEXT", true)) return true;
+	if (TouchLegLib_QuestionOf(model, out, "OK_BUTTON_ERROR", "", "TEXT_ERROR", true)) return true;
 	string popupText = "TEXT_CONFIRMATION_POPUP";
 	if (CheckAttribute(model, "RICH_TEXT_CONFIRMATION_POPUP")) popupText = "RICH_TEXT_CONFIRMATION_POPUP";
 	return TouchLegLib_QuestionOf(model, out, "OK_BUTTON_CONFIRMATION_POPUP", "CANCEL_BUTTON_CONFIRMATION_POPUP", popupText, true);
@@ -108,6 +110,48 @@ string TouchLegLib_Label(aref model, string node)
 	if (node == "") return "";
 	if (!CheckAttribute(model, node)) return "";
 	return model.(node).label;
+}
+
+// What a picture inside a game's text stands for, in our words; "" for one that only adorns it.
+string TouchLegLib_MarkWord(string picture)
+{
+	object words = {Hull = "ship.hull", Crew = "ship.crew", Sails = "ship.sails"};
+	if (CheckAttribute(&words, picture)) return UiText(words.(picture));
+	return "";
+}
+
+// The text of an optional node with the word of each picture at the head of the line it marks (context.marks:
+// "<line>:<picture>,…").
+string TouchLegLib_MarkedText(aref model, string node)
+{
+	string text = TouchLegLib_Label(model, node);
+	if (!CheckAttribute(model, node + ".context.marks")) return text;
+	string marks = model.(node).context.marks + ",";
+	object words;
+	int from = 0;
+	while (from < strlen(marks))
+	{
+		int end = findSubStr(marks, ",", from);
+		int colon = findSubStr(marks, ":", from);
+		if (colon < 0 || colon > end) UiError("the pictures of " + node + ": " + marks);
+		string line = "l" + TouchLib_Cut(marks, from, colon);
+		words.(line) = TouchLegLib_MarkWord(TouchLib_Cut(marks, colon + 1, end));
+		from = end + 1;
+	}
+	string out = "";
+	from = 0;
+	for (int k = 0; from <= strlen(text); k++)
+	{
+		end = findSubStr(text, TouchLib_Newline(), from);
+		if (end < 0) end = strlen(text);
+		string said = TouchLib_Cut(text, from, end);
+		string id = "l" + k;
+		if (CheckAttribute(&words, id)) { if (words.(id) != "") said = words.(id) + " " + TouchLib_Trim(said); }
+		if (k > 0) out += TouchLib_Newline();
+		out += said;
+		from = end + 1;
+	}
+	return out;
 }
 
 // The window's title: its TITLE, else the caption STR_TITLE of its header part (Caribbean Legend's).
@@ -759,6 +803,8 @@ void TouchLegLib_ShipSkills(aref model, string table, aref out)
 	{
 		aref cell = GetAttributeN(pictures, k);
 		string column = GetAttributeName(cell);
+		// Caribbean Legend's tables have a column more than the game has ship skills
+		if (!CheckAttribute(cell, "images.i0.image")) { if (CheckAttribute(values, column)) { if (values.(column).text == "") continue; } }
 		if (!CheckAttribute(cell, "images.i0.image") || !CheckAttribute(values, column))
 			UiError("the captain's skill table " + table + " names no skill in its column " + column);
 		string skill = cell.images.i0.image;

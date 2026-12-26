@@ -19,7 +19,8 @@
     ],
     "popup": [
       ["OK_BUTTON_CONFIRMATION_POPUP", "button"], ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"],
-      ["TEXT_CONFIRMATION_POPUP", "text"], ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
+      ["TEXT_CONFIRMATION_POPUP", "text"], ["RICH_TEXT_CONFIRMATION_POPUP", "text"],
+      ["OK_BUTTON_ERROR", "button"], ["TEXT_ERROR", "text"]
     ],
     "qty-window": [
       ["QTY_EDIT", "edit"], ["QTY_OK_BUTTON", "button"], ["QTY_CANCEL_BUTTON", "button"], ["QTY_ADD_BUTTON", "button"],
@@ -596,6 +597,11 @@
       "file": "interface/touch/lineages/legacy/skill_post.c",
       "set": "legacy",
       "requires": ["fn:GetSkillOfficerPost/1"],
+      "provides": ["adapter:skill_post"]
+    },
+    {
+      "file": "interface/touch/lineages/cl/skill_post.c", "set": "caribbean_legend",
+      "requires": ["fn:JobByIdx/1", "fn:GetSkillNameByJob/1"],
       "provides": ["adapter:skill_post"]
     },
     {

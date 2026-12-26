@@ -63,9 +63,10 @@ string TouchLegCharacter_Window(aref model)
 	if (CheckAttribute(model, "REMOVE_ACCEPT_OFFICER") || CheckAttribute(model, "REMOVE_CANCEL_OFFICER")) return "remove";
 	if (CheckAttribute(model, "ACCEPT_ADD_OFFICER") || CheckAttribute(model, "CANCEL_ADD_OFFICER")) return "assign";
 	object asked;
-	if (TouchLegLib_Question(model, &asked)) return "remove"; // a later game asks it with its popup
 	if (CheckAttribute(model, "MSG_OK")) return "message";
-	return "";
+	if (!TouchLegLib_Question(model, &asked)) return ""; // a later game asks and tells with its popups
+	if (asked.no == "") return "message";
+	return "remove";
 }
 
 // The button of the open window "remove" that takes the officer off the post.
@@ -87,6 +88,11 @@ bool TouchLegCharacter_CloseWindow(aref model)
 	if (window == "remove" && TouchLegCharacter_Remover(model) != "REMOVE_ACCEPT_OFFICER")
 	{
 		UiSend(TouchLegLib_Reply(model, false), "press", "");
+		return true;
+	}
+	if (window == "message" && !CheckAttribute(model, "MSG_OK"))
+	{
+		UiSend(TouchLegLib_Reply(model, true), "press", "");
 		return true;
 	}
 	string node = cancels.(window);
@@ -348,6 +354,8 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 	{
 		out.message.title = TouchLib_Trim(TouchLegLib_Label(model, "MSG_WINDOW_CAPTION"));
 		out.message.text = TouchLib_Trim(TouchLegLib_Label(model, "MSG_WINDOW_TEXT"));
+		object asked;
+		if (!CheckAttribute(model, "MSG_OK") && TouchLegLib_Question(model, &asked)) out.message.text = TouchLib_Trim(TouchLegLib_Text(model, asked.text));
 	}
 }
 

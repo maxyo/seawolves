@@ -2895,7 +2895,7 @@ storm::mobile::ActionOutcome XINTERFACE::MobileApplyAction(const storm::ui::Acti
         if (action.screen == "hirecrew") {
             auto *owner = find(find, m_pNodes, "SHIPS_SCROLL");
             still = owner && owner->m_nNodeType == NODETYPE_SCROLLIMAGE &&
-                    static_cast<CXI_SCROLLIMAGE *>(owner)->MobileHireCrewGuard(action.node, action.guard);
+                    static_cast<CXI_SCROLLIMAGE *>(owner)->MobileHireCrewGuard(action.guard);
         } else still = storm::mobile::CommerceQuantityGuard(action.screen, action.node, AttributesPointer, action.guard);
         if (!still) return refused("the guarded row changed");
     }
