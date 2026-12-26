@@ -400,4 +400,5 @@ class CINODE
     CXI_ToolTip *m_pToolTip;
 
     bool m_bMakeActionInDeclick;
+    bool m_bOncePerPress = false; // press_repeat.hpp
 };

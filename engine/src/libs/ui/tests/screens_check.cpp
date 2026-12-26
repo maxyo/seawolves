@@ -3190,7 +3190,7 @@ struct LauncherRun
                                                    {"hasGame", true},
                                                    {"result", {{"key", "textures_lowered"}, {"args", {1}}}}}));
         Expect(surface.props["notices"].size() == 1 && surface.props["notices"][0]["tone"] == Json("ok") &&
-                   surface.props["notices"][0]["text"] == Json("<settings.texture_quality>: <settings.texture_medium>"),
+                   surface.props["notices"][0]["text"] == Json("<settings.texture_quality>: <settings.texture_quality.v1>"),
                "and what it is now is said");
         router.SetState("launcher", LauncherState({{"phase", "ready"},
                                                    {"hasGame", true},

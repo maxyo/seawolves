@@ -210,10 +210,10 @@ elseif(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include("${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/script_vm/script_vm.cmake")
     storm_script_vm(storm_ui_script_vm)
     storm_mobile_ui_layer(storm_ui_scripts_layer "${CMAKE_BINARY_DIR}/mobile-ui-layer")
-    add_library(storm_ui_script_game STATIC tools/script_game.cpp ../ui_host/src/scripts/script_segments.cpp
+    add_library(storm_ui_script_game STATIC tools/script_game.cpp ../script_segments/src/script_segments.cpp
         ../ui_host/src/scripts/script_port.cpp ../xinterface/src/rich_text.cpp)
     add_dependencies(storm_ui_script_game storm_ui_scripts_layer)
-    target_include_directories(storm_ui_script_game PUBLIC ../ui_host/src/scripts)
+    target_include_directories(storm_ui_script_game PUBLIC ../ui_host/src/scripts ../script_segments/include)
     target_compile_definitions(storm_ui_script_game PRIVATE
         STORM_UI_SCRIPT_GAME="${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/ui_scripts/game"
         STORM_UI_SCRIPT_LAYER="${CMAKE_BINARY_DIR}/mobile-ui-layer"
@@ -262,7 +262,8 @@ elseif(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     storm_ui_check(text text_check.cpp)
     storm_ui_check(boundary boundary_check.cpp)
     # The application's pack, for the checks of the script screens' components.
-    file(GLOB_RECURSE storm_ui_app_design CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/design/*")
+    file(GLOB_RECURSE storm_ui_app_design CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/design/*"
+        "${STORM_MOBILE_UI}/../game-settings/settings.json")
     add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/app-pack/pack.json"
         COMMAND "${Python3_EXECUTABLE}" "${STORM_MOBILE_UI}/design/build.py" --pack "${CMAKE_BINARY_DIR}/app-pack"
                 --engine-root "${CMAKE_CURRENT_SOURCE_DIR}/../../.." DEPENDS ${storm_ui_app_design})

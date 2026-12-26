@@ -14,6 +14,7 @@
 #include <charconv>
 #include <chrono>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 
 namespace storm::ui_scripts
@@ -246,6 +247,7 @@ SegmentList ParseSegments(std::string_view text)
                 segment.screens.push_back(ParseScreen(screen, sets, segment.file, where));
             segment.set = entry.value("set", std::string());
             segment.replaces = entry.value("replaces", std::string());
+            segment.with = entry.value("with", std::string());
         }
         catch (const Json::exception &error)
         {
@@ -254,6 +256,10 @@ SegmentList ParseSegments(std::string_view text)
         if (segment.core &&
             (!segment.needs.empty() || !segment.uses.empty() || !segment.provides.empty() || !segment.set.empty()))
             throw std::runtime_error(where + ": a core segment cannot have requirements, contracts or a set");
+        if (!segment.with.empty() && (segment.core || !segment.uses.empty() || !segment.provides.empty() ||
+                                      !segment.binds.empty() || !segment.screens.empty()))
+            throw std::runtime_error(where + ": a segment that comes with one of the game's cannot be core or have "
+                                             "contracts, bindings or screens");
         if (!segment.set.empty() && (!parsed.sets.contains(segment.set) || segment.set == common))
             throw std::runtime_error(where + ": set " + segment.set +
                                      " is not a game's set (the common one's "
@@ -392,6 +398,28 @@ std::string Unbound(const GameSurface &surface, const storm::ui::ScriptScreen &b
 }
 } // namespace
 
+std::string Attacher::AttachOne(const Segment &segment, const GameSurface &surface)
+{
+    std::string reason;
+    for (const Requirement &requirement : segment.needs)
+        if (const std::string unmet = Unmet(surface, requirement); !unmet.empty())
+            reason += (reason.empty() ? "" : "; ") + requirement.text + ": " + unmet;
+    if (!reason.empty())
+        return reason;
+    switch (program_->Attach(segment.file.c_str()))
+    {
+    case storm::script::Attached::Yes:
+        break;
+    case storm::script::Attached::NoFile:
+        // The interface scripts are read from the installed application itself (its layer), which nothing trims: a
+        // file scripts.json names and it lacks is a broken build or installation.
+        return "is missing from the installed application";
+    case storm::script::Attached::NotCompiled:
+        return "does not compile (see the compile log)";
+    }
+    return {};
+}
+
 void Attacher::Attach(storm::script::Program &program)
 {
     if (!listed_)
@@ -427,30 +455,17 @@ void Attacher::Attach(storm::script::Program &program)
             in_set.insert(binding.window.capability);
     for (const Segment &segment : segments_)
     {
+        if (!segment.with.empty())
+            continue; // Loaded
         std::string reason;
-        for (const Requirement &requirement : segment.needs)
-            if (const std::string unmet = Unmet(surface, requirement); !unmet.empty())
-                reason += (reason.empty() ? "" : "; ") + requirement.text + ": " + unmet;
         for (const std::string &contract : segment.uses)
             if (!providers.contains(contract))
                 reason += (reason.empty() ? "" : "; ") + contract + ": no attached script provides it";
         if (reason.empty())
-            switch (program.Attach(segment.file.c_str()))
-            {
-            case storm::script::Attached::Yes:
-                break;
-            case storm::script::Attached::NoFile:
-                // The interface scripts are read from the installed app itself (the mobile-ui layer), which nothing
-                // trims: a file scripts.json names and the app lacks is a broken build or installation.
-                reason = "is missing from the installed app";
-                break;
-            case storm::script::Attached::NotCompiled:
-                reason = "does not compile (see the compile log)";
-                break;
-            }
+            reason = AttachOne(segment, surface);
         if (!reason.empty() && segment.core)
-            throw std::runtime_error("The touch interface's script " + segment.file + " " + reason +
-                                     ". Reinstall the app.");
+            throw std::runtime_error("The interface's script " + segment.file + " " + reason +
+                                     ". Reinstall the application.");
         if (!reason.empty())
         {
             off(segment, reason);
@@ -507,6 +522,43 @@ void Attacher::Attach(storm::script::Program &program)
     hooks_.attached(screens);
 }
 
+namespace
+{
+// Script files as the scripts and the list name them: either slash, any case.
+bool SameFile(std::string named, const std::string &listed)
+{
+    std::ranges::replace(named, '\\', '/');
+    return storm::iEquals(listed, named);
+}
+} // namespace
+
+void Attacher::Loaded(const std::string &loaded)
+{
+    if (!program_)
+        return;                         // the game's Main still runs: nothing is attached yet
+    std::optional<GameSurface> surface; // of the program with the segment in it
+    for (const Segment &segment : segments_)
+    {
+        if (segment.with.empty() || !SameFile(loaded, segment.with))
+            continue;
+        if (!surface)
+            surface = Probe(*program_, hooks_.file_exists);
+        if (const std::string reason = AttachOne(segment, *surface); reason.empty())
+            spdlog::info("UI script {} is attached with {}", segment.file, segment.with);
+        else
+            spdlog::error("UI script {} is off: {}", segment.file, reason);
+    }
+}
+
+void Attacher::Unloaded(const std::string &unloaded)
+{
+    if (program_)
+        for (const Segment &segment : segments_)
+            if (!segment.with.empty() && SameFile(unloaded, segment.with))
+                program_->Detach(segment.file.c_str());
+    hooks_.unloaded(unloaded);
+}
+
 void Attacher::Released()
 {
     program_ = nullptr;
@@ -515,8 +567,6 @@ void Attacher::Released()
 
 bool Attacher::Ours(const std::string &file) const
 {
-    std::string named = file;
-    std::ranges::replace(named, '\\', '/');
-    return std::ranges::any_of(segments_, [&](const Segment &segment) { return storm::iEquals(segment.file, named); });
+    return std::ranges::any_of(segments_, [&](const Segment &segment) { return SameFile(file, segment.file); });
 }
 } // namespace storm::ui_scripts

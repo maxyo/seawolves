@@ -87,7 +87,8 @@ uint32_t SetOption(VS_STACK *stack)
 }
 
 // <object>.<option>: kind, min, max, default, value (what runs), kept, start (1: taken at the next start) and for a
-// toggle or a choice its values in order, choices.v0, v1, ... The game's options in the table's order.
+// toggle or a choice its values in order, choices.v0, v1, ..., each with its `allowed` (0: this device does not draw
+// it). The game's options in the table's order.
 uint32_t ListOptions(VS_STACK *stack)
 {
     auto *reference = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetReference();
@@ -115,8 +116,12 @@ uint32_t ListOptions(VS_STACK *stack)
         {
             ATTRIBUTES &choices = row.CreateAttribute("choices");
             for (size_t i = 0; i < option.choices.size(); ++i)
-                choices.SetAttributeUseDword(("v" + std::to_string(i)).c_str(),
-                                             static_cast<uint32_t>(option.choices[i]));
+            {
+                const std::string choice = "v" + std::to_string(i);
+                choices.SetAttributeUseDword(choice.c_str(), static_cast<uint32_t>(option.choices[i]));
+                choices.GetAttributeClass(choice)->SetAttributeUseDword(
+                    "allowed", GraphicsOptionAllowed(option, option.choices[i]));
+            }
         }
     }
     return IFUNCRESULT_OK;

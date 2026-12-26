@@ -158,6 +158,13 @@ struct Settings
     // The player's own warmth (-1 cool .. +1 warm) and saturation (1 as it is) over the grade: a game's options.
     float grade_temperature = 0.0f;
     float grade_saturation = 1.0f;
+    // The player's own tone of the finished picture, a game's options: light in stops, contrast about mid grey (an
+    // S-curve's exponent), then the output ramp gain * x^(1 / gamma) + offset.
+    float grade_exposure = 0.0f;
+    float grade_contrast = 1.0f;
+    float grade_gamma = 1.0f;
+    float grade_gain = 1.0f;
+    float grade_offset = 0.0f;
     bool bloom = false;
     uint8_t bloom_downscale = 4;   // 2 = bloom chain starts at half, 4 = at quarter resolution
     uint8_t bloom_levels = 4;      // dual-filter down/up steps (1..6)

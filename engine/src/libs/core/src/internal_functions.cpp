@@ -1494,7 +1494,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         name.Copy(pV);
         name.Get(pChar);
         pV = SStack.Push();
-        if (BC_LoadSegment(pChar))
+        if (LoadGameSegment(pChar))
             pV->Set(1);
         else
             pV->Set(0);

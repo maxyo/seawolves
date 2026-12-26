@@ -94,12 +94,11 @@ Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each
   has no links to the game.
 - **Texture processing** (Settings → Sound & graphics): Normal maps, Parallax and Texture upscaling ×2, off by
   default. The phone makes them from your game files.
-- **Desktop graphics** are not presets but an option per renderer feature, full quality by default, kept per game in
-  its `engine.ini` of the player's settings folder. F8 opens the settings screen over the game in every game (the title
-  menu, land, sea, the game's own screens): each option with its values in the game's language, those taken at the
-  next start marked, those this computer cannot draw greyed with the reason; a change is drawn at once and kept in that
-  `engine.ini`. Mouse and keyboard (arrows, Enter, Space); F8 or Escape closes it, the game's time stands still
-  while it is open. The list: [engine/README.md](engine/README.md#graphics-options).
+- **Desktop graphics** are not presets but an option per renderer feature, full quality by default, kept per game in its
+  `engine.ini` of the player's settings folder. In To Each His Own and Caribbean Legend they are rows of the game's own
+  options screen: a change is drawn at once, "Cancel" takes it back, those taken at the next start say so, those this
+  computer cannot draw are grey with the reason. In any other game: that `engine.ini`. The list:
+  [engine/README.md](engine/README.md#graphics-options).
 
 <details>
 <summary>Verifying the download</summary>
@@ -155,6 +154,7 @@ files. More in [CONTRIBUTING.md](CONTRIBUTING.md), the [application guide](app/t
 |---|---|
 | `app/android/` | the Android shell: launcher, game import, the game activity |
 | `app/mobile-ui/` | the touch interface and its scripts |
+| `app/game-settings/` | our settings and their words; the rows added to the games' own options screens |
 | `app/script-patches/` | fixes to the game's scripts, as diffs |
 | `app/tools/android/`, `app/tests/` | packaging, release tools, checks |
 | `engine/` | the native engine: C++, the renderer and its shaders, tests and tools |

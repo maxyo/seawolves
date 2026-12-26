@@ -72,20 +72,19 @@ with tempfile.TemporaryDirectory(prefix='storm-script-patches-') as work:
     def only(platform):
         return {fix['id'] for fix in source['fixes'] if fix.get('platforms') == [platform]}
 
-    android_only, desktop_only = only('android'), only('desktop')
-    shared = {fix['id'] for fix in source['fixes']} - android_only - desktop_only
+    android_only = only('android')
+    shared = {fix['id'] for fix in source['fixes']} - android_only
     assert android_only and android_fixes == shared | android_only, android_fixes ^ (shared | android_only)
-    assert desktop_only and desktop_fixes == shared | desktop_only, desktop_fixes ^ (shared | desktop_only)
+    assert desktop_fixes == shared, desktop_fixes ^ shared
 
     def targets(fixes):
         return {path.lower() for fix in source['fixes'] if fix['id'] in fixes for path in fix['targets']}
 
     assert android_targets == targets(shared | android_only), android_targets ^ targets(shared | android_only)
-    assert desktop_targets == targets(shared | desktop_only), desktop_targets ^ targets(shared | desktop_only)
-    assert not any(name.endswith(('option_sl.c.patch', 'encounters_map.c.patch')) for name in desktop_files)
-    assert not any(name.endswith('option_screen.c.patch') for name in files)
+    assert desktop_targets == targets(shared), desktop_targets ^ targets(shared)
+    assert not any(name.endswith('option_sl.c.patch') for name in desktop_files)
     print('PASS layers: Android', len(android_fixes), 'fixes, desktop', len(desktop_fixes), '; Android only:',
-          ', '.join(sorted(android_only)), '; desktop only:', ', '.join(sorted(desktop_only)))
+          ', '.join(sorted(android_only)))
     manifest = json.loads(files['manifest.json'])
     assert set(manifest) == set(files) - {'manifest.json'}, 'manifest must cover every layer file'
     assert b'no game files are included' in notice

@@ -1,4 +1,5 @@
 #pragma once
+#include "picture_tone.hpp"
 #include "texture_pixels.hpp"
 #include "text_layout.hpp"
 
@@ -431,7 +432,8 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
 
     virtual bool IsInsideScene() = 0;
     virtual char *GetTipsImage() = 0;
-    virtual void SetColorParameters(float fGamma, float fBrightness, float fContrast) = 0;
+    // The scene's tone a game's options set; the interface over it stays as it is. Live, on any preset.
+    virtual void SetPictureTone(const PictureTone &tone) = 0;
 
     virtual void DrawSphere(const glm::vec3 &vPos, float fRadius, uint32_t dwColor) = 0;
     virtual void DrawEllipsoid(const glm::vec3 &vPos, float a, float b, float c, float ay, uint32_t dwColor) = 0;

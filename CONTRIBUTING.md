@@ -93,7 +93,7 @@ GPL-3.0 in [sd-teho-public](https://github.com/storm-devs/sd-teho-public). The r
   a machine translation is acceptable if you say so, and a native speaker's correction is always welcome.
 - A change players will notice gets a line in [CHANGELOG.md](CHANGELOG.md), in Russian and in English.
 - By contributing you agree that your work is licensed as the part of the tree it goes into: GPL-3.0-only under
-  `engine/`, `app/mobile-ui/PROGRAM/` and `app/script-patches/`, GPL-3.0-or-later elsewhere ([NOTICE](NOTICE)).
+  `engine/`, `app/mobile-ui/PROGRAM/`, `app/game-settings/` and `app/script-patches/`, GPL-3.0-or-later elsewhere ([NOTICE](NOTICE)).
 
 The [code of conduct](CODE_OF_CONDUCT.md) applies to all project spaces. Security problems are reported
 privately: [SECURITY.md](SECURITY.md).

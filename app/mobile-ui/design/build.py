@@ -38,6 +38,8 @@ import plates
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "tools/android"))
+import game_settings_assets  # noqa: E402
 PROGRAM = HERE.parent / "PROGRAM"  # the interface scripts the engine attaches to the game's program
 DEFAULT_PACK = REPO / "build" / "ui-pack"
 REF = re.compile(r"@\{([A-Za-z][A-Za-z0-9_.]*)(?:/([0-9.]+))?(?:\|([a-z]+))?\}")
@@ -386,6 +388,10 @@ STRING_KEY_IN_SCRIPT = re.compile(r"""\bUiText\(\s*"([^"]+)"\s*\)""")
 STRING_KEY_IN_ALERT = re.compile(r"""\bui::alert\(\s*"([^"]+)"\s*\)""")
 
 
+# game-settings/settings.json names a language as the games do.
+SETTINGS_LANGUAGES = {"russian": "ru", "english": "en", "german": "de", "french": "fr", "spanish": "es", "italian": "it"}
+
+
 def load_strings(engine_root, check_engine=True):
     """UI strings: strings/<lang>.json, one flat {key: text} table per shipped language.
     Every language must define exactly the same keys, and every key a template (tr('key'))
@@ -397,6 +403,11 @@ def load_strings(engine_root, check_engine=True):
     if not tables:
         raise DesignError("strings/: no language tables")
     problems = []
+    # The settings the desktop shows too, under the keys game-settings/README.md lists.
+    for language, table in game_settings_assets.texts(game_settings_assets.load(game_settings_assets.ROOT)).items():
+        own = tables[SETTINGS_LANGUAGES[language]]
+        problems += [f"strings/{SETTINGS_LANGUAGES[language]}.json: '{key}' is a key of game-settings/settings.json" for key in sorted(own.keys() & table.keys())]
+        own.update(table)
     keys = set().union(*(table.keys() for table in tables.values()))
     for language, table in tables.items():
         for key in sorted(keys - table.keys()):

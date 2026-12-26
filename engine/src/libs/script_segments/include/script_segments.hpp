@@ -1,5 +1,6 @@
-// The touch interface's script segments: the list the pack gives (scripts.json), what the game's program offers
-// (GameSurface), and attaching the segments to every program the game runs. See ../../README.md.
+// The interface scripts attached to a game's program (the touch interface's, or the desktop's settings in the game's
+// own options screen): their list (scripts.json), what the game's program offers (GameSurface), and attaching the
+// segments to every program the game runs. See ../README.md.
 #pragma once
 
 #include "script_program.hpp"
@@ -38,7 +39,7 @@ struct Requirement
 struct Segment
 {
     std::string file; // below the program directory
-    // Without it the touch interface cannot work: a failure stops the start. Any other segment that fails is left
+    // Without it the interface cannot work: a failure stops the start. Any other segment that fails is left
     // out with its screens, loudly.
     bool core = false;
     std::vector<Requirement> needs;
@@ -64,6 +65,9 @@ struct Segment
     // The adapter set the segment is of ("" the common one, `base`), and the segment of the set's base it stands
     // for ("" none: it adds to the base).
     std::string set, replaces;
+    // A segment of the game's: this one is attached when a script loads it and goes with it, so it may name what only
+    // that segment has. "" from the program's start to its end.
+    std::string with;
 };
 
 // The pack's segment list and its adapter sets: a set names its base ("" for the common set, which has none).
@@ -102,7 +106,7 @@ class Attacher final : public storm::script::Attacher
   public:
     struct Hooks
     {
-        std::function<std::string()> read_list;                                     // scripts.json of the pack
+        std::function<std::string()> read_list;                                     // scripts.json
         std::function<bool(const std::string &)> file_exists;                       // a game file (file: requirements)
         std::function<void(const std::vector<storm::ui::ScriptScreen> &)> attached; // the screens of this program
         std::function<void()> released;                    // the program and its screens are gone
@@ -114,11 +118,9 @@ class Attacher final : public storm::script::Attacher
 
     void Attach(storm::script::Program &program) override;
     void Released() override;
-    void Unloaded(const std::string &segment) override
-    {
-        hooks_.unloaded(segment);
-    }
-    // `file` (a script file as the VM names it) is one of the touch interface's segments, not the game's.
+    void Loaded(const std::string &segment) override;
+    void Unloaded(const std::string &segment) override;
+    // `file` (a script file as the VM names it) is one of the attached segments, not the game's.
     bool Ours(const std::string &file) const;
     // The program the segments are attached to, nullptr between programs.
     storm::script::Program *Running() const
@@ -127,6 +129,9 @@ class Attacher final : public storm::script::Attacher
     }
 
   private:
+    // The segment's requirements that the game does not meet, else what attaching it came to; "" when it is attached.
+    std::string AttachOne(const Segment &segment, const GameSurface &surface);
+
     Hooks hooks_;
     std::vector<Segment> segments_; // read at the first Attach
     bool listed_ = false;

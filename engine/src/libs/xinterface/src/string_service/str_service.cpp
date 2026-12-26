@@ -299,6 +299,11 @@ void STRSERVICE::MergeCommonStrings(const char *fileName)
         m_mergedFiles.emplace_back(fileName);
 }
 
+void STRSERVICE::MergeCommonString(std::string name, std::string text)
+{
+    m_common.Merge(std::move(name), std::move(text));
+}
+
 char *STRSERVICE::GetLanguage()
 {
     if (m_sLanguage != nullptr)
@@ -766,7 +771,8 @@ uint32_t _SetColorCorrection(VS_STACK *pS)
     if (!pVR)
         return IFUNCRESULT_FAILED;
 
-    pVR->SetColorParameters(fGamma, fBright, fContrast);
+    // contrast * x^(1 / gamma) + brightness in 256ths of white, the ramp these scripts' sliders are made for
+    pVR->SetPictureTone({.gamma = fGamma, .gain = fContrast, .offset = fBright / 256.0f});
     return IFUNCRESULT_OK;
 }
 

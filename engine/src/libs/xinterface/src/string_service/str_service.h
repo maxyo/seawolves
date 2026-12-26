@@ -37,6 +37,7 @@ class STRSERVICE : public VSTRSERVICE, public storm::strings::TemplateTexts
     void CloseUsersStringFile(int32_t id) override;
     char *TranslateFromUsers(int32_t id, const char *inStr) override;
     void MergeCommonStrings(const char *fileName) override;
+    void MergeCommonString(std::string name, std::string text) override;
     std::vector<std::string> LanguageFiles(std::string_view folder) override;
 
     void SetDialogSourceFile(const char *fileName);

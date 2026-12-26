@@ -432,7 +432,7 @@ class Renderer : public VRenderer
 
     char *GetTipsImage() override;
 
-    void SetColorParameters(float fGamma, float fBrightness, float fContrast) override;
+    void SetPictureTone(const PictureTone &tone) override;
     // Starts or stops the scripts' camera shake (SetCameraShake).
     void ShakeCamera(const storm::render::CameraShakeRequest &request, uint32_t seed)
     {

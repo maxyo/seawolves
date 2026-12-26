@@ -18,14 +18,15 @@
 
 #include <set>
 #include <string>
+#include <string_view>
 
 namespace storm::render
 {
 namespace
 {
 ScriptGraphics graphics;
-// The colour ramp of the window (Renderer::SetColorParameters), which the legacy games' own sliders also set.
-float gamma = 1.0f, contrast = 1.0f, brightness = 0.0f;
+ScriptKeptLevels levels;
+float gamma = kScriptGammaAsIs, contrast = kScriptContrastAsIs, brightness = 0.0f;
 
 int32_t IntArg(VS_STACK *stack)
 {
@@ -91,40 +92,48 @@ int Running(const char *option)
     return RunningGraphicsOption(*FindGraphicsOption(option));
 }
 
-void SetOption(const char *option, int value)
+int Kept(const char *option)
 {
-    SetGraphicsOption(*FindGraphicsOption(option), value);
+    return KeptGraphicsOption(*FindGraphicsOption(option));
 }
 
-// The scripts' choices as the engine's options (kept and applied; on Android the app's graphics settings decide).
-uint32_t Apply(VS_STACK *)
+void SetOption(const char *option, int value)
+{
+    if (value != Kept(option))
+        SetGraphicsOption(*FindGraphicsOption(option), value);
+}
+
+// The scripts' choice for `changed` as the engine's option (kept and applied; on Android the app's graphics settings
+// decide). The others stay: the player may have changed them since the scripts asked.
+uint32_t Apply(std::string_view changed)
 {
 #ifdef __ANDROID__
     static bool said = false;
     if (!std::exchange(said, true))
         spdlog::info("graphics options of the game's scripts: the app's graphics settings decide on Android");
 #endif
-    for (const auto &[option, value] : ScriptGraphicsOptions(graphics))
-        SetOption(option, value);
+    levels.Keep(Kept("anti_aliasing"), Kept("sea_reflections"));
+    for (const auto &[option, value] : ScriptGraphicsOptions(graphics, levels))
+        if (option == changed)
+            SetOption(option, value);
     return IFUNCRESULT_OK;
 }
 
 void ApplyColours()
 {
-    // The game's brightness is an exposure offset (1 + brightness, at least 0.1): a gain on the ramp.
-    Renderer::pRS->SetColorParameters(gamma, 0.0f, contrast * std::max(0.1f, 1.0f + brightness));
+    Renderer::pRS->SetPictureTone(ScriptPictureTone(gamma, contrast, brightness));
 }
 
 uint32_t SetShadows(VS_STACK *stack)
 {
     graphics.shadows = IntArg(stack);
-    return Apply(stack);
+    return Apply("sun_shadows");
 }
 
 uint32_t SetDynamicShadows(VS_STACK *stack)
 {
     graphics.lamp_shadows = IntArg(stack);
-    return Apply(stack);
+    return Apply("lamp_shadows");
 }
 
 uint32_t GetDynamicShadows(VS_STACK *stack)
@@ -148,7 +157,7 @@ uint32_t GetCharacterShadows(VS_STACK *stack)
 uint32_t SetSSAO(VS_STACK *stack)
 {
     graphics.ambient_occlusion = IntArg(stack);
-    return Apply(stack);
+    return Apply("ambient_occlusion");
 }
 
 uint32_t SetAOMode(VS_STACK *stack)
@@ -168,8 +177,8 @@ uint32_t SetSeaReflections(VS_STACK *stack)
     const bool on = IntArg(stack) != 0;
     if (!on)
         NotAvailable("Graphics_SetSeaReflections", "off leaves the sky's reflection; the shore, ships and clouds go");
-    SetOption("sea_reflections",
-              ScriptSeaReflectionsOf(on, KeptGraphicsOption(*FindGraphicsOption("sea_reflections"))));
+    levels.Keep(Kept("anti_aliasing"), Kept("sea_reflections"));
+    SetOption("sea_reflections", on ? levels.sea_reflections : 0);
     return IFUNCRESULT_OK;
 }
 
@@ -213,12 +222,12 @@ uint32_t SetSeaDetail(VS_STACK *stack)
     return Return(stack, int32_t{quality.has_value()});
 }
 
-uint32_t ApplyAntiAliasing(VS_STACK *stack)
+uint32_t ApplyAntiAliasing()
 {
     static bool said = false;
     if ((graphics.taa || graphics.dlss) && !std::exchange(said, true))
-        spdlog::info("graphics options: the game's TAA or DLAA is drawn as MSAA 4x with alpha to coverage");
-    return Apply(stack);
+        spdlog::info("graphics options: the game's TAA or DLAA is the level of anti_aliasing the player chose");
+    return Apply("anti_aliasing");
 }
 
 // As the game's own engine: TAA on turns its FXAA and supersampling off, any call turns DLSS off.
@@ -228,7 +237,7 @@ uint32_t SetTAA(VS_STACK *stack)
     graphics.dlss = false;
     if (graphics.taa)
         graphics.fxaa = graphics.ssaa = 0;
-    return ApplyAntiAliasing(stack);
+    return ApplyAntiAliasing();
 }
 
 uint32_t GetTAA(VS_STACK *stack)
@@ -241,7 +250,7 @@ float taaSharpness = 0.5f;
 uint32_t SetTAASharpness(VS_STACK *stack)
 {
     taaSharpness = std::clamp(FloatArg(stack), 0.0f, 1.0f);
-    NotAvailable("Graphics_SetTAASharpness", "MSAA stands in for the temporal anti-aliasing; the value is only shown");
+    NotAvailable("Graphics_SetTAASharpness", "no anti-aliasing here has a sharpness; the value is only shown");
     return IFUNCRESULT_OK;
 }
 
@@ -256,10 +265,10 @@ uint32_t SetDLSS(VS_STACK *stack)
     graphics.dlss = IntArg(stack) >= 0;
     if (graphics.dlss)
     {
-        NotAvailable("Graphics_SetDLSS", "no DLSS (NVIDIA only): drawn as MSAA 4x");
+        NotAvailable("Graphics_SetDLSS", "no DLSS (NVIDIA only): drawn as the game's TAA is");
         graphics.fxaa = graphics.ssaa = 0;
     }
-    return ApplyAntiAliasing(stack);
+    return ApplyAntiAliasing();
 }
 
 uint32_t GetDLSS(VS_STACK *stack)
@@ -324,7 +333,7 @@ uint32_t SetFXAA(VS_STACK *stack)
         graphics.ssaa = 0;
         graphics.taa = graphics.dlss = false;
     }
-    return ApplyAntiAliasing(stack);
+    return ApplyAntiAliasing();
 }
 
 uint32_t SetSSAA(VS_STACK *stack)
@@ -336,7 +345,7 @@ uint32_t SetSSAA(VS_STACK *stack)
         graphics.taa = graphics.dlss = false;
         NotAvailable("Graphics_SetSSAA", "supersampling is drawn as MSAA");
     }
-    return ApplyAntiAliasing(stack);
+    return ApplyAntiAliasing();
 }
 
 // The window's size and mode are taken at the start (engine.ini screen_x, screen_y, full_screen), as in the game's
@@ -401,13 +410,13 @@ uint32_t GetFullScreen(VS_STACK *stack)
 uint32_t SetAnisotropicFiltering(VS_STACK *stack)
 {
     graphics.anisotropy = IntArg(stack);
-    return Apply(stack);
+    return Apply("anisotropic_filtering");
 }
 
 uint32_t PreviewAnisotropicFiltering(VS_STACK *stack)
 {
     graphics.anisotropy = IntArg(stack);
-    return Apply(stack);
+    return Apply("anisotropic_filtering");
 }
 
 uint32_t GetAnisotropicFiltering(VS_STACK *stack)
@@ -459,7 +468,7 @@ uint32_t SetBrightness(VS_STACK *stack)
 uint32_t SetTemperature(VS_STACK *stack)
 {
     graphics.temperature = FloatArg(stack);
-    return Apply(stack);
+    return Apply("colour_temperature");
 }
 
 uint32_t GetTemperature(VS_STACK *stack)
@@ -470,7 +479,7 @@ uint32_t GetTemperature(VS_STACK *stack)
 uint32_t SetSaturation(VS_STACK *stack)
 {
     graphics.saturation = FloatArg(stack);
-    return Apply(stack);
+    return Apply("colour_saturation");
 }
 
 uint32_t GetSaturation(VS_STACK *stack)

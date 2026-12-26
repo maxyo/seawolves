@@ -67,6 +67,11 @@ void set_flag(fx::Settings &s, uint32_t flag, int value)
         s.lighting_flags &= ~flag;
 }
 
+float thousandths(int v, int least, int most)
+{
+    return static_cast<float>(std::clamp(v, least, most)) / 1000.0f;
+}
+
 const Option kOptions[] = {
     {"fx_tonemap", "0 off, 1 on", [](fx::Settings &s, int v) { s.tonemap = on(v); }},
     {"fx_bloom", "0 off, 1 on", [](fx::Settings &s, int v) { s.bloom = on(v); }},
@@ -88,6 +93,18 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.grade_temperature = static_cast<float>(std::clamp(v, 0, 200) - 100) / 100.0f; }},
     {"fx_saturation", "0..200 % of the grade's saturation (a game's options)",
      [](fx::Settings &s, int v) { s.grade_saturation = static_cast<float>(std::clamp(v, 0, 200)) / 100.0f; }},
+    {"fx_exposure",
+     "0..10000: the picture's light in thousandths of a stop, 5000 as it is (a game's options, as the "
+     "next four)",
+     [](fx::Settings &s, int v) { s.grade_exposure = thousandths(v, 0, 10000) - 5.0f; }},
+    {"fx_contrast", "500..2000: contrast about mid grey in thousandths",
+     [](fx::Settings &s, int v) { s.grade_contrast = thousandths(v, 500, 2000); }},
+    {"fx_gamma", "100..10000: gamma of the output ramp in thousandths",
+     [](fx::Settings &s, int v) { s.grade_gamma = thousandths(v, 100, 10000); }},
+    {"fx_gain", "0..4000: the output ramp's gain in thousandths",
+     [](fx::Settings &s, int v) { s.grade_gain = thousandths(v, 0, 4000); }},
+    {"fx_offset", "0..2000: added to the output ramp in thousandths of white, 1000 nothing",
+     [](fx::Settings &s, int v) { s.grade_offset = thousandths(v, 0, 2000) - 1.0f; }},
     {"fx_msaa", "1, 2, 4", [](fx::Settings &s, int v) { s.msaa = static_cast<uint8_t>(std::clamp(v, 1, 4)); }},
     {"fx_alpha_to_coverage", "0 off, 1 on", [](fx::Settings &s, int v) { s.alpha_to_coverage = on(v); }},
     {"fx_temporal", "0 off, 1 temporal anti-aliasing: the scene jittered, its motion vectors drawn (MSAA, SMAA off)",

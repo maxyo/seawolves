@@ -93,6 +93,9 @@ class FILE_SERVICE : public VFILE_SERVICE
     storm::layers::Files LayerFiles;                             // ResourcePaths value -> file of a layer
     std::optional<storm::storage::Storage> PlayerFiles;           // made from the folders chosen at the first use
 
+    IFS *FindOpenIni(const char *file_name) const; // nullptr: not open
+    std::unique_ptr<INIFILE> KeepOpen(std::unique_ptr<IFS> ini);
+
   public:
     FILE_SERVICE();
     ~FILE_SERVICE();
@@ -123,6 +126,7 @@ class FILE_SERVICE : public VFILE_SERVICE
     void Close();
     std::unique_ptr<INIFILE> CreateIniFile(const char *file_name, bool fail_if_exist) override;
     std::unique_ptr<INIFILE> OpenIniFile(const char *file_name) override;
+    std::unique_ptr<INIFILE> OpenIniText(const char *file_name, std::string text) override;
     void RefDec(INIFILE *ini_obj);
     // Resource paths
     void ScanResourcePaths() override;

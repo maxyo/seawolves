@@ -254,7 +254,8 @@ class XINTERFACE : public XINTERFACE_BASE
     void DrawNode(CINODE *nod, uint32_t Delta_Time, int32_t startPrior = 0, int32_t endPrior = 32000) const;
     // initialisation function
     void LoadIni();
-    void LoadDialog(const char *sFileName);
+    // The description by which the screen got additions of ours (screen_additions.hpp), empty when it got none.
+    std::string LoadDialog(const char *sFileName);
     // control function
     CINODE *GetActivingNode(CINODE *findRoot);
     void DoControl();

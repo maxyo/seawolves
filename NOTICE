@@ -16,10 +16,10 @@ both identifiers below: GPL-3.0-only and GPL-3.0-or-later differ only in
 whether a later version of the licence may be chosen.
 
   GPL-3.0-or-later   the Android application: app/ and the files at the root,
-                     except the two directories named in the next line
+                     except the directories named in the next line
   GPL-3.0-only       engine/ (the native engine, as Storm Engine was released),
-                     app/mobile-ui/PROGRAM/ (interface scripts that run with
-                     the game's scripts) and app/script-patches/ (fixes to the
+                     app/mobile-ui/PROGRAM/ and app/game-settings/ (interface
+                     scripts that run with the game's scripts) and app/script-patches/ (fixes to the
                      game's published scripts)
 
 The fonts in app/mobile-ui/design/fonts are separate works under the SIL Open

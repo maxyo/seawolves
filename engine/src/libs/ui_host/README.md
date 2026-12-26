@@ -19,17 +19,8 @@ to the host (checked on the host by `tests/ui_host_dialogue`).
 `src/scripts/` is the VM side of the interface's scripts (application `app/mobile-ui/PROGRAM/interface/touch`), plain
 engine code that the host checks build on Linux (`tests/ui_scripts`):
 
-- `script_segments.*`: the pack's list `scripts.json` (segments in order: file, `core`, requirements, contracts
-  provided or used, an adapter's bindings, the screens each draws) and its attacher (core `script_program.hpp`), which the activity sets before the game's program starts.
-  After every `Main` or `OnLoad` it reads what the program offers (`GameSurface`: functions with their arguments,
-  globals, event handlers, the `Interfaces[]` ini names, files), logs it with its cost, and attaches each segment on
-  its own: one whose requirements (`fn:Name/n`, `var:`, `ev:`, `interface:`, `file:`, `node:interface#NODE`: a
-  section of the interface's ini) the game does not meet is not compiled; one that fails is left out with its screens,
-  an error line naming both; a `core` one that fails stops the start. Of the segments providing a contract the first
-  attached is chosen and the later ones are skipped; one using a contract needs it provided. A binding (an adapter's
-  interface, nodes — lists or named `nodeSets` — and `data`) whose interface or required nodes the game lacks is off
-  alone, its provider and other bindings kept; a screen without an interface takes the interface, nodes and data
-  of its capability's attached binding. Attached segments' globals never enter a save (core `COMPILER::SerializeState`).
+- the list `scripts.json` of the pack and its attacher are `../script_segments` (`README.md` there); the activity sets
+  the attacher before the game's program starts.
 - `script_port.*`: script screens (UI library `storm_ui/script_screens.h`). Each capability has its object
   `UiScreens.<capability>` (`capability`, `screen`: the screen file's stem, `look`: the screen entry's presentation,
   `data`: the binding's, `model`: the admitted widgets of its last build, a node written again only when its widgets

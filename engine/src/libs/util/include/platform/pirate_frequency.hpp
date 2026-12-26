@@ -14,8 +14,12 @@ namespace storm::game
 {
 // The steps the settings screen offers: «Редко», «Реже», «Как в игре».
 inline constexpr int kPirateFrequencies[] = {20, 50, 100};
-// Default: five times fewer random pirates than the game has.
+// Default: on a phone five times fewer random pirates than the game has, on the desktop the game as it is.
+#ifdef __ANDROID__
 inline constexpr int kPirateFrequencyDefault = 20;
+#else
+inline constexpr int kPirateFrequencyDefault = 100;
+#endif
 
 // {"pirate_frequency": true}: the app settings the running game's scripts ask for.
 inline constexpr char kGameSettingsChannel[] = "gameSettings";

@@ -9,6 +9,7 @@
 #include <SDL2/SDL.h>
 
 #include "xinterface.h"
+#include "screen_additions.hpp"
 #include "screen_section.hpp"
 #include "profiler.hpp"
 #include "load_watch.hpp"
@@ -16,8 +17,10 @@
 #include "save_description.hpp"
 #include "save_record.hpp"
 #include <set>
+#include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
+#include "platform/layer_files.hpp"
 #include "platform/storage.hpp"
 #include "tooltip_layout.hpp"
 
@@ -1049,7 +1052,7 @@ uint64_t XINTERFACE::ProcessMessage(MESSAGE &message)
         const auto started = std::chrono::steady_clock::now();
         ReleaseOld();
         const auto released = std::chrono::steady_clock::now();
-        LoadDialog(param.c_str());
+        const std::string extended = LoadDialog(param.c_str());
 #ifdef STORM_TOUCH_UI
         const auto loaded = std::chrono::steady_clock::now();
         storm::android::showMobileScreen(param, std::chrono::duration<double, std::milli>(released - started).count(),
@@ -1061,6 +1064,9 @@ uint64_t XINTERFACE::ProcessMessage(MESSAGE &message)
 #endif
         m_bUse = true;
         bDisableControl = true;
+        // The nodes exist, the screen's own script has not filled them yet.
+        if (!extended.empty())
+            core.Event("ScreenExtended", "s", extended.c_str());
     }
     break;
 
@@ -1755,7 +1761,84 @@ void XINTERFACE::LoadIni()
     DoControl();
 }
 
-void XINTERFACE::LoadDialog(const char *sFileName)
+namespace
+{
+std::string ReadSettingsFile(const storm::layers::Layer &layer, const std::string &file)
+{
+    auto text = layer.read(file);
+    if (!text)
+        throw std::runtime_error("Cannot read " + layer.where(file));
+    return std::move(*text);
+}
+
+// The descriptions of the settings layer, one per layout of a screen; none without the layer.
+std::vector<storm::xi::ScreenAdditions> ReadScreenAdditions()
+{
+    std::vector<storm::xi::ScreenAdditions> read;
+    if (const auto &layer = storm::storage::folders().layers.gameSettings)
+        for (const std::string &file : layer->files())
+            if (file.starts_with("screens/"))
+                read.push_back(storm::xi::ParseScreenAdditions(file, ReadSettingsFile(*layer, file)));
+    return read;
+}
+
+// The words of our settings in the game's language, where the added nodes and their script look strings up. Merged at
+// every opening of an extended screen: the game drops them when it changes the language.
+void AddSettingsWords(VSTRSERVICE &strings)
+{
+    using Words = std::map<std::string, std::map<std::string, std::string>>; // language -> string name -> text
+    static const Words all =
+        nlohmann::json::parse(ReadSettingsFile(*storm::storage::folders().layers.gameSettings, "words.json")).get<Words>();
+    const char *language = strings.GetLanguage();
+    auto words = all.find(storm::AsciiLower(language ? language : ""));
+    if (words == all.end())
+    {
+        spdlog::warn("interface: our settings have no words in '{}', they are in English", language ? language : "");
+        words = all.find("english");
+    }
+    for (const auto &[name, text] : words->second)
+        strings.MergeCommonString(name, text);
+}
+
+// The screen's ini with the additions of the first description its layout fits, named in `extended`; nullptr: the screen
+// opens as the game has it, for no description names it or, said loudly, none fits.
+std::unique_ptr<INIFILE> OpenExtendedScreen(const char *file, std::string &extended)
+{
+    static const std::vector<storm::xi::ScreenAdditions> all = ReadScreenAdditions();
+    if (!all.empty() && !core.GetScriptVariable("GameSettings_Screen"))
+        return nullptr; // our script fits none of this game's (script_segments has said why): the rows would be dead
+    std::string ini, unfit;
+    for (const storm::xi::ScreenAdditions &additions : all)
+    {
+        if (additions.screen != storm::ResourceKey(file))
+            continue;
+        if (ini.empty())
+        {
+            char *bytes = nullptr;
+            uint32_t size = 0;
+            if (!fio->LoadFile(file, &bytes, &size))
+                return nullptr; // the caller says so
+            const std::unique_ptr<char[]> held(bytes);
+            ini.assign(bytes, size);
+        }
+        storm::xi::ExtendedScreen screen = storm::xi::ExtendScreen(ini, additions);
+        if (screen.differences.empty())
+        {
+            spdlog::info("interface {}: extended by {}", file, additions.name);
+            extended = additions.name;
+            return fio->OpenIniText(file, std::move(screen.text));
+        }
+        unfit += "\n" + additions.name + ":";
+        for (const std::string &difference : screen.differences)
+            unfit += "\n  " + difference;
+    }
+    if (!unfit.empty())
+        spdlog::error("interface {}: nothing is added, the game's screen is not one that is described:{}", file, unfit);
+    return nullptr;
+}
+} // namespace
+
+std::string XINTERFACE::LoadDialog(const char *sFileName)
 {
     char section[255];
     char skey[255];
@@ -1766,12 +1849,17 @@ void XINTERFACE::LoadDialog(const char *sFileName)
         m_pEditor->ReCreate();
 
     m_sDialogFileName = sFileName;
-    auto ini = fio->OpenIniFile(sFileName);
+    std::string extended;
+    auto ini = OpenExtendedScreen(sFileName, extended);
+    if (ini)
+        AddSettingsWords(*pStringService);
+    else
+        ini = fio->OpenIniFile(sFileName);
     if (!ini)
     {
         core.Trace("ini file %s not found!", sFileName);
         core.PostEvent("exitCancel", 1, nullptr);
-        return;
+        return {};
     }
     auto ownerIni = fio->OpenIniFile("RESOURCE\\INI\\INTERFACES\\defaultnode.ini");
 
@@ -1890,6 +1978,7 @@ void XINTERFACE::LoadDialog(const char *sFileName)
         CINODE::GetDataStr(param, "ffff", &m_frectDefHelpTextureUV.left, &m_frectDefHelpTextureUV.top,
                            &m_frectDefHelpTextureUV.right, &m_frectDefHelpTextureUV.bottom);
     }
+    return extended;
 }
 
 void XINTERFACE::CreateNode(const char *sFileName, const char *sNodeType, const char *sNodeName, int32_t priority)

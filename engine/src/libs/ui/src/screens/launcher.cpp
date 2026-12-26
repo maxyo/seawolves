@@ -292,8 +292,9 @@ Json ResultNotice(Bindings &bindings, const Json &result, bool has_game)
     else if (key == "textures_lowered")
     {
         // The app stored the level under this one after the game ran out of GPU memory: the setting and its value now.
-        static const char *const kLevels[] = {StringKey("settings.texture_low"), StringKey("settings.texture_medium"),
-                                              StringKey("settings.texture_high")};
+        static const char *const kLevels[] = {StringKey("settings.texture_quality.v0"),
+                                              StringKey("settings.texture_quality.v1"),
+                                              StringKey("settings.texture_quality.v2")};
         const int level = !args.empty() && args[0].is_number_integer() ? args[0].get<int>() : -1;
         if (level < 0 || level >= static_cast<int>(std::size(kLevels)))
             bindings.Error("launcher: textures_lowered without a level: " + args.dump());

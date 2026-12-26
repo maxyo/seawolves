@@ -125,6 +125,10 @@ class Files final : public VFILE_SERVICE
     {
         unmodelled("OpenIniFile");
     }
+    std::unique_ptr<INIFILE> OpenIniText(const char *, std::string) override
+    {
+        unmodelled("OpenIniText");
+    }
     void ScanResourcePaths() override
     {
         unmodelled("ScanResourcePaths");

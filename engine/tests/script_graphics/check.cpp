@@ -1,5 +1,4 @@
 #include "script_graphics.hpp"
-#include "settings_texts.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -19,10 +18,10 @@ template <typename Set> ScriptGraphics With(Set set)
     return graphics;
 }
 
-std::map<std::string, int> Options(const ScriptGraphics &graphics)
+std::map<std::string, int> Options(const ScriptGraphics &graphics, const ScriptKeptLevels &levels = {})
 {
     std::map<std::string, int> options;
-    for (const auto &[name, value] : ScriptGraphicsOptions(graphics))
+    for (const auto &[name, value] : ScriptGraphicsOptions(graphics, levels))
     {
         const GraphicsOption *option = FindGraphicsOption(name);
         REQUIRE(option);
@@ -91,10 +90,12 @@ TEST_CASE("script_graphics.sea")
     REQUIRE(!ScriptSeaQualityOf(2.0f, 2, true));
     // The desktop's default leaves the size of the wave field to the preset.
     REQUIRE(!Effects("sea_detail", FindGraphicsOption("sea_detail")->desktop).contains("fx_sea_cascade_size"));
-    // Reflections: off is the least, on keeps the player's level.
-    REQUIRE(ScriptSeaReflectionsOf(false, 3) == 0);
-    REQUIRE(ScriptSeaReflectionsOf(true, 3) == 3);
-    REQUIRE(ScriptSeaReflectionsOf(true, 0) == FindGraphicsOption("sea_reflections")->desktop);
+    // Reflections: off and on again brings the player's level back.
+    ScriptKeptLevels levels;
+    REQUIRE(levels.sea_reflections == FindGraphicsOption("sea_reflections")->desktop);
+    levels.Keep(0, 3);
+    levels.Keep(0, 0);
+    REQUIRE(levels.sea_reflections == 3);
 }
 
 TEST_CASE("script_graphics.anti_aliasing")
@@ -114,6 +115,14 @@ TEST_CASE("script_graphics.anti_aliasing")
     REQUIRE((smaa(aa(0, 1)) == 0 && msaa(aa(0, 1)) > 1 && msaa(aa(0, 3)) > msaa(aa(0, 1))));
     // The game's default TAA (and DLAA) is never "none": the most samples.
     REQUIRE(msaa(aa(0, 0, true)) == 4);
+    // It is the level the player chose where that one smooths the edges, and comes back after an off or SMAA.
+    ScriptKeptLevels levels;
+    for (const int chosen : {4, 0, 1})
+    {
+        levels.Keep(chosen, 0);
+        REQUIRE(Options(With([](ScriptGraphics &g) { g.taa = true; }), levels).at("anti_aliasing") == 4);
+        REQUIRE(Options(With([](ScriptGraphics &g) { g.fxaa = 1; }), levels).at("anti_aliasing") == 1);
+    }
     // The options screen shows the TAA the player chose while its stand-in draws, and off when nothing does.
     const ScriptGraphics taa = With([](ScriptGraphics &g) { g.taa = true; });
     REQUIRE(ScriptTaaShown(taa, Options(taa).at("anti_aliasing")));
@@ -203,40 +212,21 @@ TEST_CASE("script_graphics.display_sizes")
     REQUIRE(ScriptDisplaySizes(modes) == std::vector<std::pair<int, int>>{{1280, 720}, {1600, 900}, {1920, 1080}});
 }
 
-TEST_CASE("script_graphics.settings_texts")
+TEST_CASE("script_graphics.picture_tone")
 {
-    // The desktop's settings screen words every option of the table and every value it offers, in each language.
-    namespace texts = settings_texts;
-    const auto worded = [](const texts::Words &words) {
-        return std::ranges::all_of(words, [](const char *word) { return word && *word; });
+    // The sliders at their defaults leave the picture as it is; each moves its own part of the tone.
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, 0.0f) == PictureTone{});
+    CHECK(ScriptPictureTone(1.5f, kScriptContrastAsIs, 0.0f).gamma > 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, 1.156f, 0.0f).contrast > 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, 1.0f).exposure == 1.0f);
+    CHECK(ScriptPictureTone(kScriptGammaAsIs, kScriptContrastAsIs, -1.0f).exposure > -4.0f); // dark, not black
+    // Darker reaches the effects too: a negative option would be the preset's own value.
+    const auto effect = [](const PictureTone &tone, std::string_view name) {
+        const std::vector<EffectsOption> all = PictureToneEffects(tone);
+        return std::ranges::find(all, name, &EffectsOption::name)->value;
     };
-    for (const GraphicsOption &option : GraphicsOptions())
-    {
-        INFO(option.name);
-        const texts::OptionText *text = texts::Find(option.name);
-        REQUIRE(text);
-        REQUIRE(text->group);
-        CHECK(worded(*text->group));
-        CHECK(worded(text->label));
-        if (option.kind == OptionKind::Choice || !text->values.empty())
-            for (const int value : option.choices)
-            {
-                INFO(value);
-                const auto shown = std::ranges::find(text->values, value, &texts::ValueText::value);
-                REQUIRE(shown != text->values.end());
-                CHECK(worded(shown->words));
-            }
-    }
-    for (const texts::OptionText &text : texts::Options())
-    {
-        INFO(text.option);
-        CHECK(FindGraphicsOption(text.option));
-    }
-    const texts::ScreenWords &screen = texts::Screen();
-    for (const texts::Words *words : {&screen.title, &screen.restart, &screen.unsupported, &screen.old_games,
-                                      &screen.done, &screen.keys, &screen.off, &screen.on})
-        CHECK(worded(*words));
-    CHECK(texts::FromGameLanguage("russian") == texts::Russian);
-    CHECK(texts::FromGameLanguage("English") == texts::English);
-    CHECK(texts::FromGameLanguage("klingon") == texts::kLanguages);
+    CHECK(effect({}, "fx_exposure") == 5000);
+    CHECK(effect({.exposure = -2.0f}, "fx_exposure") == 3000);
+    CHECK(effect({}, "fx_offset") == 1000);
+    CHECK(effect({.offset = -0.2f}, "fx_offset") == 800);
 }

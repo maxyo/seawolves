@@ -43,11 +43,20 @@
 - Caribbean Legend: в новой сборке реки и водопады в городах (Картахена, Порт-оф-Спейн, Сан-Андрес, Исла-Мона) и в
   джунглях — это вода: она течёт, покрыта рябью, пенится на перепадах, и сквозь неё видно дно.
 - Острова с моря: листья пальм и доски домов больше не стянуты между собой лишними полосками.
-- ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
-  море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
-  сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
-  недоступные на этом компьютере значения и настройки, которых нет в этой игре, показаны серыми с причиной. Мышь и
-  клавиатура; закрывается по F8 или Escape, время игры на это время стоит.
+- ПК, «Каждому своё»: графические и другие настройки движка — в экране настроек самой игры, на вкладках «Графика»,
+  «Свет и тени» и «Дополнительно» рядом с прежними «Общими»: экран и сглаживание, текстуры, вода, тени, свет, цвет.
+  Там же разрешение экрана, работа и звук в фоне. Изменение видно сразу, «Ok» его сохраняет, «Отмена» возвращает как
+  было; правая кнопка мыши объясняет строку. То, что компьютер не умеет или что сейчас ни на что не влияет, показано
+  серым.
+- ПК, Caribbean Legend: графические и другие настройки движка — в экране настроек самой игры. На странице «Графика»
+  добавлены качество текстур и работа в фоне, на странице «Звук» — звук в фоне, в «Настройке изображения» — разрешение
+  сцены, свечение и лучи солнца, а кнопка «Дополнительно» открывает второй набор: цвет, резкость, мокрые поверхности,
+  следы кораблей, источники света, отражения и другое. Изменение видно сразу; «Применить», «Отмена» и «По умолчанию»
+  работают и для этих строк. То, что в этом движке ни на что не влияет, показано серым с объяснением.
+  Подписи — на всех двенадцати языках игры.
+- Гамма, яркость и контраст из настроек игры («Каждому своё», Caribbean Legend) действуют всегда: и в окне, и на полном
+  экране, и на Android. Они меняют саму картинку, а меню и надписи остаются прежними. По умолчанию картинка та же.
+- ПК, «Каждому своё»: частоту пиратов на карте мира можно выбрать, как на Android; по умолчанию она такая, как в игре.
 - Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
   бабочки, пока растение не сорвано.
 - Caribbean Legend: паруса новой сборки — из той ткани, что задала игра: их текстуры больше не теряются.
@@ -366,11 +375,22 @@
 - Caribbean Legend: in the new build the rivers and falls in towns (Cartagena, Port of Spain, San Andres, Isla Mona) and
   in the jungle are water: it flows, ripples, foams down the drops and lets the bottom show through.
 - Islands from the sea: palm leaves and the boards of houses are no longer tied together by stray strips.
-- PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
-  menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's
-  language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;
-  values this computer cannot draw and options this game does not have are greyed with the reason. Mouse and
-  keyboard; F8 or Escape closes it, and the game's time stands still meanwhile.
+- PC, To Each His Own: the engine's graphics and other settings are in the game's own options screen, on the tabs
+  «Graphics», «Light and shadow» and «More» beside the former «General»: display and anti-aliasing, textures, water,
+  shadows, light, colour. The screen resolution and running and sounding in the background are there too. A change
+  shows at once, «Ok» keeps it and «Cancel» takes it back; the right mouse button explains a row. What the computer
+  cannot do or what has no effect at the moment is grey.
+- PC, Caribbean Legend: the engine's graphics and other settings are in the game's own options screen. The graphics page
+  has texture quality and running in the background, the sound page sound in the background, the image page the scene's
+  resolution, glow and sun shafts, and its button "More" opens a second set: colour, sharpening, wet surfaces, ships'
+  wakes, light sources, reflections and more. A change is seen at once; "Apply", "Cancel" and "Default" cover these rows
+  too. What has no effect in this engine is grey and says so.
+  The words are in all the game's twelve languages.
+- Gamma, brightness and contrast in the games' options (To Each His Own, Caribbean Legend) always work: in a window, on
+  the full screen and on Android. They change the picture itself; menus and text stay as they are. The default picture
+  is the same.
+- PC, To Each His Own: the frequency of pirates on the world map can be chosen, as on Android; the default is the
+  game's own.
 - Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
   flowers again until the plant is picked.
 - Caribbean Legend: the sails of the new build are of the cloth the game chose: their textures no longer go missing.

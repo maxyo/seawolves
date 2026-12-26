@@ -69,8 +69,6 @@ class OSWindow
     virtual void WarpMouseInWindow(int x, int y) = 0;
     //! Set window title
     virtual void SetTitle(const std::string &title) = 0;
-    //! Set window gamma
-    virtual void SetGamma(const uint16_t (&red)[256], const uint16_t (&green)[256], const uint16_t (&blue)[256]) = 0;
     //! The modes of the display the window is on; empty when they are unknown
     virtual std::vector<DisplayMode> DisplayModes() const = 0;
 

@@ -506,6 +506,12 @@ class UiScriptsTest : public SCRIPT_LIBRIARY
         info.nArguments = 0;
         info.pFuncAddress = TestBuildInside;
         core.SetScriptFunction(&info);
+        info.pFuncName = "TestAnswer";
+        info.pFuncAddress = [](VS_STACK *stack) -> uint32_t {
+            static_cast<VDATA *>(stack->Push())->Set(int32_t{42});
+            return IFUNCRESULT_OK;
+        };
+        core.SetScriptFunction(&info);
         return true;
     }
 };
@@ -588,9 +594,32 @@ TEST_CASE("a segment that fails is left out with its screens; the core stops the
     {
         Vm vm(R"({"segments": [{"file": "interface/test/gone.c", "core": true}]})");
         REQUIRE(vm.compiler.CreateProgram("seadogs.c"));
-        CHECK_THROWS_WITH(vm.compiler.Run(),
-                          Catch::Contains("interface/test/gone.c is missing from the installed app. Reinstall"));
+        CHECK_THROWS_WITH(
+            vm.compiler.Run(),
+            Catch::Contains("interface/test/gone.c is missing from the installed application. Reinstall"));
     }
+}
+
+TEST_CASE("a segment listed with one of the game's comes and goes with it")
+{
+    Log log;
+    Vm vm(List(R"({"file": "interface/test/with_window.c", "with": "interface/test/window.c",
+                   "requires": ["var:WindowOpen"]})"));
+    vm.Start();
+    CHECK_FALSE(vm.Loaded("interface/test/with_window.c"));
+    for (int opened = 0; opened < 2; ++opened)
+    {
+        REQUIRE(vm.compiler.LoadGameSegment("Interface\\test\\window.c")); // as the game's scripts write a file
+        REQUIRE(vm.Loaded("interface/test/with_window.c"));
+        std::string value;
+        REQUIRE(vm.compiler.RunScriptFunction("SeeWindow", value));
+        CHECK(vm.Integer("SeenWindow") == 45); // with the native's answer: declared anew with every load
+        vm.compiler.UnloadSegment("Interface\\test\\window.c");
+        CHECK_FALSE(vm.Loaded("interface/test/with_window.c"));
+    }
+    REQUIRE(vm.compiler.LoadGameSegment("interface/test/refer.c")); // another one brings nothing
+    CHECK_FALSE(vm.Loaded("interface/test/with_window.c"));
+    CHECK_FALSE(log.Has("is off"));
 }
 
 // The compiled-script cache is the engine's own: one it cannot write or read whole is never an error of the scripts.
@@ -812,6 +841,8 @@ TEST_CASE("the segment list is checked when it is read")
                       Catch::Contains("a core segment cannot have requirements"));
     CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "core": true, "provides": ["adapter:a"]}]})"),
                       Catch::Contains("a core segment cannot have requirements, contracts or a set"));
+    CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "with": "g.c", "core": true}]})"),
+                      Catch::Contains("a segment that comes with one of the game's cannot be core"));
     CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "uses": ["rest"]}]})"),
                       Catch::Contains("uses 'rest' is not adapter:<family>"));
     CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "provides": ["adapter:a"]},

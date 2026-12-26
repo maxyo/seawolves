@@ -28,14 +28,11 @@ CREATE_SCRIPTLIBRIARY(PirateFrequencyScriptLib)
 
 constexpr int kNotSet = -1;
 
-// engine.ini's value, read once (kNotSet when the key is absent).
+// engine.ini's value (kNotSet when the key is absent).
 int iniPirateFrequency()
 {
-    static const int value = [] {
-        auto ini = fio->OpenIniFile(core.EngineIniFileName());
-        return ini ? static_cast<int>(ini->GetInt(nullptr, "pirate_frequency", kNotSet)) : kNotSet;
-    }();
-    return value;
+    const auto ini = fio->OpenIniFile(core.EngineIniFileName());
+    return ini ? static_cast<int>(ini->GetInt(nullptr, "pirate_frequency", kNotSet)) : kNotSet;
 }
 
 // The configured percentage, or the default; one log line per distinct value read (valid, missing or invalid).

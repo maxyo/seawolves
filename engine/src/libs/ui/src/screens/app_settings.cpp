@@ -104,7 +104,8 @@ class Table
         groups.push_back(Group("screen", "", ScreenOptions()));
         groups.push_back(Group("graphics", "", GraphicsOptions()));
         if (Caps(bindings_).value("texture_processing", true))
-            groups.push_back(Group("textures", bindings_.Text("settings.texture_processing"), TextureOptions()));
+            groups.push_back(
+                Group("textures", bindings_.Text("settings.heading.texture_processing"), TextureOptions()));
         // Only a debuggable application reports single fx overrides; development only, so not translated.
         if (Known(app::debug::fx_msaa.key))
         {
@@ -155,6 +156,15 @@ class Table
                     {"hint", ""}};
     }
 
+    // A setting of the common list (the application's game-settings/settings.json): its label and its values' words.
+    Json Listed(const std::string &key, std::vector<int> values, bool restart = false) const
+    {
+        Json words = Json::array();
+        for (const int value : values)
+            words.push_back(bindings_.Text("settings." + key + ".v" + std::to_string(value)));
+        return Segment(key.c_str(), bindings_.Text("settings." + key), std::move(values), std::move(words), restart);
+    }
+
     // An option that is on (1) or off (0).
     Json Toggle(const char *key, const char *label) const
     {
@@ -192,11 +202,8 @@ class Table
     // at every random encounter, so it counts from the next one after «Готово».
     Json MapOptions() const
     {
-        return Json::array({Segment(
-            app::setting::pirate_frequency, bindings_.Text("settings.pirate_frequency"),
-            std::vector<int>(std::begin(storm::game::kPirateFrequencies), std::end(storm::game::kPirateFrequencies)),
-            {bindings_.Text("settings.pirates_rare"), bindings_.Text("settings.pirates_sometimes"),
-             bindings_.Text("settings.pirates_often")})});
+        return Json::array({Listed(app::setting::pirate_frequency, {std::begin(storm::game::kPirateFrequencies),
+                                                                    std::end(storm::game::kPirateFrequencies)})});
     }
 
     // «Экран и касания» (platform/display_options.hpp), applied with «Готово». The UI sizes are the ones the host
@@ -249,10 +256,7 @@ class Table
             rateLabels.push_back(std::to_string(rate));
         options.push_back(Segment(app::setting::frame_rate, bindings_.Text("settings.frame_rate"), rates, rateLabels));
         // «Качество текстур» (fx::TextureQuality): the textures' resolution at the next start.
-        options.push_back(Segment(app::setting::texture_quality, bindings_.Text("settings.texture_quality"), {0, 1, 2},
-                                  {bindings_.Text("settings.texture_low"), bindings_.Text("settings.texture_medium"),
-                                   bindings_.Text("settings.texture_high")},
-                                  true));
+        options.push_back(Listed(app::setting::texture_quality, {0, 1, 2}, true));
         // «Тени от солнца каждый кадр» (fx::Settings::sun_every_frame): smoother still shadows at a GPU cost, in no
         // preset; applied at once.
         options.push_back(Toggle(app::setting::sun_shadows_every_frame, "settings.sun_shadows_every_frame"));
@@ -260,12 +264,13 @@ class Table
         // preset; applied at once. A device without what it needs keeps the preset's, and the renderer says so.
         options.push_back(Toggle(app::setting::temporal_anti_aliasing, "settings.temporal_anti_aliasing"));
         // «Отражения в воде» (fx::SeaReflections): the preset's level or one the player chose. Applied at once.
-        options.push_back(Segment(
-            app::setting::sea_reflections, bindings_.Text("settings.sea_reflections"),
-            std::vector<int>(app::step::sea_reflections.values.begin(), app::step::sea_reflections.values.end()),
-            {bindings_.Text("settings.reflections_preset"), bindings_.Text("settings.reflections_low"),
-             bindings_.Text("settings.reflections_medium"), bindings_.Text("settings.reflections_high"),
-             bindings_.Text("settings.reflections_full")}));
+        Json reflections = Json::array();
+        for (const int level : app::step::sea_reflections.values)
+            reflections.push_back(bindings_.Text(level < 0 ? "settings.reflections_preset"
+                                                           : "settings.sea_reflections.v" + std::to_string(level)));
+        options.push_back(Segment(app::setting::sea_reflections, bindings_.Text("settings.sea_reflections.alone"),
+                                  {app::step::sea_reflections.values.begin(), app::step::sea_reflections.values.end()},
+                                  reflections));
         return options;
     }
 
@@ -280,7 +285,7 @@ class Table
         Json height = Toggle(app::setting::texture_height_maps, "settings.texture_height_maps");
         if (Known(app::setting::texture_height_maps) && Known(app::setting::texture_normal_maps) &&
             draft_[app::setting::texture_normal_maps].get<int>() == 0)
-            Disable(height, bindings_.Text("settings.texture_height_maps_need_normals"));
+            Disable(height, bindings_.Text("settings.texture_height_maps.needs"));
         options.push_back(height);
         Json upscale = Toggle(app::setting::texture_upscale, "settings.texture_upscale");
         const std::string device = Caps(bindings_).value("upscale", std::string("unknown"));

@@ -188,7 +188,8 @@ void ApplyTextureProcessing(Settings &s, const TextureProcessing &processing)
 bool Settings::PostIsIdentity() const
 {
     const bool graded = (grade != GradePreset::Original && grade_strength > 0.0f) || grade_temperature != 0.0f ||
-                        grade_saturation != 1.0f;
+                        grade_saturation != 1.0f || grade_exposure != 0.0f || grade_contrast != 1.0f ||
+                        grade_gamma != 1.0f || grade_gain != 1.0f || grade_offset != 0.0f;
     return !tonemap && !graded && !bloom && !smaa && !sun_shafts && !dither && !lens_flare && !scene_grading;
 }
 

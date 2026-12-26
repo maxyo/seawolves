@@ -110,11 +110,6 @@ void SDLWindow::SetTitle(const std::string &title)
     SDL_SetWindowTitle(window_.get(), title.c_str());
 }
 
-void SDLWindow::SetGamma(const uint16_t (&red)[256], const uint16_t (&green)[256], const uint16_t (&blue)[256])
-{
-    SDL_SetWindowGammaRamp(window_.get(), red, green, blue);
-}
-
 std::vector<DisplayMode> SDLWindow::DisplayModes() const
 {
     std::vector<DisplayMode> modes;

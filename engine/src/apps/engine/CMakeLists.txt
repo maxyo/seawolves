@@ -12,6 +12,7 @@ STORM_SETUP(
     # internal
     core
     diagnostics
+    script_segments
     util
     window
 
@@ -68,11 +69,6 @@ if(NOT ANDROID)
         DEPENDS ${techniques} ${patch_sets} "${packager}" "${STORM_SCRIPT_PATCHES}/../tools/android/mobile_ui_assets.py"
         COMMENT "Installing the engine's layers in ${layers}"
         VERBATIM)
-    # The settings screen's font (renderer/src/settings_screen.cpp): the interface pack's text face and its licence.
-    set(STORM_PACK_FONTS "${STORM_SCRIPT_PATCHES}/../mobile-ui/design/fonts")
-    foreach(file SeawolvesText-Regular.ttf OFL-Alegreya.txt)
-        configure_file("${STORM_PACK_FONTS}/${file}" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts/${file}" COPYONLY)
-    endforeach()
     add_custom_target(storm_engine_layers DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/layers.stamp")
     add_dependencies(engine storm_engine_layers)
 
@@ -84,7 +80,8 @@ if(NOT ANDROID)
         if(NOT EXISTS "${STORM_MOBILE_UI}/design/build.py" OR NOT EXISTS "${layer_writer}")
             message(FATAL_ERROR "STORM_MOBILE_UI=${STORM_MOBILE_UI}: no design/build.py or no ${layer_writer}")
         endif()
-        file(GLOB_RECURSE mobile_ui_sources CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/PROGRAM/*" "${STORM_MOBILE_UI}/design/*")
+        file(GLOB_RECURSE mobile_ui_sources CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/PROGRAM/*" "${STORM_MOBILE_UI}/design/*"
+             "${STORM_MOBILE_UI}/../game-settings/settings.json")
         list(FILTER mobile_ui_sources EXCLUDE REGEX "/__pycache__/")
         add_custom_command(
             OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mobile-ui.stamp"
@@ -97,5 +94,19 @@ if(NOT ANDROID)
             VERBATIM)
         add_custom_target(storm_mobile_ui_layer DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/mobile-ui.stamp")
         add_dependencies(engine storm_mobile_ui_layer)
+    else()
+        # Our settings in the games' own options screens (the touch interface has a settings screen of its own).
+        set(settings_source "${STORM_SCRIPT_PATCHES}/../game-settings")
+        set(settings_writer "${STORM_SCRIPT_PATCHES}/../tools/android/game_settings_assets.py")
+        file(GLOB_RECURSE settings_files CONFIGURE_DEPENDS "${settings_source}/*")
+        add_custom_command(
+            OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/game-settings.stamp"
+            COMMAND "${Python3_EXECUTABLE}" "${settings_writer}" layer "${settings_source}" "${layers}/game-settings"
+            COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/game-settings.stamp"
+            DEPENDS ${settings_files} "${settings_writer}"
+            COMMENT "Installing the settings of the games' own screens in ${layers}/game-settings"
+            VERBATIM)
+        add_custom_target(storm_game_settings_layer DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/game-settings.stamp")
+        add_dependencies(engine storm_game_settings_layer)
     endif()
 endif()

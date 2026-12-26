@@ -141,6 +141,8 @@ class IFS : public INIFILE
     ~IFS();
 
     bool LoadFile(const char *file_name);
+    // `text` as the contents of `file_name`.
+    void LoadText(const char *file_name, std::string text);
 
     char *GetFileName()
     {
