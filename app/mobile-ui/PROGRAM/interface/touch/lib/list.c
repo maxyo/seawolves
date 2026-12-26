@@ -429,6 +429,7 @@ string TouchLib_ShipFigureIcon(string id)
 string TouchLib_ShipFigureLabel(string id, string label)
 {
 	if (id == "Capacity") return UiText("ship.tab_cargo");
+	if (id == "Crew") return UiText("ship.crew");
 	if (id == "sCannons") return UiText("ship.caliber");
 	return label;
 }
