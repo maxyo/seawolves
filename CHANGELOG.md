@@ -381,6 +381,7 @@
 - Телефон, Caribbean Legend: в окне команды снова можно нанять и уволить матросов — подтверждение не срабатывало.
 - Телефон, Caribbean Legend: выбор капитана при покупке и передаче корабля открывается, а не обрывается ошибкой.
 - Телефон, Caribbean Legend: в описании снарядов подписано, какой урон идёт по корпусу, команде и парусам.
+- Телефон, Caribbean Legend: в сундук и из сундука можно переложить любую сумму, а не только до 9 999.
 - Телефон, торговля: в пустом разделе правая панель остаётся на месте, и вкладки не съезжают из-под пальца.
 
 **English**
@@ -779,6 +780,7 @@
 - Phone, Caribbean Legend: sailors can be hired and dismissed again in the crew window; its confirm did nothing.
 - Phone, Caribbean Legend: choosing a captain while buying or handing over a ship opens instead of failing.
 - Phone, Caribbean Legend: a shot's description says which damage goes to the hull, the crew and the sails.
+- Phone, Caribbean Legend: any sum can be moved to and from a chest, not only up to 9,999.
 - Phone, trade: the right panel stays in an empty section, so the tabs no longer move from under the finger.
 
 ## 1.0.0-alpha.3 — 2026-12-06

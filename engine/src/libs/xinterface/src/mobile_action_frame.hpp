@@ -36,6 +36,19 @@ inline const char *ActionMisdirected(const storm::ui::Action &action, std::strin
     return nullptr;
 }
 
+// Whether the edit field takes a text of `length` characters. The ini's `most` (-1 none) counts what a keyboard types;
+// the trade scripts write longer amounts to their fields themselves (Caribbean Legend's `ADD_ALL_BUTTON`, 5 allowed),
+// so an amount, a whole number offered for a row, is held by the int it is read into.
+inline bool FieldTakes(const storm::ui::Action &action, size_t length, int most)
+{
+    if (most < 0 || length <= static_cast<size_t>(most))
+        return true;
+    const char *const end = action.value.data() + action.value.size();
+    int amount = 0;
+    const auto read = std::from_chars(action.value.data(), end, amount);
+    return !action.guard.empty() && read.ec == std::errc() && read.ptr == end;
+}
+
 // The touch UI's widget actions of one interface frame (XINTERFACE::MobileApplyActions) run in the order the player
 // made them, each action's script events before the next action (Execute would run them newest first). Widget actions
 // are silent: the press click came with "uisound:press" when the gesture started.
