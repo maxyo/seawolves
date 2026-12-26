@@ -233,7 +233,7 @@ void TouchLegLib_Figures(aref model, string node, aref out)
 		for (int n = 0; n < GetAttributesNum(cells); n++)
 		{
 			aref cell = GetAttributeN(cells, n);
-			string value = TouchLib_Trim(UiOneLine(cell.text));
+			string value = UiDecimal(TouchLib_Trim(UiOneLine(cell.text)));
 			if (value != "")
 			{
 				aref at = TouchLib_Add(stats, "s");
@@ -247,7 +247,8 @@ void TouchLegLib_Figures(aref model, string node, aref out)
 }
 
 // A ship's own traits (SHIP_PERK1, SHIP_PERK2), described by the window's tooltip function `describe` for the captain
-// `chr` of the ship shown: out.traits.t<k>.{image, title, name, text}.
+// `chr` of the ship shown: out.traits.t<k>.{image, title (the general word for it), name, text (the name, then what it
+// does), body (what it does alone, for a reading titled by the name)}.
 void TouchLegLib_Traits(aref model, string describe, ref chr, aref out)
 {
 	aref traits;
@@ -273,7 +274,13 @@ void TouchLegLib_Traits(aref model, string describe, ref chr, aref out)
 		string plain = TouchLib_Trim(UiPlainText(text));
 		int line = findSubStr(plain, TouchLib_Newline(), 0);
 		at.name = plain;
-		if (line > 0) at.name = TouchLib_Cut(plain, 0, line);
+		string body = "";
+		if (line > 0)
+		{
+			at.name = TouchLib_Cut(plain, 0, line);
+			body = TouchLib_Cut(plain, line, strlen(plain));
+		}
+		at.body = TouchLegLib_StockText(TouchLib_Trim(UiPlainText(body + TouchLib_Newline() + last)));
 		at.text = TouchLegLib_StockText(UiPlainText(text + TouchLib_Newline() + last));
 	}
 }

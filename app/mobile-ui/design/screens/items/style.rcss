@@ -21,6 +21,7 @@ s-items .it-pic { position: relative; flex: 0 0 auto; width: 84dp; height: 84dp;
 s-items .it-pic.image-missing { background-color: @{color.dangerFill/.4}; }
 s-items .it-names { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3dp; }
 s-items .it-title { font-size: @{type.title}dp; line-height: 1.15; color: @{color.ink}; font-family: "@{font.carved}"; font-weight: normal; }
+s-items .it-title.over { display: none; }
 s-items .it-sub { font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
 s-items .it-state { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12dp; font-size: @{type.small}dp; line-height: 1.3; }
 s-items .it-on { display: flex; flex-direction: row; align-items: center; gap: 4dp; color: @{color.leaf}; font-weight: bold; }
@@ -48,7 +49,10 @@ s-items .it-map-text .it-text { margin-top: 0; }
 @media (max-width: @{spec.narrowBelow}dp) {
     s-items .it-cols { gap: @{space.sm}dp; }
     s-items .it-detail { width: 37%; }
-    s-items .it-pic { width: 72dp; height: 72dp; }
+    /* the name over the picture, on the sheet's whole width: a long word of it has no room beside */
+    s-items .it-title.over { display: block; padding: 0 2dp 4dp 2dp; }
+    s-items .it-names .it-title { display: none; }
+    s-items .it-pic { width: 60dp; height: 60dp; }
     s-items .it-head { gap: 10dp; }
     /* the lit slot says what the figures are against */
     s-items .it-against { display: none; }

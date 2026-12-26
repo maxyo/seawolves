@@ -82,7 +82,8 @@ size_t PictureAtlas::Load(std::string_view ini)
             height = ParseNumber<float>(value).value_or(0.0f);
         else if (key == "PICTURE" && !texture.empty() && width > 0.0f && height > 0.0f)
         {
-            // name,left,top,right,bottom in texture pixels
+            // name,left,top,right,bottom in texture pixels; what follows a number is a remark ("1152 #row9"), as the
+            // game's own picture service reads the line
             std::vector<std::string> fields;
             size_t from = 0;
             while (from <= value.size())
@@ -100,7 +101,8 @@ size_t PictureAtlas::Load(std::string_view ini)
             bool numbers = true;
             for (int i = 0; i < 4; ++i)
             {
-                const std::optional<float> at = ParseNumber<float>(fields[i + 1]);
+                const std::optional<float> at =
+                    ParseNumber<float>(fields[i + 1].substr(0, fields[i + 1].find_first_of(" \t")));
                 numbers = numbers && at;
                 picture.uv[i] = at.value_or(0.0f) / (i % 2 ? height : width);
             }
