@@ -203,7 +203,7 @@ class AIShip : public VAI_INNEROBJ
     DTimer dtFireTime, dtCheckSituation, dtUpdateSeaAIAttributes;
 
     std::string sGroupName;
-    entid_t eidShip;
+    entid_t eidShip{};
 
     float fAbordageDistance, fFollowDistance, fAttackDistance;
 

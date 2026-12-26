@@ -291,6 +291,9 @@ storm_host_check(effects.table DIRECTORY effects SOURCES check.cpp ${src}/libs/e
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_check_test(effects.corpus COMMAND effects.table "[corpus]" LABELS game)
 storm_host_check(game_profile INCLUDES ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(blade_ids SOURCES check.cpp ${core_fake_sources} ${src}/libs/blade/src/blade.cpp
+    ${src}/libs/core/src/message.cpp INCLUDES ${core_fake_includes} ${src}/libs/blade/src
+    DEFINES ${core_fake_defines} OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(locomotion SOURCES check.cpp ${src}/libs/location/src/locomotion.cpp INCLUDES ${src}/libs/location/src
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(natives_ext SOURCES check.cpp ${src}/libs/core/src/natives_logic.cpp

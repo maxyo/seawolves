@@ -36,7 +36,7 @@ class InterfaceBackScene : public Entity
         float fRangePeriod;
 
         MODEL *pModel;
-        entid_t eiModel;
+        entid_t eiModel{};
 
         glm::vec3 vLightPos;
         NODE *pLightSrcNode;

@@ -262,29 +262,29 @@ class Location : public Entity
     std::vector<std::string> foliageVariants_; // the loaded models that bring trees of their own
 
     // Grass
-    entid_t grass;
+    entid_t grass{};
     // Eagle
-    entid_t eagle;
+    entid_t eagle{};
     // Lizards
-    entid_t lizards;
+    entid_t lizards{};
     // Rats
-    entid_t rats;
+    entid_t rats{};
     // Crabs
-    entid_t crabs;
+    entid_t crabs{};
     // Blood
-    entid_t blood;
+    entid_t blood{};
 
-    entid_t lightsid;
+    entid_t lightsid{};
     Lights *lights; // Pointer for the current frame
 
-    entid_t loceffectsid;
+    entid_t loceffectsid{};
 
     SphVertex *sphereVertex;
     int32_t sphereNumTrgs;
 
     float locationTimeUpdate;
 
-    entid_t lighter;
+    entid_t lighter{};
 
     DmgMessage message[32];
     int32_t curMessage;

@@ -25,8 +25,8 @@ class MAST : public Entity
     VRenderer *RenderService;
     COLLIDE *pCollide;
     bool bModel;
-    entid_t model_id, oldmodel_id;
-    entid_t ship_id;
+    entid_t model_id{}, oldmodel_id{};
+    entid_t ship_id{};
     NODE *m_pMastNode;
 
   public:

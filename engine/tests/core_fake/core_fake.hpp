@@ -119,6 +119,7 @@ class FakeCore final : public CorePrivate
     // Send_Message: the arguments after the format, as text ('l' int32, 'f' float, 's' string, 'i'/'e' entity id).
     std::function<uint64_t(entid_t, const std::vector<std::string> &)> message;
     std::function<void(std::string_view)> event;
+    std::function<void(entid_t)> erase; // EraseEntity
     // An event with arguments (Event(name, format, ...)) and the handler's answer; without it the arguments go unread
     // to `event`.
     std::function<VDATA *(std::string_view, MESSAGE &)> messageEvent;
@@ -361,9 +362,11 @@ class FakeCore final : public CorePrivate
     {
         unmodelled("AddToLayer");
     }
-    void EraseEntity(entid_t) override
+    void EraseEntity(entid_t id) override
     {
-        unmodelled("EraseEntity");
+        if (!erase)
+            unmodelled("EraseEntity");
+        erase(id);
     }
     entid_t CreateEntity(const char *, ATTRIBUTES *) override
     {
