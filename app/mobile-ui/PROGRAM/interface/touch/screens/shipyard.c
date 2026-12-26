@@ -598,11 +598,7 @@ void TouchShipyard_Tap()
 	if (TouchLib_StartsWith(id, "trait-"))
 	{
 		aref read = TouchLib_Item(game, "card.traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
-		// the game's text opens with the trait's name, which is the title here
-		string words = read.text;
-		if (TouchLib_StartsWith(words, read.name + TouchLib_Newline()))
-			words = TouchLib_Trim(TouchLib_Cut(words, strlen(read.name) + strlen(TouchLib_Newline()), strlen(words)));
-		UiRead(read.name, words);
+		UiRead(read.name, read.body);
 		return;
 	}
 	if (id == "next") { TouchAdpShipyard_Next(ui); return; }
