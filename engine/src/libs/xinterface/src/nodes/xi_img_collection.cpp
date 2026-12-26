@@ -477,7 +477,7 @@ void CXI_IMGCOLLECTION::MobileCollect(std::vector<MobileWidget> &widgets) const
     int index = 0;
     for (const PicEditInfo &picture : m_aEditInfo)
     {
-        if (picture.bNative || picture.sName.empty())
+        if (picture.bNative || picture.sName.empty() || !MobileSeen(picture.dwColor))
             continue;
         const char *caption = pStringService ? pStringService->GetString(picture.sName.c_str()) : nullptr;
         MobileWidget widget{m_nodeName, "image", caption ? caption : "", "", index, m_rect.top * 8192 + m_rect.left + index};

@@ -415,6 +415,8 @@
   "repair.this_ship": "Todo el barco",
   "repair.whole": "en total",
   "repair.sound": "en buen estado",
+  "repair.all_sound": "Los barcos están enteros: nada que reparar",
+  "repair.choose": "Elige primero qué reparar",
   "repair.hull_first": "El casco es débil para los mástiles: repáralo primero",
   "transfer.title": "Intercambio",
   "transfer.cargo": "Carga",

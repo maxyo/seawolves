@@ -2218,11 +2218,10 @@ static void Nations(const std::string &models)
            "the game's relations become the legend glyphs");
     Expect(view["columns"][4]["icon"] == "nation-pirates" && view["rows"][1]["icon"] == "nation-france",
            "our flags for the nations");
-    Expect(view["flag"]["label"] == "France" && view["apply"]["disabled"] == true && view["flagsDisabled"] == false &&
-               view["flags"].size() == 5 && view["flags"][1]["selected"] == true &&
-               view["flags"][1]["id"] == "France" && view["flags"][4]["icon"] == "nation-pirates" &&
-               view["flags"][4]["disabled"] == false,
-           "five flags to pick (the game says which it allows), the candidate selected, «change flag» not offered");
+    Expect(view["flag"]["label"] == "France" && view["apply"]["disabled"] == true && view["flags"].size() == 5 &&
+               view["flags"][1]["selected"] == true && view["flags"][1]["id"] == "France" &&
+               view["flags"][4]["icon"] == "nation-pirates",
+           "five flags, the candidate selected, «change flag» not offered");
     Expect(view["reputation"][1]["bar"] == 67 && view["reputation"][1]["tone"] == "ok" &&
                view["reputation"][2]["bar"] == 30 && view["reputation"][2]["tone"] == "danger" &&
                view["reputation"][0]["tone"] == "" && view["reputation"][0]["value"] == "Neutral",
@@ -2239,18 +2238,24 @@ static void Nations(const std::string &models)
                 widget.images[0].image = flag;
         router.SetInterface(model);
     };
+    ExpectEqual(surface.Last(), "widget:nationrelation\tRIGHTCHANGE_NATION\t-1\tpress",
+                "the opening goes round the flags the game allows");
+    answer("Spain");
+    answer("Holland");
+    Expect(surface.commands.size() == 3 && surface.props["flags"][1]["selected"] == true,
+           "› again until the cycle is back, the ship's flag chosen meanwhile");
+    answer("France");
+    Expect(surface.commands.size() == 3 && surface.props["flags"][4]["disabled"] == true &&
+               surface.props["flags"][4]["reason"] == "<nations.refusal_denied>" &&
+               surface.props["flags"][1]["selected"] == true && surface.props["flags"][2]["disabled"] == false,
+           "back where it started: a flag the game did not show is dim and says why");
+    surface.commands.clear();
     router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 1)});
     Expect(surface.commands.empty(), "picking the candidate again sends nothing");
-    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 4)});
-    ExpectEqual(surface.Last(), "widget:nationrelation\tRIGHTCHANGE_NATION\t-1\tpress", "a pick presses ›");
+    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 3)});
     answer("Spain");
     Expect(surface.commands.size() == 2, "the game's next candidate is not the flag asked for: › again");
-    answer("France");
-    Expect(surface.commands.size() == 2 && surface.props["flags"][4]["disabled"] == true &&
-               surface.props["flags"][1]["selected"] == true && surface.props["flags"][2]["disabled"] == false,
-           "back where it started: the game does not offer that flag, off for this opening");
-    router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 4)});
-    Expect(surface.commands.size() == 2, "and it is not asked again");
+    answer("Holland");
     router.OnEvent({"flags", "pick", Drawn(surface, "/flags", 2)});
     answer("Spain");
     Expect(surface.commands.size() == 3 && surface.props["flags"][2]["selected"] == true,
@@ -2822,6 +2827,21 @@ struct ShipRun
                "the open row: all of the hold's 220 stay, nothing to throw yet; the mine beside it");
         router.OnEvent({"goods", "change", "0"});
         ExpectEqual(surface.Last(), prefix + "QTY_EDIT\t-1\t220", "keeping none sets all of it to go");
+        // One pack may weigh less than the unit of the load: no change is shown then; the figures stand by thousands.
+        const auto load = [&](const char *text) {
+            for (Widget &widget : model.widgets)
+                if (widget.node == "TABLE_OTHER" && widget.row_id == "Capacity")
+                    widget.cells[2].text = text;
+            Answer();
+            return surface.props["chosen"]["facts"][1]["v"];
+        };
+        Find(model, "QTY_EDIT", "edit")->value = "1";
+        ExpectEqual(load("189 / 700"), "189 <common.of> 700 <transfer.cwt>", "a load that stays shows no change");
+        ExpectEqual(load("1562 / 1907"),
+                    "189 \xE2\x80\xBA 1\xE2\x80\xAF"
+                    "562 <common.of> 1\xE2\x80\xAF"
+                    "907 <transfer.cwt>",
+                    "the load by thousands");
         // The game takes the amount out of the hold while it is set: the good leaves the list, the hold lightens.
         Find(model, "QTY_EDIT", "edit")->value = "220";
         std::erase_if(model.widgets, [](const Widget &w) { return w.node == "TABLE_LIST" && w.index == 1; });
@@ -3974,7 +3994,11 @@ static void GoodsOrder(const std::string &models)
         router.SetInterface(list);
     }
     router.OnEvent({"contraband", "change", "1"});
-    ExpectEqual(surface.Last(), "widget:goodstransfer\tCHECK_BUYCONTRABAND\t0\t1", "the contraband switch");
+    Expect(surface.commands.empty() && surface.props["contraband"]["on"] == true &&
+               surface.props["primary"]["disabled"] == false,
+           "the contraband switch waits for the save, as an amount does");
+    router.OnEvent({"primary", "click", ""});
+    ExpectEqual(surface.Last(), "widget:goodstransfer\tCHECK_BUYCONTRABAND\t0\t1", "the contraband switch saved");
     router.OnEvent({"header", "subject-next", ""});
     ExpectEqual(surface.Last(), "widget:goodstransfer\tBTN_CHOOSESHIP_RIGHT\t-1\tpress",
                 "the next ship through the game's arrow");
@@ -4010,7 +4034,8 @@ static void SailEmblem(const std::string &models)
     Expect(emblems.size() == 32 && emblems[0]["selected"] == true && emblems[1]["applied"] == true &&
                emblems[0]["texture"] == "ships/gerald/pir2",
            "emblems with their textures, the chosen one and the one on the sails");
-    Expect(surface.props["title"] == "Выбрать символику на парус" && surface.props["stats"][0]["value"] == "12\u202f480",
+    Expect(surface.props["title"] == "Выбрать символику на парус" &&
+               surface.props["stats"][0]["value"] == "12\u202f480",
            "the game's caption and the hero's money");
     Expect(surface.props["primary"]["label"] == "<sails.apply>" && surface.props["primary"]["sub"] == "1\u202f250" &&
                surface.props["primary"]["disabled"] == false,

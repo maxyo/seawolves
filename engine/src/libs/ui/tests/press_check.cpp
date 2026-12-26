@@ -296,7 +296,8 @@ static void WriteStoreDocuments(const fs::path &pack)
           // a figure under its caption, as the header's: a boundary that alone fills the row its box is in
           "<div id=\"labelled\" rmlui-layout-boundary=\"\" style=\"display: flex; flex-direction: column; align-items: "
           "flex-end; flex: 0 0 auto;\"><div>Hold</div><div style=\"display: flex; flex-direction: row; align-items: "
-          "center;\"><div id=\"figure\" rmlui-layout-boundary=\"\" style=\"white-space: nowrap;\">0 / 5 000</div></div></div>"
+          "center;\"><div id=\"figure\" rmlui-layout-boundary=\"\" style=\"white-space: nowrap;\">0 / 5 "
+          "000</div></div></div>"
           "</div></body></rml>");
     Write(pack / "outer.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                               "height: 400dp; }</style></head><body><c-outer id=\"outer\" label=\"Store\" "
@@ -1482,8 +1483,8 @@ struct PressRun
         {
             down(170);
             Expect(clicks == std::vector<std::string>{"deep-ends change 1"}, std::string(turn) + " is offered");
-            for (const char *dock : {R"({"dock": {"deal": {"value": 1, "max": 21}}})",
-                                     R"({"dock": {"deal": {"value": 0, "max": 21}}})"})
+            for (const char *dock :
+                 {R"({"dock": {"deal": {"value": 1, "max": 21}}})", R"({"dock": {"deal": {"value": 0, "max": 21}}})"})
                 Expect(storm::ui::tools::SetProps(*host, "deep", dock), "the screen is given its figures");
             up(170);
             Expect(shown() == "0", std::string(turn) + " leaves the game's amount (" + shown() + ")");
@@ -1627,6 +1628,7 @@ struct PressRun
             top = open(19);
             Expect(near(top, 820.0f), "the last row opens: the list goes to its end, no fade to clear (" +
                                           std::to_string(top) + ", want 820)");
+            Expect(!list->IsClassSet("scroll-below"), "the scroll's last step at the end takes the fade away");
             top = open(0);
             Expect(near(top, 0.0f),
                    "a row above the view opens: its top comes to the top edge (" + std::to_string(top) + ")");

@@ -79,6 +79,7 @@
 - При обмене между кораблями у количества появились «Все» с обеих сторон.
 - Количество, которое игра не разрешила (трюм полон, не хватает денег), сразу возвращается к разрешённому, а не остаётся
   на экране.
+- Телефон: флаги, которые игра не даёт поднять, неяркие сразу при открытии окна наций, а касание говорит почему.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -341,6 +342,17 @@
 - Снаряжение: вес одной вещи в связке пишется целиком («20 × 0,145»), пустые места на герое бесцветны и не похожи на
   занятые, на узком телефоне имя вещи стоит над картинкой и не обрывается.
 - Caribbean Legend: у особенности корабля заголовок — её имя, а не общее слово.
+- Телефон, Caribbean Legend: в окне отдыха после «До ночи» и «До утра» выбор часов снова пишет верное время конца
+  отдыха, а не прежнее.
+- Телефон: в ремонте своими силами целая часть корабля показана без ползунка, а неяркая кнопка по касанию говорит,
+  почему чинить нельзя.
+- Телефон: переключатель контрабанды в списке закупок ждёт «Сохранить», как и количества; «Отмена» возвращает его.
+- Телефон, Caribbean Legend: в настройках игры разделы стоят в одном порядке, какой бы из них ни был открыт, «Лучший
+  курс» и «Индикация квестовых эскадр» стали переключателями, а у скорости камеры один ползунок.
+- Телефон, энциклопедия: выбранный раздел всегда виден целиком, а не в тени у края списка.
+- Телефон, карта: у колонии, цен которой герой не знает, больше не стоят ядра среди выгодных товаров; «Торговля»
+  остаётся первой вкладкой, неяркой, и говорит почему; числа в сведениях о городе разделены по тысячам.
+- Телефон, трюм: вес до и после сброса показан, только если он меняется, и числа разделены по тысячам.
 
 **English**
 
@@ -427,6 +439,7 @@
 - The exchange between ships has «All» on both sides of the amount.
 - An amount the game does not allow (a full hold, a short purse) goes back to what it allows at once instead of staying
   on the screen.
+- Phone: the flags the game does not let you raise are dim as soon as the nations window opens, and a tap says why.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
@@ -697,6 +710,17 @@
 - Equipment: the weight of one of several things is written whole ("20 × 0.145"), the empty places on the hero have no
   colour and no longer look taken, and on a narrow phone the name of a thing stands over its picture and is not cut.
 - Caribbean Legend: a trait of the ship is read under its own name, not under the general word for it.
+- Phone, Caribbean Legend: in the rest window, choosing hours after “Until night” or “Until morning” writes the right
+  end of the rest again, not the former one.
+- Phone: in the self repair a sound part of the ship has no slider, and a dim button says on a tap why nothing can be
+  repaired.
+- Phone: the contraband switch of the purchase list waits for «Save», as the amounts do; «Cancel» puts it back.
+- Phone, Caribbean Legend: the sections of the game's settings keep one order whichever of them is open, the best
+  course and the quest squadrons' marks are switches, and the camera's speed has one slider.
+- Phone, encyclopedia: the chosen section is always in full view, not in the shade at the list's edge.
+- Phone, map: a colony the hero has no prices of no longer lists cannonballs among the profitable goods; «Trade» stays
+  the first tab, dim, and says why; the town's figures are grouped by thousands.
+- Phone, hold: the load before and after a drop is shown only when it changes, with its figures grouped by thousands.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

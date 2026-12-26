@@ -415,6 +415,8 @@
   "repair.this_ship": "Ganzes Schiff",
   "repair.whole": "insgesamt nötig",
   "repair.sound": "unversehrt",
+  "repair.all_sound": "Die Schiffe sind heil: nichts zu reparieren",
+  "repair.choose": "Wähle zuerst, was repariert wird",
   "repair.hull_first": "Der Rumpf ist zu schwach für die Masten: erst ihn ausbessern",
   "transfer.title": "Austausch",
   "transfer.cargo": "Ladung",

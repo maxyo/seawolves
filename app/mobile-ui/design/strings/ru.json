@@ -415,6 +415,8 @@
   "repair.this_ship": "Весь корабль",
   "repair.whole": "всего нужно",
   "repair.sound": "в порядке",
+  "repair.all_sound": "Корабли целы: чинить нечего",
+  "repair.choose": "Сначала выберите, что починить",
   "repair.hull_first": "Мачты не поставить, пока корпус слаб: сначала почините его",
   "transfer.title": "Обмен",
   "transfer.cargo": "Груз",

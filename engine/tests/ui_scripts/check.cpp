@@ -1084,6 +1084,14 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
                         widget.value = "0";
                 continue;
             }
+            // ["picture", node, image]: the game's window shows another picture of its atlas group there.
+            if (event.size() == 3 && event[0] == "picture")
+            {
+                for (auto &widget : calls.widgets)
+                    if (widget.node == event[1].get<std::string>())
+                        widget.images.at(0).image = event[2].get<std::string>();
+                continue;
+            }
             // ["answer", what]: the build of the game's answer to the hold (UiAnswer), on the same model.
             if (event.size() == 2 && event[0] == "answer")
             {
@@ -1621,9 +1629,8 @@ TEST_CASE("script screen events are refused while a script runs; natives outside
     CHECK(std::string(text) == "kept|1||");
     // A game's text a script reads itself comes without the pads of the game's font; without such a font only the
     // lines of a lone "~" go, a paragraph's mark.
-    for (const auto &[pads, shown] :
-         {std::pair{"~", "Coin|Copper. Shines|Rope. Holds\n\nlong|"},
-          std::pair{"", "~~Coin ~|Copper. ~Shines|Rope. ~Holds\n\nlong|"}})
+    for (const auto &[pads, shown] : {std::pair{"~", "Coin|Copper. Shines|Rope. Holds\n\nlong|"},
+                                      std::pair{"", "~~Coin ~|Copper. ~Shines|Rope. ~Holds\n\nlong|"}})
     {
         storm::game_text::SetPads(pads);
         port.Build({.capability = "pads", .interface = "pads", .component = "s-rest"}, {}, calls);

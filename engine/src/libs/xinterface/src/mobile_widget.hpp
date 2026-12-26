@@ -60,6 +60,13 @@ inline bool MobileSliderPosition(const std::string &text, int minimum, int maxim
     return true;
 }
 
+// Whether a picture of this colour is on the screen: a script keeps a list of pictures from being empty with a wholly
+// transparent one (the colony map of a colony it knows no prices of).
+inline bool MobileSeen(uint32_t argb)
+{
+    return (argb >> 24) != 0;
+}
+
 // The face of a game portrait texture ("interfaces\\portraits\\256\\face_12.tga" → "12"), "" for
 // any other picture: the portable UI draws portraits by face, not by path.
 inline std::string MobilePortraitFace(const std::string &path)

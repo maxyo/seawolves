@@ -686,6 +686,9 @@ void TestAlchemyWindow()
 	makeref(currentItem, Items[9]);
 }
 
+// The settings of off and on the game steps with its arrows (globals.c).
+int iBestCourse, iWorldmapIcons;
+
 // The dice window (boal_dice.c): the stake, our money, the bank, the stage and turns, the opponent and the dice; the
 // cases set each recorded state.
 int iRate, iMoneyP, iChest, bStartGame, dir_i, dir_i_start;

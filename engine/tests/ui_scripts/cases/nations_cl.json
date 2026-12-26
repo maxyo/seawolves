@@ -383,7 +383,7 @@
    "props": {
     "apply": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "id": "flag-apply",
      "label": "Сменить флаг",
      "reason": "",
@@ -495,42 +495,46 @@
     "flagTitle": "<nations.flag>",
     "flags": [
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-england",
       "id": "England",
       "label": "England",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-france",
       "id": "France",
       "label": "France",
+      "reason": "",
       "selected": true
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-spain",
       "id": "Spain",
       "label": "Spain",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-pirates",
       "id": "Pirate",
       "label": "Pirate",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-holland",
       "id": "Holland",
       "label": "Holland",
+      "reason": "",
       "selected": false
      }
     ],
-    "flagsDisabled": false,
     "headerSection": "nations",
     "headerSections": " nations hero ship journal tradebook items ",
     "helpFlag": true,
@@ -757,15 +761,416 @@
    "modals": [],
    "events": [
     [
+     "picture",
+     "FLAGPIC",
+     "Spain"
+    ],
+    [
+     "answer",
+     "applied"
+    ],
+    [
+     "picture",
+     "FLAGPIC",
+     "France"
+    ],
+    [
+     "answer",
+     "applied"
+    ],
+    [
      "flag-apply",
      "click",
      ""
     ]
    ],
    "calls": [
+    "send RIGHTCHANGE_NATION press ",
+    "hold",
+    "await",
+    "send RIGHTCHANGE_NATION press ",
+    "await",
     "send CHANGEFLAG press ",
     "hold"
-   ]
+   ],
+   "after": {
+    "apply": {
+     "busy": false,
+     "disabled": false,
+     "id": "flag-apply",
+     "label": "Сменить флаг",
+     "reason": "",
+     "variant": "primary"
+    },
+    "columns": [
+     {
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "facts": [
+     {
+      "bar": 60,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "interfaces/le/ships/pinnace2"
+        },
+        "label": "5"
+       },
+       {
+        "image": null,
+        "label": "4"
+       }
+      ],
+      "text": "",
+      "title": "SquadPower",
+      "value": "",
+      "warn": false
+     },
+     {
+      "bar": 35,
+      "items": [
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "England"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat1"
+        },
+        "label": "France"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat3"
+        },
+        "label": "Spain"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat2"
+        },
+        "label": "Pirate"
+       },
+       {
+        "image": {
+         "kind": "item",
+         "texture": "atlas:message_icons/threat0"
+        },
+        "label": "Holland"
+       }
+      ],
+      "text": "",
+      "title": "Threat",
+      "value": "",
+      "warn": false
+     },
+     {
+      "items": [],
+      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "title": "TradeLicense",
+      "value": "Нарушения: 2 / 3",
+      "warn": true
+     }
+    ],
+    "flag": {
+     "label": "France"
+    },
+    "flagTitle": "<nations.flag>",
+    "flags": [
+     {
+      "disabled": true,
+      "icon": "nation-england",
+      "id": "England",
+      "label": "England",
+      "reason": "<nations.refusal_denied>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "icon": "nation-france",
+      "id": "France",
+      "label": "France",
+      "reason": "",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "icon": "nation-spain",
+      "id": "Spain",
+      "label": "Spain",
+      "reason": "",
+      "selected": false
+     },
+     {
+      "disabled": true,
+      "icon": "nation-pirates",
+      "id": "Pirate",
+      "label": "Pirate",
+      "reason": "<nations.refusal_denied>",
+      "selected": false
+     },
+     {
+      "disabled": true,
+      "icon": "nation-holland",
+      "id": "Holland",
+      "label": "Holland",
+      "reason": "<nations.refusal_denied>",
+      "selected": false
+     }
+    ],
+    "headerSection": "nations",
+    "headerSections": " nations hero ship journal tradebook items ",
+    "helpFlag": true,
+    "helpReputation": true,
+    "legend": [
+     {
+      "icon": "rel-ally",
+      "label": "<nations.ally>"
+     },
+     {
+      "icon": "rel-neutral",
+      "label": "<nations.neutral>"
+     },
+     {
+      "icon": "rel-war",
+      "label": "<nations.war>"
+     }
+    ],
+    "reputation": [
+     {
+      "bar": 52,
+      "icon": "nation-england",
+      "image": null,
+      "label": "England",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-france",
+      "image": null,
+      "label": "France",
+      "tone": "",
+      "value": "Дружелюбие"
+     },
+     {
+      "bar": 30,
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain",
+      "tone": "danger",
+      "value": "Враждебность"
+     },
+     {
+      "bar": 52,
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 40,
+      "icon": "",
+      "image": null,
+      "label": "Indians",
+      "tone": "",
+      "value": "Нейтралитет"
+     },
+     {
+      "bar": 70,
+      "icon": "",
+      "image": null,
+      "label": "Smugglers",
+      "tone": "",
+      "value": "Уважение"
+     }
+    ],
+    "reputationTitle": "<hero.reputation>",
+    "rows": [
+     {
+      "cells": [
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "England — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "England — Neutral"
+       }
+      ],
+      "icon": "nation-england",
+      "image": null,
+      "label": "England"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "France — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "France — Neutral"
+       }
+      ],
+      "icon": "nation-france",
+      "image": null,
+      "label": "France"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Spain — Enemy"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Spain — Neutral"
+       }
+      ],
+      "icon": "nation-spain",
+      "image": null,
+      "label": "Spain"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       },
+       {
+        "self": true
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Pirate — Enemy"
+       }
+      ],
+      "icon": "nation-pirates",
+      "image": null,
+      "label": "Pirate"
+     },
+     {
+      "cells": [
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-neutral",
+        "image": null,
+        "label": "Holland — Neutral"
+       },
+       {
+        "icon": "rel-war",
+        "image": null,
+        "label": "Holland — Enemy"
+       },
+       {
+        "self": true
+       }
+      ],
+      "icon": "nation-holland",
+      "image": null,
+      "label": "Holland"
+     }
+    ],
+    "title": "Нации"
+   }
   },
   {
    "name": "no licence running: the window hides its marks, no count",
@@ -1127,7 +1532,7 @@
    "props": {
     "apply": {
      "busy": false,
-     "disabled": false,
+     "disabled": true,
      "id": "flag-apply",
      "label": "Сменить флаг",
      "reason": "",
@@ -1239,42 +1644,46 @@
     "flagTitle": "<nations.flag>",
     "flags": [
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-england",
       "id": "England",
       "label": "England",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-france",
       "id": "France",
       "label": "France",
+      "reason": "",
       "selected": true
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-spain",
       "id": "Spain",
       "label": "Spain",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-pirates",
       "id": "Pirate",
       "label": "Pirate",
+      "reason": "",
       "selected": false
      },
      {
-      "disabled": false,
+      "disabled": true,
       "icon": "nation-holland",
       "id": "Holland",
       "label": "Holland",
+      "reason": "",
       "selected": false
      }
     ],
-    "flagsDisabled": false,
     "headerSection": "nations",
     "headerSections": " nations hero ship journal tradebook items ",
     "helpFlag": true,
@@ -1507,6 +1916,9 @@
     ]
    ],
    "calls": [
+    "send RIGHTCHANGE_NATION press ",
+    "hold",
+    "await",
     "back "
    ]
   }

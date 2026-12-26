@@ -1,32 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The settings of Caribbean Legend's set (option_screen): its window shows one page of options at a time (BTN_<page>),
 // an option a switch (*_CHECKBOX), a slider (*_SLIDE) or a ‹ › choice (LEFTCHANGE_<key> / RIGHTCHANGE_<key> around
-// DESCRIP_TEXT_<key>) captioned by a row of the page's caption list; BTN_OK / BTN_CANCEL, and CONFIRM_EXIT_* asked after BTN_OK
-// with a key unset. The island foliage density is a slider of the game's picture preview (BTN_GRAPHICS, then
-// BTN_IMAGE_SETTINGS), which applies it at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard,
-// the rest of the preview (the application's graphics settings), the game's HUD and its hints (the touch HUD replaces
-// them). Implements contracts/settings.c.
+// DESCRIP_TEXT_<key>) captioned by a row of the page's caption list; BTN_OK / BTN_CANCEL, and CONFIRM_EXIT_* asked
+// after BTN_OK with a key unset. A ‹ › choice between off and on is a switch, turned by the game's own arrows. The
+// camera's speeds ashore and at sea are one row, as in the other set: it shows the one ashore and sets both. The island
+// foliage density is a slider of the game's picture preview (BTN_GRAPHICS, then BTN_IMAGE_SETTINGS), which applies it
+// at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard, the rest of the preview (the
+// application's graphics settings), the game's HUD and its hints (the touch HUD replaces them). Implements contracts/settings.c.
 
-#define TOUCH_CL_SETTINGS_ROWS 31
+#define TOUCH_CL_SETTINGS_ROWS 30
 string TouchClSettings_Node[TOUCH_CL_SETTINGS_ROWS] = {
 	"NAVAL_COMBAT", "BEST_COURSE", "WORLDMAP_ICONS", "PROMO_CONTENT_CHECKBOX", "QUESTMARK_CHECKBOX",
 	"CHAR_STRING_CHECKBOX", "SHIPMARKS", "TARGET", "MAP_LABELS", "TUTORIAL_CHECKBOX", "LOC_MOUSE_SENSITIVITY_SLIDE",
-	"SEA_MOUSE_SENSITIVITY_SLIDE", "INVERT_MOUSE_CHECKBOX", "MUSIC_SLIDE", "SOUND_SLIDE", "DIALOG_SLIDE",
-	"ISLAND_FOLIAGE_DENSITY_SLIDE", "AUTOSAVE_RANK", "AUTOSAVE_PERK", "AUTOSAVE_LANDTOSEA", "AUTOSAVE_MAPTOSEA",
-	"AUTOSAVE_MAP", "AUTOSAVE_MOOR", "AUTOSAVE_BEFOREBOARDING", "AUTOSAVE_AFTERBOARDING", "AUTOSAVE_FORT",
+	"INVERT_MOUSE_CHECKBOX", "MUSIC_SLIDE", "SOUND_SLIDE", "DIALOG_SLIDE", "ISLAND_FOLIAGE_DENSITY_SLIDE",
+	"AUTOSAVE_RANK", "AUTOSAVE_PERK", "AUTOSAVE_LANDTOSEA", "AUTOSAVE_MAPTOSEA", "AUTOSAVE_MAP",
+	"AUTOSAVE_MOOR", "AUTOSAVE_BEFOREBOARDING", "AUTOSAVE_AFTERBOARDING", "AUTOSAVE_FORT",
 	"AUTOSAVE_TAVERNREST", "AUTOSAVE_BROTHELREST", "AUTOSAVE_LOVE", "AUTOSAVE_QUESTRECORD", "QUICKSAVES"};
 string TouchClSettings_Group[TOUCH_CL_SETTINGS_ROWS] = {
-	"sea", "sea", "sea", "sea", "marks", "marks", "marks", "marks", "marks", "marks", "camera", "camera", "camera",
+	"sea", "sea", "sea", "sea", "marks", "marks", "marks", "marks", "marks", "marks", "camera", "camera",
 	"sound", "sound", "sound", "graphics", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves",
 	"autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves"};
 // The caption: "" the switch's own, "<node>:<k>" row k of the page's caption list, else a caption node.
 string TouchClSettings_Caption[TOUCH_CL_SETTINGS_ROWS] = {
 	"TITLES_STR_ACCESSIBILITY:1", "TITLES_STR_ACCESSIBILITY:4", "TITLES_STR_ACCESSIBILITY:6", "", "", "",
-	"TITLES_STR_INTERFACE:8", "TITLES_STR_INTERFACE:10", "TITLES_STR_INTERFACE:12", "", "TITLES_STR_CONTROLS:2",
-	"TITLES_STR_CONTROLS:3", "", "TITLES_STR_AUDIO:1", "TITLES_STR_AUDIO:2", "TITLES_STR_AUDIO:3",
+	"TITLES_STR_INTERFACE:8", "TITLES_STR_INTERFACE:10", "TITLES_STR_INTERFACE:12", "", "", "",
+	"TITLES_STR_AUDIO:1", "TITLES_STR_AUDIO:2", "TITLES_STR_AUDIO:3",
 	"ISLAND_FOLIAGE_DENSITY_TITLE", "TITLES_STR_OTHER:1", "TITLES_STR_OTHER:2", "TITLES_STR_OTHER:3", "TITLES_STR_OTHER:4",
 	"TITLES_STR_OTHER:5", "TITLES_STR_OTHER:6", "TITLES_STR_OTHER:7", "TITLES_STR_OTHER:8", "TITLES_STR_OTHER:9",
 	"TITLES_STR_OTHER:10", "TITLES_STR_OTHER:11", "TITLES_STR_OTHER:12", "TITLES_STR_OTHER:13", "TITLES_STR_OTHER:14"};
+
+#define TOUCH_CL_SETTINGS_LAND "LOC_MOUSE_SENSITIVITY_SLIDE"
+#define TOUCH_CL_SETTINGS_SEA "SEA_MOUSE_SENSITIVITY_SLIDE"
 
 // The button that turns the window to a group's page.
 string TouchClSettings_Page(aref model, string group)
@@ -56,6 +60,14 @@ string TouchClSettings_Label(aref model, string caption)
 	return model.(path).label;
 }
 
+// The game's global that holds a ‹ › choice of two values, off and on; "" for a choice among others.
+string TouchClSettings_Switch(string key)
+{
+	if (key == "BEST_COURSE") return "iBestCourse";
+	if (key == "WORLDMAP_ICONS") return "iWorldmapIcons";
+	return "";
+}
+
 // Row n of the table when its page is shown: true when it was.
 bool TouchClSettings_Row(aref model, aref out, int n)
 {
@@ -68,9 +80,25 @@ bool TouchClSettings_Row(aref model, aref out, int n)
 	aref at = TouchLib_Add(groups, "r");
 	at.key = key;
 	at.label = TouchClSettings_Label(model, TouchClSettings_Caption[n]);
+	if (key == TOUCH_CL_SETTINGS_LAND)
+	{
+		at.label = UiText("settings.camera_sensitivity");
+		TouchLegLib_Option(model, key, at);
+		at.can = sti(at.can) && UiOffers(TOUCH_CL_SETTINGS_SEA, "set");
+		return true;
+	}
 	if (!step)
 	{
 		TouchLegLib_Option(model, key, at);
+		return true;
+	}
+	string chosen = TouchClSettings_Switch(key);
+	if (chosen != "")
+	{
+		at.kind = "toggle";
+		at.on = UiGameInt(chosen) == 1;
+		at.can = UiOffers("LEFTCHANGE_" + key, "press") && UiOffers("RIGHTCHANGE_" + key, "press");
+		at.reason = model.(value).reason;
 		return true;
 	}
 	at.kind = "step";
@@ -169,7 +197,8 @@ void TouchAdpSettings_State(aref ui, aref out)
 
 void TouchAdpSettings_Toggle(aref ui, string key, bool on)
 {
-	TouchLegLib_OptionToggle(ui, key, 0, on);
+	if (TouchClSettings_Switch(key) != "") TouchAdpSettings_Step(ui, key, on);
+	else TouchLegLib_OptionToggle(ui, key, 0, on);
 }
 
 void TouchAdpSettings_Choose(aref ui, string key, int k)
@@ -196,7 +225,9 @@ void TouchAdpSettings_Show(aref ui, string group)
 
 void TouchAdpSettings_Slide(aref ui, string key, int percent)
 {
-	TouchLegLib_OptionSlide(TouchLegLib_Model(ui), key, percent);
+	aref model = TouchLegLib_Model(ui);
+	TouchLegLib_OptionSlide(model, key, percent);
+	if (key == TOUCH_CL_SETTINGS_LAND) TouchLegLib_OptionSlide(model, TOUCH_CL_SETTINGS_SEA, percent);
 }
 
 void TouchAdpSettings_Keep(aref ui)

@@ -99,6 +99,7 @@ TEST_CASE("mobile_images")
     auto moved = slider;
     moved.value = "5";
     REQUIRE((!(MobileInterfaceModel("ship", "english", 4, 7, {widget, moved, check}) == model) && !(moved == slider)));
+    REQUIRE((MobileSeen(0xff808080u) && MobileSeen(0x01808080u) && !MobileSeen(0x00808080u)));
     // The script variables a collection read are its inputs: a read outside a collection is nobody's,
     // a variable that reads differently now asks for a new collection.
     VariableReads reads;

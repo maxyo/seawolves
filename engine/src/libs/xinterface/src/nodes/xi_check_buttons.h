@@ -45,6 +45,7 @@ class CXI_CHECKBUTTONS : public CINODE
 #ifdef STORM_TOUCH_UI
     void MobileCollect(std::vector<MobileWidget> &widgets) const override;
     bool MobileApply(const storm::ui::Action &action) override;
+    template <class Checks> friend bool MobileCheckApply(Checks &checks, const storm::ui::Action &action);
 #endif
 
     void Draw(bool bSelected, uint32_t Delta_Time) override;
