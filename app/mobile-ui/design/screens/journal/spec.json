@@ -15,11 +15,13 @@
     "places": {"type": "json", "default": null, "shape": {"$null": {"key": "text", "rows": {"$of": "c-table.rows"}, "shown": {"label": "text", "sub": "text", "load": {"$null": {"label": "text", "text": "text", "percent": "int"}}, "facts": [{"label": "text", "value": "text"}]}}}},
     "facts": {"type": "json", "default": [], "shape": [{"text": "text"}]},
     "tables": {"type": "json", "default": [], "shape": [{"id": "text", "head": "bool", "pictures": "bool", "narrow": "bool", "count": "int", "columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}]},
+    "next": {"type": "json", "default": null, "doc": "the way to the neighbouring window (the atlas), an icon in the header", "shape": {"$null": {"id": "text", "icon": "text", "label": "text"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   },
   "constants": {
     "narrowBelow": 720,
     "titleless": 630,
+    "row": 36,
     "short": 290,
     "tall": 520,
     "column": 76

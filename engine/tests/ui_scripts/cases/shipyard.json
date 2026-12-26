@@ -7370,43 +7370,43 @@
      "skills": [
       {
        "icon": "wheel",
-       "k": "<skill.sailing>",
+       "k": "Sailing",
        "tone": "ok",
        "v": "41"
       },
       {
        "icon": "accuracy",
-       "k": "<skill.accuracy>",
+       "k": "Accuracy",
        "tone": "",
        "v": "25"
       },
       {
        "icon": "cannon",
-       "k": "<skill.cannons>",
+       "k": "Cannons",
        "tone": "",
        "v": "30"
       },
       {
        "icon": "grapple",
-       "k": "<skill.grappling>",
+       "k": "Grappling",
        "tone": "",
        "v": "14"
       },
       {
        "icon": "shield",
-       "k": "<skill.defence>",
+       "k": "Defence",
        "tone": "",
        "v": "20"
       },
       {
        "icon": "repair",
-       "k": "<skill.repair>",
+       "k": "Repair",
        "tone": "danger",
        "v": "11"
       },
       {
        "icon": "commerce",
-       "k": "<skill.commerce>",
+       "k": "Commerce",
        "tone": "",
        "v": "8"
       }

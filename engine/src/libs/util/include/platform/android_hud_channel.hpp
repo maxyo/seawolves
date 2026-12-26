@@ -1,6 +1,7 @@
 // A HUD channel's state is made only when what it is made from changed: the publisher keeps a copy of that, the
 // tuple of references the state class hands out (publicationKey()).
 #pragma once
+#include "android_hud_texts.hpp"
 #include "storm_ui/hud_state.h"
 
 #include <array>
@@ -37,9 +38,10 @@ class HudStates
     std::array<std::optional<storm::ui::HudState>, std::variant_size_v<storm::ui::HudState>> last_;
 
   public:
-    // True, and kept, when `state` differs from its channel's last one.
-    bool keep(const storm::ui::HudState &state)
+    // True, and kept, when `state`, whose game texts it takes the pads out of, differs from its channel's last one.
+    bool keep(storm::ui::HudState &state)
     {
+        unpadHudTexts(state);
         auto &last = last_[state.index()];
         if (last && *last == state)
             return false;

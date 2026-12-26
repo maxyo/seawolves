@@ -51,7 +51,9 @@
 #include "storm/render/perf_stats.hpp"
 #include "storm/render/program_cache.hpp"
 #include "storm/render/texture_cache.hpp"
+#include "texture/core/formats.hpp"
 #include "texture/core/tx_header.hpp"
+#include "game_text_pads.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -1550,6 +1552,7 @@ bool Renderer::Init()
         }
         if (LoadFont(str) == -1L)
             core.Trace("can not init start font: %s", str);
+        FindTextPads();
         idFontCurrent = 0L;
 
         // The loading animation's place and frame grid: a game's own ProgressView.ini [IMAGE] (with its tip under
@@ -4408,8 +4411,56 @@ bool Renderer::SetFontIniFileName(const char *iniName)
         if (FontList[n].ref == 0)
             FontList[n].font->TempUnload();
     }
+    FindTextPads();
 
     return true;
+}
+
+// The game's default font (engine.ini "font", loaded first) says which characters its texts hold for room only: those
+// whose glyph has nothing to see. Its texture is read from the file: a GPU copy may be scaled or transcoded.
+void Renderer::FindTextPads()
+{
+#ifdef STORM_TOUCH_UI
+    storm::game_text::SetPads({});
+    if (nFontQuantity == 0)
+        return; // the start font failed to load: reported there
+    const std::vector<storm::font::GlyphBox> glyphs = FontList[0].font->PrintableGlyphs();
+    const std::string &name = FontList[0].font->TextureName();
+    const std::string file = TextureFile(name).value_or(storm::texture::TextureFilePath(name));
+    const auto unknown = [&](const char *why) {
+        spdlog::error("font {}: {}: {}; the characters it draws as nothing are shown in the game's texts",
+                      FontList[0].name, file, why);
+    };
+    if (glyphs.empty())
+        return unknown("no glyph of printable ASCII");
+    TextureFileReader reader;
+    if (!reader.open(file.c_str()))
+        return unknown("cannot be opened");
+    std::vector<uint8_t> level;
+    storm::texture::TxHeader header;
+    storm::font::Rows rows;
+    const char *problem = nullptr;
+    if (!reader.read(&header, sizeof(header)))
+        problem = "short header";
+    else if (!(problem = storm::texture::tx_header_problem(header)))
+    {
+        rows = storm::font::GlyphRows(glyphs, header.height);
+        level.resize(storm::texture::d3d_level_bytes(header.format, header.width, rows.last - rows.first));
+        if (!reader.skip(rows.first ? storm::texture::d3d_level_bytes(header.format, header.width, rows.first) : 0) ||
+            !reader.read(level.data(), level.size()))
+            problem = "truncated";
+    }
+    reader.close();
+    if (problem)
+        return unknown(problem);
+    std::vector<uint8_t> alpha(size_t(header.width) * (rows.last - rows.first));
+    if (!storm::texture::decode_alpha8(header.format, level.data(), header.width, rows.last - rows.first, alpha.data()))
+        return unknown("unknown format");
+    std::string blank = storm::font::BlankGlyphs(glyphs, alpha, rows, header.width, header.height);
+    if (!blank.empty())
+        spdlog::info("font {}: draws \"{}\" as nothing: room in the game's texts", FontList[0].name, blank);
+    storm::game_text::SetPads(std::move(blank));
+#endif
 }
 
 void Renderer::SetCommonStates()

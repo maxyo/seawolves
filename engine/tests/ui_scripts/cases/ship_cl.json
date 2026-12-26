@@ -1247,51 +1247,36 @@
     "headerSections": " ship hero journal tradebook nations items ",
     "papers": [
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Sails"
-      },
+      "icon": "sail-full",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "xxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxx. xxxxxxxx",
       "rest": "",
       "value": "9,9 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxxxxxx",
       "rest": "",
       "value": "8,2 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Maneuver"
-      },
+      "icon": "maneuver",
+      "image": null,
       "label": "xxxxxxxxxxxxx",
       "rest": "",
       "value": "xxxxxxxxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Caliber"
-      },
+      "icon": "caliber",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "12 / 16 xxxxxx"
@@ -2602,51 +2587,36 @@
     "headerSections": " ship hero journal tradebook nations items ",
     "papers": [
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Sails"
-      },
+      "icon": "sail-full",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "xxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxx. xxxxxxxx",
       "rest": "",
       "value": "9,9 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxxxxxx",
       "rest": "",
       "value": "8,2 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Maneuver"
-      },
+      "icon": "maneuver",
+      "image": null,
       "label": "xxxxxxxxxxxxx",
       "rest": "",
       "value": "xxxxxxxxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Caliber"
-      },
+      "icon": "caliber",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "12 / 16 xxxxxx"
@@ -2819,51 +2789,36 @@
     "headerSections": " ship hero journal tradebook nations items ",
     "papers": [
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Sails"
-      },
+      "icon": "sail-full",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "xxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxx. xxxxxxxx",
       "rest": "",
       "value": "9,9 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxxxxxx",
       "rest": "",
       "value": "8,2 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Maneuver"
-      },
+      "icon": "maneuver",
+      "image": null,
       "label": "xxxxxxxxxxxxx",
       "rest": "",
       "value": "xxxxxxxxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Caliber"
-      },
+      "icon": "caliber",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "12 / 16 xxxxxx"
@@ -3180,51 +3135,36 @@
     "headerSections": " ship hero journal tradebook nations items ",
     "papers": [
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Sails"
-      },
+      "icon": "sail-full",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "xxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxx. xxxxxxxx",
       "rest": "",
       "value": "9,9 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxxxxxx",
       "rest": "",
       "value": "8,2 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Maneuver"
-      },
+      "icon": "maneuver",
+      "image": null,
       "label": "xxxxxxxxxxxxx",
       "rest": "",
       "value": "xxxxxxxxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Caliber"
-      },
+      "icon": "caliber",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "12 / 16 xxxxxx"
@@ -3526,51 +3466,36 @@
     "headerSections": " ship hero journal tradebook nations items ",
     "papers": [
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Sails"
-      },
+      "icon": "sail-full",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "xxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxx. xxxxxxxx",
       "rest": "",
       "value": "9,9 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Speed"
-      },
+      "icon": "speed",
+      "image": null,
       "label": "xxxxxxxx",
       "rest": "",
       "value": "8,2 xxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Maneuver"
-      },
+      "icon": "maneuver",
+      "image": null,
       "label": "xxxxxxxxxxxxx",
       "rest": "",
       "value": "xxxxxxxxxxxx"
      },
      {
-      "icon": "",
-      "image": {
-       "kind": "item",
-       "texture": "atlas:EQUIP_ICONS/Caliber"
-      },
+      "icon": "caliber",
+      "image": null,
       "label": "xxxxxx",
       "rest": "",
       "value": "12 / 16 xxxxxx"

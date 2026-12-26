@@ -4,7 +4,7 @@
 // chooser, the dismissal, a message). Implements contracts/character.c; what each game's window draws its own way
 // (the card, the perks, the help) is its part's, contracts/character_window.c, whose provider binds the windows.
 // data: groups.{self, ship} (the perk group tabs), value ("base" or "effective": the number a skill row ends in),
-// full, skillIcons, postIcons, fighters.
+// full, postIcons, fighters.
 
 // The move the game answers in several steps, until it is complete: kind "skill" (row id of table, then its arrow
 // up), "post" (slot: selected, then opened), "assign" (candidate of the chooser for character on post: selected,
@@ -141,11 +141,10 @@ string TouchLegCharacter_PostSkill(aref ui, ref chr, string post)
 }
 
 // A skill table's bonus column (FillSkillTables): "" when the value used is the base, else "(+N)" or "(-N)" (TEHO),
-// or "+N" or "-N" after the "~" Caribbean Legend pads a short one with. Anything else the games never write.
+// or "+N" or "-N" (Caribbean Legend). Anything else the games never write.
 int TouchLegCharacter_Bonus(string text, string what)
 {
 	text = TouchLib_Trim(text);
-	while (TouchLib_StartsWith(text, "~")) text = TouchLib_Cut(text, 1, strlen(text));
 	if (text == "") return 0;
 	int n = strlen(text);
 	if (TouchLib_Cut(text, 0, 1) == "(" && TouchLib_Cut(text, n - 1, n) == ")") { text = TouchLib_Cut(text, 1, n - 1); n = n - 2; }
@@ -182,7 +181,7 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 		entry.id = id;
 		entry.name = TouchLib_Trim(TouchLegLib_Cell(row, 1));
 		entry.icon = "";
-		if (!special && CheckAttribute(ui, "data.skillIcons." + id)) entry.icon = ui.data.skillIcons.(id);
+		if (!special) entry.icon = TouchAdpSkillIcon_Of(id);
 		entry.added = 0;
 		if (CheckAttribute(&TouchLegCharacter, "added." + id)) entry.added = TouchLegCharacter.added.(id);
 		if (special)

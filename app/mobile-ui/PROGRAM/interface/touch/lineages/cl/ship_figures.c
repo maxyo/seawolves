@@ -62,8 +62,9 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 		aref line = TouchLib_Add(written, "r");
 		line.label = label;
 		line.value = value;
-		line.icon = "";
+		line.icon = TouchLib_ShipFigureIcon(row.id);
 		line.image = "";
+		if (line.icon != "") continue;
 		makearef(image, line.image);
 		TouchLegLib_Picture(row, 0, image);
 	}

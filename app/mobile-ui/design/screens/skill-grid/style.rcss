@@ -1,16 +1,16 @@
 /* s-skill-grid: the parts share the height and scroll together where they cannot all stand. The
    columns share the width by the letters of the longer name of their two skills, so names are whole and the rows keep
-   one grid; a narrow screen stands four a row. */
+   one grid; a narrow screen
+   stands four a row, the personal skills before the ship's. */
 s-skill-grid { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; overflow-y: auto; }
 s-skill-grid .sg-words { flex: 0.35 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; background-color: @{color.black/.24}; border-bottom: 1dp @{color.brassLine/.35}; }
-s-skill-grid .sg-columns { flex: 1 0 auto; display: flex; flex-direction: row; align-items: stretch; }
-s-skill-grid .sg-column { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+s-skill-grid .sg-line { flex: 1 0 auto; display: flex; flex-direction: row; align-items: stretch; }
+s-skill-grid .sg-line + .sg-line { border-top: 1dp @{color.brassLine/.2}; }
 s-skill-grid .sg-cell { position: relative; flex: 1 0 auto; min-height: 56dp; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1dp; padding: 2dp 3dp; }
 /* a column's share follows its longest word (the template); a name of two words takes two lines,
    and every cell has the room for them, so that the line between the rows runs straight */
-s-skill-grid .sg-column .sg-cell { flex: 1 0 0; min-height: 64dp; padding: 2dp 3dp; }
-s-skill-grid .sg-column .sg-name { width: 100%; line-height: 1.1; white-space: normal; }
-s-skill-grid .sg-column .sg-cell + .sg-cell { border-top: 1dp @{color.brassLine/.2}; }
+s-skill-grid .sg-line .sg-cell { flex: 1 1 0; min-width: 0; min-height: 64dp; padding: 2dp 3dp; }
+s-skill-grid .sg-line .sg-name { width: 100%; line-height: 1.1; white-space: normal; }
 s-skill-grid .sg-words .sg-cell { min-width: 54dp; min-height: 48dp; padding: 2dp 5dp; }
 s-skill-grid .sg-figure { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6dp; line-height: 1.2; }
 s-skill-grid .sg-value { font-size: @{type.title}dp; font-weight: bold; color: @{color.text}; }
@@ -28,8 +28,12 @@ s-skill-grid .sg-cell.sel .sg-name { color: @{color.textSelected}; }
 
 @media (min-width: @{spec.wideFrom}dp) { s-skill-grid .sg-name { font-size: @{type.small}dp; } }
 @media (max-width: @{spec.narrowBelow}dp) {
-    s-skill-grid .sg-columns { flex-wrap: wrap; }
-    s-skill-grid .sg-column { flex-basis: 25%; max-width: 25%; }
+    s-skill-grid .sg-line { flex-wrap: wrap; }
+    s-skill-grid .sg-line .sg-cell { flex-basis: 25%; max-width: 25%; min-height: 57dp; }
+    /* a characteristic says its number beside its name: two low rows of them leave the skills their room */
+    s-skill-grid .sg-words .sg-cell { flex: 1 1 25%; max-width: 25%; min-height: 36dp; flex-direction: row-reverse; gap: 5dp; padding: 0; }
+    s-skill-grid .sg-words .sg-name, s-skill-grid .sg-words .sg-figure { flex: 0 0 auto; }
+    s-skill-grid .sg-words .sg-value { font-size: @{type.name}dp; }
 }
 @media (min-height: @{spec.tallFrom}dp) {
     s-skill-grid .sg-name { font-size: @{type.name}dp; }

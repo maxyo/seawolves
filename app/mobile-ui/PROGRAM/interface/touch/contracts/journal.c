@@ -20,6 +20,7 @@
 //     {text, sub ("" none), sign ("" or the trade kind "export", "import", "contraband_goods", "demand"),
 //     image (absent: none)}}
 //   facts.f<k>: lines of the page itself
+//   next (absent: none).{label, can, reason, icon}: the neighbouring window the game's button leads to (the atlas)
 // Opening an entry may take the game several frames (its text closed, another page looked at): the adapter awaits
 // them, and the screen's view of before stays meanwhile.
 extern void TouchAdpJournal_State(aref ui, aref out);
@@ -29,4 +30,5 @@ extern void TouchAdpJournal_Find(aref ui, string quest);      // in a build: the
 extern void TouchAdpJournal_Track(aref ui);                   // the open entry followed or no longer
 extern void TouchAdpJournal_Place(aref ui, string key);       // places r<k>.key
 extern void TouchAdpJournal_Section(aref ui, string section); // another hero section (hero, ship, …)
+extern void TouchAdpJournal_Next(aref ui);                    // to the window next to this one (next)
 extern void TouchAdpJournal_Leave(aref ui);

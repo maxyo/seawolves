@@ -62,8 +62,14 @@ void TouchAdpShipyard_State(aref ui, aref out)
 	}
 	else if (TouchLegShipyard_Owned(fleet))
 	{
-		string named = "";
+		string named;
 		if (CheckAttribute(model, "EDIT_BOX")) named = model.EDIT_BOX.value;
+		else
+		{
+			// a window without the name box: the chosen place names her
+			aref ours = TouchLib_Item(out, "fleet", TouchLib_Selected(out, "fleet"));
+			named = ours.label;
+		}
 		TouchLegShipyard_Card(ui, named, false, out);
 		TouchLegShipyard_Button(model, "repair", "BUTTON_REPAIR", "", deals);
 		TouchLegShipyard_Guns(model, deals);

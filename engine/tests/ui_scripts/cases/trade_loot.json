@@ -320,15 +320,7 @@
     "actions": [],
     "chosen": {
      "described": true,
-     "facts": [
-      {
-       "icon": "weight",
-       "v": "1 <transfer.cwt>"
-      },
-      {
-       "v": "<trade.per_units> 10"
-      }
-     ],
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 10"}],
      "id": "commerce:colonycapture:item:14:owner:1:role:0",
      "image": {
       "kind": "item",
@@ -900,15 +892,7 @@
     "actions": [],
     "chosen": {
      "described": false,
-     "facts": [
-      {
-       "icon": "weight",
-       "v": "1 <transfer.cwt>"
-      },
-      {
-       "v": "<trade.per_units> 10"
-      }
-     ],
+     "facts": [{"icon": "weight", "v": "1 <transfer.cwt> <trade.per_units> 10"}],
      "id": "commerce:colonycapture:item:14:owner:1:role:0",
      "image": {
       "kind": "item",

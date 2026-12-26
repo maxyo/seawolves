@@ -140,6 +140,8 @@ The natives (`core/core.c`):
 - texts: `UiAmount`, `UiNumber` (fail naming the text without a number), `UiHasAmount`, `UiDecimal`, `UiOneLine`, `UiFill`;
   `UiPlainText` (the game's rich text without its `[color]`, `[font]`, `[icon]` markup: a text a game function
   returns; the parser is the interface library's, `xinterface/src/rich_text`);
+  `UiUnpad` (without the characters the game's font draws as nothing, Caribbean Legend's `~`: for a text a game
+  function returns; the models, `UiOneLine` and `UiPlainText` are without them already);
 - the game's state that no model shows: `UiGameInt(path)`, a whole number of a global ("iHourWait") or of an
   attribute of a global object or reference ("refStore.Goods.Sugar.TradeType"); it reaches the globals of the game's
   open interface, which a segment attached before that interface cannot name. Absent or not a whole number, it fails.
@@ -235,8 +237,8 @@ actions; a window with nothing to show says so.
 Look here before writing one; a helper earns its place with three sites (or two large ones), takes data (node names,
 keys), not flags that switch behaviours, and computes nothing the game computes.
 - `lib/text.c`: `TouchLib_Newline`, `Cut`, `StartsWith`, `EndsWith`, `Trim`, `AfterColon`, `Figure` (a caption's
-  label and value), `FindDigit`, `Thousands`, `FillTwo`, `Counted` (a count with its word), `Unpad` (the padding marks
-  a game starts its lines with).
+  label and value), `FindDigit`, `Thousands`, `FillTwo`, `Counted` (a count with its word), `Unpad` (a mark at the
+  ends of its lines off).
 - `lib/hud.c`: `TouchLib_Reading` (a prop as a reading), `TouchLib_TimeScale` (the time acceleration button).
 - `lib/list.c`: entries (`Add`, `Count`, `Item`, `Selected`, `Find` (by a field's value), `Current`: of a list the game always marks one of,
   `Order`, `TapIndex`, `Copy`: a sub-object when it is there), list heads (`Column`, `SortTap`, `Filter`), `Fact`, `Stat`, buttons (`Button`: one the adapter offers,

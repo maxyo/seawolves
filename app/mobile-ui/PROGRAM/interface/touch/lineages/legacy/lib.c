@@ -493,6 +493,7 @@ void TouchLegLib_Section(aref model, string section)
 string TouchLegLib_StockText(string text)
 {
 	string newline = TouchLib_Newline();
+	text = UiUnpad(text);
 	string out = "";
 	string held = "";
 	string line;
@@ -721,7 +722,8 @@ void TouchLegLib_ShipSkills(aref model, string table, aref out)
 		string skill = cell.images.i0.image;
 		int at = findSubStr(skill, suffix, 0);
 		if (at > 0) skill = TouchLib_Cut(skill, 0, at);
-		object figure = {key = skill, value = values.(column).text, tone = ""};
+		object figure = {key = skill, label = XI_ConvertString(skill), icon = TouchAdpSkillIcon_Of(skill),
+		                 value = values.(column).text, tone = ""};
 		if (CheckAttribute(values, column + ".color"))
 		{
 			if (values.(column).color == "c4ffc4") figure.tone = "ok";

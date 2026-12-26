@@ -139,15 +139,44 @@ void hudStates()
 {
     using namespace storm::ui::hud;
     HudStates states;
-    REQUIRE((states.keep(WorldInfo{"Сен-Пьер"}) && !states.keep(WorldInfo{"Сен-Пьер"})));
-    REQUIRE((states.keep(Door{"таверна", false}) && states.keep(WorldInfo{"Сен-Пьер\nулицы"})));
-    REQUIRE((!states.keep(Door{"таверна", false}) && states.keep(Door{"таверна", true})));
+    const auto keep = [&](storm::ui::HudState state) { return states.keep(state); };
+    REQUIRE((keep(WorldInfo{"Сен-Пьер"}) && !keep(WorldInfo{"Сен-Пьер"})));
+    REQUIRE((keep(Door{"таверна", false}) && keep(WorldInfo{"Сен-Пьер\nулицы"})));
+    REQUIRE((!keep(Door{"таверна", false}) && keep(Door{"таверна", true})));
     std::vector<storm::ui::HudState> replayed;
     states.replay([&](const storm::ui::HudState &state) { replayed.push_back(state); });
     REQUIRE((replayed.size() == 2 && std::get<WorldInfo>(replayed[0]).text == "Сен-Пьер\nулицы" &&
              std::get<Door>(replayed[1]).locked));
     std::printf("  %-14s equal states dropped, channels independent, the newest of each replayed in order\n",
                 "state keeper");
+}
+
+// A game's texts reach the HUD without the pads its font draws as nothing; the ids beside them stay.
+void paddedTexts()
+{
+    using namespace storm::ui::hud;
+    storm::game_text::SetPads("~");
+    HudStates states;
+    LandCommands menu;
+    menu.title = "Куда ~";
+    menu.items = {{.id = "~go", .kind = "travel", .label = "~~ В порт", .source = "~src"}};
+    menu.here_label = "~Рынок";
+    storm::ui::HudState state = menu;
+    REQUIRE(states.keep(state));
+    const auto &shown = std::get<LandCommands>(state);
+    REQUIRE((shown.title == "Куда" && shown.here_label == "Рынок"));
+    REQUIRE((shown.items[0].label == "В порт" && shown.items[0].id == "~go" && shown.items[0].source == "~src"));
+    state = Ship{.own = {.name = "~Чайка"}, .location = "У берега ~~ залив"};
+    states.keep(state);
+    REQUIRE((std::get<Ship>(state).own.name == "Чайка" && std::get<Ship>(state).location == "У берега залив"));
+    state = Presentation{.loading = true, .tip = "~Берегите ~~ порох"};
+    states.keep(state);
+    REQUIRE(std::get<Presentation>(state).tip == "Берегите порох");
+    storm::game_text::SetPads({});
+    state = WorldInfo{"~Порт"};
+    states.keep(state);
+    REQUIRE(std::get<WorldInfo>(state).text == "~Порт"); // a game whose font has no such glyph
+    std::printf("  %-14s without the game's pads, ids untouched\n", "padded texts");
 }
 
 // The vitals' publication (android_ui.hpp publishVitals): a change at most every 100 ms, the hero gone at once.
@@ -321,6 +350,7 @@ TEST_CASE("android_hud_channels")
     inputEpochOrder();
     tapBeforeFocusLoss();
     hudStates();
+    paddedTexts();
     vitalsPublication();
     scriptTexts();
     vitalsState();

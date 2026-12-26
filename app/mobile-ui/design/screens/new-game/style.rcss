@@ -35,5 +35,7 @@ s-new-game .ng-starts c-button .label { white-space: normal; text-align: center;
     /* the portrait gives the hero's name the room, his story is read by the icon on the portrait */
     s-new-game .ng-who { position: relative; gap: @{space.sm}dp; }
     s-new-game .ng-who c-icon-button { position: absolute; left: 52dp; top: 52dp; } s-new-game .ng-starts { gap: @{space.sm}dp; }
+    /* the arrows nearer the panel's edges, the words between them clear of both */
+    s-new-game .ng-hero .set-zone { margin-left: -8dp; margin-right: -8dp; }
     /* a page's name of one long word stands whole in its third of the row */
     s-new-game .ng-main .set-cell { padding: 0 1dp; } }

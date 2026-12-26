@@ -1432,8 +1432,8 @@ struct CommerceRun
             // the game's «пачка 20 шт.» (it sells by the piece) said as what the figures are for.
             const Json &open = surface.props["chosen"];
             const Json &facts = open["facts"];
-            Expect(facts.size() == 2 && facts[0]["icon"] == "weight" && facts[0]["v"] == "1 <transfer.cwt>" &&
-                       facts[1]["v"] == "<trade.per_units>",
+            Expect(facts.size() == 1 && facts[0]["icon"] == "weight" &&
+                       facts[0]["v"] == "1 <transfer.cwt> <trade.per_units>",
                    "store: the chosen row's facts: the weight by its icon, per pack: " + facts.dump());
             const Json &sides = open["sides"];
             Expect(sides.size() == 2 && sides[0]["word"] == "<trade.sell>" && sides[0]["price"] == "3" &&
@@ -1866,11 +1866,16 @@ struct TransferRun
         router.OnEvent({"modal", "dismiss", ""});
         ExpectEqual(surface.Last(), prefix + "REMOVE_CANCEL_OFFICER\t-1\tpress",
                     "beside the ship's question: keep the ship");
+        InterfaceModel told = Load(models, "real-transfer-surrender.json");
+        told.revision = 203;
+        router.SetInterface(told);
+        router.OnEvent({"modal", "dismiss", ""});
+        ExpectEqual(surface.Last(), prefix + "REMOVE_OK\t-1\tpress", "beside a message with «Ок» alone: «Ок»");
         InterfaceModel captain = Load(models, "real-loot-captains.json");
-        captain.revision = 202;
+        captain.revision = 204;
         router.SetInterface(captain);
         Expect(surface.props["sheet"]["kind"] == "captain" && surface.props["sheet"]["skills"].size() == 7 &&
-                   surface.props["sheet"]["skills"][0]["k"] == "<skill.sailing>",
+                   surface.props["sheet"]["skills"][0]["k"] == "Sailing",
                "the captain choice is the captain sheet with the chosen one's ship skills: " +
                    surface.props["sheet"]["skills"].dump());
         router.OnEvent({"sheet", "dismiss", ""});

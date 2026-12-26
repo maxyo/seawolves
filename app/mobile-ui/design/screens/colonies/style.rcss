@@ -9,7 +9,6 @@ s-colonies .co-counter { flex: 0 0 auto; padding: 8dp @{space.lg}dp; font-size: 
 @media (max-width: 700dp) { s-colonies .co-list { flex-basis: 31%; } s-colonies c-tabs.cs-tabs.look-segment.wrap .tabs-tab { padding: 0 6dp; } }
 s-colonies .co-facts { padding: 6dp 0 8dp 0; }
 s-colonies .co-facts .k { white-space: normal; }
-s-colonies .co-town { max-width: 340dp; }
 s-colonies .co-text { padding-top: 4dp; white-space: pre-line; font-size: @{type.body}dp; line-height: 1.35; color: @{color.ink}; }
 s-colonies .co-step { display: flex; flex-direction: row; align-items: center; height: @{size.touch}dp; border-top: 1dp @{color.inkMuted/.25}; font-size: @{type.body}dp; color: @{color.ink}; }
 s-colonies .co-step-label { flex: 1 1 0; min-width: 0; }

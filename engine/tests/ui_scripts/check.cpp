@@ -12,6 +12,7 @@
 #include "save_state.hpp"
 #include "script_libriary.h"
 #include "script_port.hpp"
+#include "game_text_pads.hpp"
 #include "numbers.h"
 #include "screens/admission.h"
 #include "screens/script_props.h"
@@ -1598,6 +1599,18 @@ TEST_CASE("script screen events are refused while a script runs; natives outside
     const char *text = nullptr;
     REQUIRE(static_cast<VDATA *>(core.GetScriptVariable("InsideText"))->Get(text));
     CHECK(std::string(text) == "kept|1||");
+    // A game's text a script reads itself comes without the pads of the game's font; without such a font only the
+    // lines of a lone "~" go, a paragraph's mark.
+    for (const auto &[pads, shown] :
+         {std::pair{"~", "Coin|Copper. Shines|Rope. Holds\n\nlong|"},
+          std::pair{"", "~~Coin ~|Copper. ~Shines|Rope. ~Holds\n\nlong|"}})
+    {
+        storm::game_text::SetPads(pads);
+        port.Build({.capability = "pads", .interface = "pads", .component = "s-rest"}, {}, calls);
+        storm::game_text::SetPads({});
+        REQUIRE(static_cast<VDATA *>(core.GetScriptVariable("InsideText"))->Get(text));
+        CHECK(std::string(text) == shown);
+    }
     for (const auto &[capability, failure] :
          {std::pair{"textint", "UiGameText: the game's iHourWait is not a string"},
           std::pair{"textpath", "UiGameText: the game has no GameInterface.TABLE_LIST.nothing"},

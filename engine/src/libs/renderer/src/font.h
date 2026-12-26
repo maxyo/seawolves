@@ -1,9 +1,12 @@
 #pragma once
 
+#include "font_glyphs.hpp"
 #include "renderer.h"
 #include "shim/device.hpp"
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 struct FLOAT_RECT
 {
@@ -19,10 +22,6 @@ struct FONT_SYMBOL
 };
 
 class INIFILE;
-namespace storm::font
-{
-struct GlyphEntry;
-}
 
 class FONT final
 {
@@ -57,6 +56,13 @@ class FONT final
     {
         return height_;
     }
+
+    [[nodiscard]] const std::string &TextureName() const
+    {
+        return textureName_;
+    }
+    // The glyphs the font has for printable ASCII, the space aside.
+    [[nodiscard]] std::vector<storm::font::GlyphBox> PrintableGlyphs() const;
 
   private:
     void LoadGlyphs(INIFILE &ini, const char *font_name, const char *iniName);

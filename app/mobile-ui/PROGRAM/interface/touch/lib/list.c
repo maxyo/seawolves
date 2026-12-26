@@ -403,21 +403,38 @@ int TouchLib_SubjectTap(aref state, string id, string verb, int shown, aref peop
 	return -1;
 }
 
-// A captain's ship skills {key (the game's skill: "Sailing"), value, tone} as a sheet lists them: {icon, k, v, tone}.
+// Our icon of a skill by what its id says, "" for one we do not know (a game's own meaning: contracts/skill_icon.c).
+string TouchLib_SkillIcon(string id)
+{
+	object icons = {Leadership = "leadership", FencingL = "rapier", FencingS = "sabre", FencingH = "axe",
+	                Pistol = "pistol", Fortune = "fortune", Sneak = "sneak", Sailing = "wheel", Accuracy = "accuracy",
+	                Cannons = "cannon", Grappling = "grapple", Defence = "shield", Repair = "repair",
+	                Commerce = "commerce"};
+	if (CheckAttribute(&icons, id)) return icons.(id);
+	return "";
+}
+
+// Our icon of a ship's figure by the id of its row in the game's tables, "" for one we do not know.
+string TouchLib_ShipFigureIcon(string id)
+{
+	object icons = {Hull = "hull", Sails = "sail-full", Rig = "sail-full", Speed = "speed", MaxSpeed = "speed",
+	                Maneuver = "maneuver", AgainstWind = "upwind", Capacity = "capacity", Crew = "crew",
+	                sCannons = "caliber", CannonType = "cannon"};
+	if (CheckAttribute(&icons, id)) return icons.(id);
+	return "";
+}
+
+// A captain's ship skills {key (the game's skill: "Sailing"), label, icon, value, tone} as a sheet lists them: {icon, k,
+// v, tone}.
 void TouchLib_ShipSkills(aref skills, aref out)
 {
-	object icons = {Sailing = "wheel", Accuracy = "accuracy", Cannons = "cannon", Grappling = "grapple",
-	                Defence = "shield", Repair = "repair", Commerce = "commerce"};
-	object keys = {Sailing = "sailing", Accuracy = "accuracy", Cannons = "cannons", Grappling = "grappling",
-	               Defence = "defence", Repair = "repair", Commerce = "commerce"};
 	for (int k = 0; k < GetAttributesNum(skills); k++)
 	{
 		aref skill = GetAttributeN(skills, k);
-		string key = skill.key;
-		if (!CheckAttribute(&icons, key)) UiError("a captain's table names an unknown ship skill " + key);
+		if (skill.icon == "") UiError("a captain's table names an unknown ship skill " + skill.key);
 		aref at = TouchLib_Add(out, "s");
-		at.icon = icons.(key);
-		at.k = UiText("skill." + keys.(key));
+		at.icon = skill.icon;
+		at.k = skill.label;
 		at.v = skill.value;
 		at.tone = skill.tone;
 	}
@@ -530,6 +547,7 @@ void TouchLib_Notes(aref from, aref view)
 		aref line = TouchLib_Add(notes, "n");
 		line.icon = note.of;
 		line.text = note.text;
+		if (note.of == "money") line.text = TouchLib_Sum(note.text); // beside the coins
 	}
 }
 
