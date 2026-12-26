@@ -151,6 +151,14 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-deal { border-top-width: 0; padding-top: 0; }
 }
 
+/* short and narrow (640 x 360 dp): a thing's figures take two lines, the stocks under the prices stay in view */
+@media (max-width: @{spec.narrowBelow}dp) and (max-height: @{spec.shortBelow}dp) {
+    c-trade-list .tl-dock { gap: 4dp; padding-top: 4dp; }
+    c-trade-list .tl-chosen { gap: 3dp; }
+    c-trade-list .tl-chosen .tl-price { line-height: 20dp; }
+    c-trade-list .tl-stock { line-height: 16dp; }
+}
+
 /* a low screen (780 dp at the largest interface size): the chosen row is one line, its name and the main figures; the
    amount scrolls if it must, the main button keeps its place */
 @media (max-height: @{spec.lowBelow}dp) {
