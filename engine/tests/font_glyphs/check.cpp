@@ -52,3 +52,20 @@ TEST_CASE("font_glyphs.blank")
     alpha[kWidth + 9] = 255;
     CHECK(storm::font::BlankGlyphs(glyphs, alpha, rows, kWidth, kHeight) == "b");
 }
+
+// Three cells of 16x16: a narrow sign, one that fills its cell, an empty one.
+TEST_CASE("font_glyphs.signs")
+{
+    constexpr uint32_t kSide = 16, kWidth = 3 * kSide;
+    std::vector<uint8_t> rgba(kWidth * kSide * 4);
+    const auto dot = [&](uint32_t x, uint32_t y) { rgba[(y * kWidth + x) * 4 + 3] = 255; };
+    dot(6, 3), dot(9, 12);
+    dot(kSide, 0), dot(2 * kSide - 1, 15);
+    const auto cells = storm::font::SignCells(rgba, kWidth, kSide);
+    REQUIRE(cells.size() == 3);
+    CHECK(cells[0].u1 == Approx(5.0 / kWidth));
+    CHECK(cells[0].u2 == Approx(11.0 / kWidth));
+    CHECK(cells[0].width == Approx(6.0 / kSide));
+    CHECK((cells[1].u1 == Approx(1.0 / 3) && cells[1].u2 == Approx(2.0 / 3) && cells[1].width == Approx(1)));
+    CHECK(cells[2].width == Approx(1));
+}

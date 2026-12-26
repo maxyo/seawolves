@@ -99,4 +99,32 @@ std::string BlankGlyphs(std::span<const GlyphBox> glyphs, std::span<const uint8_
     }
     return blank;
 }
+
+std::vector<SignCell> SignCells(std::span<const uint8_t> rgba, uint32_t width, uint32_t height)
+{
+    const uint32_t room = std::max(height / 16, 1u);
+    std::vector<SignCell> cells;
+    for (uint32_t start = 0; start + height <= width; start += height)
+    {
+        const auto shown = [&](uint32_t column) {
+            for (uint32_t y = 0; y < height; ++y)
+                if (rgba[(size_t(y) * width + start + column) * 4 + 3] > 127)
+                    return true;
+            return false;
+        };
+        uint32_t left = 0, right = height;
+        while (left < height && !shown(left))
+            ++left;
+        while (right > left && !shown(right - 1))
+            --right;
+        if (left == right)
+            left = 0, right = height;
+        left -= std::min(left, room);
+        right = std::min(right + room, height);
+        cells.push_back({static_cast<float>(start + left) / static_cast<float>(width),
+                         static_cast<float>(start + right) / static_cast<float>(width),
+                         static_cast<float>(right - left) / static_cast<float>(height)});
+    }
+    return cells;
+}
 } // namespace storm::font

@@ -56,8 +56,8 @@ bool MakeLong(char **pDataPointer, int32_t *result)
 
 } // namespace
 
-FONT::FONT(VRenderer &renderer, storm::shim::Device &device)
-    : charDescriptors_(USED_CODES), renderService_(renderer), device_(device)
+FONT::FONT(VRenderer &renderer, storm::shim::Device &device, const TEXT_SIGNS &signs)
+    : charDescriptors_(USED_CODES), renderService_(renderer), device_(device), signs_(signs)
 {
 }
 
@@ -235,6 +235,15 @@ template <typename Place> float FONT::ForEachGlyph(std::string_view text, float 
     for (size_t i = 0; i < text.size(); i += utf8::u8_inc(text.data() + i))
     {
         const uint32_t codepoint = utf8::Utf8ToCodepoint(text.data() + i);
+        if (codepoint >= signs_.first && codepoint - signs_.first < signs_.cells.size())
+        {
+            const storm::font::SignCell &cell = signs_.cells[codepoint - signs_.first];
+            const float height = static_cast<float>(height_);
+            const FONT_SYMBOL sign{{0.0f, 0.0f, cell.width * height, height}, {cell.u1, 0.0f, cell.u2, 1.0f}};
+            place(codepoint, sign, pen, true);
+            pen += (sign.Pos.x2 + symbolInterval_) * scale;
+            continue;
+        }
         if (codepoint >= charDescriptors_.size()) // also catches -1 (invalid sequence) converted to unsigned
         {
             core.Trace("Invalid codepoint: %d", codepoint);
@@ -244,7 +253,7 @@ template <typename Place> float FONT::ForEachGlyph(std::string_view text, float 
         }
         const FONT_SYMBOL &symbol = charDescriptors_[codepoint];
         // kerning: the glyph starts left of the pen and the pen moves on by its width less both kernings
-        place(codepoint, symbol, pen - symbol.KernLeft * scale);
+        place(codepoint, symbol, pen - symbol.KernLeft * scale, false);
         pen += (symbol.Pos.x2 - symbol.Pos.x1 - symbol.KernLeft - symbol.KernRight + symbolInterval_) * scale;
         if (codepoint == ' ')
             pen += spacebarWidth_ * scale;
@@ -255,30 +264,32 @@ template <typename Place> float FONT::ForEachGlyph(std::string_view text, float 
 int32_t FONT::GetStringWidth(const std::string_view &text, std::optional<float> scale_override) const
 {
     return static_cast<int32_t>(
-        ForEachGlyph(text, scale_override.value_or(scale_), [](uint32_t, const FONT_SYMBOL &, float) {}));
+        ForEachGlyph(text, scale_override.value_or(scale_), [](uint32_t, const FONT_SYMBOL &, float, bool) {}));
 }
 
 storm::render::LaidOutText FONT::LayOut(std::string_view text) const
 {
     storm::render::LaidOutText line;
     line.height = static_cast<float>(height_);
-    line.width = ForEachGlyph(text, 1.0f, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float x) {
-        if (codepoint != ' ' && symbol.Pos.x2 > symbol.Pos.x1)
+    line.width = ForEachGlyph(text, 1.0f, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float x, bool sign) {
+        // The caller draws with the font's texture alone: a sign leaves its room.
+        if (codepoint != ' ' && !sign && symbol.Pos.x2 > symbol.Pos.x1)
             line.glyphs.push_back({symbol.Pos.x1 + x, symbol.Pos.y1, symbol.Pos.x2 + x, symbol.Pos.y2, symbol.Tuv.x1,
                                    symbol.Tuv.y1, symbol.Tuv.x2, symbol.Tuv.y2});
     });
     return line;
 }
 
-int32_t FONT::UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color)
+FONT::Filled FONT::UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color)
 {
     FONT_CHAR_VERTEX *pVertex;
     vertexBuffer_->Lock(0, sizeof(FONT_CHAR_VERTEX) * utf8length * SYM_VERTEXS, (void **)&pVertex, 0);
-    int glyph = 0;
-    const float width = ForEachGlyph(data_PTR, scale, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float pen) {
+    int glyphs = 0, signs = 0;
+    const float width = ForEachGlyph(data_PTR, scale, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float pen, bool sign) {
         // Never write past the glyphs locked above (callers clamp utf8length to the buffer).
-        if (glyph >= utf8length)
+        if (glyphs + signs >= utf8length)
             return;
+        const int glyph = sign ? utf8length - ++signs : glyphs++;
         FLOAT_RECT pos{};
         if (codepoint != ' ')
         {
@@ -301,20 +312,18 @@ int32_t FONT::UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8l
         corner(3, pos.x1, pos.y2, tuv.x1, tuv.y2);
         corner(4, pos.x2, pos.y2, tuv.x2, tuv.y2);
         corner(5, pos.x2, pos.y1, tuv.x2, tuv.y1);
-        ++glyph;
     });
-    // A character the font cannot hold leaves its place at the end of the draw empty.
-    for (size_t vertex = size_t(glyph) * SYM_VERTEXS; vertex < size_t(utf8length) * SYM_VERTEXS; ++vertex)
+    // A character the font cannot hold leaves its place behind the glyphs empty.
+    for (size_t vertex = size_t(glyphs) * SYM_VERTEXS; vertex < size_t(utf8length - signs) * SYM_VERTEXS; ++vertex)
         pVertex[vertex].pos.x = pVertex[vertex].pos.y = 0.0f;
     vertexBuffer_->Unlock();
-    return static_cast<int32_t>(width);
+    return {static_cast<int32_t>(width), signs};
 }
 
 int32_t FONT::Print(int32_t x, int32_t y, char *data_PTR, const FONT_PRINT_OVERRIDES &overrides)
 {
     if (data_PTR == nullptr || techniqueName_.empty())
         return 0;
-    auto xoffset = 0L;
     int32_t s_num = utf8::Utf8StringLength(data_PTR);
     if (s_num == 0)
         return 0;
@@ -326,7 +335,7 @@ int32_t FONT::Print(int32_t x, int32_t y, char *data_PTR, const FONT_PRINT_OVERR
     renderService_.SetFVF(FONT_CHAR_FVF);
     const auto bDraw = renderService_.TechniqueExecuteStart(techniqueName_.c_str());
     if (!bDraw)
-        return xoffset;
+        return 0;
 
     renderService_.TextureSet(0, textureHandle_);
     device_.SetStreamSource(0, vertexBuffer_, 0, sizeof(FONT_CHAR_VERTEX));
@@ -334,15 +343,24 @@ int32_t FONT::Print(int32_t x, int32_t y, char *data_PTR, const FONT_PRINT_OVERR
     const bool drawShadows = overrides.shadow.value_or(drawShadows_);
     const float scale = overrides.scale.value_or(scale_);
     const uint32_t color = overrides.color.value_or(color_);
+    const auto draw = [&](int signs) {
+        if (storm::android::NativeInterfaceDrawSuppressed())
+            return;
+        device_.DrawPrimitive(D3DPT_TRIANGLELIST, 0, (s_num - signs) * 2);
+        if (signs == 0)
+            return;
+        renderService_.TextureSet(0, signs_.texture);
+        device_.DrawPrimitive(D3DPT_TRIANGLELIST, (s_num - signs) * SYM_VERTEXS, signs * 2);
+        renderService_.TextureSet(0, textureHandle_);
+    };
     // The shadow and the outline darken what is under the glyphs by their alpha.
     const auto darken = [&](int32_t at_x, int32_t at_y) {
-        UpdateVertexBuffer(at_x, at_y, data_PTR, s_num, scale, color);
+        const int signs = UpdateVertexBuffer(at_x, at_y, data_PTR, s_num, scale, color).signs;
 
         device_.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ZERO);
         device_.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 
-        if (!storm::android::NativeInterfaceDrawSuppressed())
-            device_.DrawPrimitive(D3DPT_TRIANGLELIST, 0, s_num * 2);
+        draw(signs);
     };
     if (drawShadows)
         darken(x + shadowOffsetX_, y + shadowOffsetY_);
@@ -355,15 +373,14 @@ int32_t FONT::Print(int32_t x, int32_t y, char *data_PTR, const FONT_PRINT_OVERR
         for (const auto &offset : offsets)
             darken(x + static_cast<int32_t>(std::lround(offset[0])), y + static_cast<int32_t>(std::lround(offset[1])));
     }
-    xoffset = UpdateVertexBuffer(x, y, data_PTR, s_num, scale, color);
+    const Filled text = UpdateVertexBuffer(x, y, data_PTR, s_num, scale, color);
     device_.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
     device_.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    if (!storm::android::NativeInterfaceDrawSuppressed())
-        device_.DrawPrimitive(D3DPT_TRIANGLELIST, 0, s_num * 2);
+    draw(text.signs);
     while (renderService_.TechniqueExecuteNext())
         ;
 
-    return xoffset;
+    return text.width;
 }
 
 void FONT::TempUnload()

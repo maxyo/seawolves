@@ -196,6 +196,7 @@ class Renderer : public VRenderer
     int32_t TextureCreate(UINT width, UINT height, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
     std::optional<storm::render::TextureImage> ReadTextureImage(const char *fname) override;
     int32_t TextureCreate(const storm::render::TextureImage &image, bool map) override;
+    void SetTextSigns(uint32_t first, const storm::render::TextureImage &sheet) override;
     int32_t TextureMissing() override;
     int32_t CubeTextureCreate(UINT edgeLength, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
     int32_t VolumeTextureCreate(UINT width, UINT height, UINT depth, UINT levels, uint32_t usage, D3DFORMAT format,
@@ -536,6 +537,7 @@ private:
     char *fontIniFileName;
     int32_t nFontQuantity;
     FONTEntity FontList[MAX_FONTS]{};
+    TEXT_SIGNS textSigns_;
     int32_t idFontCurrent;
 
     VideoTextureEntity *pVTL;

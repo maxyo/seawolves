@@ -29,6 +29,12 @@ with headroom is kept. The player's own choice of «Графика» is never me
 
 The header is free of the engine, so `tests/android_auto_preset` runs it as it is.
 
+## Signs of the text (`VRenderer::SetTextSigns`)
+
+Characters every font of the game (`src/font.cpp`) has besides the glyphs of its fonts.ini: a row of square cells, one
+for each code point from the first given. A text draws them in its own colour, scale, shadow and outline, as tall as its
+line. The touch interface gives the buttons of the screen so, for the texts of the game that name a control.
+
 ## Graphics options of the game's scripts (`src/script_graphics.hpp`, `src/script_graphics.cpp`)
 
 Caribbean Legend's options screen reads and sets its graphics through the `Graphics_*` natives. What this renderer has

@@ -23,10 +23,18 @@ struct FONT_SYMBOL
 
 class INIFILE;
 
+// The characters every font has besides its own (VRenderer::SetTextSigns).
+struct TEXT_SIGNS
+{
+    uint32_t first = 0;
+    std::vector<storm::font::SignCell> cells;
+    int32_t texture = -1;
+};
+
 class FONT final
 {
   public:
-    FONT(VRenderer &renderer, storm::shim::Device &device);
+    FONT(VRenderer &renderer, storm::shim::Device &device, const TEXT_SIGNS &signs);
     ~FONT();
     bool Init(const char *font_name, const char *iniName);
     void TempUnload();
@@ -67,10 +75,16 @@ class FONT final
   private:
     void LoadGlyphs(INIFILE &ini, const char *font_name, const char *iniName);
     void SetGlyph(const storm::font::GlyphEntry &glyph);
-    // Calls place(glyph, x) for every character of the text, x being where its rectangle starts; returns the text's
-    // width.
+    // Calls place(glyph, x, sign) for every character of the text, x being where its rectangle starts and `sign` whether
+    // its picture is on the sheet of the signs; returns the text's width.
     template <typename Place> float ForEachGlyph(std::string_view text, float scale, Place &&place) const;
-    int32_t UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color);
+    // The signs lie behind the font's own glyphs.
+    struct Filled
+    {
+        int32_t width = 0;
+        int signs = 0;
+    };
+    Filled UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color);
 
     std::vector<FONT_SYMBOL> charDescriptors_{};
 
@@ -79,6 +93,7 @@ class FONT final
 
     VRenderer &renderService_;
     storm::shim::Device &device_;
+    const TEXT_SIGNS &signs_;
     storm::shim::VertexBuffer *vertexBuffer_ = nullptr;
 
     float scale_ = 1;

@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace storm::font
 {
@@ -36,4 +37,13 @@ Rows GlyphRows(std::span<const GlyphBox> glyphs, uint32_t height);
 // The characters whose glyph has no texel to see; `alpha` is the alpha of those rows of a texture this wide and high.
 std::string BlankGlyphs(std::span<const GlyphBox> glyphs, std::span<const uint8_t> alpha, Rows rows, uint32_t width,
                         uint32_t height);
+
+// A sign of a sheet's row of square cells: its columns there (0…1 of the sheet) and its width beside the cell's height,
+// the room at its sides with it.
+struct SignCell
+{
+    float u1 = 0, u2 = 0, width = 0;
+};
+// The signs of an RGBA sheet by what their alpha shows; a cell with nothing in it keeps its whole width.
+std::vector<SignCell> SignCells(std::span<const uint8_t> rgba, uint32_t width, uint32_t height);
 } // namespace storm::font

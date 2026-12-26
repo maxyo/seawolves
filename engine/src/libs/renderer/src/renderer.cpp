@@ -2320,6 +2320,15 @@ int32_t Renderer::TextureCreate(const storm::render::TextureImage &image, bool m
     return id;
 }
 
+void Renderer::SetTextSigns(uint32_t first, const storm::render::TextureImage &sheet)
+{
+    if (textSigns_.texture >= 0)
+        TextureRelease(textSigns_.texture);
+    textSigns_ = {first, {}, TextureCreate(sheet, false)};
+    if (textSigns_.texture >= 0) // else logged
+        textSigns_.cells = storm::font::SignCells(sheet.rgba, sheet.width, sheet.height);
+}
+
 int32_t Renderer::TextureMissing()
 {
     if (missingTexture_ < 0)
@@ -4283,7 +4292,7 @@ int32_t Renderer::LoadFont(const char *fontName)
         }
     if (nFontQuantity < MAX_FONTS)
     {
-        if ((FontList[i].font = new FONT(*this, *d3d9)) == nullptr)
+        if ((FontList[i].font = new FONT(*this, *d3d9, textSigns_)) == nullptr)
             throw std::runtime_error("allocate memory error");
         if (!FontList[i].font->Init(fontName, fontIniFileName))
         {
@@ -4423,7 +4432,7 @@ bool Renderer::SetFontIniFileName(const char *iniName)
     {
         delete FontList[n].font;
 
-        if ((FontList[n].font = new FONT(*this, *d3d9)) == nullptr)
+        if ((FontList[n].font = new FONT(*this, *d3d9, textSigns_)) == nullptr)
             throw std::runtime_error("allocate memory error");
         FontList[n].font->Init(FontList[n].name, fontIniFileName);
         if (FontList[n].ref == 0)

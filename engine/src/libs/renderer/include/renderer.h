@@ -261,6 +261,9 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     // A texture of `image` with a whole mip chain; `map`: its texels are numbers (a normal map), not colours. -1
     // (logged) when it cannot be made.
     virtual int32_t TextureCreate(const storm::render::TextureImage &image, bool map) = 0;
+    // Characters every font has besides its own, from the code point `first` on: `sheet` is a row of square cells, one
+    // each, white with the shape in the alpha. A text draws one in its own colour, as tall as the font's line.
+    virtual void SetTextSigns(uint32_t first, const storm::render::TextureImage &sheet) = 0;
     // The stand-in of a texture that could not be created (storm/render/missing_texture.hpp: flat grey in release
     // builds, a loud checker in debug ones), one shared id with a reference for the caller (TextureRelease). The
     // caller logs the failure. -1 (logged) when the device rejects it.
