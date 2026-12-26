@@ -4751,9 +4751,16 @@
      "unfit-bow",
      "",
      ""
+    ],
+    [
+     "window-close",
+     "",
+     ""
     ]
    ],
    "calls": [
+    "hold",
+    "send CANNONS_OK press ",
     "hold"
    ],
    "after": {

@@ -11,8 +11,9 @@
 string TouchLegShip_Sides[4] = {"bow", "port", "starboard", "stern"};
 string TouchLegShip_Letters[4] = {"F", "L", "R", "B"};
 string TouchLegShip_Borts[4] = {"cannonf", "cannonl", "cannonr", "cannonb"};
-string TouchLegShip_Closers[8] = {"QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
-                                  "PARTITION_EXIT_BTN", "REMOVE_CANCEL_OFFICER", "REMOVE_EXIT_BTN", "REMOVE_OK_OFFICER"};
+// CANNONS_OK last: a guns window without a way out of its own is left by its «done».
+string TouchLegShip_Closers[9] = {"QTY_CANCEL_BUTTON", "CANNONS_CANCEL", "CANNONS_EXIT_BTN", "PARTITION_CANCEL",
+                                  "PARTITION_EXIT_BTN", "REMOVE_CANCEL_OFFICER", "REMOVE_EXIT_BTN", "REMOVE_OK_OFFICER", "CANNONS_OK"};
 
 // The captain whose ship the window shows.
 ref TouchLegShip_Captain()
@@ -385,7 +386,7 @@ void TouchAdpShip_Accept(aref ui)
 void TouchAdpShip_Close(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
-	for (int k = 0; k < 8; k++)
+	for (int k = 0; k < 9; k++)
 	{
 		string node = TouchLegShip_Closers[k];
 		if (CheckAttribute(model, node))
