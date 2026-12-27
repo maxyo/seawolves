@@ -959,9 +959,9 @@ class ClampElement final : public ShadowedElement, public FitsText
                 row.flex_direction() == Rml::Style::FlexDirection::RowReverse);
     }
 
-    // natural="1": the element asks for the width of its text on one line at the style sheet's
-    // size (and no more than its container; an item its row shrinks needs no such limit, and in a row as wide as its
-    // content 100% is 100% of nothing: the text vanished). Sized by its own content it would ask for the
+    // natural="1": the element asks for the width of its text on one line at the style sheet's size, and no more than
+    // the style's max-width, else than its container. (An item its row shrinks needs no such limit, and in a row as
+    // wide as its content 100% is 100% of nothing: the text vanished.) Sized by its own content it would ask for the
     // width of what it shows, so once stepped down or cut it never got its room back.
     // natural="2" or more: the least width at which the text takes no more lines than that, as the basis of an item
     // its row may grow or shrink. The width asked for holds every word whole: a word is broken at its hyphen only where
@@ -984,7 +984,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             return;
         natural_ = width;
         SetProperty(Rml::PropertyId::Width, Rml::Property(width, Rml::Unit::PX));
-        if (lines == 1 && !ShrinksInRow())
+        if (lines == 1 && !ShrinksInRow() && GetComputedValues().max_width().value == FLT_MAX)
             SetProperty(Rml::PropertyId::MaxWidth, Rml::Property(100.0f, Rml::Unit::PERCENT));
         clamps_changed = true;
     }

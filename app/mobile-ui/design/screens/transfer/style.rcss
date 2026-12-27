@@ -21,16 +21,26 @@ s-transfer c-trade-list .tl-slot { overflow-y: auto; }
     s-transfer c-trade-list .tl-slot { gap: @{space.xs}dp; }
 }
 @media (max-height: 340dp) { s-transfer c-trade-list .tl-dock { padding-top: @{space.xs}dp; padding-bottom: @{space.xs}dp; } }
-/* four tabs beside both ships' rooms: they stand closer, so that the title stays whole */
-@media (max-width: 860dp) { s-transfer c-header > .tabs > .tab { padding: 0 8dp; } }
-/* narrow: four tabs beside both ships' rooms; a long ship's name gives way before it leaves the screen */
+/* four tabs beside both ships' rooms: they stand closer */
+@media (max-width: 960dp) { s-transfer c-header > .tabs > .tab { padding: 0 8dp; } }
+@media (max-width: 700dp) { s-transfer c-header > .tabs > .tab { padding: 0 5dp; } }
+@media (max-width: 620dp) { s-transfer c-header > .tabs { margin-left: 0; } s-transfer c-header > .tabs > .tab { padding: 0 3dp; } }
+/* the lit tab says where one is: beside both ships' names the title would push a room off the screen */
+@media (max-width: 860dp) { s-transfer c-header > .titles:not(.grow) { display: none; } }
+/* a long ship's name takes two lines over its room, which is never cut */
+s-transfer c-header > .stat > .stat-label { max-width: 124dp; text-align: right; margin-bottom: 0; line-height: 1; }
+@media (max-width: 700dp) { s-transfer c-header > .stat > .stat-label { max-width: 100dp; } }
+@media (max-width: 620dp) { s-transfer c-header > .stat > .stat-label { max-width: 88dp; } }
+/* and over its column as many as the head holds: the goods keep their names */
+s-transfer c-trade-list .tl-hrow > ui-clamp { max-width: 86dp; line-height: 1; }
 @media (max-width: 700dp) {
-    s-transfer c-header > .tabs > .tab { padding: 0 5dp; }
-    s-transfer c-header > .stat { flex: 0 1 auto; min-width: 0; }
-    s-transfer c-header > .stat > .stat-label { align-self: stretch; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    s-transfer c-trade-list .tl-hrow > ui-clamp { max-width: 84dp; }
+    s-transfer c-trade-list .tl-head, s-transfer c-trade-list .tl-line { gap: 6dp; padding: 0 4dp 0 6dp; }
+    /* the lit tab already says what is listed, and a long word would be cut here */
+    s-transfer c-trade-list .tl-caption { visibility: hidden; }
+    s-transfer c-trade-list .tl-head > .tl-hq { margin-left: -6dp; }
 }
-/* narrow: a ship's name over its column takes two lines, the goods keep their names */
-@media (max-width: 700dp) { s-transfer c-trade-list .tl-hrow > div { max-width: 60dp; } }
+@media (max-width: 620dp) { s-transfer c-trade-list .tl-hrow > ui-clamp { max-width: 62dp; } }
 /* the surrendered captain's face beside the question */
 s-transfer .tr-fate { display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; width: 100%; }
 s-transfer .tr-fate-face { flex: 0 0 auto; position: relative; width: 56dp; height: 56dp; }
