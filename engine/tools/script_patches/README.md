@@ -31,6 +31,9 @@ target    <game file>  <base sha256>  <result sha256>  <patch file>
 fix       <fix id>  <target>[,<target>...]  <licence>  <source>  <title>
 ```
 
+`<game>` is the name the game gives itself (`VERSION_NUMBER1` of its `PROGRAM/_LSC_on_off.h`): the launcher says
+«not the tested version» only of another version of the same game.
+
 Patch files are `diff -u` output with `--- a/<target>` / `+++ b/<target>`
 headers. Lines keep their bytes (CRLF scripts patch as CRLF), hunks apply at
 their exact line numbers with exact context, and `\ No newline at end of file`

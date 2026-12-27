@@ -186,7 +186,7 @@ class Discovery(unittest.TestCase):
             directory = layer / 'sets' / set_id
             directory.mkdir(parents=True)
             (directory / 'index.txt').write_text(
-                f'storm-script-patches\t1\nset\t{set_id}\tTest Game\t{version}\n'
+                f'storm-script-patches\t1\nset\t{set_id}\tКорсары: Каждому Свое\t{version}\n'
                 f'identify\tPROGRAM/_LSC_on_off.h\t{hashlib.sha256(header).hexdigest()}\n'
             )
         layer.mkdir(exist_ok=True)
@@ -217,7 +217,7 @@ class Discovery(unittest.TestCase):
             [
                 {
                     'id': 'test-1.7.3',
-                    'game': 'Test Game',
+                    'game': 'Корсары: Каждому Свое',
                     'version': 'ver. 1.7.3 (26.11.21) x64',
                     'identify': ['program/_lsc_on_off.h'],
                 }
@@ -234,6 +234,12 @@ class Discovery(unittest.TestCase):
                 'Lacking/': (True, None),
                 'Folder/': (True, None),
             },
+        )
+        # The version to name is one of the same game: another game is not an untested build of it.
+        version = ['ver. 1.7.3 (26.11.21) x64']
+        self.assertEqual(
+            {r: c['tested_versions'] for r, c in roots.items()},
+            {'Tested/': version, 'Large/': version, 'Other/': version, 'Lacking/': [], 'Folder/': []},
         )
         # Without a layer nothing is identified (the archive host checks; the app always passes one).
         shutil.rmtree(self.scratch)

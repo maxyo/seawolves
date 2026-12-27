@@ -109,6 +109,11 @@ public final class DiagnosticsReportCheck {
                                 "no set matched: scripts run unpatched; the sets are for ver. 1.7.3 (26.11.21) x64"),
                 "no set matched");
         check(
+                DiagnosticsReport.patchSet(true, "", "", java.util.Collections.<String>emptyList())
+                        .equals(
+                                "no set matched: scripts run unpatched; there are no sets for this game"),
+                "a game without sets");
+        check(
                 DiagnosticsReport.patchSet(false, "", "", java.util.Collections.<String>emptyList())
                         .startsWith("not identified"),
                 "not read");

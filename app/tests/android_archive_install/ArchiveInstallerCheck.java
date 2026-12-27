@@ -32,7 +32,7 @@ public final class ArchiveInstallerCheck {
                 + (missing.isEmpty() ? "true" : "false")
                 + ",\"missing_volumes\":["
                 + missing
-                + "],\"identified\":true,\"patch_set\":null}";
+                + "],\"identified\":true,\"patch_set\":null,\"tested_versions\":[\"ver. 1.7.3 (26.11.21) x64\"]}";
     }
 
     static String discovery(String candidates, String issues, String partial) {

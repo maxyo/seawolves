@@ -15,7 +15,8 @@
 //               patches, place, missing, identified, patchSet, testedVersions}], password: {for, retry}}}
 //               A copy (installed or a choice) is identified by the engine's archive reader with the engine's own
 //               script patch rule: identified (its identify files were read), patchSet ({id, version} of the set
-//               that identifies it, null when none does), testedVersions (the versions the APK's sets are for).
+//               that identifies it, null when none does), testedVersions (the versions of its game the APK's sets are
+//               for).
 //   downloads: {loaded (the library was read once), sets: [{id, kind, name, state, downloaded, wanted, rate, peers,
 //   stalled,
 //               offline (the phone has no network), checked (0…1 of the hash check in state checking),
@@ -429,7 +430,7 @@ std::string RootDetail(Bindings &bindings, const Json &root, const char *between
 
 // The versions the script fixes were made and tested for, when this copy is none of them (no set identifies
 // it): «ver. 1.7.3 (26.11.21) x64». Empty for a copy a set identifies, one not read (installers, solid
-// archives: unknown, not untested) and when the APK has no sets. Not blocking: the copy can still be chosen
+// archives: unknown, not untested) and for a game the APK has no sets for. Not blocking: the copy can still be chosen
 // and played, unpatched.
 std::string UntestedVersions(Bindings &bindings, const Json &root)
 {

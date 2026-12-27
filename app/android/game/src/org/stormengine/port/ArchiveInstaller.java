@@ -98,7 +98,7 @@ public final class ArchiveInstaller {
         /** The set that identifies the copy; both "" when none does or the copy was not read. */
         public final String setId, setVersion;
 
-        /** The versions the APK's script patch sets are for (the layer's sets, in its order). */
+        /** The versions of this copy's game the APK's script patch sets are for; empty for a game without sets. */
         public final List<String> testedVersions;
 
         Identification(
@@ -109,20 +109,16 @@ public final class ArchiveInstaller {
             this.testedVersions = Collections.unmodifiableList(new ArrayList<>(testedVersions));
         }
 
-        /** A candidate of a discovery document (engine android/archive/README.md, "identified"/"patch_set"/"patch_sets"). */
-        static Identification parse(JSONObject candidate, JSONObject document)
-                throws IOException, JSONException {
+        /** A candidate of a discovery document (engine android/archive/README.md, "identified"/"patch_set"/"tested_versions"). */
+        static Identification parse(JSONObject candidate) throws IOException, JSONException {
             if (!candidate.has("identified")
                     || !candidate.has("patch_set")
-                    || !document.has("patch_sets"))
+                    || !candidate.has("tested_versions"))
                 throw new IOException("Archive reader returned no script patch identification");
             JSONObject set = candidate.optJSONObject("patch_set");
-            JSONArray sets = document.optJSONArray("patch_sets");
+            JSONArray tested = candidate.getJSONArray("tested_versions");
             List<String> versions = new ArrayList<>();
-            for (int i = 0; sets != null && i < sets.length(); i++) {
-                String version = sets.getJSONObject(i).getString("version");
-                if (!versions.contains(version)) versions.add(version);
-            }
+            for (int i = 0; i < tested.length(); i++) versions.add(tested.getString(i));
             return new Identification(
                     candidate.getBoolean("identified"),
                     set == null ? "" : set.getString("id"),
@@ -559,7 +555,7 @@ public final class ArchiveInstaller {
                             strings(c.getJSONArray("missing_volumes")),
                             bytes,
                             files,
-                            Identification.parse(c, document)));
+                            Identification.parse(c)));
         }
         return roots;
     }

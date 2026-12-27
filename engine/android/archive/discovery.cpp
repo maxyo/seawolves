@@ -378,6 +378,15 @@ struct Session
     std::vector<storm::script_patches::Set> sets;
     std::set<std::string> identify_keys;
 
+    // The versions the layer has fixes for of the game this copy names itself: another game has no tested version.
+    nlohmann::json tested_versions(const Candidate &c) const
+    {
+        auto out = nlohmann::json::array();
+        for (const auto &set : sets)
+            if (c.identified && set.game == c.title && std::find(out.begin(), out.end(), set.version) == out.end())
+                out.push_back(set.version);
+        return out;
+    }
     static std::string directory(const char *path, const char *what)
     {
         if (!path || !*path)
@@ -1108,7 +1117,8 @@ struct Session
                  {"missing_volumes", c.missing},
                  {"identified", c.identified},
                  {"patch_set", c.patch_set ? nlohmann::json{{"id", c.patch_set->id}, {"version", c.patch_set->version}}
-                                           : nlohmann::json()}});
+                                           : nlohmann::json()},
+                 {"tested_versions", tested_versions(c)}});
         auto issue_list = nlohmann::json::array();
         for (const auto &e : issues)
             issue_list.push_back(

@@ -238,7 +238,7 @@ final class TreeImporter {
                     none,
                     bytes,
                     files.size(),
-                    ArchiveInstaller.Identification.parse(candidate, document));
+                    ArchiveInstaller.Identification.parse(candidate));
         } catch (JSONException error) {
             throw new IOException("Archive reader returned an invalid result", error);
         } finally {

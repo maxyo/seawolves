@@ -520,6 +520,7 @@
   характеристик, описание каждой открывается касанием; вкладки не уезжают при прокрутке. У создателей игры есть
   заголовок, имена стоят под своими должностями.
 - Экран запуска и «О программе» оформлены в цветах установленной игры.
+- Caribbean Legend: в «Файлах игры» больше нет предупреждения о «другой сборке» с версией «Каждому своё».
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
@@ -1068,6 +1069,7 @@
   attributes, each explained at a tap; the tabs stay in place when the page scrolls. The game's credits have a title,
   the names stand under their roles.
 - The launcher and About wear the colours of the installed game.
+- Caribbean Legend: "Game files" no longer warns of "a different build" by the version of To Each His Own.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays

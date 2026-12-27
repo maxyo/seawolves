@@ -90,8 +90,10 @@ final class DiagnosticsReport {
             boolean identified, String setId, String setVersion, List<String> testedVersions) {
         if (!setId.isEmpty()) return setId + " (" + setVersion + ")";
         if (!identified) return "not identified (its identify files were not read)";
-        return "no set matched: scripts run unpatched; the sets are for "
-                + (testedVersions.isEmpty() ? "no version" : String.join(", ", testedVersions));
+        return "no set matched: scripts run unpatched; "
+                + (testedVersions.isEmpty()
+                        ? "there are no sets for this game"
+                        : "the sets are for " + String.join(", ", testedVersions));
     }
 
     /** A "logcat -d -v threadtime" line: "MM-DD HH:MM:SS.mmm  PID  TID L TAG: message" → {level, tag, message}, or null. */

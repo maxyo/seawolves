@@ -13,7 +13,7 @@ Source of truth, per patch set (one game version):
   script-patches/sets/<set>/<patch files>
 
 set.json:
-  {"id": "<set>", "game": "...", "version": "...",
+  {"id": "<set>", "game": "<the game's own name: VERSION_NUMBER1 of its PROGRAM/_LSC_on_off.h>", "version": "...",
    "identify": [{"path": "PROGRAM/...", "sha256": "..."}],
    "targets": [{"path": "PROGRAM/...", "base_sha256": "...", "result_sha256": "...", "patch": "<file>"}],
    "fixes": [{"id": "...", "title": "...", "targets": ["PROGRAM/..."], "license": "GPL-3.0-only",

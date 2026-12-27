@@ -111,7 +111,8 @@ levels (members written to `scratch/<n>/`). Each root is a separate candidate; r
    "root":"Game/","title":"…","version":"…","languages":["english","russian"],
    "default_language":"russian","file_count":46418,"unpacked_bytes":12734518486,
    "patch_markers":["Patch_1.3_readme.txt"],"ready":true,"missing_volumes":[],
-   "identified":true,"patch_set":{"id":"teho-1.7.3-x64","version":"ver. 1.7.3 (26.11.21) x64"}}],
+   "identified":true,"patch_set":{"id":"teho-1.7.3-x64","version":"ver. 1.7.3 (26.11.21) x64"},
+   "tested_versions":["ver. 1.7.3 (26.11.21) x64"]}],
  "patch_sets":[{"id":"teho-1.7.3-x64","game":"…","version":"ver. 1.7.3 (26.11.21) x64",
    "identify":["program/_lsc_on_off.h"]}],
  "issues":[{"location":["menu.exe"],"status":3,"error":"…","missing_volumes":[]}],
@@ -133,8 +134,9 @@ applies at start-up cannot differ. Per candidate, `identified` says the identify
 folders and random-access archives: ZIP, ISO, CAB) and `patch_set` is the set that identifies the copy, or
 `null` when no set does (the game would run unpatched). Copies inside installers and solid archives (7z, RAR,
 tar) are not read before extraction: `identified:false`, `patch_set:null` (unknown, not "untested"); an
-identify file over 1 MiB is unknown as well. `patch_sets` lists the layer's sets (what the launcher names as
-the tested versions). A `null` layer means the caller does not identify copies (the archive host checks, and
+identify file over 1 MiB is unknown as well. `tested_versions` are the versions of the sets for the game the copy
+names itself (`title` equal to the set's `game`), which the launcher names when no set identifies the copy; empty
+for another game and for a copy not identified. `patch_sets` lists the layer's sets. A `null` layer means the caller does not identify copies (the archive host checks, and
 the app's download-library check «does this set hold a game»): every candidate is `identified:false` and
 `patch_sets` is `null`. A layer path that is not a directory fails with status 1, a damaged layer (or two
 sets identifying one copy) with status 5; neither is ever reported as "no set".
