@@ -3,7 +3,7 @@
 <c-panel class="jo-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="section-{{s.id}}" class="jo-part" layout="tile" icon="{{s.icon}}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"><t-if test="s.fresh"><div class="jo-fresh">{{s.fresh}}</div></t-if></c-list-row></t-for></c-panel>
 <t-if test="in(section, 'quests', 'done', 'docs')">
 <t-if test="len(list) == 0 && !entry"><c-panel class="jo-none" tone="inset" pad="0"><c-empty icon="{{ section == 'docs' ? 'scroll' : 'journal' }}" text="{{empty}}"/></c-panel><t-else/>
-<t-if test="len(list) > 0"><c-panel class="jo-list" tone="inset" pad="0" gap="0"><c-table id="entries" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(list) }}" row-height="56"/></c-panel></t-if>
+<t-if test="len(list) > 0"><c-panel class="jo-list" tone="inset" pad="0" gap="0"><t-for each="[section]" as="shown" key="shown"><c-table id="entries" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(list) }}" row-height="56"/></t-for></c-panel></t-if>
 <c-panel class="jo-entry" tone="parchment" pad="0"><t-if test="entry"><t-for each="[entry]" as="e" key="e.key"><div class="jo-page">
 <t-if test="e.title"><div class="jo-title">{{e.title}}</div></t-if>
 <t-if test="e.goal || e.track"><div class="jo-goal{{ e.goal ? ' said' : '' }}"><t-if test="e.goal"><div class="jo-goal-line"><c-icon icon="compass" size="24" tone="wax"/><div class="jo-goal-text">{{e.goal}}</div></div></t-if><t-if test="e.track"><c-button id="journal-track" size="sm" variant="secondary" surface="parchment" icon="{{ e.track.on ? 'check' : 'eye' }}" label="{{e.track.label}}"/></t-if></div></t-if>

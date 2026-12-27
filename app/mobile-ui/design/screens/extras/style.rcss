@@ -7,5 +7,6 @@ s-extras .sx-sheet > c-panel { height: auto; }
 s-extras .sx-sheet > c-panel > .inner { flex: 0 0 auto; }
 s-extras .sx-rows { max-height: 290dp; overflow-y: auto; }
 s-extras .sx-reading { max-height: 290dp; overflow-y: auto; white-space: pre-wrap; font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; }
-/* a control row keeps the text edge of the action rows */
-s-extras .sx-rows c-setting { box-sizing: border-box; padding: 0 14dp; }
+/* every row begins under the title of the sheet */
+s-extras .sx-rows c-setting { box-sizing: border-box; padding: 0 @{space.panelPadH}dp; }
+s-extras .sx-rows c-list-row { padding-left: @{space.panelPadH}dp; padding-right: @{space.panelPadH}dp; }

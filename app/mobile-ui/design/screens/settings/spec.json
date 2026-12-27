@@ -4,6 +4,7 @@
   "props": {
     "title": {"type": "text", "default": ""},
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
+    "page": {"type": "text", "default": "", "doc": "names the page shown: another page opens at its top, the same one keeps its scroll"},
     "columns": {"type": "json", "default": [], "shape": [{"title": "text", "rows": [{"kind": "text", "id": "text", "key": "text", "label": "text", "options": {"$of": "c-setting.options"}, "selected": "int", "on": "bool", "value": "int", "restart": "bool", "disabled": "bool", "reason": "text", "hint": "text", "display": "text", "text": "text", "left": "bool", "right": "bool"}]}]},
     "done": {"type": "json", "default": null, "shape": {"$of": "c-header.primary"}},
     "confirm": {"type": "json", "default": null, "shape": {"$null": {"question": "text", "yes": "text", "no": "text"}}},

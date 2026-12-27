@@ -764,6 +764,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "0//<settings.markers>/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1415,6 +1416,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "0/<settings.sea_and_map>/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2228,6 +2230,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "0//<settings.markers>/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2997,6 +3000,7 @@
     }
    },
    "props": {
+    "page": "0/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -3402,6 +3406,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "0//<settings.markers>/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -4215,6 +4220,7 @@
     }
    },
    "props": {
+    "page": "0//<settings.autosaves>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -4773,6 +4779,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "0/",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -4908,6 +4915,7 @@
      "label": "<settings.done>",
      "reason": ""
     },
+    "page": "1/<settings.camera>/<settings.screen_touch>",
     "tabs": [
      {
       "label": "<settings.tab_game>",

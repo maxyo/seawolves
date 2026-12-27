@@ -20,8 +20,11 @@ s-new-game .ng-skill { flex: 1 1 0; text-align: center; line-height: 1.2; }
 s-new-game .ng-k { font-family: "@{font.carved}"; font-weight: normal; font-size: @{type.caption}dp; color: @{color.brass}; }
 s-new-game .ng-v { font-size: @{type.body}dp; font-weight: bold; }
 s-new-game .ng-desc { font-size: 14dp; line-height: 1.35; padding-bottom: @{space.sm}dp; color: @{color.textSecond}; }
-/* the hero's choices take the column's width: the arrows stand under one another whatever the words */
-s-new-game .ng-hero .set-zone { flex-basis: 100%; }
+/* the hero's choices take the column's width, each under its name: the arrows stand under one another whatever the words */
+s-new-game .ng-hero .set-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+s-new-game .ng-hero .set-texts { flex: 0 0 auto; min-height: 0; padding: @{space.md}dp 0 0 0; }
+s-new-game .ng-hero .set-zone { margin-left: 0; }
+s-new-game .ng-hero .set-row .set-zone { flex: 0 0 auto; }
 /* one height for every row: a long name takes two lines beside its choice, the choice never goes under it */
 s-new-game .ng-main .set-texts { flex-basis: 84dp; }
 s-new-game .ng-main .set-zone { flex-basis: 240dp; }

@@ -521,6 +521,9 @@
   заголовок, имена стоят под своими должностями.
 - Экран запуска и «О программе» оформлены в цветах установленной игры.
 - Caribbean Legend: в «Файлах игры» больше нет предупреждения о «другой сборке» с версией «Каждому своё».
+- Другая вкладка настроек и новой игры, другой раздел журнала и энциклопедии открываются с начала, а не с места, до
+  которого была прокручена прежняя страница.
+- Новая игра: имя каждого выбора героя стоит прямо над ним, стрелки всех выборов — друг под другом.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
@@ -1070,6 +1073,9 @@
   the names stand under their roles.
 - The launcher and About wear the colours of the installed game.
 - Caribbean Legend: "Game files" no longer warns of "a different build" by the version of To Each His Own.
+- Another tab of the settings or of the new game, another section of the journal or the encyclopedia opens at its top,
+  not where the previous page was scrolled to.
+- New game: each choice of the hero has its name right above it, and the arrows of all choices stand under one another.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays

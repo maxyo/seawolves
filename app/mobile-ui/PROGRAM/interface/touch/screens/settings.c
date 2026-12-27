@@ -212,6 +212,13 @@ void TouchSettings_View(aref game)
 		if (TouchLib_Count(column, "rows") == 0) DeleteAttribute(columns, GetAttributeName(column));
 	}
 	TouchSettings_Links(columns);
+	// The tab and the groups it shows: a tab or a group opened is another page and starts at its top.
+	TouchSettings.page = TouchSettings_Page;
+	for (int g = 0; g < GetAttributesNum(columns); g++)
+	{
+		aref shown = GetAttributeN(columns, g);
+		TouchSettings.page = TouchSettings.page + "/" + shown.title;
+	}
 	object done = {id = "done", label = UiText("settings.done"), disabled = !sti(game.done.can),
 	               reason = game.done.reason, busy = UiPending("done")};
 	aref at;

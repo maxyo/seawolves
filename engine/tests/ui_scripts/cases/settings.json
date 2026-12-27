@@ -547,6 +547,7 @@
     }
    },
    "props": {
+    "page": "0/<settings.sea_and_map>/<settings.markers>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1216,6 +1217,7 @@
     }
    },
    "props": {
+    "page": "0/<settings.sea_and_map>/<settings.markers>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -1326,6 +1328,7 @@
     "rebuild"
    ],
    "after": {
+    "page": "1/<settings.camera>/<settings.screen_touch>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2003,6 +2006,7 @@
     }
    },
    "props": {
+    "page": "0/<settings.sea_and_map>/<settings.markers>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2113,6 +2117,7 @@
     "rebuild"
    ],
    "after": {
+    "page": "2/<settings.volume>/<settings.graphics>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2859,6 +2864,7 @@
     }
    },
    "props": {
+    "page": "0/<settings.sea_and_map>/<settings.markers>",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -2973,6 +2979,7 @@
     "rebuild"
    ],
    "after": {
+    "page": "3/Отладка эффектов",
     "tabs": [
      {
       "label": "<settings.tab_game>",
@@ -3274,6 +3281,7 @@
     }
    },
    "props": {
+    "page": "0/<settings.sea_and_map>/<settings.markers>",
     "tabs": [
      {
       "label": "<settings.tab_game>",

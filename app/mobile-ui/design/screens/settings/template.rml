@@ -1,12 +1,12 @@
 <c-screen id="header" key="header" title="{{title}}" actions="{{ json(extras.actions) }}" primary="{{ json(done) }}">
 <div class="se-rail"><c-panel pad="0" gap="0"><div class="se-rail-in"><c-tabs id="tabs" look="rail" items="{{ json(tabs) }}"/></div></c-panel></div>
 <div class="se-main"><c-panel pad="0" gap="0">
-<div class="se-page"><div class="se-cols{{ len(columns) > 1 && (!columns[0].title || !columns[len(columns) - 1].title) ? ' one' : '' }}"><t-for each="columns" as="c"><div class="se-col">
+<t-for each="[page]" as="shown" key="shown"><div class="se-page"><div class="se-cols{{ len(columns) > 1 && (!columns[0].title || !columns[len(columns) - 1].title) ? ' one' : '' }}"><t-for each="columns" as="c"><div class="se-col">
 <t-if test="c.title"><c-label text="{{c.title}}"/></t-if>
 <t-for each="c.rows" as="r"><t-if test="r.kind == 'heading'"><div class="se-group"><c-label text="{{r.label}}"/></div><t-else/><t-if test="r.kind == 'stepper'"><s-control row="{{ json(r) }}"/><t-else/><c-setting id="{{r.id}}" control="{{r.kind}}" label="{{r.label}}" hint="{{opt(r.hint)}}" on="{{ opt(r.on) ? 1 : 0 }}" value="{{ or(r.value, 0) }}" display="{{opt(r.display)}}" options="{{ has(r, 'options') ? json(r.options) : [] }}" selected="{{ or(r.selected, 0) }}" restart="{{ opt(r.restart) ? 1 : 0 }}" line="{{ r_last ? 0 : 1 }}" disabled="{{ r.disabled ? 1 : 0 }}" reason="{{r.reason}}"/></t-if></t-if></t-for>
 </div></t-for></div>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
-</div>
+</div></t-for>
 </c-panel></div>
 <s-extras id="extras" extras="{{ json(extras) }}"/>
 <t-if test="confirm"><c-dialog id="confirm" key="confirm" preset="confirm" title="{{title}}" text="{{confirm.question}}" confirm="{{confirm.yes}}" cancel="{{confirm.no}}" width="460"/></t-if>

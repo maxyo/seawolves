@@ -4,7 +4,7 @@
 <c-panel class="en-list{{ query || len(articles) > 0 ? '' : ' bare' }}" tone="inset" pad="0" gap="0">
 <div class="en-search"><c-field id="search" value="{{query}}" placeholder="{{hint}}"><t-if test="query"><c-icon-button id="search-clear" icon="close" look="bare"/></t-if></c-field></div>
 <t-if test="found && len(articles) > 0"><div class="en-found">{{found}}</div></t-if>
-<t-if test="len(articles) > 0"><c-table id="articles" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(articles) }}" row-height="48"/><t-else/><c-empty icon="{{ query ? 'search' : 'journal' }}" text="{{ query ? '' : tr('journal.bare') }}"/></t-if>
+<t-if test="len(articles) > 0"><t-for each="[query + json(sections)]" as="shown" key="shown"><c-table id="articles" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(articles) }}" row-height="48"/></t-for><t-else/><c-empty icon="{{ query ? 'search' : 'journal' }}" text="{{ query ? '' : tr('journal.bare') }}"/></t-if>
 </c-panel>
 <t-if test="query || len(articles) > 0"><c-panel class="en-article" tone="parchment" pad="0" gap="0"><t-if test="article"><t-for each="[article]" as="a" key="a.title + a.more"><div class="en-page">
 <div class="en-head"><div class="en-names"><div class="en-title">{{a.title}}</div><t-if test="a.tags"><div class="en-tags">{{a.tags}}</div></t-if></div><t-if test="opt(a.image)"><c-row-image image="{{ json(opt(a.image)) }}" size="{{spec.picture}}"/></t-if></div>
