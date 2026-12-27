@@ -822,7 +822,8 @@ std::vector<Rml::ObserverPtr<Rml::Element>> laid_out_fits;
 // two-line name above a sub line); only a text that does not fit even then ends in "…"
 // after the last whole word (a lone word too wide for its line is cut inside the word). A word
 // may also break after a hyphen inside it ("Fontaine-|Beaumarchais": a double name keeps its
-// first part where the whole word would not fit), drawn as a line break of its own. The
+// first part where the whole word would not fit), drawn as a line break of its own. A line
+// break of the text is one where the style keeps it (white-space: pre-line), a space elsewhere. The
 // text is wrapped here with the same font metrics RmlUi uses, after each layout that changed
 // the width or the font. A stepped-down size is the element's own inline font-size (so the
 // line boxes shrink with it); the style sheet's size, noted while no step-down applies, stays
@@ -880,7 +881,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             if (width_ > 0.0f)
                 refit_ = true;
             else
-                Show(BindWords(GetAttribute<Rml::String>("text", "")), 0);
+                Show(Source(), 0);
         }
     }
 
@@ -901,7 +902,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             return;
         refit_ = false;
         int size = 0;
-        const std::string whole = BindWords(GetAttribute<Rml::String>("text", ""));
+        const std::string whole = Source();
         if (const int lines = GetAttribute<int>("natural", 0); lines > 0)
             Natural(whole, lines);
         const std::string text = Fit(whole, width_, size);
@@ -910,11 +911,12 @@ class ClampElement final : public ShadowedElement, public FitsText
 
   private:
     // A word or a part of one: after a hyphen inside it, or a character of a script without spaces (`glued`: it follows
-    // the part before it with no space).
+    // the part before it with no space). `starts_line`: a line break of the text stands before it.
     struct Token
     {
         std::string text;
         bool glued = false;
+        bool starts_line = false;
     };
 
     // What the measurements depend on besides the width: the style sheet's font.
@@ -930,6 +932,17 @@ class ClampElement final : public ShadowedElement, public FitsText
     {
         const auto &values = GetComputedValues();
         return {values.font_size(), static_cast<int>(values.font_weight()), static_cast<int>(values.font_style())};
+    }
+
+    // The text as it is laid out: its own line breaks kept only by a style that draws them.
+    std::string Source()
+    {
+        std::string text = BindWords(GetAttribute<Rml::String>("text", ""));
+        const Rml::Style::WhiteSpace space = GetComputedValues().white_space();
+        if (space != Rml::Style::WhiteSpace::Preline && space != Rml::Style::WhiteSpace::Prewrap)
+            std::replace(text.begin(), text.end(), '\n', ' ');
+        text.erase(text.find_last_not_of('\n') + 1);
+        return text;
     }
 
     // natural="1": the element asks for the width of its text on one line at the style sheet's
@@ -1011,17 +1024,21 @@ class ClampElement final : public ShadowedElement, public FitsText
     static std::vector<Token> Words(const std::string &text, bool hyphens = true)
     {
         std::vector<Token> words;
+        bool starts_line = false;
         for (size_t at = 0; at <= text.size();)
         {
-            const size_t end = std::min(text.find(' ', at), text.size());
+            const size_t end = std::min(text.find_first_of(" \n", at), text.size());
+            if (starts_line && at == end)
+                words.push_back({"", false, true}); // an empty line
             for (size_t part = at; part < end;)
             {
                 const size_t hyphen = hyphens ? text.find('-', part + 1) : std::string::npos;
                 const size_t stop = std::min(hyphen != std::string::npos && hyphen + 1 < end ? hyphen + 1 : end,
                                              NextBreak(std::string_view(text).substr(0, end), part));
-                words.push_back({text.substr(part, stop - part), part > at});
+                words.push_back({text.substr(part, stop - part), part > at, starts_line && part == at});
                 part = stop;
             }
+            starts_line = end < text.size() && text[end] == '\n';
             at = end + 1;
         }
         return words;
@@ -1064,7 +1081,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             if (measure(word.text) > width)
                 return false;
             const std::string candidate = Join(line, word);
-            if (line.empty() || measure(candidate) <= width)
+            if (!word.starts_line && (line.empty() || measure(candidate) <= width))
             {
                 line = candidate;
                 continue;
@@ -1137,7 +1154,7 @@ class ClampElement final : public ShadowedElement, public FitsText
         for (const Token &word : words)
         {
             const std::string candidate = Join(line, word);
-            if (line.empty() || Width(candidate, least) <= width)
+            if (!word.starts_line && (line.empty() || Width(candidate, least) <= width))
             {
                 line = candidate;
                 if (Width(line, least) > width)
@@ -1145,8 +1162,8 @@ class ClampElement final : public ShadowedElement, public FitsText
                 continue;
             }
             if (line_count == lines)
-                return done + Ellipsis(candidate, width, least);
-            done += line + (word.glued ? "" : " ");
+                return done + Ellipsis(word.starts_line ? line : candidate, width, least);
+            done += line + (word.starts_line ? "\n" : word.glued ? "" : " ");
             if (word.glued)
                 breaks_.push_back(done.size());
             line = word.text;

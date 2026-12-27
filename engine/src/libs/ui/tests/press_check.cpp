@@ -751,6 +751,20 @@ struct PressRun
         Expect(none == 0 && two > 12 && three > two + 5,
                "a filling text has the whole lines of its box: " + std::to_string(two) + " " + std::to_string(three) +
                    " " + std::to_string(none));
+        // A line break of the text begins a line where the style draws it; the words after it wrap by their own line.
+        Rml::Element *text = box->GetElementById("fill");
+        box->SetProperty("width", "160dp");
+        text->SetAttribute("text", "Tea.\nYellow-grey corn sold");
+        const auto drawn = [&](const char *space, const char *height) {
+            text->SetProperty("white-space", space);
+            shown(height);
+            return text->GetInnerRML();
+        };
+        Expect(drawn("pre-line", "65dp") == "Tea.\nYellow-grey corn sold",
+               "a word after a line break stays whole: " + text->GetInnerRML());
+        Expect(drawn("pre-line", "25dp") == "Tea…", "a line break counts as a line: " + text->GetInnerRML());
+        Expect(drawn("normal", "65dp") == "Tea. Yellow-grey corn sold",
+               "elsewhere it is a space: " + text->GetInnerRML());
     }
 
     void IconHeaders()
