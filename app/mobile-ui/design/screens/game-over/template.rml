@@ -1,3 +1,3 @@
 <t-if test="picture"><div class="go-back"><ui-game-image texture="{{picture.texture}}" uv="{{picture.uv}}"/></div></t-if>
-<s-front front="{{ json(front) }}"><div class="go-title">{{title}}</div><div class="go-rule"></div></s-front>
+<s-front front="{{ json(front) }}"><div class="go-head"><div class="go-title">{{title}}</div><div class="go-rule"></div></div></s-front>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

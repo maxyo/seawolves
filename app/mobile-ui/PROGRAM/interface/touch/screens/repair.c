@@ -77,7 +77,7 @@ void TouchRepair_Part(aref game, aref part, aref at)
 		q.unit = "";
 		q.summary = UiText("common.of") + " " + full;
 	}
-	else if (sti(part.amount) > state) q.summary = UiText("repair.now") + " " + TouchLib_Percent(state);
+	else if (sti(part.amount) > state) q.summary = "· " + UiText("repair.now") + " " + TouchLib_Percent(state);
 	if (!whole && reach < full)
 	{
 		if (reach < sti(part.amount)) reach = sti(part.amount);

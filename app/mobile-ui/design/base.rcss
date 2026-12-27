@@ -104,9 +104,10 @@ body.gallery { background-color: @{color.canvas}; overflow: auto; }
 .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; pointer-events: none; z-index: 3;
     decorator: linear-gradient(@{color.wood/0}, @{color.wood}); display: none; }
 .scroll-below > .scroll-fade { display: block; }
+/* a painted sheet (ui-paper) draws its own part there, and at the top edge too, where no head line covers the cut */
+.scroll-below > .scroll-fade.top { display: none; }
+.scroll-above > .scroll-fade.top { display: block; }
 /* a low screen's scrolling parts are two lines high: the fade leaves the first of them clear */
 @media (max-height: 340dp) { .scroll-fade { height: 14dp; } }
 c-table .scroll-fade, c-trade-list .tl-main .scroll-fade, c-panel.tone-inset .scroll-fade { decorator: linear-gradient(@{color.woodInset/0}, @{color.woodInset}); }
 .surface-parchment .scroll-fade, .tone-parchment .scroll-fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom}); }
-/* an aged sheet is painted, no one colour is its own: what lies below is under a soft shade, from edge to edge */
-.tone-parchment.aged .scroll-fade { decorator: linear-gradient(@{color.paperEdge/0}, @{color.paperEdge/.3}); }

@@ -1536,12 +1536,15 @@ class ColumnsBehavior final : public Behavior
             float natural = 0.0f;
             for (int i = 0; i < cell->GetNumChildren(); ++i)
                 natural = std::max(natural, cell->GetChild(i)->GetBox().GetSize(Rml::BoxArea::Border).x);
-            // Not laid out (hidden): measured at the layout that shows it.
+            // Not laid out: a column the width of the screen hides, or all of them (measured at the layout that shows
+            // them). The columns beside it keep their common widths.
             if (cell->GetNumChildren() > 0 && natural <= 0.0f)
-                return changed;
+                continue;
             float &width = widest[cell->GetAttribute<int>("data-col", 0)];
             width = std::max({width, natural, minimum});
         }
+        if (widest.empty())
+            return changed;
         const Rml::Vector2f place(self.GetClientWidth(), self.Host().Density());
         const bool same = place == place_ && widest.size() == kept_.size() &&
                           std::ranges::all_of(widest, [this](const auto &column) { return kept_.count(column.first); });
@@ -1551,9 +1554,8 @@ class ColumnsBehavior final : public Behavior
         place_ = place;
         kept_ = widest;
         for (Rml::Element *cell : cells)
-            changed =
-                SetPixels(cell, Rml::PropertyId::MinWidth, std::ceil(widest[cell->GetAttribute<int>("data-col", 0)])) ||
-                changed;
+            if (const auto column = widest.find(cell->GetAttribute<int>("data-col", 0)); column != widest.end())
+                changed = SetPixels(cell, Rml::PropertyId::MinWidth, std::ceil(column->second)) || changed;
         return changed;
     }
 
@@ -1668,7 +1670,7 @@ class RevealBehavior final : public Behavior
         const float bottom = top + part->GetBox().GetSize(Rml::BoxArea::Border).y;
         float fade = 0.0f;
         for (int i = 0; i < box->GetNumChildren(); ++i)
-            if (box->GetChild(i)->IsClassSet("scroll-fade"))
+            if (box->GetChild(i)->IsClassSet("scroll-fade") && !box->GetChild(i)->IsClassSet("top"))
                 fade = box->GetChild(i)->GetOffsetHeight();
         const float below = bottom < box->GetScrollHeight() - 0.5f ? fade : 0.0f; // the fade covers what is not the end
         float target = scroll;

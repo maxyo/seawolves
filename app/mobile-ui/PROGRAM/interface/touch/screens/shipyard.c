@@ -563,7 +563,7 @@ void TouchShipyard_Repair(aref window, aref sheet, aref actions)
 		if (sti(part.amount) > floor)
 		{
 			ordered = true;
-			q.summary = UiText("repair.now") + " " + TouchLib_Percent(floor);
+			q.summary = "· " + UiText("repair.now") + " " + TouchLib_Percent(floor);
 		}
 		aref to;
 		makearef(to, at.q);

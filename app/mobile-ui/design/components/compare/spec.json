@@ -12,6 +12,7 @@
     "bar": 5,
     "cell": "30%",
     "narrowBelow": 760,
+    "limitsFrom": 630,
     "wordBelow": 640
   }
 }

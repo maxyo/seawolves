@@ -75,8 +75,8 @@ struct Walk
         Rml::StringList names;
         Rml::StringUtilities::ExpandString(names, element->GetClassNames(), ' ');
         for (const std::string &name : names)
-            if (!name.empty() && !Feedback(name) &&
-                name != "scroll-below") // scroll-below follows the scroll position, as data-at
+            if (!name.empty() && !Feedback(name) && name != "scroll-below" &&
+                name != "scroll-above") // they follow the scroll position, as data-at
                 classes.push_back(name);
         std::sort(classes.begin(), classes.end());
         for (const std::string &name : classes)

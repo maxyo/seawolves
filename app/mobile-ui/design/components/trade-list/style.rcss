@@ -148,20 +148,14 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list.prices.dense .tl-head > .tl-hq { margin-left: -7dp; }
 }
 
-/* a short screen (360 dp): the dock's open row keeps the deal and the place's buttons in view with its facts line */
+/* a short screen (360 dp): the dock's open row keeps the deal and the place's buttons in view with its facts line; a
+   thing's figures take two lines, the stocks under the prices stay in view */
 @media (max-height: @{spec.shortBelow}dp) {
-    c-trade-list .tl-dock { gap: 6dp; padding-top: @{space.sm}dp; padding-bottom: @{space.sm}dp; }
-    c-trade-list .tl-chosen { gap: 6dp; }
-    c-trade-list .tl-chosen .tl-price { line-height: 22dp; }
-    c-trade-list .tl-deal { border-top-width: 0; padding-top: 0; }
-}
-
-/* short and narrow (640 x 360 dp): a thing's figures take two lines, the stocks under the prices stay in view */
-@media (max-width: @{spec.narrowBelow}dp) and (max-height: @{spec.shortBelow}dp) {
-    c-trade-list .tl-dock { gap: 4dp; padding-top: 4dp; }
+    c-trade-list .tl-dock { gap: 4dp; padding-top: 4dp; padding-bottom: @{space.sm}dp; }
     c-trade-list .tl-chosen { gap: 3dp; }
     c-trade-list .tl-chosen .tl-price { line-height: 20dp; }
-    c-trade-list .tl-stock { line-height: 16dp; }
+    c-trade-list .tl-stock, c-trade-list .tl-facts { line-height: 16dp; }
+    c-trade-list .tl-deal { border-top-width: 0; padding-top: 0; }
 }
 
 /* a low screen (780 dp at the largest interface size): the chosen row is one line, its name and the main figures; the
@@ -205,18 +199,18 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list.dense .tl-head > .tl-hq { margin-left: -6dp; }
 }
 
-/* five categories beside three figure columns: a line of their own over the captions, none is pushed out of sight */
 /* the narrowest screen: words that stand whole on a wider one give way to their marks too */
 @media (max-width: @{spec.tightBelow}dp) {
     c-trade-list .tl-chip.tight .tl-chipword { display: none; }
     c-trade-list .tl-chip.tight .tl-chipmark { display: inline-block; vertical-align: middle; }
 }
-@media (max-width: @{spec.pricedCrowdBelow}dp) {
-    c-trade-list.prices.crowded .tl-head { flex-wrap: wrap; height: auto; row-gap: 0; }
-    c-trade-list.prices.crowded .tl-chipbox { flex: 0 0 100%; margin: 0; }
-    c-trade-list.prices.crowded .tl-chipbox + .tl-hcol { margin-left: auto; }
-    c-trade-list.prices.crowded .tl-hcol { height: 40dp; }
-    c-trade-list.prices.crowded .tl-chipfade { display: none; }
+/* five categories beside the figure columns: a line of their own over the captions, none is pushed out of sight */
+@media (max-width: @{spec.crowdLineBelow}dp) {
+    c-trade-list.crowded .tl-head { flex-wrap: wrap; height: auto; row-gap: 0; }
+    c-trade-list.crowded .tl-chipbox { flex: 0 0 100%; margin: 0; }
+    c-trade-list.crowded .tl-chipbox + .tl-hcol { margin-left: auto; }
+    c-trade-list.crowded .tl-hcol { height: 40dp; }
+    c-trade-list.crowded .tl-chipfade { display: none; }
 }
 
 c-trade-list .tl-expand { box-sizing: border-box; padding: 0 @{spec.padRight}dp 8dp 68dp; }

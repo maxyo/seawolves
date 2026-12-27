@@ -49,8 +49,8 @@ struct ExploreRun
                    hero[0]["bars"] == Json::parse(R"([{"kind":"health","value":84},{"kind":"energy","value":62}])") &&
                    hero[0]["texture"] == "" && !hero[0].contains("tap") && !mount.Has("effects"),
                "the party: the hero alone, no effects row");
-        ExpectEqual(mount.shown.elements["location"]["text"].get<std::string>(), "Сен-Пьер · улицы",
-                    "the location line is town · place, without island, date or time");
+        ExpectEqual(mount.shown.elements["location"]["text"].get<std::string>(), "Сен-Пьер, улицы",
+                    "the location line is «town, place», without island, date or time");
         bench.Set("worldInfo", Json("Открытое море\n7 окт. 1654\n12:31"));
         ExpectEqual(mount.shown.elements["location"]["text"].get<std::string>(), "Открытое море",
                     "a single name stands alone");

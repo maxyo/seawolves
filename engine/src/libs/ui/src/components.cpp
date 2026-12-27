@@ -245,13 +245,12 @@ struct Anchor
     }
 };
 
-// `before` null: at the end, before the scroll fade the runtime keeps last (ScrollEdgesChanged).
+// `before` null: at the end, before the scroll fades the runtime keeps last (ScrollEdgesChanged).
 Rml::Element *Insert(Rml::Element *parent, Rml::ElementPtr element, Rml::Element *before)
 {
     if (!before)
-        if (const int count = parent->GetNumChildren();
-            count > 0 && parent->GetChild(count - 1)->IsClassSet("scroll-fade"))
-            before = parent->GetChild(count - 1);
+        for (int i = parent->GetNumChildren() - 1; i >= 0 && parent->GetChild(i)->IsClassSet("scroll-fade"); --i)
+            before = parent->GetChild(i);
     return before ? parent->InsertBefore(std::move(element), before) : parent->AppendChild(std::move(element));
 }
 

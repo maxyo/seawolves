@@ -22,7 +22,8 @@ void RegisterDrawElements();
 bool TextClampsChanged();
 // Scroll edges: every element that scrolls (overflow-y auto or scroll) gets the class
 // scroll-below while content is hidden below its bottom edge, and a child div.scroll-fade
-// pinned to the bottom of its visible part, which the pack draws as a fade (base.rcss).
+// pinned to the bottom of its visible part, which the pack draws as a fade (base.rcss). On a sheet of <ui-paper> the
+// fade draws the sheet itself (<ui-paper-fade>), and the top edge has one too (scroll-above, .scroll-fade.top).
 // True when something changed (the layout needs another update).
 bool ScrollEdgesChanged(Rml::Element *root);
 // Whether <ui-clamp> text in `root` (itself one, or inside it) was cut to fit: 1 cut, 0 all of it shown, -1 none there.

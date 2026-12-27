@@ -4,6 +4,8 @@ s-game-over { display: block; position: absolute; left: 0; top: 0; right: 0; bot
 s-game-over .go-back { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: @{color.black}; }
 s-game-over .go-back ui-game-image { display: block; width: 100%; height: 100%; }
 s-game-over .go-title { font-size: 32dp; font-family: "@{font.carved}"; font-weight: normal; line-height: 1.2; color: @{color.text}; font-effect: shadow(0dp 2dp @{color.black}); }
-s-game-over .go-rule { width: 160dp; height: 2dp; margin-top: 6dp; background-color: @{color.dangerDeep}; }
+/* the rule is as long as the words over it */
+s-game-over .go-head { display: inline-block; }
+s-game-over .go-rule { width: 100%; height: 2dp; margin-top: 6dp; background-color: @{color.dangerDeep}; }
 /* the game's pictures of an end are full to their corners: the words need a darker head */
 s-game-over > s-front > .fr-above { decorator: linear-gradient(180deg, @{color.scrim/.95}, @{color.scrim/.8} 40%, @{color.scrim/0}); }

@@ -298,6 +298,14 @@ static void AddSliders(const fs::path &pack, Json &components)
           " .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; display: none; } .scroll-below > "
           ".scroll-fade { display: block; }"
           "</style></head><body><c-open-list id=\"opener\"/></body></rml>");
+    // Text on a painted sheet.
+    Write(pack / "sheet.rml",
+          "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: 400dp; }"
+          " .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; }</style></head><body>"
+          "<div style=\"position: absolute; left: 20dp; top: 20dp; width: 400dp; height: 200dp;\"><ui-paper "
+          "style=\"display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0;\"/><div id=\"page\" "
+          "style=\"display: block; height: 200dp; overflow-y: auto;\"><div style=\"display: block; height: "
+          "600dp;\">text</div></div></div></body></rml>");
 }
 
 // The store, the bar of layout boundaries and the screen that passes its deal on.
@@ -630,6 +638,20 @@ struct PressRun
                 Frames(0.1);
                 Expect(std::abs(value->GetBox().GetSize(Rml::BoxArea::Border).x - widest) < 0.01f,
                        "shorter figures of the same table do not move its columns");
+                // A column the width of the screen hides takes no part: the others are measured without it.
+                for (const char *hidden : {"#h1", "#v1"})
+                {
+                    table->QuerySelector(hidden)->SetProperty("display", "none");
+                    table->QuerySelector(hidden)->SetInnerRML("<span>9</span>"); // never laid out, without a box
+                }
+                value->GetChild(0)->SetInnerRML("12345678901234567890");
+                Frames(0.1);
+                Rml::Element *caption = table->QuerySelector("#h0");
+                Expect(value->GetBox().GetSize(Rml::BoxArea::Border).x > widest + 1.f &&
+                           std::abs(caption->GetBox().GetSize(Rml::BoxArea::Border).x -
+                                    value->GetBox().GetSize(Rml::BoxArea::Border).x) < 0.01f &&
+                           std::abs(caption->GetAbsoluteLeft() - value->GetAbsoluteLeft()) < 0.01f,
+                       "beside a hidden column a caption stays over its figures");
                 host->Resize(800, 400, 1.f);
                 table->SetProperty("width", "160dp");
                 table->SetProperty("height", "100dp");
@@ -1691,6 +1713,34 @@ struct PressRun
         }
     }
 
+    // Text scrolling on a painted sheet fades out into that sheet at each edge that hides some of it.
+    void SheetEdges()
+    {
+        Expect(host->LoadDocument("sheet.rml"), "the sheet document loads");
+        Frames(0.1);
+        Rml::Element *page = nullptr;
+        if (Rml::Context *context = Rml::GetContext("storm-ui"))
+            for (int i = 0; i < context->GetNumDocuments() && !page; ++i)
+                page = context->GetDocument(i)->GetElementById("page");
+        Expect(page != nullptr, "the page is there");
+        if (!page)
+            return;
+        const auto edges = [&](float top) {
+            page->SetScrollTop(top);
+            // The edges are looked at with a touch, a scroll in motion or a layout: here a layout.
+            page->SetProperty("width", std::to_string(300.0f + top / 10.0f) + "px");
+            Frames(0.1);
+            return std::pair{page->IsClassSet("scroll-above"), page->IsClassSet("scroll-below")};
+        };
+        Expect(edges(0.0f) == std::pair{false, true}, "a page at its top hides text below only");
+        Expect(page->QuerySelector("ui-paper-fade.scroll-fade") != nullptr, "the sheet itself is drawn over the cut");
+        Expect(edges(100.0f) == std::pair{true, true}, "in the middle it hides text at both edges");
+        const Rml::Element *above = page->QuerySelector(".scroll-fade.top");
+        Expect(above && above->GetAttribute<Rml::String>("data-at", "") == "100px",
+               "the upper fade is at the top edge");
+        Expect(edges(400.0f) == std::pair{true, false}, "at its end only above");
+    }
+
     // The fit behaviour decides from the card's own layout without `roomy`, in the frame of the change.
     void RoomyFit()
     {
@@ -1989,6 +2039,7 @@ int main(int argc, char **argv)
     run.PreservedWhiteSpace();
     run.Ideographs();
     run.SystemFaces();
+    run.SheetEdges();
     run.RoomyFit();
     if (!run.BuildModes())
         return 1;

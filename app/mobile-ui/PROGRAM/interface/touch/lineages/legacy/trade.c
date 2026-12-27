@@ -553,7 +553,8 @@ void TouchLegTrade_Reasons(aref out)
 	}
 }
 
-// What the window says the item is: its nodes <prefix>1<suffix>, <prefix>2<suffix>…, a word each, as one line.
+// What the window says the item is: its nodes <prefix>1<suffix>, <prefix>2<suffix>…, a word each, as one line (commas: it wraps in a
+// narrow dock, and a line ends with a comma, not with a dot).
 string TouchLegTrade_Kinds(aref model, aref kinds)
 {
 	string line = "";
@@ -561,7 +562,7 @@ string TouchLegTrade_Kinds(aref model, aref kinds)
 	{
 		string word = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, kinds.prefix + k + kinds.suffix)));
 		if (word == "") continue;
-		if (line != "") line += " · ";
+		if (line != "") line += ", ";
 		line += word;
 	}
 	return line;

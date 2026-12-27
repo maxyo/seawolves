@@ -28,3 +28,5 @@ c-compare .v.tone-dim > .text { color: @{color.textMuted}; }
     c-compare > .head, c-compare > .rows > .row { gap: 4dp; padding-left: @{space.xs}dp; padding-right: @{space.xs}dp; }
     c-compare .v { flex-basis: 31.5%; }
 }
+/* a little wider: both limits of a crew stay on one line too */
+@media (min-width: @{spec.limitsFrom}dp) and (max-width: @{spec.wordBelow}dp) { c-compare .v { flex-basis: 32.3%; } }

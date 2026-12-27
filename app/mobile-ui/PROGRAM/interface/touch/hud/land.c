@@ -91,7 +91,7 @@ bool TouchHudLand_Transition(string source)
 	return notion == "travel" || notion == "exit";
 }
 
-// The location line names the place only: town · place.
+// The location line names the place only, as everywhere (TouchLib_Place): town, place.
 void TouchHudLand_Location(aref view)
 {
 	object info;
@@ -100,7 +100,7 @@ void TouchHudLand_Location(aref view)
 	if (n == 0) return;
 	aref last = TouchLib_Item(&info, "names", n - 1);
 	string text = GetAttributeValue(last);
-	if (n > 1) text = GetAttributeValue(TouchLib_Item(&info, "names", n - 2)) + " · " + text;
+	if (n > 1) text = GetAttributeValue(TouchLib_Item(&info, "names", n - 2)) + ", " + text;
 	view.elements.location.text = text;
 }
 

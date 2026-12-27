@@ -500,6 +500,10 @@
 - После закрытия любого окна экран игры возвращается сразу целиком, а не сперва одной кнопкой паузы.
 - Если в копии игры не хватает модели корабля, острова или корабля на карте мира, игра больше не вылетает молча, а
   называет файл. Если не загрузилось место, об этом сказано в строке сверху. Окно «Игра остановлена» — в цветах игры.
+- Длинный текст на бумаге — разговор, урок — у краёв тает в саму бумагу, а не обрезан посреди букв.
+- Узкий экран: пять вкладок отбора при обмене предметами видны целиком и не мельче пальца; подписи столбцов в лавке,
+  торговой книге и на верфи стоят ровно над своими числами; у вещи с длинным описанием свойств видны и цены, и запасы.
+- Место на экране игры пишется так же, как в меню и в сохранениях: «Бас-Тер, улицы».
 - Уроки и длинные тексты: при прокрутке строки больше не вылезают за рваный край бумаги.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
@@ -1027,6 +1031,12 @@
 - When the copy of the game lacks the model of a ship, an island or the ship on the world map, the game no longer
   crashes without a word but names the file. When a place did not load, a line at the top says so. The "Game stopped"
   window has the game's colours.
+- Long text on paper — a talk, a lesson — fades into the paper itself at its edges instead of being cut through the
+  letters.
+- A narrow screen: the five filter tabs of an exchange of items are whole and as large as a finger; the captions of the
+  columns in the store, the trade book and the shipyard stand right over their figures; a thing with many properties
+  shows both its prices and its stocks.
+- The place on the game's screen is written as in the menu and the saves: "Basse-Terre, streets".
 - Lessons and long texts: scrolled lines no longer run past the torn edge of the paper.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after

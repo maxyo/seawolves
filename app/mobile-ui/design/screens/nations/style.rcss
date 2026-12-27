@@ -42,7 +42,7 @@ s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{ty
 /* a phone: the standing with the four nations stands clear of the fade over what follows it */
 @media (max-height: 400dp) {
     s-nations .na-side-scroll { gap: 0; }
-    s-nations .na-rep { height: 20dp; }
+    s-nations .na-side-scroll.long .na-rep { height: 20dp; } /* alone the four have the room of the usual line */
 }
 /* a narrow screen: a nation is its flag, the legend takes two lines */
 @media (max-width: 700dp) {

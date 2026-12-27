@@ -19,7 +19,7 @@
     "primary": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text"}}},
     "showReason": {"type": "bool", "default": false, "class": false}
   },
-  "behaviors": ["press"],
+  "behaviors": ["press", "columns"],
   "constants": {
     "pressRoot": false,
     "rowMin": @{size.row},

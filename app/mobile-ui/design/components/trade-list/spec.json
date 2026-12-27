@@ -38,7 +38,7 @@
     "tightBelow": 620,
     "compactBelow": 820,
     "crowdBelow": 1100,
-    "pricedCrowdBelow": 760,
+    "crowdLineBelow": 760,
     "shortBelow": 380,
     "lowBelow": 340,
     "dockMax": 360,

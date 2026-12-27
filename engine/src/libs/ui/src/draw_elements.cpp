@@ -477,7 +477,6 @@ class PaperElement final : public DrawElement
         return slot;
     }
 
-  protected:
     static Rml::CallbackTextureSource &FibreSource()
     {
         if (FibreSlot())
@@ -513,10 +512,37 @@ class PaperElement final : public DrawElement
 
     void Build(Rml::Mesh &mesh, Rml::Mesh &overlay, Rml::Vector2f size, float dp) override
     {
+        Shadow(mesh, size, dp);
+        Sheet(mesh, overlay, size, dp);
+    }
+
+    // Soft drop shadow under the sheet, slightly lower than the sheet itself.
+    void Shadow(Rml::Mesh &mesh, Rml::Vector2f size, float dp)
+    {
+        const float w = size.x, h = size.y;
+        const float blur = 6.0f * dp, drop = 3.0f * dp, inset = 2.0f * dp;
+        const Rml::ColourbPremultiplied dark = ColourOf(*this, paper_shadow)
+                                                   .ToPremultiplied(GetComputedValues().opacity()),
+                                        clear = Rml::ColourbPremultiplied(0, 0, 0, 0);
+        const Rml::Vector2f in0 = {inset, inset + drop}, in1 = {w - inset, h - inset + drop};
+        const Rml::Vector2f out0 = {-blur, drop - blur}, out1 = {w + blur, h + drop + blur};
+        const int i0 = Push(mesh, in0, dark), i1 = Push(mesh, {in1.x, in0.y}, dark);
+        const int i2 = Push(mesh, in1, dark), i3 = Push(mesh, {in0.x, in1.y}, dark);
+        const int o0 = Push(mesh, out0, clear), o1 = Push(mesh, {out1.x, out0.y}, clear);
+        const int o2 = Push(mesh, out1, clear), o3 = Push(mesh, {out0.x, out1.y}, clear);
+        Quad(mesh, o0, o1, i1, i0);
+        Quad(mesh, o1, o2, i2, i1);
+        Quad(mesh, o2, o3, i3, i2);
+        Quad(mesh, o3, o0, i0, i3);
+    }
+
+  public:
+    void Sheet(Rml::Mesh &mesh, Rml::Mesh &overlay, Rml::Vector2f size, float dp)
+    {
         const float opacity = GetComputedValues().opacity();
         const Rml::Colourb top = ColourOf(*this, paper_top), bottom = ColourOf(*this, paper_bottom);
         const Rml::Colourb edge = ColourOf(*this, paper_edge), line = ColourOf(*this, paper_line);
-        const Rml::Colourb shadow = ColourOf(*this, paper_shadow), fibre = ColourOf(*this, paper_fibre);
+        const Rml::Colourb fibre = ColourOf(*this, paper_fibre);
         const float w = size.x, h = size.y;
 
         // A seeded generator (C-Panel `deckle`): the same seed always gives the same edge.
@@ -536,23 +562,6 @@ class PaperElement final : public DrawElement
             outline.push_back({w * static_cast<float>(i) / across, h - random() * bite});
         for (int i = down - 1; i >= 1; --i)
             outline.push_back({random() * bite, h * static_cast<float>(i) / down});
-
-        // Soft drop shadow under the sheet, slightly lower than the sheet itself.
-        {
-            const float blur = 6.0f * dp, drop = 3.0f * dp, inset = 2.0f * dp;
-            const Rml::ColourbPremultiplied dark = shadow.ToPremultiplied(opacity),
-                                            clear = Rml::ColourbPremultiplied(0, 0, 0, 0);
-            const Rml::Vector2f in0 = {inset, inset + drop}, in1 = {w - inset, h - inset + drop};
-            const Rml::Vector2f out0 = {-blur, drop - blur}, out1 = {w + blur, h + drop + blur};
-            const int i0 = Push(mesh, in0, dark), i1 = Push(mesh, {in1.x, in0.y}, dark);
-            const int i2 = Push(mesh, in1, dark), i3 = Push(mesh, {in0.x, in1.y}, dark);
-            const int o0 = Push(mesh, out0, clear), o1 = Push(mesh, {out1.x, out0.y}, clear);
-            const int o2 = Push(mesh, out1, clear), o3 = Push(mesh, {out0.x, out1.y}, clear);
-            Quad(mesh, o0, o1, i1, i0);
-            Quad(mesh, o1, o2, i2, i1);
-            Quad(mesh, o2, o3, i3, i2);
-            Quad(mesh, o3, o0, i0, i3);
-        }
 
         const auto paper = [&](float y) {
             const float t = std::clamp(y / h, 0.0f, 1.0f);
@@ -664,6 +673,124 @@ class PaperElement final : public DrawElement
             Quad(mesh, b, c, d, e);
         }
     }
+};
+
+constexpr const char *kPaperFade = "ui-paper-fade";
+
+// The sheet (<ui-paper>) an element lies on, null when none.
+PaperElement *PaperUnder(Rml::Element *element)
+{
+    for (; element; element = element->GetParentNode())
+        for (int i = 0; i < element->GetNumChildren(); ++i)
+            if (auto *sheet = dynamic_cast<PaperElement *>(element->GetChild(i)))
+                return sheet;
+    return nullptr;
+}
+
+// The scroll fade on a painted sheet, which no one colour matches: the very part of the sheet that lies there, drawn
+// again over the text, from nothing to whole towards the cut edge (the bottom one; class top: the top one).
+class PaperFadeElement final : public DrawElement
+{
+  public:
+    using DrawElement::DrawElement;
+
+  protected:
+    Rml::Texture MeshTexture(Rml::RenderManager &manager) override
+    {
+        return PaperElement::FibreSource().GetTexture(manager);
+    }
+
+    void OnRender() override
+    {
+        PaperElement *sheet = PaperUnder(GetParentNode());
+        if (!sheet)
+            return;
+        // From the scrolling box's edge: the element's own offset leaves out the transform that keeps it there.
+        Rml::Element *box = GetParentNode();
+        const float down = IsClassSet("top") ? 0.0f : box->GetClientHeight() - GetOffsetHeight();
+        const Rml::Vector2f at = {
+            GetAbsoluteOffset(Rml::BoxArea::Border).x - sheet->GetAbsoluteOffset(Rml::BoxArea::Border).x,
+            box->GetAbsoluteOffset(Rml::BoxArea::Padding).y + down - sheet->GetAbsoluteOffset(Rml::BoxArea::Border).y};
+        const Rml::Vector2f size = sheet->GetBox().GetSize(Rml::BoxArea::Border);
+        if ((at - at_).SquaredMagnitude() > 0.01f || size != sheet_size_)
+        {
+            at_ = at;
+            sheet_size_ = size;
+            dirty_ = true;
+        }
+        DrawElement::OnRender();
+    }
+
+    void Build(Rml::Mesh &mesh, Rml::Mesh &overlay, Rml::Vector2f size, float dp) override
+    {
+        Rml::Mesh paper, fibres;
+        PaperUnder(GetParentNode())->Sheet(paper, fibres, sheet_size_, dp);
+        Part(paper, mesh, size.y);
+        Part(fibres, overlay, size.y);
+    }
+
+  private:
+    static constexpr float kWhole = 0.75f; // of the fade's height: from there to the edge the text is gone
+
+    // What of `from` (in the sheet's place) lies in this element, in its own place, faded.
+    void Part(const Rml::Mesh &from, Rml::Mesh &to, float height) const
+    {
+        const bool top = IsClassSet("top");
+        const float whole = top ? height * (1.0f - kWhole) : height * kWhole;
+        const auto strength = [&](float y) {
+            return std::clamp((top ? height - y : y) / (height * kWhole), 0.0f, 1.0f);
+        };
+        // Cut where the strength bends too: inside a piece it is linear, as the colours of its corners are.
+        for (const auto &[low, high] : {std::pair{0.0f, whole}, std::pair{whole, height}})
+            for (size_t i = 0; i + 2 < from.indices.size(); i += 3)
+            {
+                std::vector<Rml::Vertex> piece;
+                for (size_t corner = 0; corner < 3; ++corner)
+                {
+                    piece.push_back(from.vertices[static_cast<size_t>(from.indices[i + corner])]);
+                    piece.back().position -= at_;
+                }
+                piece = Cut(Cut(piece, low, 1.0f), high, -1.0f);
+                const int first = static_cast<int>(to.vertices.size());
+                for (Rml::Vertex &vertex : piece)
+                {
+                    const float share = strength(vertex.position.y);
+                    for (Rml::byte *part :
+                         {&vertex.colour.red, &vertex.colour.green, &vertex.colour.blue, &vertex.colour.alpha})
+                        *part = static_cast<Rml::byte>(std::lround(static_cast<float>(*part) * share));
+                    to.vertices.push_back(vertex);
+                }
+                for (int corner = 2; corner < static_cast<int>(piece.size()); ++corner)
+                    Triangle(to, first, first + corner - 1, first + corner);
+            }
+    }
+
+    // The part of a convex piece below the line y = `line` (side 1), or above it (side -1).
+    static std::vector<Rml::Vertex> Cut(const std::vector<Rml::Vertex> &piece, float line, float side)
+    {
+        std::vector<Rml::Vertex> kept;
+        for (size_t i = 0; i < piece.size(); ++i)
+        {
+            const Rml::Vertex &a = piece[i], &b = piece[(i + 1) % piece.size()];
+            const float da = (a.position.y - line) * side, db = (b.position.y - line) * side;
+            if (da >= 0.0f)
+                kept.push_back(a);
+            if ((da > 0.0f && db < 0.0f) || (da < 0.0f && db > 0.0f))
+            {
+                const float t = da / (da - db);
+                const auto mix = [t](Rml::byte x, Rml::byte y) {
+                    return static_cast<Rml::byte>(std::lround(static_cast<float>(x) + static_cast<float>(y - x) * t));
+                };
+                kept.push_back(Rml::Vertex{a.position + (b.position - a.position) * t,
+                                           {mix(a.colour.red, b.colour.red), mix(a.colour.green, b.colour.green),
+                                            mix(a.colour.blue, b.colour.blue), mix(a.colour.alpha, b.colour.alpha)},
+                                           a.tex_coord + (b.tex_coord - a.tex_coord) * t});
+            }
+        }
+        return kept;
+    }
+
+    Rml::Vector2f at_, sheet_size_; // where it lies on the sheet, and the sheet's size (px), as built
 };
 
 } // namespace
@@ -1369,6 +1496,50 @@ bool TextClampsChanged()
     return changed;
 }
 
+namespace
+{
+
+// The runtime's fade at one edge of a scrolling box: a child of its own, pinned to that edge of the visible part
+// (children of a scrolling box move with its content). Made when it is first `needed`, and again if a rebuild of the
+// component dropped it. True when something changed.
+bool PlaceScrollFade(Rml::Element *box, bool top, bool needed, bool on_paper)
+{
+    bool changed = false;
+    Rml::Element *fade = nullptr;
+    for (int i = 0; i < box->GetNumChildren() && !fade; ++i)
+        if (box->GetChild(i)->IsClassSet("scroll-fade") && box->GetChild(i)->IsClassSet("top") == top)
+            fade = box->GetChild(i);
+    if (needed && !fade)
+    {
+        if (box->GetComputedValues().position() == Rml::Style::Position::Static)
+            box->SetProperty(Rml::PropertyId::Position, Rml::Property(Rml::Style::Position::Relative));
+        Rml::ElementPtr made = box->GetOwnerDocument()->CreateElement(on_paper ? kPaperFade : "div");
+        made->SetClass("scroll-fade", true);
+        made->SetClass("top", top);
+        made->SetProperty(Rml::PropertyId::Top, Rml::Property(0.0f, Rml::Unit::PX));
+        if (on_paper)
+            made->SetProperty("decorator", "none"); // it draws the sheet itself
+        fade = box->AppendChild(std::move(made));
+        changed = true;
+    }
+    if (fade)
+    {
+        // Moved by a transform, not by `top`: a changed offset property lays out the whole
+        // document again, on every frame of a scroll (900 boxes in the store).
+        const float at = box->GetScrollTop() + (top ? 0.0f : box->GetClientHeight() - fade->GetOffsetHeight());
+        const std::string position = std::to_string(static_cast<int>(std::lround(at))) + "px";
+        if (fade->GetAttribute<Rml::String>("data-at", "") != position)
+        {
+            fade->SetAttribute("data-at", position);
+            fade->SetProperty("transform", "translateY(" + position + ")");
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+} // namespace
+
 bool ScrollEdgesChanged(Rml::Element *root)
 {
     if (!root)
@@ -1377,40 +1548,15 @@ bool ScrollEdgesChanged(Rml::Element *root)
     const auto overflow = root->GetComputedValues().overflow_y();
     if (overflow == Rml::Style::Overflow::Auto || overflow == Rml::Style::Overflow::Scroll)
     {
-        const float top = root->GetScrollTop(), height = root->GetClientHeight();
-        const bool below = top < root->GetScrollHeight() - height - 0.5f;
-        if (root->IsClassSet("scroll-below") != below)
-            root->SetClass("scroll-below", below), changed = true;
-        // The fade: a child of the runtime's own, pinned to the bottom edge of the visible
-        // part (children of a scrolling box move with its content). Re-made if a rebuild of
-        // the component dropped it.
-        Rml::Element *fade = nullptr;
-        for (int i = 0; i < root->GetNumChildren() && !fade; ++i)
-            if (root->GetChild(i)->IsClassSet("scroll-fade"))
-                fade = root->GetChild(i);
-        if (below && !fade)
-        {
-            if (root->GetComputedValues().position() == Rml::Style::Position::Static)
-                root->SetProperty(Rml::PropertyId::Position, Rml::Property(Rml::Style::Position::Relative));
-            Rml::ElementPtr made = root->GetOwnerDocument()->CreateElement("div");
-            made->SetClass("scroll-fade", true);
-            made->SetProperty(Rml::PropertyId::Top, Rml::Property(0.0f, Rml::Unit::PX));
-            fade = root->AppendChild(std::move(made));
-            changed = true;
-        }
-        if (fade)
-        {
-            // Moved by a transform, not by `top`: a changed offset property lays out the whole
-            // document again, on every frame of a scroll (900 boxes in the store).
-            const float at = top + height - fade->GetOffsetHeight();
-            const std::string position = std::to_string(static_cast<int>(std::lround(at))) + "px";
-            if (fade->GetAttribute<Rml::String>("data-at", "") != position)
-            {
-                fade->SetAttribute("data-at", position);
-                fade->SetProperty("transform", "translateY(" + position + ")");
-                changed = true;
-            }
-        }
+        const float top = root->GetScrollTop();
+        const bool below = top < root->GetScrollHeight() - root->GetClientHeight() - 0.5f;
+        // A sheet's text has no head line to go under: it fades at the top edge too.
+        const bool on_paper = PaperUnder(root) != nullptr, above = on_paper && top > 0.5f;
+        for (const auto &[name, set] : {std::pair{"scroll-below", below}, std::pair{"scroll-above", above}})
+            if (root->IsClassSet(name) != set)
+                root->SetClass(name, set), changed = true;
+        changed = PlaceScrollFade(root, false, below, on_paper) || changed;
+        changed = PlaceScrollFade(root, true, above, on_paper) || changed;
     }
     for (int i = 0; i < root->GetNumChildren(); ++i)
         changed = ScrollEdgesChanged(root->GetChild(i)) || changed;
@@ -1442,8 +1588,10 @@ void RegisterDrawElements()
 
     static Rml::ElementInstancerGeneric<RingElement> ring;
     static Rml::ElementInstancerGeneric<PaperElement> paper;
+    static Rml::ElementInstancerGeneric<PaperFadeElement> paper_fade;
     Rml::Factory::RegisterElementInstancer("ui-ring", &ring);
     Rml::Factory::RegisterElementInstancer("ui-paper", &paper);
+    Rml::Factory::RegisterElementInstancer(kPaperFade, &paper_fade);
     static Rml::ElementInstancerGeneric<WheelElement> wheel;
     Rml::Factory::RegisterElementInstancer("ui-wheel", &wheel);
     static Rml::ElementInstancerGeneric<LinksElement> links;
