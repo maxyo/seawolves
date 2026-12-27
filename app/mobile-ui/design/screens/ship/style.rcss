@@ -116,9 +116,9 @@ s-ship .sh-places-hint { flex: 0 0 auto; font-size: @{type.caption}dp; line-heig
 /* a narrow screen: the words need the room of the picture and of the papers' icons */
 @media (max-width: 700dp) {
     s-ship .sh-portrait { flex-grow: 0.68; }
-    s-ship .sh-plate { padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
+    s-ship .sh-plate { padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
     s-ship .sh-type { font-size: @{type.small}dp; }
-    s-ship .sh-nameline, s-ship .sh-captainline c-icon-button { margin-right: -@{space.md}dp; }
+    s-ship .sh-nameline, s-ship .sh-captainline c-icon-button { margin-right: -@{space.sm}dp; }
     s-ship .sh-papers { flex-grow: 1.22; }
     s-ship .sh-state > .inner { padding-left: @{space.sm}dp; padding-right: @{space.sm}dp; }
     s-ship .sh-gauge { gap: @{space.sm}dp; }

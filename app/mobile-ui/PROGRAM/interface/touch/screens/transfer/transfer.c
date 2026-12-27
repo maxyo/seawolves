@@ -590,7 +590,7 @@ void TouchTransfer_Hire(aref question, aref modal)
 		action.disabled = !sti(answer.can) || men == 0;
 	}
 	object q = {value = men, min = 0, max = most, unit = UiText("transfer.men"), all = true,
-	            disabled = !sti(question.adjust)};
+	            allLabel = UiText("transfer.all_men"), disabled = !sti(question.adjust)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	aref at;

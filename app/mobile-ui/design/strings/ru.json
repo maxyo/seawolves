@@ -421,6 +421,7 @@
   "transfer.stay": "Вернуться к грабежу",
   "transfer.take": "Взять",
   "transfer.men": "чел.",
+  "transfer.all_men": "Всех",
   "transfer.nobody": "Никого",
   "transfer.stopped": "Перенесено только {1} из {2}",
   "goods.title": "Закупка товаров",

@@ -421,6 +421,7 @@
   "transfer.stay": "Retour au pillage",
   "transfer.take": "Prendre",
   "transfer.men": "hommes",
+  "transfer.all_men": "Tous",
   "transfer.nobody": "Personne",
   "transfer.stopped": "Seulement {1} sur {2} transférés",
   "goods.title": "Liste d’achats",

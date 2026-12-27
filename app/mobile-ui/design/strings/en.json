@@ -421,6 +421,7 @@
   "transfer.stay": "Back to the plunder",
   "transfer.take": "Take",
   "transfer.men": "men",
+  "transfer.all_men": "All",
   "transfer.nobody": "Nobody",
   "transfer.stopped": "Only {1} of {2} moved",
   "goods.title": "Purchase list",

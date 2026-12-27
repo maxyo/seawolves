@@ -421,6 +421,7 @@
   "transfer.stay": "Zurück zur Plünderung",
   "transfer.take": "Nehmen",
   "transfer.men": "Mann",
+  "transfer.all_men": "Alle",
   "transfer.nobody": "Niemanden",
   "transfer.stopped": "Nur {1} von {2} umgeladen",
   "goods.title": "Einkaufsliste",

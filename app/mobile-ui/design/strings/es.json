@@ -421,6 +421,7 @@
   "transfer.stay": "Volver al saqueo",
   "transfer.take": "Tomar",
   "transfer.men": "hombres",
+  "transfer.all_men": "Todos",
   "transfer.nobody": "Nadie",
   "transfer.stopped": "Solo se movieron {1} de {2}",
   "goods.title": "Lista de compras",

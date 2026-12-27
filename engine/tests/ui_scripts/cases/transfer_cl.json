@@ -4545,6 +4545,7 @@
      ],
      "q": {
       "all": true,
+      "allLabel": "<transfer.all_men>",
       "disabled": false,
       "max": 8,
       "min": 0,

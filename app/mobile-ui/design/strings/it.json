@@ -421,6 +421,7 @@
   "transfer.stay": "Torna al saccheggio",
   "transfer.take": "Prendi",
   "transfer.men": "uomini",
+  "transfer.all_men": "Tutti",
   "transfer.nobody": "Nessuno",
   "transfer.stopped": "Spostati solo {1} su {2}",
   "goods.title": "Lista acquisti",

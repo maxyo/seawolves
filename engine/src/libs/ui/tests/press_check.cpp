@@ -183,7 +183,10 @@ static void WriteRowDocuments(const fs::path &pack)
         "display: flex; line-height: 20dp;\"><ui-clamp id=\"caption\" lines=\"2\" natural=\"2\" "
         "text=\"Num-ber\"/></div><div style=\"position: absolute; left: 500dp; top: 20dp; display: flex; "
         "font-size: 20.95px;\"><ui-clamp id=\"fraction\" lines=\"2\" min-size=\"6\" "
-        "text=\"Character\"/></div>" +
+        "text=\"Character\"/></div><div style=\"position: absolute; left: 500dp; top: 50dp; width: 180dp; display: "
+        "flex;\"><div id=\"late-box\" style=\"display: flex; flex: 0 1 auto; min-width: 0; width: 0;\"><ui-clamp "
+        "id=\"late\" style=\"flex: 0 1 auto; min-width: 0;\" lines=\"2\" natural=\"1\" min-size=\"6\" "
+        "text=\"The pillage\"/></div></div>" +
             TitlesInHeaders() + "</body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
@@ -722,6 +725,18 @@ struct PressRun
                    (fraction
                         ? fraction->GetInnerRML() + " at " + std::to_string(fraction->GetComputedValues().font_size())
                         : std::string("none")));
+        // natural="1" in a row box as wide as its content (the header's title): shown with no room first, whole once it
+        // has room.
+        Rml::Element *late = nullptr;
+        for (int i = 0; i < context->GetNumDocuments() && !late; ++i)
+            late = context->GetDocument(i)->GetElementById("late");
+        if (Expect(late != nullptr, "a title in a box of its content's width"); !late)
+            return;
+        late->GetParentNode()->SetProperty("width", "auto");
+        Frames(0.2);
+        Expect(late->GetInnerRML() == "The pillage" && late->GetClientHeight() < 1.5f * late->GetLineHeight(),
+               "a title that had no room is whole on one line once it has: '" + late->GetInnerRML() + "', " +
+                   std::to_string(late->GetClientWidth()) + " px wide");
         Rml::ElementList boxed;
         for (int i = 0; i < context->GetNumDocuments(); ++i)
             context->GetDocument(i)->GetElementsByClassName(boxed, "boxed");
