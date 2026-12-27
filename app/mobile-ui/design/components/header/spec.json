@@ -19,6 +19,7 @@
   "classes": {
     "has-back": "!close && back",
     "sectioned": "sections != ''",
+    "alone": "sections != '' && !subject",
     "untitled": "sections != '' && subject || len(tabs) > 3",
     "figured": "sections != '' && subject && len(stats) > 0"
   },

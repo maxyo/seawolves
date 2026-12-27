@@ -507,6 +507,10 @@
 - Уроки и длинные тексты: при прокрутке строки больше не вылезают за рваный край бумаги.
 - Описания товаров: слово через дефис в начале абзаца больше не рвётся на две строки, а длинное описание не вылезает
   за свою рамку.
+- Испанский и итальянский интерфейс: кнопки говорят, что сделать («Vendi», «Compra»), и обращаются одинаково; новая
+  запись в испанском больше не названа новой игрой; покер и перки названы как в игре.
+- Узкий экран: заголовок журнала и название окна обмена видны целиком, длинное имя корабля не уходит за край шапки;
+  вкладки в лавке, на складе и у контрабандиста набраны одним шрифтом.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
@@ -1042,6 +1046,10 @@
 - Lessons and long texts: scrolled lines no longer run past the torn edge of the paper.
 - Descriptions of goods: a hyphenated word at the start of a paragraph is no longer broken over two lines, and a long
   description stays in its frame.
+- Spanish and Italian interface: buttons say what to do ("Vendi", "Compra") and address the player in one way; a new
+  save is no longer called a new game in Spanish; poker and the perks are named as in the game.
+- Narrow screen: the journal's title and the name of the transfer window are whole, a long ship's name does not leave
+  the header; the tabs of the store, the storage and the smuggler share one typeface.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays

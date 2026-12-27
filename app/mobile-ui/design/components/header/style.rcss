@@ -22,6 +22,9 @@ c-header > .titles.grow { flex: @{spec.titleGrow} 1 0; } /* shares the free room
 /* The six sections stand right after the ribbon, at the same x on all six screens whatever the title, the subject's
    name and the figures; the title follows them at one size, and the free room is its own where there is no subject. */
 c-header.sectioned > .titles { flex: 0 1 auto; padding: 0 8dp 0 4dp; overflow: hidden; }
+/* no subject beside the sections: the title has the free room, and takes a second line before a smaller size */
+c-header.alone > .titles { flex: 1 1 0; }
+c-header.alone > .spacer { display: none; }
 c-header > .titles > .title { max-height: @{spec.titleTwoLines}dp; }
 c-header > .titles > .title { flex: 0 1 auto; min-width: 0; font-family: "@{font.carved}"; font-weight: normal; font-size: @{spec.font.title}dp; line-height: 1.1; }
 /* a growing title box (no tabs, no sections: a map reading over the items screen) gives its title all its room, so a

@@ -136,10 +136,8 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
 
 /* a phone of 780 dp: the chips of the name column keep their words («В трюме», «Выгодно») whole: closer columns */
 @media (max-width: @{spec.compactBelow}dp) {
-    /* the words share the room there is */
-    c-trade-list .tl-chip { flex: 1 0 auto; padding: 0 4dp; text-align: center; }
-    /* three filters: the plain face, narrower than the carved one */
-    c-trade-list .tl-chips.many .tl-chip { font-family: "@{font.body}"; font-size: @{type.caption}dp; }
+    /* the words share the room there is, in the plain face, narrower than the carved one: three fit, and every window's look alike */
+    c-trade-list .tl-chip { flex: 1 0 auto; padding: 0 4dp; text-align: center; font-family: "@{font.body}"; font-size: @{type.caption}dp; }
     /* the fade begins past the last word */
     c-trade-list .tl-chipfade { width: 8dp; }
     c-trade-list .tl-chips.many .tl-chip:last-child { padding-right: 8dp; }
