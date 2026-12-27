@@ -20,7 +20,7 @@ c-list-row .lr-index { flex: 0 0 auto; box-sizing: border-box; width: 26dp; heig
 c-list-row .lr-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 c-list-row .lr-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.text}; }
 /* lines > 0 (or wrap): cut to that many lines; lines -1: the whole title, as many lines as it takes */
-c-list-row.clamp .lr-title { white-space: normal; line-height: @{spec.titleLine}; }
+c-list-row.clamp .lr-title { white-space: normal; text-overflow: clip; line-height: @{spec.titleLine}; }
 c-list-row .lr-meta { font-size: @{spec.font.meta}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textMuted}; }
 c-list-row.meta-clamp .lr-meta { white-space: normal; text-overflow: clip; }
 c-list-row .lr-meta.reason { font-style: italic; color: @{color.textReason}; }

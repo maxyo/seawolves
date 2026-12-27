@@ -33,7 +33,7 @@
   "trade.head_storage": "Almacén",
   "trade.head_buy": "Compra",
   "trade.head_sell": "Venta",
-  "trade.in_storage": "En almacén",
+  "trade.in_storage": "Almacén",
   "trade.empty": "Vacío",
   "trade.per_units": "por {1} uds.",
   "trade.take_items": "Tomar todos los objetos",

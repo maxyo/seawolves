@@ -934,14 +934,16 @@ class ClampElement final : public ShadowedElement, public FitsText
         return {values.font_size(), static_cast<int>(values.font_weight()), static_cast<int>(values.font_style())};
     }
 
-    // The text as it is laid out: its own line breaks kept only by a style that draws them.
+    // The text as it is laid out: its own line breaks kept only by a style that draws them, no spaces around it (the
+    // games' captions have them; counted in the fit but not drawn, they left a title wrapped where one line was meant).
     std::string Source()
     {
         std::string text = BindWords(GetAttribute<Rml::String>("text", ""));
         const Rml::Style::WhiteSpace space = GetComputedValues().white_space();
         if (space != Rml::Style::WhiteSpace::Preline && space != Rml::Style::WhiteSpace::Prewrap)
             std::replace(text.begin(), text.end(), '\n', ' ');
-        text.erase(text.find_last_not_of('\n') + 1);
+        text.erase(text.find_last_not_of(" \n") + 1);
+        text.erase(0, text.find_first_not_of(' '));
         return text;
     }
 

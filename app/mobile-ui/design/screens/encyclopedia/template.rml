@@ -1,6 +1,6 @@
 <c-screen id="header" key="header" title="{{title}}" actions="{{ json(extras.actions) }}">
 <div class="en-cols">
-<c-panel class="en-rail" pad="0" gap="0"><t-for each="sections" as="s"><div data-reveal?="{{ s.selected ? s.id : '' }}"><c-list-row id="{{s.id}}" dense="1" image="{{ json(opt(s.image)) }}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"/></div></t-for></c-panel>
+<c-panel class="en-rail" pad="0" gap="0"><t-for each="sections" as="s"><div data-reveal?="{{ s.selected ? s.id : '' }}"><c-list-row id="{{s.id}}" dense="1" lines="2" image="{{ json(opt(s.image)) }}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"/></div></t-for></c-panel>
 <c-panel class="en-list{{ query || len(articles) > 0 ? '' : ' bare' }}" tone="inset" pad="0" gap="0">
 <div class="en-search"><c-field id="search" value="{{query}}" placeholder="{{hint}}"><t-if test="query"><c-icon-button id="search-clear" icon="close" look="bare"/></t-if></c-field></div>
 <t-if test="found && len(articles) > 0"><div class="en-found">{{found}}</div></t-if>

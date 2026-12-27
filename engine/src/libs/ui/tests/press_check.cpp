@@ -765,6 +765,10 @@ struct PressRun
         Expect(drawn("pre-line", "25dp") == "Tea…", "a line break counts as a line: " + text->GetInnerRML());
         Expect(drawn("normal", "65dp") == "Tea. Yellow-grey corn sold",
                "elsewhere it is a space: " + text->GetInnerRML());
+        // Spaces around a text (the games' captions have them) are not drawn: they take no part in its fit either.
+        text->SetAttribute("text", "  Tea  ");
+        Expect(drawn("normal", "50dp") == "Tea",
+               "a text is fitted without the spaces around it: '" + text->GetInnerRML() + "'");
     }
 
     void IconHeaders()
