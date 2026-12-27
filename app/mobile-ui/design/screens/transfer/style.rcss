@@ -27,7 +27,7 @@ s-transfer c-trade-list .tl-slot { overflow-y: auto; }
 @media (max-width: 700dp) {
     s-transfer c-header > .tabs > .tab { padding: 0 5dp; }
     s-transfer c-header > .stat { flex: 0 1 auto; min-width: 0; }
-    s-transfer c-header > .stat > .stat-label { width: 100%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    s-transfer c-header > .stat > .stat-label { align-self: stretch; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 /* narrow: a ship's name over its column takes two lines, the goods keep their names */
 @media (max-width: 700dp) { s-transfer c-trade-list .tl-hrow > div { max-width: 60dp; } }

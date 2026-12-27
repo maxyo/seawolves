@@ -513,7 +513,9 @@
   вкладки в лавке, на складе и у контрабандиста набраны одним шрифтом.
 - Длинный заголовок окна больше не разрезан нижним краем шапки, а раздел энциклопедии («Combate en tierra») виден
   целиком. Часы отдыха помещаются в свою полосу на всех языках, название окна грабежа не пропадает, когда у него
-  меняются вкладки.
+  меняются вкладки. Имена кораблей в шапке обмена не обрезаны, пока рядом есть место.
+- Сообщение без заголовка начинается от верхнего края своего листа, без пустой полосы; подсказка на экране новой игры
+  видна целиком. Знаки «?», «!» и «:» не остаются одни в начале строки.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
@@ -1055,7 +1057,9 @@
   the header; the tabs of the store, the storage and the smuggler share one typeface.
 - A window's long title is no longer cut by the lower edge of the header, and a section of the encyclopedia ("Combate en
   tierra") is whole. The hours of rest fit their row in every language, and the name of the pillage window does not
-  vanish when its tabs change.
+  vanish when its tabs change. Ships' names in the header of an exchange are not cut while there is room beside them.
+- A message without a title begins at the top of its sheet, without an empty strip; the hint on the new game screen is
+  shown whole. The marks "?", "!" and ":" are never left alone at the start of a line.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays

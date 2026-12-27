@@ -1,9 +1,10 @@
 {
   "tag": "s-note",
-  "doc": "Screen part: the parchment note that holds texts a screen does not know (two lines; a tap opens the reading sheet when they do not hold the text).",
+  "doc": "Screen part: the parchment note that holds texts a screen does not know (cut after `lines`; a tap opens the reading sheet when they do not hold the text).",
   "props": {
     "text": {"type": "text", "default": ""},
     "icon": {"type": "text", "default": "scroll", "doc": "what the note is about: the icon beside it"},
+    "lines": {"type": "int", "default": 2, "doc": "at most so many lines of the sheet; a screen with free room gives more"},
     "quiet": {"type": "bool", "default": false, "doc": "a line of small text on the wood, the footnote of the list over it, not a sheet"}
   },
   "constants": {"pressCut": true},

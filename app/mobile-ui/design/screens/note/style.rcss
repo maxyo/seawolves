@@ -1,7 +1,7 @@
 /* s-note: extra texts of a specialised screen, under its main block. */
 s-note { display: block; }
 s-note .sn-row { display: flex; flex-direction: row; align-items: center; gap: 10dp; }
-s-note .sn-text { flex: 1 1 0; min-width: 0; max-height: 44dp; overflow: hidden; font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; }
+s-note .sn-text { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; }
 s-note .sn-line { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; box-sizing: border-box; min-height: 32dp; padding: 6dp @{space.md}dp; border-top: 1dp @{color.brassLine/.25}; background-color: @{color.woodHead}; }
 s-note .sn-line .sn-text { font-size: @{type.caption}dp; line-height: 1.3; color: @{color.textSecond}; max-height: 2.6em; }
 s-note.pressed .sn-line .sn-text { color: @{color.textSelected}; }

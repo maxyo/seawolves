@@ -25,6 +25,7 @@
     "key": {"type": "text", "default": "dialog"}
   },
   "classes": {
+    "bare": "closable && !title && !subtitle && !icon && !aside",
     "aged": "aged && tone == 'parchment'",
     "edge": "edge || framed"
   },

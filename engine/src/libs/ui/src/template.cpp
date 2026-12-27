@@ -109,6 +109,16 @@ std::string_view WordAt(std::string_view text, size_t at)
     return text.substr(at, std::min(text.find_first_of(" \n", at), text.size()) - at);
 }
 
+// Marks alone, as French sets them after a space («Encore un tour ?», «oui !», « : ») and a closing «»».
+bool Marks(std::string_view word)
+{
+    if (word.starts_with("\xC2\xBB"))
+        word.remove_prefix(2);
+    else if (word.empty() || std::string_view("?!:;").find(word[0]) == std::string_view::npos)
+        return false;
+    return word.find_first_not_of("?!:;.,") == std::string_view::npos;
+}
+
 // A one-letter Russian word (two bytes in UTF-8).
 bool ShortWord(std::string_view word)
 {
@@ -165,8 +175,9 @@ std::string BindWords(std::string_view text)
     {
         if (space == 0 || space + 1 == text.size() || text[space + 1] == ' ')
             continue;
-        if (WordAt(text, space + 1) != kDot && !ShortWordBefore(text, space) &&
-            !(Digit(text[space - 1]) && OfNumber(WordAt(text, space + 1))))
+        const std::string_view next = WordAt(text, space + 1);
+        if (next != kDot && !Marks(next) && !ShortWordBefore(text, space) &&
+            !text.substr(0, space).ends_with("\xC2\xAB") && !(Digit(text[space - 1]) && OfNumber(next)))
             continue;
         out.append(text, copied, space - copied);
         out += kNoBreakSpace;

@@ -44,6 +44,11 @@ c-dialog > .outer > .box > .text { flex: 0 1 auto; min-height: 0; overflow-y: au
 /* as .text: a body taller than the box shrinks to it and scrolls, the title and the actions stay on the screen
    (RmlUi lets a column flex item shrink below its content only when it is a scroll container) */
 c-dialog > .outer > .box > .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12dp; }
+/* a text without a title begins at the sheet's top, beside the cross (in the same corner), not in a row under it */
+c-dialog.bare > .outer > .box > .head { position: absolute; z-index: 1; top: 6dp; right: 4dp; }
+c-dialog.bare > .outer > .box > .head > c-icon-button { margin: 0; }
+c-dialog.bare > .outer > .box > .head > .titles { display: none; }
+c-dialog.bare > .outer > .box > .text, c-dialog.bare > .outer > .box > .body { margin-right: 28dp; padding-right: 8dp; } /* the scrollbar beside the cross */
 c-dialog > .outer > .box > .actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: @{spec.actionGap}dp; margin-top: 4dp; } /* long game labels wrap to a second row instead of leaving the box */
 c-dialog > .outer > .box > .actions > c-button { flex: 0 0 auto; }
 c-dialog > .outer > .edge-line { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; border: 1dp @{color.brassEdge/.62}; border-radius: 2dp; z-index: 5; pointer-events: none; }
@@ -60,6 +65,8 @@ c-dialog > .outer > .rim { position: absolute; left: 0; top: 0; right: 0; bottom
 c-dialog.tone-parchment > .outer > .box > .text, c-dialog.tone-parchment > .outer > .box > .body { margin: 0 -18dp; padding: 0 18dp; }
 c-dialog.tone-parchment > .outer > .box > .text:last-child, c-dialog.tone-parchment > .outer > .box > .body:last-child { margin-bottom: -16dp; padding-bottom: 16dp; }
 c-dialog.tone-parchment.aged > .outer > .box > .text, c-dialog.tone-parchment.aged > .outer > .box > .body { margin: 0; padding: 0; }
+c-dialog.tone-parchment.bare > .outer > .box > .text, c-dialog.tone-parchment.bare > .outer > .box > .body { padding-right: 54dp; }
+c-dialog.tone-parchment.aged.bare > .outer > .box > .text, c-dialog.tone-parchment.aged.bare > .outer > .box > .body { padding-right: 36dp; }
 c-dialog.tone-parchment > .outer > .box > .head > .titles > .subtitle,
 c-dialog.tone-parchment > .outer > .box > .consequence { color: @{color.inkMuted}; }
 c-dialog.tone-parchment > .outer > .box > .text { color: @{color.ink}; }

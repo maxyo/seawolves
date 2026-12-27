@@ -242,6 +242,9 @@ static void ShortWords()
            "short words: a word at the end or inside a longer word stays");
     Expect(storm::ui::BindWords("Peter Marsh · companion") == "Peter Marsh\xC2\xA0· companion",
            "the dot between two facts stays with the first: a line never begins with it");
+    Expect(storm::ui::BindWords("Encore un tour ? Non : « oui ! », dit-il ?!") ==
+               "Encore un tour\xC2\xA0? Non\xC2\xA0: «\xC2\xA0oui\xC2\xA0!\xC2\xA0», dit-il\xC2\xA0?!",
+           "a mark set apart by a space stays with its word");
 }
 
 static void NumbersWithUnits()
