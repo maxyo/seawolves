@@ -5,6 +5,8 @@ s-new-game .ng-main { flex: 1 1 0; min-width: 0; height: 100%; }
 /* the panel pads 14 dp on every side (as the hero panel); the list keeps 6 dp for its scrollbar */
 s-new-game .ng-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 6dp @{space.sm}dp 0; }
 s-new-game .ng-pages { flex: 0 0 auto; }
+/* a page's key is as wide as its word asks: «Характеристики» would touch both edges of a third */
+s-new-game .ng-pages .set-cell { flex: 1 1 auto; }
 /* the attributes at one glance, each as high as a finger; their words under them */
 s-new-game .ng-scroll s-skill-grid { display: block; height: auto; overflow: visible; }
 s-new-game .ng-scroll s-skill-grid .sg-words .sg-cell { min-height: @{size.touchMin}dp; }
