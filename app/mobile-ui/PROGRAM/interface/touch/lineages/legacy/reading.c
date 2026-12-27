@@ -8,7 +8,7 @@
 // (its text nodes in order, in place of INFO_TEXT…), facts {node,
 // label: the label's column, the value the next}, answers (its other answer buttons in order), main (the one of them that
 // is the way on) and turn {back, next}
-// (its ‹ › switch), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
+// (its ‹ › switch), roll (the node of a roll of names under their headings), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
 
 // The flags' nations, and between two of them the game's relation picture (NationLegend.c GetRelationName): Enemy is
 // war, Friend an alliance, Neutral peace.
@@ -51,6 +51,30 @@ string TouchLegReading_Accept(aref model, aref data)
 {
 	if (CheckAttribute(data, "accept")) return TouchLegLib_Exit(model, data.accept);
 	return TouchLegLib_Exit(model, "B_OK B_OK2");
+}
+
+// A roll of names: the game draws each heading in a colour of its own, the names under it in the node's.
+void TouchLegReading_Roll(aref model, string node, aref out)
+{
+	if (!CheckAttribute(model, node + ".rows")) return;
+	aref rows, group;
+	makearef(rows, model.(node).rows);
+	for (int k = 0; k < GetAttributesNum(rows); k++)
+	{
+		aref row = GetAttributeN(rows, k);
+		string text = TouchLib_Trim(row.label);
+		if (text == "") continue;
+		bool head = CheckAttribute(row, "context.coloured");
+		if (head || GetAttributesNum(out) == 0)
+		{
+			group = TouchLib_Add(out, "g");
+			group.head = "";
+			group.names = "";
+		}
+		if (head) { group.head = text; continue; }
+		string slot = "n" + TouchLib_Count(group, "names");
+		group.names.(slot) = text;
+	}
 }
 
 void TouchAdpReading_State(aref ui, aref out)
@@ -105,6 +129,9 @@ void TouchAdpReading_State(aref ui, aref out)
 			TouchLegLib_Parts(model, name, parts);
 		}
 	}
+	aref roll;
+	makearef(roll, out.roll);
+	if (CheckAttribute(data, "roll")) TouchLegReading_Roll(model, data.roll, roll);
 	aref facts;
 	makearef(facts, out.facts);
 	if (CheckAttribute(data, "facts")) TouchLegLib_Facts(model, data.facts.node, sti(data.facts.label), facts);

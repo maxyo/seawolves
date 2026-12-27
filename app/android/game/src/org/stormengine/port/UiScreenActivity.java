@@ -70,7 +70,7 @@ abstract class UiScreenActivity extends Activity implements StormUiView.Listener
                                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(0x22, 0x20, 0x1c));
-        ui = new StormUiView(this, null, "", this);
+        ui = new StormUiView(this, null, GameStorage.imported(this).getPath(), this);
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         editor = new UiTextEditor(root, ui);
         setContentView(root);

@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[33];
+object Interfaces[34];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -52,6 +52,7 @@ void Main()
 	Interfaces[30].IniFile = "RESOURCE\INI\INTERFACES\itemsbox.ini";
 	Interfaces[31].IniFile = "RESOURCE\INI\INTERFACES\boal_dice.ini";
 	Interfaces[32].IniFile = "RESOURCE\INI\INTERFACES\abilities.ini";
+	Interfaces[33].IniFile = "RESOURCE\INI\INTERFACES\about.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
@@ -70,6 +71,8 @@ void Main()
 void TestShipyard()
 {
 	GameInterface.TABLE_MAPS.tr1.index = 323; // the atlas's list
+	GameInterface.TABLE_SMALLSKILL.tr1.td1.UserData.ID = "Strength"; // the new hero's attributes
+	GameInterface.TABLE_SMALLSKILL.tr1.td2.UserData.ID = "Luck";
 	GameInterface.SHIPS_SCROLL.pic1.character = 1;
 	GameInterface.SHIPS_SCROLL.pic1.str1 = "# 5";
 	for (int n = 2; n <= 5; n++)

@@ -43,8 +43,10 @@ final class StormUiView extends GLSurfaceView
     private final String gameRoot;
     private String document;
 
-    /** GL thread only. */
+    /** GL thread only: the runtime and the look it was started in. */
     private long handle;
+
+    private String theme = "";
 
     // GL thread: what to restore after the context was lost.
     private final Map<String, byte[]> shownStates = new LinkedHashMap<>();
@@ -265,6 +267,18 @@ final class StormUiView extends GLSurfaceView
         return true;
     }
 
+    /** The installed game may be another one, or none: the runtime starts anew when its look is another. */
+    void gameChanged() {
+        queueEvent(
+                () -> {
+                    // Not started yet: it will read the new one.
+                    if (handle == 0 || StormUi.nativeGameTheme(gameRoot).equals(theme)) return;
+                    destroyHost();
+                    start(getWidth(), getHeight());
+                    requestRender();
+                });
+    }
+
     // --- GL thread ---
 
     private void destroyHost() {
@@ -281,31 +295,37 @@ final class StormUiView extends GLSurfaceView
 
     @Override
     public void onSurfaceChanged(GL10 unused, int newWidth, int newHeight) {
-        final float density =
-                getResources().getDisplayMetrics().density * GraphicsSettings.uiScale(getContext());
+        if (handle == 0) start(newWidth, newHeight);
+        else StormUi.nativeResize(handle, newWidth, newHeight, density());
+    }
+
+    private float density() {
+        return getResources().getDisplayMetrics().density * GraphicsSettings.uiScale(getContext());
+    }
+
+    /** Creates the host with the document and the states shown so far. */
+    private void start(int width, int height) {
+        theme = StormUi.nativeGameTheme(gameRoot);
+        handle =
+                StormUi.nativeCreate(
+                        getContext().getAssets(),
+                        PACK,
+                        width,
+                        height,
+                        density(),
+                        gameRoot,
+                        theme,
+                        DebugBuild.on(getContext()));
         if (handle == 0) {
-            handle =
-                    StormUi.nativeCreate(
-                            getContext().getAssets(),
-                            PACK,
-                            newWidth,
-                            newHeight,
-                            density,
-                            gameRoot,
-                            DebugBuild.on(getContext()));
-            if (handle == 0) {
-                fail("The UI runtime failed to start; see logcat tag StormUi");
-                return;
-            }
-            if (document != null && !StormUi.nativeLoadDocument(handle, document))
-                fail("Cannot load " + document);
-            for (Map.Entry<String, byte[]> state : shownStates.entrySet())
-                StormUi.nativeSetState(handle, state.getKey(), state.getValue());
-            // Touches made while the runtime started: it holds them for its first frame.
-            drainTouches.run();
-        } else {
-            StormUi.nativeResize(handle, newWidth, newHeight, density);
+            fail("The UI runtime failed to start; see logcat tag StormUi");
+            return;
         }
+        if (document != null && !StormUi.nativeLoadDocument(handle, document))
+            fail("Cannot load " + document);
+        for (Map.Entry<String, byte[]> state : shownStates.entrySet())
+            StormUi.nativeSetState(handle, state.getKey(), state.getValue());
+        // Touches made while the runtime started: it holds them for its first frame.
+        drainTouches.run();
     }
 
     @Override

@@ -1145,6 +1145,7 @@
       "file": "interface/touch/lineages/cl/new_game.c",
       "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/new_game.c",
+      "requires": ["fn:GetRPGText/1", "fn:XI_ConvertString/1", "var:GameInterface"],
       "provides": ["adapter:new_game"],
       "binds": [
         {
@@ -1155,7 +1156,8 @@
             ["NATIONS_PICTURE", "image"], ["INFO_FRAME_CAPTION", "text"], ["INFO_TEXT", "text"],
             ["TOOLTIP_NOTE", "text"], ["HEADER_*", "text"], ["VALUE_*", "text"], ["TEXT_*", "text"],
             ["PICTURE_*", "image"], ["BUTTON_L_*", "button"], ["BUTTON_R_*", "button"], ["TABBTN_*", "image|text"],
-            ["CHECK_*", "check"], ["CONFIRM_WINDOW_*", "button"], ["PROFILE_*", "*"], ["ANDROID_HERO_TYPE", "text"],
+            ["CHECK_*", "check"], ["TABLE_SMALLSKILL", "choice"], ["CONFIRM_WINDOW_*", "button"], ["PROFILE_*", "*"],
+            ["ANDROID_HERO_TYPE", "text"],
             ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"]
           ],
           "data": {"hero": "HERO_TYPE TRAIT HOBBY START_ITEM HONOR"}
@@ -1534,6 +1536,13 @@
           "data": {"title": "TITLE", "amount": "", "picture": "", "check": "TUTORIAL_CHECKBOX"}
         },
         {
+          "capability": "makers", "interface": "about",
+          "nodes": [
+            ["INFO_TEXT", "text", true], ["LOGO", "image"], ["BMS", "image"], ["FADER", "image"], ["EXIT", "button"]
+          ],
+          "data": {"title": "", "amount": "", "picture": "", "roll": "INFO_TEXT"}
+        },
+        {
           "capability": "ship_trait", "interface": "change_ship_trait",
           "nodes": [
             ["INFO_CAPTION", "text", true], ["SHIP_SPEC", "text"], ["TRAIT_CAPTION", "text"], ["TRAIT_DESC", "text"],
@@ -1591,6 +1600,7 @@
       "screens": [
         {"capability": "lesson", "component": "s-reading", "look": {"mode": "page"}},
         {"capability": "message", "component": "s-reading", "look": {"mode": "page"}},
+        {"capability": "makers", "component": "s-reading", "look": {"mode": "roll", "title": "menu.credits"}},
         {
           "capability": "wardrobe", "component": "s-reading",
           "look": {

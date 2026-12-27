@@ -5,6 +5,9 @@
 #include "storm_ui/ui.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <random>
 
 using namespace storm::ui;
 
@@ -70,6 +73,21 @@ void Check(const std::string &pack, const std::string &theme, bool themed, bool 
     Expect(said == warned, "theme '" + theme + "': the log names a theme the pack has not");
 }
 
+// The theme of an installed game's files, their names in any case.
+void CheckInstalled()
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / ("storm-theme-" + std::to_string(std::random_device{}()));
+    const std::string game = root.string();
+    Expect(GameTheme("").empty() && GameTheme(game).empty(), "no game installed: the base look");
+    fs::create_directories(root / "RESOURCE");
+    Expect(GameTheme(game) == "legacy", "a game without the markers: the theme of the legacy profile");
+    fs::create_directories(root / "RESOURCE" / "Shaders");
+    std::ofstream(root / "RESOURCE" / "Texture_Library.json") << "{}";
+    Expect(GameTheme(game) == "caribbean_legend", "the markers of Caribbean Legend: its theme");
+    fs::remove_all(root);
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -80,5 +98,6 @@ int main(int argc, char **argv)
     Check(argv[1], "nobody", false, true);
     for (const storm::GameProfileFacts &game : storm::kGameProfiles)
         Check(argv[1], std::string(game.key), game.key != "legacy", false); // the base is made for it
+    CheckInstalled();
     return Finish("theme");
 }

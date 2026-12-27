@@ -73,6 +73,22 @@ void TouchNewGame_Starts(aref game)
 	if (GetAttributesNum(others) == 0) DeleteAttribute(&TouchNewGame, "starts");
 }
 
+void TouchNewGame_Page(aref game)
+{
+	if (!CheckAttribute(game, "page")) return;
+	TouchNewGame.page.text = game.page.text;
+	aref skills;
+	makearef(skills, TouchNewGame.page.skills);
+	for (int k = 0; k < TouchLib_Count(game, "page.skills"); k++)
+	{
+		aref skill = TouchLib_Item(game, "page.skills", k);
+		object shown = {id = skill.key, name = skill.name, value = skill.value, added = "", tone = "", selected = false};
+		aref at = TouchLib_Add(skills, "s");
+		CopyAttributes(at, &shown);
+	}
+	if (GetAttributesNum(skills) > 0) UiOn("skills", "row");
+}
+
 void TouchNewGame_View(aref game)
 {
 	DeleteAttribute(&TouchNewGame, "");
@@ -88,7 +104,9 @@ void TouchNewGame_View(aref game)
 		aref row = TouchLib_Item(game, "rows", r);
 		if (row.kind == "choice")
 		{
-			TouchNewGame_Segment(TouchLib_Add(rows, "r"), row);
+			if (row.key == "page") makearef(at, TouchNewGame.pages);
+			else at = TouchLib_Add(rows, "r");
+			TouchNewGame_Segment(at, row);
 			continue;
 		}
 		if (!sti(row.hero))
@@ -128,6 +146,7 @@ void TouchNewGame_View(aref game)
 	TouchNewGame.hero.bio = game.hero.bio != "";
 	if (CheckAttribute(game, "hero.skills")) TouchLib_Copy(&TouchNewGame, "hero.skills", game, "hero.skills");
 	UiOn("bio", "");
+	TouchNewGame_Page(game);
 	TouchNewGame_Starts(game);
 	UiOn("header-back", "");
 	if (!CheckAttribute(game, "window")) return;
@@ -190,6 +209,14 @@ void TouchNewGame_Tap()
 	makearef(game, TouchNewGame_Game);
 	if (id == "header-back") { TouchAdpNewGame_Cancel(ui); return; }
 	if (id == "bio") { UiRead(game.hero.bioTitle, game.hero.bio); return; }
+	if (id == "skills")
+	{
+		int told = TouchLib_Find(game, "page.skills", "key", value);
+		if (told < 0) return; // the page has changed under the tap
+		aref skill = TouchLib_Item(game, "page.skills", told);
+		UiRead(skill.name, skill.text);
+		return;
+	}
 	if (id == "modal-name") { TouchAdpNewGame_Name(ui, game.window.name.label); return; }
 	if (TouchLib_StartsWith(id, "modal-"))
 	{

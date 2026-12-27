@@ -15,6 +15,7 @@
 // 128-pixel one (FACE128_7), the larger ones lie beside it in folders named by their size.
 // fit="contain|cover" keeps the picture's proportions (see OnRender).
 #include "elements.h"
+#include "../../core/include/game_profile.hpp"
 #include "picture_atlas.h"
 #include "picture_lists.hpp"
 #include "string_compare.hpp"
@@ -478,6 +479,19 @@ void RegisterGameImageElement()
 {
     static Rml::ElementInstancerGeneric<GameImageElement> instancer;
     Rml::Factory::RegisterElementInstancer("ui-game-image", &instancer);
+}
+
+std::string GameTheme(const std::string &game_root)
+{
+    const auto exists = [&](const std::string &path) {
+        std::filesystem::path found;
+        return ResolvePath(game_root, path, found);
+    };
+    if (game_root.empty() || !exists("resource"))
+        return {};
+    return std::string(storm::gameProfileFacts(storm::detectGameProfile(exists, [](const std::string &reason) {
+                           Rml::Log::Message(Rml::Log::LT_WARNING, "game theme: %s", reason.c_str());
+                       })).key);
 }
 
 void StartGameImages(const std::string &game_root, RenderBackend *renderer)

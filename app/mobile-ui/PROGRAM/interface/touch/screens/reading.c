@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The reading windows over the running game: a card with the game's answers (and its figures and ‹ › switch), a notice of news under its flags, the
 // interlude's line over its picture, a page of long text with its switch and answers, or nothing for a window the game
-// closes at once. The look of each capability: mode ("card", "notice", "frame", "page", "none"), icon, accept (the
+// closes at once; and the roll of the game's makers. The look of each capability: mode ("card", "notice", "frame",
+// "page", "roll", "none"), icon, accept (the
 // variant of the way on, a card's one plate: "danger" where it cannot be undone), the string keys acceptLabel and
 // declineLabel (the game's captions where ""), acceptRefused and declineRefused (said of an answer the game does not
 // offer without saying why, "" nothing), aside (a tap beside the card declines) and title (a notice's when the game
@@ -197,6 +198,12 @@ void TouchReading_Build()
 	if (ui.look.mode == "card") TouchReading_Card(ui, &game);
 	if (ui.look.mode == "notice") TouchReading_Notice(ui, &game);
 	if (ui.look.mode == "page") TouchReading_Page(ui, &game);
+	if (ui.look.mode == "roll")
+	{
+		TouchReading.title = UiText(ui.look.title);
+		TouchLib_Copy(&TouchReading, "roll", &game, "roll");
+		UiOn("header-back", "");
+	}
 	if (ui.look.mode == "frame")
 	{
 		TouchReading.text = TouchReading_Joined(&game, TouchLib_Newline());

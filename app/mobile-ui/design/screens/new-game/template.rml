@@ -7,7 +7,9 @@
 <t-for each="traits" as="r"><s-control row="{{ json(r) }}"/><t-if test="r.note"><div class="ng-desc">{{r.note}}</div></t-if></t-for>
 </div></c-panel></div>
 <div class="ng-main"><c-panel gap="8">
+<t-if test="pages"><s-control class="ng-pages" row="{{ json(pages) }}"/></t-if>
 <div class="ng-scroll">
+<t-if test="page"><t-if test="len(page.skills) > 0"><s-skill-grid id="skills" words="{{ json(page.skills) }}"/></t-if><div class="ng-story">{{page.text}}</div></t-if>
 <t-for each="rows" as="r"><s-control row="{{ json(r) }}"/></t-for>
 <div class="ng-grid"><t-for each="toggles" as="r"><div class="ng-cell"><s-control row="{{ json(r) }}"/></div></t-for></div>
 <t-if test="extras.note"><s-note id="extras-note" lines="4" text="{{extras.note}}"/></t-if>

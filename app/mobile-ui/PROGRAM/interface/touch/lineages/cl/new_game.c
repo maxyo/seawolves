@@ -27,6 +27,29 @@ void TouchClNewGame_Answer(aref model, aref buttons, string node)
 	at.can = UiOffers(node, "press");
 }
 
+// The page of the hero's story or of his attributes, the game's words of an attribute from its table's mark of it.
+void TouchClNewGame_Page(aref model, aref out)
+{
+	string story = TouchLegLib_Label(model, "INFO_TEXT");
+	if (story != "") { out.page.text = story; return; }
+	if (!CheckAttribute(model, "TABLE_SMALLSKILL.rows.r1")) return;
+	// The rest of it tells the mouse's way to an attribute's words.
+	out.page.text = TouchLegLib_FirstLine(TouchLegLib_Label(model, "TEXT_SKILLS"));
+	aref figures, skills;
+	makearef(figures, model.TABLE_SMALLSKILL.rows.r1.cells);
+	makearef(skills, out.page.skills);
+	for (int k = 0; k < GetAttributesNum(figures); k++)
+	{
+		string column = "td" + (k + 1);
+		string id = GameInterface.TABLE_SMALLSKILL.tr1.(column).UserData.ID;
+		string slot = "c" + k;
+		object skill = {key = id, name = XI_ConvertString(id), value = figures.(slot).text,
+		                text = TouchLegLib_StockText(UiPlainText(GetRPGText(id)))};
+		aref at = TouchLib_Add(skills, "s");
+		CopyAttributes(at, &skill);
+	}
+}
+
 void TouchAdpNewGame_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -84,8 +107,9 @@ void TouchAdpNewGame_State(aref ui, aref out)
 	out.hero.nation = "";
 	if (TouchLegLib_NodeImage(model, "NATIONS_PICTURE", &flag)) out.hero.nation = TouchLegLib_FlagOf(&flag);
 	out.hero.name = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME"));
-	out.hero.bio = TouchLegLib_Label(model, "INFO_TEXT");
-	out.hero.bioTitle = TouchLib_Trim(TouchLegLib_Label(model, "INFO_FRAME_CAPTION"));
+	out.hero.bio = ""; // on its own page
+	out.hero.bioTitle = "";
+	TouchClNewGame_Page(model, out);
 	aref starts;
 	makearef(starts, out.starts);
 	for (int n = 1; n <= 4; n++)

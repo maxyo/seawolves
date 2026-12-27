@@ -10,6 +10,7 @@
 //   window is about, as written, "-" before what we pay, "" none); purse (our money, where the window writes it, "" none); picture (absent: none).{kind, group, image, uv}: the window's own picture
 //   flags.f<k>.{icon} (the nations it is about, our flag icons); relation ("war", "alliance", "peace": between the two
 //   flags, "" none)
+//   roll.g<k>.{head ("" none), names.n<j>}: a roll of names (the game's makers) by its headings, in its order
 //   facts.f<k>.{label, value}: the window's table of figures (a bill's lines), in its order
 //   accept, decline (absent: the window has no such answer).{label, can, reason}: the game's answers
 //   answers.a<k>.{label, can, reason}: the window's other answers, in its order (a story's choices, the ways to pay)

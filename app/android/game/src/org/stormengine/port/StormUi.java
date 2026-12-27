@@ -28,7 +28,11 @@ final class StormUi {
             int height,
             float density,
             String gameRoot,
+            String theme,
             boolean showErrors);
+
+    /** The look of the game whose files are under `gameRoot`: a theme of the pack, "" with no game there. */
+    static native String nativeGameTheme(String gameRoot);
 
     static native void nativeDestroy(long handle);
 

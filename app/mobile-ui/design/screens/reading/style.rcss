@@ -14,6 +14,12 @@ s-reading .rd-page { flex: 1 1 0; min-width: 0; height: 100%; }
 s-reading .rd-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16dp 22dp; }
 s-reading .rd-page-text { font-size: 18dp; line-height: 1.5; color: @{color.ink}; white-space: pre-line; margin-bottom: 14dp; }
 s-reading .rd-page-head { font-size: 20dp; line-height: 1.3; font-weight: bold; color: @{color.ink}; margin-bottom: 2dp; }
+/* a roll of names: each heading over its names, centred; many names go on side by side */
+s-reading .rd-group { padding-bottom: @{space.lg}dp; text-align: center; }
+s-reading .rd-group-head { font-size: @{type.small}dp; line-height: 1.3; color: @{color.inkMuted}; }
+s-reading .rd-group.sole .rd-group-head { font-family: "@{font.carved}"; font-weight: normal; font-size: @{type.title}dp; color: @{color.ink}; }
+s-reading .rd-names { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 24dp; }
+s-reading .rd-name { font-size: 18dp; line-height: 1.4; color: @{color.ink}; }
 /* the switch stands under the text, its words in one line where the bar has the room */
 s-reading .rd-check { flex: 0 1 320dp; min-width: 0; margin-left: 10dp; }
 s-reading .rd-turn { display: flex; flex-direction: row; gap: @{space.lg}dp; }

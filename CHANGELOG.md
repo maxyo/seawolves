@@ -516,6 +516,10 @@
   меняются вкладки. Имена кораблей в шапке обмена не обрезаны, пока рядом есть место.
 - Сообщение без заголовка начинается от верхнего края своего листа, без пустой полосы; подсказка на экране новой игры
   видна целиком. Знаки «?», «!» и «:» не остаются одни в начале строки.
+- Caribbean Legend: в новой игре вкладка «Биография» показывает историю героя, «Характеристики» — его шесть
+  характеристик, описание каждой открывается касанием; вкладки не уезжают при прокрутке. У создателей игры есть
+  заголовок, имена стоят под своими должностями.
+- Экран запуска и «О программе» оформлены в цветах установленной игры.
 - Место в меню паузы и в списке сохранений пишется как «Бас-Тер, улицы» и больше не повторяется в строке дважды.
 - Caribbean Legend: главное меню на узком экране в одну строку; если новую игру можно начать только после перезапуска,
   на главной кнопке стоит «Загрузить». У мощности корабля свой значок, совет на экране загрузки не выходит за рамку.
@@ -1060,6 +1064,10 @@
   vanish when its tabs change. Ships' names in the header of an exchange are not cut while there is room beside them.
 - A message without a title begins at the top of its sheet, without an empty strip; the hint on the new game screen is
   shown whole. The marks "?", "!" and ":" are never left alone at the start of a line.
+- Caribbean Legend: on the new game screen the biography page shows the hero's story and the statistics page his six
+  attributes, each explained at a tap; the tabs stay in place when the page scrolls. The game's credits have a title,
+  the names stand under their roles.
+- The launcher and About wear the colours of the installed game.
 - The place in the pause menu and in the list of saves reads "Basse-Terre, streets" and is no longer said twice in a row.
 - Caribbean Legend: on a narrow screen the main menu's words stand in one row; when a new game can only be started after
   a restart, the main button is "Load". The ship's power has a sign of its own, and the tip of the loading screen stays

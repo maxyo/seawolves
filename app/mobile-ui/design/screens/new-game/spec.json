@@ -4,6 +4,8 @@
   "props": {
     "title": {"type": "text", "default": ""},
     "rows": {"type": "json", "default": [], "shape": [{"$of": "s-control.row"}]},
+    "pages": {"type": "json", "default": null, "doc": "the pages of the game's window, over the one shown", "shape": {"$of": "s-control.row"}},
+    "page": {"type": "json", "default": null, "doc": "the page's text and the hero's attributes, a tap on one opens the game's words of it", "shape": {"$null": {"text": "text", "skills": {"$of": "s-skill-grid.words"}}}},
     "toggles": {"type": "json", "default": [], "shape": [{"$of": "s-control.row"}]},
     "hero": {"type": "json", "default": {}, "shape": {"name": "text", "nation": "text", "image": {"$of": "c-object-header.image"}, "bio": "bool", "skills": [{"k": "text", "v": "text"}]}},
     "setup": {"type": "json", "default": null, "shape": {"$of": "s-control.row"}},

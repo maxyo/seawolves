@@ -204,10 +204,11 @@ extern "C"
     JNIEXPORT jlong JNICALL Java_org_stormengine_port_StormUi_nativeCreate(JNIEnv *env, jclass, jobject assets,
                                                                            jstring directory, jint width, jint height,
                                                                            jfloat density, jstring game_root,
-                                                                           jboolean show_errors)
+                                                                           jstring theme, jboolean show_errors)
     {
-        const auto pack = Text(env, directory, "the UI pack directory"), root = Text(env, game_root, "the game root");
-        if (!pack || !root)
+        const auto pack = Text(env, directory, "the UI pack directory"), root = Text(env, game_root, "the game root"),
+                   look = Text(env, theme, "the theme");
+        if (!pack || !root || !look)
             return 0;
         auto session = std::make_unique<Session>();
         session->assets_reference = env->NewGlobalRef(assets);
@@ -219,6 +220,7 @@ extern "C"
         config.density = density;
         config.min_layout_dp = storm::app::ui_min_layout_dp;
         config.game_root = *root;
+        config.theme = *look;
         config.game_hud = false; // This host runs application screens without the game engine.
         Session *raw = session.get();
         config.on_action = [raw](const storm::ui::Action &action) { raw->actions.push_back(action); };
@@ -263,6 +265,12 @@ extern "C"
             ANDROID_LOG_INFO, "StormUi", "UI host started on bgfx: device %.1f ms, host %.1f ms (%dx%d)",
             (device_ready - started) * 1000.0, (MonotonicSeconds() - device_ready) * 1000.0, width, height);
         return reinterpret_cast<jlong>(session.release());
+    }
+
+    JNIEXPORT jstring JNICALL Java_org_stormengine_port_StormUi_nativeGameTheme(JNIEnv *env, jclass, jstring game_root)
+    {
+        const auto root = Text(env, game_root, "the game root");
+        return root ? storm::jni_text::ToJava(env, storm::ui::GameTheme(*root)) : nullptr;
     }
 
     JNIEXPORT void JNICALL Java_org_stormengine_port_StormUi_nativeDestroy(JNIEnv *env, jclass, jlong handle)

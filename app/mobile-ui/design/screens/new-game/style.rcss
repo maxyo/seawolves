@@ -4,6 +4,11 @@ s-new-game .ng-hero { flex: 0 0 280dp; height: 100%; }
 s-new-game .ng-main { flex: 1 1 0; min-width: 0; height: 100%; }
 /* the panel pads 14 dp on every side (as the hero panel); the list keeps 6 dp for its scrollbar */
 s-new-game .ng-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 6dp @{space.sm}dp 0; }
+s-new-game .ng-pages { flex: 0 0 auto; }
+/* the attributes at one glance, each as high as a finger; their words under them */
+s-new-game .ng-scroll s-skill-grid { display: block; height: auto; overflow: visible; }
+s-new-game .ng-scroll s-skill-grid .sg-words .sg-cell { min-height: @{size.touchMin}dp; }
+s-new-game .ng-story { font-size: @{type.name}dp; line-height: 1.45; padding: @{space.sm}dp 0; white-space: pre-line; }
 s-new-game .ng-who { display: flex; flex-direction: row; align-items: flex-start; gap: @{space.lg}dp; }
 s-new-game .ng-who c-row-image, s-new-game .ng-who c-icon-button { flex: 0 0 auto; }
 s-new-game .ng-name { flex: 1 1 0; min-width: 0; padding-top: @{space.xs}dp; line-height: 1.2; }

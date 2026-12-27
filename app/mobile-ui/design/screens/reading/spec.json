@@ -9,6 +9,7 @@
         "notice",
         "frame",
         "page",
+        "roll",
         "none"
       ],
       "default": "card"
@@ -27,6 +28,7 @@
       "default": ""
     },
     "parts": {"type": "json", "default": [], "doc": "a page's text by its paragraphs, the game's headings among them", "shape": [{"text": "text", "head": "bool"}]},
+    "roll": {"type": "json", "default": [], "doc": "the game's makers by the headings of their roll", "shape": [{"head": "text", "names": ["text"]}]},
     "flags": {
       "type": "json",
       "default": [],

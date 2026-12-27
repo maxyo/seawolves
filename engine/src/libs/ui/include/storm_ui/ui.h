@@ -52,6 +52,10 @@ enum class LogLevel
     Error,
 };
 
+// The theme (Config::theme) of the game whose files are under `game_root`, for a screen without its engine; empty when
+// there is no game there.
+std::string GameTheme(const std::string &game_root);
+
 struct Config
 {
     FileSource *files = nullptr; // must outlive the host

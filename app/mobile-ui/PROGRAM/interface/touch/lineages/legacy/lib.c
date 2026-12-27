@@ -607,6 +607,14 @@ void TouchLegLib_Section(aref model, string section)
 	UiSend(node, "press", "");
 }
 
+// The first line of a text, "" where it is empty.
+string TouchLegLib_FirstLine(string text)
+{
+	int end = findSubStr(text, TouchLib_Newline(), 0);
+	if (end < 0) return TouchLib_Trim(text);
+	return TouchLib_Trim(TouchLib_Cut(text, 0, end));
+}
+
 // A description of the game's text files as a sheet shows it: a line of only "~" (their paragraph mark) empty, one
 // empty line where they leave several, none before or after it.
 string TouchLegLib_StockText(string text)

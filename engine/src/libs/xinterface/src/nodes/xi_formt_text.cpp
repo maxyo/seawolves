@@ -1630,6 +1630,7 @@ void CXI_FORMATEDTEXT::MobileCollect(std::vector<MobileWidget> &widgets) const
     std::string text;
     int group = -1;
     uint32_t color=0xffffffff;
+    bool coloured = false;
     const bool styled=storm::android::mobileScreen=="shipyard"&&storm::iEquals(std::string(m_nodeName).substr(0,8),"tooltip_");
     // A caption the script reads clicks on (the chest's category tabs: their events name
     // the TABSTR node, not the picture under it).
@@ -1641,6 +1642,8 @@ void CXI_FORMATEDTEXT::MobileCollect(std::vector<MobileWidget> &widgets) const
             MobileWidget widget{m_nodeName, m_bSelectableCursor ? "choice" : "text", text,
                 group == m_nCurGroupNum ? "1" : "0", group, m_rect.top * 8192 + m_rect.left + std::max(group, 0)};
             if(styled)widget.textColorArgb=color;
+            // A text the game drew in a colour of its own (message 8) among the node's others.
+            if (coloured) widget.context["coloured"] = "1";
             if (pressable) widget.actions.push_back("press");
             widgets.push_back(std::move(widget));
         }
@@ -1649,7 +1652,7 @@ void CXI_FORMATEDTEXT::MobileCollect(std::vector<MobileWidget> &widgets) const
     bool broken = false;
     for (auto *line = m_listRoot; line; line = line->next)
     {
-        if (group != line->strGroup || (styled&&color!=line->color)) { append(); group = line->strGroup; color=line->color; broken = false; }
+        if (group != line->strGroup || (styled&&color!=line->color)) { append(); group = line->strGroup; color=line->color; coloured = color != m_dwColor; broken = false; }
         storm::xi::AppendTextLine(text, broken, line->lineStr ? line->lineStr : "");
         if (text.size() > 32768) break;
     }

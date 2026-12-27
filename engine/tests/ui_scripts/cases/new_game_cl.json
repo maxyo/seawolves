@@ -709,18 +709,6 @@
     },
     "rows": [
      {
-      "disabled": false,
-      "id": "page",
-      "kind": "segment",
-      "label": "",
-      "options": [
-       "xxxxxxxxx",
-       "xxxxxxxxxxxxxx",
-       "xxxxxxxxx xxxx"
-      ],
-      "selected": 2
-     },
-     {
       "id": "SETTING_ECONOMY",
       "kind": "stepper",
       "label": "xxxxxxxxx",
@@ -858,7 +846,19 @@
       "right": true,
       "text": "xxxxxxx xxxxx"
      }
-    ]
+    ],
+    "pages": {
+     "disabled": false,
+     "id": "page",
+     "kind": "segment",
+     "label": "",
+     "options": [
+      "xxxxxxxxx",
+      "xxxxxxxxxxxxxx",
+      "xxxxxxxxx xxxx"
+     ],
+     "selected": 2
+    }
    },
    "modals": [],
    "calls": [
@@ -871,6 +871,1192 @@
     "send BTN_START1 press ",
     "send BTN_START2 press ",
     "back BTN_EXIT"
+   ]
+  },
+  {
+   "name": "the page of the hero's story: the game's text of him in the page, no icon beside his portrait",
+   "capability": "new_game",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 3,
+    "screen": "selectcharacter",
+    "widgets": [
+     {
+      "node": "16x9_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 10,
+        "imageRevision": 10,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "ANDROID_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxxx_1",
+      "index": -1
+     },
+     {
+      "node": "MAIN_BACK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 11,
+        "imageRevision": 11,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_inventory",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "BTN_EXIT",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "  xxxxx xxxxxxxxxx xx xxxxxx!  ",
+      "index": -1
+     },
+     {
+      "node": "HEADER_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_TRAIT",
+      "type": "text",
+      "label": "xxxxx xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "INFO_FRAME_CAPTION",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LEFTCHANGE_CHARACTER",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "RIGHTCHANGE_CHARACTER",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HERO_TYPE",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HERO_TYPE",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_TRAIT",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_TRAIT",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "HERO_NAME",
+      "type": "text",
+      "label": "xxxxx xx xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "VALUE_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "VALUE_TRAIT",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "PICTURE_HERO_TYPE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 16,
+        "imageRevision": 16,
+        "source": {
+         "group": "FEATS",
+         "image": "HT1",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PICTURE_TRAIT",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 17,
+        "imageRevision": 17,
+        "source": {
+         "group": "FEATS",
+         "image": "wiry",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxx xxxxx xxxxxx xxxx xxxxxxx xxxx. xxxx xxxxxx x xxxxxxx xxxxxxxxx xxxxxxxx xxx xxxxxx x xxxxxxx xxxxxxxxxx xxxxxx xxxxx xx xxxxxxxxxxx xxxxxxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TEXT_TRAIT",
+      "type": "text",
+      "label": "xx xxxx, xxxxx x xxxxxxxxx. xxx, xxx xxxxxx xxxxxxxxxx xxxxx xxxx xxxxxx xxxxxxxx, xx xxxxxx xxxxxxx x xxxx. xx xxxxxxxxxxx xxxx, xxxxxxxxx xxxxxxxxxxxxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "FACEPICT",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 14,
+        "imageRevision": 14,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "NATIONS_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 15,
+        "imageRevision": 15,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HEADER_HOBBY",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_START_ITEM",
+      "type": "text",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HOBBY",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HOBBY",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_START_ITEM",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_START_ITEM",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "VALUE_HOBBY",
+      "type": "text",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "VALUE_START_ITEM",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "START_INFO_TEXT",
+      "type": "text",
+      "label": "xx xxxxxxxxxxx xxxxx xxxxxxx xxxxxxx xxxxxxxx x xxxxxxxx xxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "PICTURE_HOBBY",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 18,
+        "imageRevision": 18,
+        "source": {
+         "group": "FEATS",
+         "image": "hunt",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PICTURE_START_ITEM",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 19,
+        "imageRevision": 19,
+        "source": {
+         "group": "ITEMS_28",
+         "image": "itm3",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_HOBBY",
+      "type": "text",
+      "label": "xx xxxxxxx xxxxxxxxx xxxx x xxxxx x xxxxxx xxxxxxxx, xxxxx xxxxxxxxxxx x xxxxxxxxx xxxxx, xxx xxxxxxx x xxxxx xxxxx. xxx xxxxxxx xx xxxxxx xxxx xxxxxx xxxx xxxxxxx — xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TEXT_START_ITEM",
+      "type": "text",
+      "label": "x xxxxxx xx xxxxxxxxx xxxxxxx xxxxxxxxx xxx, xxxxx xxx xxxxxxxxxx x xxxxxxx. xxxxxx xxxxxxx xxxxxx xxxxx xxxx xxxxxx xxxxxxx xxxxxx, x xxxxx xxxxx xxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 13,
+        "imageRevision": 13,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 13,
+        "imageRevision": 13,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 12,
+        "imageRevision": 12,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxxxx xxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_HONOR",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HONOR",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HONOR",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "VALUE_HONOR",
+      "type": "text",
+      "label": "xxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TEXT_HONOR",
+      "type": "text",
+      "label": "xx xx xxxxxx xxxxxxxxxx xxxxxxx xxxxxxxxx. xxxxxx xx xxxxx xxxxxxxxx xxxxxxx, xxx xxx xxxxxxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxxx xxx.\nxxxxxxx xx xxx.",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "BTN_START1",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_START2",
+      "type": "button",
+      "label": "xxxxxxxxx xxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "page",
+     "change",
+     "1"
+    ]
+   ],
+   "props": {
+    "hero": {
+     "bio": false,
+     "image": {
+      "kind": "portrait",
+      "texture": "atlas:FACE128_201/face"
+     },
+     "name": "",
+     "nation": "<menu.nation_france>"
+    },
+    "rows": [],
+    "setup": {
+     "id": "hero",
+     "kind": "stepper",
+     "label": "",
+     "left": true,
+     "note": "",
+     "right": true,
+     "text": "xxxxx xx xxx"
+    },
+    "start": {
+     "busy": false,
+     "disabled": false,
+     "label": "xxxxx",
+     "reason": ""
+    },
+    "starts": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "start-1",
+      "label": "xxxxxxxxx xxxx",
+      "reason": ""
+     }
+    ],
+    "title": "<menu.new_game_title>",
+    "toggles": [],
+    "traits": [
+     {
+      "id": "HERO_TYPE",
+      "kind": "stepper",
+      "label": "xxxxxxxxxxx",
+      "left": true,
+      "note": "xxxxxx xxxxx xxxxxx xxxx xxxxxxx xxxx. xxxx xxxxxx x xxxxxxx xxxxxxxxx xxxxxxxx xxx xxxxxx x xxxxxxx xxxxxxxxxx xxxxxx xxxxx xx xxxxxxxxxxx xxxxxxxxxx.",
+      "right": true,
+      "text": "xxxxxxx"
+     },
+     {
+      "id": "TRAIT",
+      "kind": "stepper",
+      "label": "xxxxx xxxxxxxxx",
+      "left": true,
+      "note": "xx xxxx, xxxxx x xxxxxxxxx. xxx, xxx xxxxxx xxxxxxxxxx xxxxx xxxx xxxxxx xxxxxxxx, xx xxxxxx xxxxxxx x xxxx. xx xxxxxxxxxxx xxxx, xxxxxxxxx xxxxxxxxxxxxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxxx"
+     },
+     {
+      "id": "HOBBY",
+      "kind": "stepper",
+      "label": "xxxxxxxxx",
+      "left": true,
+      "note": "xx xxxxxxx xxxxxxxxx xxxx x xxxxx x xxxxxx xxxxxxxx, xxxxx xxxxxxxxxxx x xxxxxxxxx xxxxx, xxx xxxxxxx x xxxxx xxxxx. xxx xxxxxxx xx xxxxxx xxxx xxxxxx xxxx xxxxxxx — xxxxxx.",
+      "right": true,
+      "text": "xxxxx"
+     },
+     {
+      "id": "START_ITEM",
+      "kind": "stepper",
+      "label": "xxxxx",
+      "left": true,
+      "note": "x xxxxxx xx xxxxxxxxx xxxxxxx xxxxxxxxx xxx, xxxxx xxx xxxxxxxxxx x xxxxxxx. xxxxxx xxxxxxx xxxxxx xxxxx xxxx xxxxxx xxxxxxx xxxxxx, x xxxxx xxxxx xxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxx xxxxxxx"
+     },
+     {
+      "id": "HONOR",
+      "kind": "stepper",
+      "label": "xxxxxxxxx",
+      "left": true,
+      "note": "xx xx xxxxxx xxxxxxxxxx xxxxxxx xxxxxxxxx. xxxxxx xx xxxxx xxxxxxxxx xxxxxxx, xxx xxx xxxxxxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxx xxxxx"
+     }
+    ],
+    "pages": {
+     "disabled": false,
+     "id": "page",
+     "kind": "segment",
+     "label": "",
+     "options": [
+      "xxxxxxxxx",
+      "xxxxxxxxxxxxxx",
+      "xxxxxxxxx xxxx"
+     ],
+     "selected": 0
+    },
+    "page": {
+     "text": "xxxxx xxx.\nxxxxxxx xx xxx.",
+     "skills": []
+    }
+   },
+   "modals": [],
+   "calls": [
+    "send TABBTN_2 press "
+   ]
+  },
+  {
+   "name": "the page of the hero's attributes: the first line of the window's words, each attribute named and explained by the game",
+   "capability": "new_game",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 3,
+    "screen": "selectcharacter",
+    "widgets": [
+     {
+      "node": "16x9_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 10,
+        "imageRevision": 10,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "ANDROID_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxxx_1",
+      "index": -1
+     },
+     {
+      "node": "MAIN_BACK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 11,
+        "imageRevision": 11,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_inventory",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "BTN_EXIT",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "  xxxxx xxxxxxxxxx xx xxxxxx!  ",
+      "index": -1
+     },
+     {
+      "node": "HEADER_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_TRAIT",
+      "type": "text",
+      "label": "xxxxx xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "INFO_FRAME_CAPTION",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "LEFTCHANGE_CHARACTER",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "RIGHTCHANGE_CHARACTER",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HERO_TYPE",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HERO_TYPE",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_TRAIT",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_TRAIT",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "HERO_NAME",
+      "type": "text",
+      "label": "xxxxx xx xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "VALUE_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "VALUE_TRAIT",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "PICTURE_HERO_TYPE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 16,
+        "imageRevision": 16,
+        "source": {
+         "group": "FEATS",
+         "image": "HT1",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PICTURE_TRAIT",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 17,
+        "imageRevision": 17,
+        "source": {
+         "group": "FEATS",
+         "image": "wiry",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_HERO_TYPE",
+      "type": "text",
+      "label": "xxxxxx xxxxx xxxxxx xxxx xxxxxxx xxxx. xxxx xxxxxx x xxxxxxx xxxxxxxxx xxxxxxxx xxx xxxxxx x xxxxxxx xxxxxxxxxx xxxxxx xxxxx xx xxxxxxxxxxx xxxxxxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TEXT_TRAIT",
+      "type": "text",
+      "label": "xx xxxx, xxxxx x xxxxxxxxx. xxx, xxx xxxxxx xxxxxxxxxx xxxxx xxxx xxxxxx xxxxxxxx, xx xxxxxx xxxxxxx x xxxx. xx xxxxxxxxxxx xxxx, xxxxxxxxx xxxxxxxxxxxxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "FACEPICT",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 14,
+        "imageRevision": 14,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "NATIONS_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 15,
+        "imageRevision": 15,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HEADER_HOBBY",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_START_ITEM",
+      "type": "text",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HOBBY",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HOBBY",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_START_ITEM",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_START_ITEM",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "VALUE_HOBBY",
+      "type": "text",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "VALUE_START_ITEM",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "START_INFO_TEXT",
+      "type": "text",
+      "label": "xx xxxxxxxxxxx xxxxx xxxxxxx xxxxxxx xxxxxxxx x xxxxxxxx xxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "PICTURE_HOBBY",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 18,
+        "imageRevision": 18,
+        "source": {
+         "group": "FEATS",
+         "image": "hunt",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "PICTURE_START_ITEM",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 19,
+        "imageRevision": 19,
+        "source": {
+         "group": "ITEMS_28",
+         "image": "itm3",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_HOBBY",
+      "type": "text",
+      "label": "xx xxxxxxx xxxxxxxxx xxxx x xxxxx x xxxxxx xxxxxxxx, xxxxx xxxxxxxxxxx x xxxxxxxxx xxxxx, xxx xxxxxxx x xxxxx xxxxx. xxx xxxxxxx xx xxxxxx xxxx xxxxxx xxxx xxxxxxx — xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TEXT_START_ITEM",
+      "type": "text",
+      "label": "x xxxxxx xx xxxxxxxxx xxxxxxx xxxxxxxxx xxx, xxxxx xxx xxxxxxxxxx x xxxxxxx. xxxxxx xxxxxxx xxxxxx xxxxx xxxx xxxxxx xxxxxxx xxxxxx, x xxxxx xxxxx xxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 13,
+        "imageRevision": 13,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 13,
+        "imageRevision": 13,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 12,
+        "imageRevision": 12,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxxxx xxxx",
+      "index": -1
+     },
+     {
+      "node": "HEADER_HONOR",
+      "type": "text",
+      "label": "xxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_L_HONOR",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "BUTTON_R_HONOR",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "VALUE_HONOR",
+      "type": "text",
+      "label": "xxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TEXT_HONOR",
+      "type": "text",
+      "label": "xx xx xxxxxx xxxxxxxxxx xxxxxxx xxxxxxxxx. xxxxxx xx xxxxx xxxxxxxxx xxxxxxx, xxx xxx xxxxxxxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TABLE_SMALLSKILL",
+      "type": "choice",
+      "label": "P\tI",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TABLE_SMALLSKILL",
+      "type": "choice",
+      "label": "8\t10",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "TEXT_SKILLS",
+      "type": "text",
+      "label": "xxx xxxx.\nxx xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "BTN_START1",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BTN_START2",
+      "type": "button",
+      "label": "xxxxxxxxx xxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "skills",
+     "row",
+     "Luck"
+    ]
+   ],
+   "props": {
+    "hero": {
+     "bio": false,
+     "image": {
+      "kind": "portrait",
+      "texture": "atlas:FACE128_201/face"
+     },
+     "name": "",
+     "nation": "<menu.nation_france>"
+    },
+    "rows": [],
+    "setup": {
+     "id": "hero",
+     "kind": "stepper",
+     "label": "",
+     "left": true,
+     "note": "",
+     "right": true,
+     "text": "xxxxx xx xxx"
+    },
+    "start": {
+     "busy": false,
+     "disabled": false,
+     "label": "xxxxx",
+     "reason": ""
+    },
+    "starts": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "start-1",
+      "label": "xxxxxxxxx xxxx",
+      "reason": ""
+     }
+    ],
+    "title": "<menu.new_game_title>",
+    "toggles": [],
+    "traits": [
+     {
+      "id": "HERO_TYPE",
+      "kind": "stepper",
+      "label": "xxxxxxxxxxx",
+      "left": true,
+      "note": "xxxxxx xxxxx xxxxxx xxxx xxxxxxx xxxx. xxxx xxxxxx x xxxxxxx xxxxxxxxx xxxxxxxx xxx xxxxxx x xxxxxxx xxxxxxxxxx xxxxxx xxxxx xx xxxxxxxxxxx xxxxxxxxxx.",
+      "right": true,
+      "text": "xxxxxxx"
+     },
+     {
+      "id": "TRAIT",
+      "kind": "stepper",
+      "label": "xxxxx xxxxxxxxx",
+      "left": true,
+      "note": "xx xxxx, xxxxx x xxxxxxxxx. xxx, xxx xxxxxx xxxxxxxxxx xxxxx xxxx xxxxxx xxxxxxxx, xx xxxxxx xxxxxxx x xxxx. xx xxxxxxxxxxx xxxx, xxxxxxxxx xxxxxxxxxxxxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxxx"
+     },
+     {
+      "id": "HOBBY",
+      "kind": "stepper",
+      "label": "xxxxxxxxx",
+      "left": true,
+      "note": "xx xxxxxxx xxxxxxxxx xxxx x xxxxx x xxxxxx xxxxxxxx, xxxxx xxxxxxxxxxx x xxxxxxxxx xxxxx, xxx xxxxxxx x xxxxx xxxxx. xxx xxxxxxx xx xxxxxx xxxx xxxxxx xxxx xxxxxxx — xxxxxx.",
+      "right": true,
+      "text": "xxxxx"
+     },
+     {
+      "id": "START_ITEM",
+      "kind": "stepper",
+      "label": "xxxxx",
+      "left": true,
+      "note": "x xxxxxx xx xxxxxxxxx xxxxxxx xxxxxxxxx xxx, xxxxx xxx xxxxxxxxxx x xxxxxxx. xxxxxx xxxxxxx xxxxxx xxxxx xxxx xxxxxx xxxxxxx xxxxxx, x xxxxx xxxxx xxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxx xxxxxxx"
+     },
+     {
+      "id": "HONOR",
+      "kind": "stepper",
+      "label": "xxxxxxxxx",
+      "left": true,
+      "note": "xx xx xxxxxx xxxxxxxxxx xxxxxxx xxxxxxxxx. xxxxxx xx xxxxx xxxxxxxxx xxxxxxx, xxx xxx xxxxxxxx xxxxxx.",
+      "right": true,
+      "text": "xxxxxxx xxxxx"
+     }
+    ],
+    "pages": {
+     "disabled": false,
+     "id": "page",
+     "kind": "segment",
+     "label": "",
+     "options": [
+      "xxxxxxxxx",
+      "xxxxxxxxxxxxxx",
+      "xxxxxxxxx xxxx"
+     ],
+     "selected": 1
+    },
+    "page": {
+     "text": "xxx xxxx.",
+     "skills": [
+      {
+       "id": "Strength",
+       "name": "Strength",
+       "value": "8",
+       "added": "",
+       "tone": "",
+       "selected": false
+      },
+      {
+       "id": "Luck",
+       "name": "Luck",
+       "value": "10",
+       "added": "",
+       "tone": "",
+       "selected": false
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": [
+    "read Luck: Luck text"
    ]
   },
   {
@@ -1700,18 +2886,6 @@
     },
     "rows": [
      {
-      "disabled": true,
-      "id": "page",
-      "kind": "segment",
-      "label": "",
-      "options": [
-       "xxxxxxxxx",
-       "xxxxxxxxxxxxxx",
-       "xxxxxxxxx xxxx"
-      ],
-      "selected": 2
-     },
-     {
       "id": "SETTING_ECONOMY",
       "kind": "stepper",
       "label": "xxxxxxxxx",
@@ -1849,7 +3023,19 @@
       "right": false,
       "text": "xxxxxxx xxxxx"
      }
-    ]
+    ],
+    "pages": {
+     "disabled": true,
+     "id": "page",
+     "kind": "segment",
+     "label": "",
+     "options": [
+      "xxxxxxxxx",
+      "xxxxxxxxxxxxxx",
+      "xxxxxxxxx xxxx"
+     ],
+     "selected": 2
+    }
    },
    "modals": [
     "modal "

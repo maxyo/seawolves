@@ -291,8 +291,10 @@ public final class GameLauncherActivity extends UiScreenActivity {
                     Log.e("StormLauncher", "The installed game is not ready: " + problem, error);
                 }
             }
-            if (wasBusy && path != null)
-                changingFiles = false; // a finished import returns to «Играть»
+            if (wasBusy) {
+                if (path != null) changingFiles = false; // a finished import returns to «Играть»
+                ui.gameChanged();
+            }
         }
         if (busy || path == null) installed = null;
         else if (installed == null && !describing && !starting) describeInstalled();

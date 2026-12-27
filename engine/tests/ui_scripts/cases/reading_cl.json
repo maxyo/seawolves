@@ -348,6 +348,117 @@
    "calls": [
     "send B_OK2 press "
    ]
+  },
+  {
+   "name": "the game's makers: their names under the headings the game colours, left by the way back",
+   "capability": "makers",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 2,
+    "screen": "about",
+    "widgets": [
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": " ",
+      "value": "0",
+      "index": 0,
+      "context": {
+       "coloured": "1"
+      }
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxxxxxxx xxxxxx",
+      "value": "0",
+      "index": 10,
+      "context": {
+       "coloured": "1"
+      }
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxx xxxxxxxx",
+      "value": "0",
+      "index": 12,
+      "context": {
+       "coloured": "1"
+      }
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxx xxxxxxxx",
+      "value": "0",
+      "index": 13
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxxxx xxxxxx",
+      "value": "0",
+      "index": 14
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "0",
+      "index": 16,
+      "context": {
+       "coloured": "1"
+      }
+     },
+     {
+      "node": "INFO_TEXT",
+      "type": "text",
+      "label": "xxxxx xxxxxxxx",
+      "value": "0",
+      "index": 17
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "icon": "",
+    "mode": "roll",
+    "text": "",
+    "title": "<menu.credits>",
+    "roll": [
+     {
+      "head": "xxxxxxxxx xxxxxx",
+      "names": []
+     },
+     {
+      "head": "xxxx xxxxxxxx",
+      "names": [
+       "xxxx xxxxxxxx",
+       "xxxxxx xxxxxx"
+      ]
+     },
+     {
+      "head": "xxxxxxx",
+      "names": [
+       "xxxxx xxxxxxxx"
+      ]
+     }
+    ]
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "back "
+   ]
   }
  ]
 }
