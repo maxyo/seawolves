@@ -320,9 +320,8 @@ TEST_CASE("every painted ground of an installed game", "[.corpus]")
         for (const auto &[key, surface] : paint->surfaces)
         {
             const std::string model = key.substr(0, key.find('/'));
-            const auto file = std::ranges::find_if(fs::directory_iterator(folder), [&](const auto &f) {
-                return Lower(f.path().filename().string()) == model;
-            });
+            const auto file = std::find_if(fs::directory_iterator(folder), fs::directory_iterator(),
+                                           [&](const auto &f) { return Lower(f.path().filename().string()) == model; });
             REQUIRE(file != fs::directory_iterator());
             std::map<std::string, Mesh> objects = ReadModel(file->path());
             Mesh &mesh = objects.at(key.substr(key.find('/') + 1));

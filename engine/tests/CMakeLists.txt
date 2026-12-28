@@ -120,7 +120,8 @@ storm_host_check(android_gameplay.snapshot SOURCES snapshot.cpp ${core_fake_sour
     OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(android_held_controls INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
 storm_host_check(android_hud_channels INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
-storm_host_check(game_text_pads INCLUDES ${util_include} ${fmt_headers} DEFINES STORM_TOUCH_UI SPDLOG_HEADER_ONLY FMT_HEADER_ONLY
+storm_host_check(game_text_pads INCLUDES ${util_include} ${fmt_headers} ${STORM_TEST_SDL_INCLUDE}
+    DEFINES STORM_TOUCH_UI SPDLOG_HEADER_ONLY FMT_HEADER_ONLY
     OPTIONS ${asan} LIBS nlohmann_json::nlohmann_json
     CATCH2)
 storm_host_check(android_hud_invalidate INCLUDES ${util_include} OPTIONS ${asan} CATCH2)
