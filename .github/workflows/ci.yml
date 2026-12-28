@@ -124,8 +124,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-24.04
-    # Warm caches: a few minutes each. A bgfx pin change rebuilds shaderc and bgfx once (cold).
-    timeout-minutes: 45
+    # Warm caches: a few minutes each. Cold (a bgfx pin change, or no push for the days GitHub keeps a cache) the
+    # renderer's part builds for 45 minutes before its checks, and a job cut off by its time saves no cache.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
