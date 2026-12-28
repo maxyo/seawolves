@@ -50,7 +50,9 @@ class CSaveLoad
     void CreateLoad()
     {
         const auto *holder = Holder();
-        const char *text = holder ? holder->GetAttribute("save") : nullptr;
+        const char *text = nullptr;
+        if (holder)
+            text = holder->GetAttribute("save");
         if (auto bytes = storm::FromSizedHex(text ? text : ""))
             bytes_ = std::move(*bytes);
         else
