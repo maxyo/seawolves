@@ -418,3 +418,23 @@ TEST_CASE("script_vm_names")
     CheckTree();
     std::puts("script VM names: the codec numbers as before, ATTRIBUTES matches the plain tree");
 }
+
+// What a load of Caribbean Legend's own save does with the names (COMPILER::LoadState): the running program's go into
+// the emptied table first, so a save that spells one of them otherwise does not change how the program reads it.
+TEST_CASE("script_vm_names.spelling")
+{
+    STRING_CODEC codec;
+    for (const char *name : {"abilities", "Ship", "move"})
+        codec.Convert(name);
+    const std::vector<std::string> spelled = codec.Names();
+    REQUIRE(spelled.size() == 3);
+    std::vector<std::string> walked{codec.Get(), codec.GetNext(), codec.GetNext()};
+    CHECK(spelled == walked);
+    codec.Release();
+    CHECK(codec.Names().empty());
+    for (const std::string &name : spelled)
+        codec.Convert(name);
+    CHECK(std::string(codec.Convert(codec.Convert("Abilities"))) == "abilities");
+    CHECK(std::string(codec.Convert(codec.Convert("ship"))) == "Ship");
+    CHECK(codec.GetNum() == 3);
+}

@@ -5236,13 +5236,16 @@ std::string COMPILER::BindStateProgram(std::string_view directory, std::vector<s
 bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
 {
     char *const directory = std::exchange(ProgramDirectory, nullptr); // Release forgets it
+    const std::vector<std::string> spelled = loaded.theirs ? SCodec.Names() : std::vector<std::string>();
     Release();
     ProgramDirectory = directory;
 
-    // 4. SCodec data: in saved order, which gives every name its saved code
+    // 4. SCodec data: in saved order, which gives every name its saved code. The codes of a save of Caribbean Legend's
+    // own engine are looked up by their names (ApplyHighSeasState), so the names the program had stay as it writes
+    // them: the first spelling of a name is the one kept, and the interface's scripts read names as text.
     if (loaded.theirs)
-        for (const auto &name : loaded.theirs->state.names)
-            SCodec.Convert(name.view());
+        for (const auto &name : spelled)
+            SCodec.Convert(name);
     else
         for (const auto &name : loaded.ours.codec)
             SCodec.Convert(name.c_str());

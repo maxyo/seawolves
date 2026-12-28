@@ -1,6 +1,38 @@
 // A game's program as the touch interface's scripts meet one: an interface table filled by Main, globals, functions
 // and an event handler.
 object Interfaces[41];
+
+// Names of the interface's elements the game writes its own way, before the interface's scripts are compiled: the VM
+// keeps a name as it first met it (in small letters where the program names it in its text) and takes it in any case.
+object TestSpelling;
+
+void SpellNames()
+{
+	TestSpelling.("Abilities") = "";
+	TestSpelling.("Aim") = "";
+	TestSpelling.("Camera") = "";
+	TestSpelling.("Compass") = "";
+	TestSpelling.("Context") = "";
+	TestSpelling.("Fire") = "";
+	TestSpelling.("Fleet") = "";
+	TestSpelling.("Helm") = "";
+	TestSpelling.("Hero") = "";
+	TestSpelling.("Hint") = "";
+	TestSpelling.("Location") = "";
+	TestSpelling.("Map") = "";
+	TestSpelling.("Minimap") = "";
+	TestSpelling.("Move") = "";
+	TestSpelling.("Moves") = "";
+	TestSpelling.("Pause") = "";
+	TestSpelling.("Quests") = "";
+	TestSpelling.("Sail") = "";
+	TestSpelling.("Ship") = "";
+	TestSpelling.("Spyglass") = "";
+	TestSpelling.("Strike") = "";
+	TestSpelling.("Target") = "";
+	TestSpelling.("Walk") = "";
+	TestSpelling.("Weapon") = "";
+}
 object GameInterface;
 // The player's profile (Main names it): its name (the records' folder) and the quick save's index.
 object PlayerProfile;
@@ -538,6 +570,7 @@ void TestJournal(ref hero, string word)
 
 void Main()
 {
+	SpellNames();
 	TestJournal(&TestHero, "target_month_");
 	PlayerProfile.name = "Player";
 	Interfaces[0].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";

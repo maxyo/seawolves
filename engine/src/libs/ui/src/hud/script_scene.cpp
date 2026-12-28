@@ -429,7 +429,7 @@ class ScriptScene final : public Scene, private ScriptCall
             for (size_t i = 0; i < elements->Size(); ++i)
             {
                 const ViewNode element = (*elements)[i];
-                elements_[std::string(element.Name())] = Props(element);
+                elements_[ElementId(element)] = Props(element);
             }
         if (const std::optional<ViewNode> controls = view.Field("controls"))
             for (size_t i = 0; i < controls->Size(); ++i)
@@ -439,7 +439,7 @@ class ScriptScene final : public Scene, private ScriptCall
         std::set<std::string> lingering;
         if (const std::optional<ViewNode> lingers = view.Field("lingers"))
             for (size_t i = 0; i < lingers->Size(); ++i)
-                lingering.insert(std::string((*lingers)[i].Name()));
+                lingering.insert(ElementId((*lingers)[i]));
         // An element no longer said to linger goes at once.
         std::erase_if(lingers_, [&](const auto &linger) { return !lingering.count(linger.first); });
         for (const std::string &id : lingering)
@@ -457,7 +457,7 @@ class ScriptScene final : public Scene, private ScriptCall
             for (size_t i = 0; i < covers->Size(); ++i)
             {
                 const ViewNode cover = (*covers)[i];
-                const std::string name(cover.Name()), kind(cover.Value());
+                const std::string name = ElementId(cover), kind(cover.Value());
                 if (kind != "map-labels" && kind != "navigator")
                     throw std::runtime_error("cover " + name + ": no kind '" + kind + "'");
                 covers_[name] = kind;
@@ -465,9 +465,18 @@ class ScriptScene final : public Scene, private ScriptCall
         Changed(built);
     }
 
+    // The layout's own id of the element a node is named after: the VM keeps a name as the game or a save first wrote
+    // it ("Abilities"), and takes it in any case. A name the layout lacks is returned as it is, for the report.
+    std::string ElementId(const ViewNode &node) const
+    {
+        const std::string name(node.Name());
+        const LayoutElement *element = hud_.Element(layout_, name);
+        return element ? element->id : name;
+    }
+
     void ParseControl(const ViewNode &control)
     {
-        const std::string name(control.Name());
+        const std::string name = ElementId(control);
         const std::string kind = Value(control, "kind");
         Control parsed{kind, {}, {}, {}};
         if (kind == "hold")
@@ -519,7 +528,7 @@ class ScriptScene final : public Scene, private ScriptCall
     // An element's props by its component; each reading becomes a slot, its value of now put in where it lies.
     Json Props(const ViewNode &element)
     {
-        const std::string name(element.Name());
+        const std::string name = ElementId(element);
         const ComponentSpec *spec = hud_.Component(layout_, name);
         if (!spec)
             throw std::runtime_error("the layout scene " + layout_ + " has no element " + name);
@@ -783,7 +792,8 @@ class ScriptScene final : public Scene, private ScriptCall
             if (move.value("id", "") == wheel_move_)
                 sector = move.value("sector", "centre");
         (*moves)["selected"] = sector;
-        const auto caption = control.captions.find(wheel_move_);
+        const auto caption = std::ranges::find_if(
+            control.captions, [&](const auto &named) { return SameNode(named.first, wheel_move_); });
         (*moves)["caption"] = caption == control.captions.end() ? "" : caption->second;
         for (const std::string &dim : Split(control.b))
             if (view.elements.contains(dim))
@@ -1294,7 +1304,7 @@ class ScriptScene final : public Scene, private ScriptCall
             for (size_t i = 0; i < tree->Size(); ++i)
             {
                 const ViewNode element = (*tree)[i];
-                const std::string name(element.Name());
+                const std::string name = ElementId(element);
                 const ComponentSpec *spec = hud_.Component(layout_, name);
                 if (!spec)
                     throw std::runtime_error("the layout scene " + layout_ + " has no element " + name);

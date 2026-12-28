@@ -2,6 +2,38 @@
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
 object Interfaces[34];
+
+// Names of the interface's elements the game writes its own way, before the interface's scripts are compiled: the VM
+// keeps a name as it first met it (in small letters where the program names it in its text) and takes it in any case.
+object TestSpelling;
+
+void SpellNames()
+{
+	TestSpelling.("Abilities") = "";
+	TestSpelling.("Aim") = "";
+	TestSpelling.("Camera") = "";
+	TestSpelling.("Compass") = "";
+	TestSpelling.("Context") = "";
+	TestSpelling.("Fire") = "";
+	TestSpelling.("Fleet") = "";
+	TestSpelling.("Helm") = "";
+	TestSpelling.("Hero") = "";
+	TestSpelling.("Hint") = "";
+	TestSpelling.("Location") = "";
+	TestSpelling.("Map") = "";
+	TestSpelling.("Minimap") = "";
+	TestSpelling.("Move") = "";
+	TestSpelling.("Moves") = "";
+	TestSpelling.("Pause") = "";
+	TestSpelling.("Quests") = "";
+	TestSpelling.("Sail") = "";
+	TestSpelling.("Ship") = "";
+	TestSpelling.("Spyglass") = "";
+	TestSpelling.("Strike") = "";
+	TestSpelling.("Target") = "";
+	TestSpelling.("Walk") = "";
+	TestSpelling.("Weapon") = "";
+}
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -19,6 +51,7 @@ void GameTick()
 
 void Main()
 {
+	SpellNames();
 	Interfaces[0].IniFile = "RESOURCE\INI\INTERFACES\mainmenu.ini";
 	Interfaces[1].IniFile = "RESOURCE\INI\INTERFACES\selectCharacter.ini";
 	Interfaces[2].IniFile = "RESOURCE\INI\INTERFACES\save_load.ini";

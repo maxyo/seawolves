@@ -174,7 +174,7 @@ class HighSeasCheck
             visit(value);
     }
 
-    // The load registers the saved names, then compiles the program, whose own names are among the running one's.
+    // The load takes over the running program's names, compiles it again and registers the saved ones.
     void Names()
     {
         std::vector<std::string_view> names;

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -150,6 +151,17 @@ class STRING_CODEC : public VSTRING_CODEC
             return buckets_[iterBucket_][iterName_].text.get();
         }
         return nullptr;
+    }
+
+    // All of them, in that order.
+    std::vector<std::string> Names() const
+    {
+        std::vector<std::string> names;
+        names.reserve(count_);
+        for (const auto &bucket : buckets_)
+            for (const auto &name : bucket)
+                names.emplace_back(name.text.get(), name.length);
+        return names;
     }
 
   private:

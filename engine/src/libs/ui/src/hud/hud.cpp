@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <functional>
 
 namespace storm::ui::hud
 {
@@ -1056,13 +1057,14 @@ bool ParseElement(const Json &source, LayoutElement &out, const std::string &whe
     return true;
 }
 
-const LayoutElement *FindElement(const std::vector<LayoutElement> &elements, const std::string &id)
+template <class Same>
+const LayoutElement *FindElement(const std::vector<LayoutElement> &elements, const std::string &id, Same same)
 {
     for (const LayoutElement &element : elements)
     {
-        if (element.id == id)
+        if (same(element.id, id))
             return &element;
-        if (const LayoutElement *child = FindElement(element.children, id))
+        if (const LayoutElement *child = FindElement(element.children, id, same))
             return child;
     }
     return nullptr;
@@ -1113,7 +1115,7 @@ bool ParseLayout(const Json &file, Layout &out, std::string *error)
 const LayoutElement *FindLayoutElement(const Layout &layout, const std::string &scene, const std::string &id)
 {
     const auto found = layout.find(scene);
-    return found == layout.end() ? nullptr : FindElement(found->second, id);
+    return found == layout.end() ? nullptr : FindElement(found->second, id, SameNode);
 }
 
 std::string CheckView(const Layout &layout, const View &view)
@@ -1125,13 +1127,13 @@ std::string CheckView(const Layout &layout, const View &view)
         return "HUD scene " + view.layout + ": the element props are not an object";
     for (const auto &item : view.elements.items())
     {
-        if (!FindElement(scene->second, item.key()))
+        if (!FindElement(scene->second, item.key(), std::equal_to<>()))
             return "HUD scene " + view.layout + ": the layout has no element '" + item.key() + "'";
         if (!item.value().is_object())
             return "HUD scene " + view.layout + ": the props of '" + item.key() + "' are not an object";
     }
     for (const std::string &id : view.dimmed)
-        if (!FindElement(scene->second, id))
+        if (!FindElement(scene->second, id, std::equal_to<>()))
             return "HUD scene " + view.layout + ": the layout has no element '" + id + "' to dim";
     return {};
 }
