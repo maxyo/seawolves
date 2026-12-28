@@ -11,7 +11,7 @@ Seawolves is an unofficial fan port: a touch interface and a port of the game's 
 [Storm Engine](https://github.com/storm-devs/storm-engine). **It contains no game files** — you need your own
 legally obtained copy.
 
-**Status: second public alpha.** The games start, play and save; a full playthrough has not been verified. Caribbean
+**Status: first public beta.** The games start, play and save; a full playthrough has not been verified. Caribbean
 Legend support and the desktop builds are new and the least tested.
 Expect bugs and please [report them](#reporting-a-bug).
 
@@ -39,7 +39,7 @@ licence ([NOTICE](NOTICE)).</sub>
 4. **Play.**
 
 Other versions of To Each His Own start too, but the fixes to the game's scripts are applied only to 1.7.3. Of
-Caribbean Legend only version 2.0 is supported; saves made by its own engine do not load.
+Caribbean Legend only version 2.0 is supported; its saves from Steam load too.
 
 ### On a computer
 
@@ -47,8 +47,9 @@ From [Releases](https://github.com/maxyo/seawolves/releases) download the archiv
 (`seawolves-<version>-linux-x86_64.tar.gz` or `seawolves-<version>-linux-arm64.tar.gz`, needs glibc 2.34 or newer) or
 Windows x86-64 (`seawolves-<version>-windows-x86_64.zip`, Windows 10 or 11 and a driver with Vulkan 1.1), unpack it and
 start it with the game's folder: `./seawolves --game <game folder>` on Linux, `engine.exe --game <game folder>` on
-Windows. The game folder is only read; details are in `README.txt` inside the archive. **The Windows build has not been
-tested on real Windows**, only under Wine, and the Linux ARM64 build has not been tested on ARM64 hardware yet.
+Windows. The game folder is only read; details are in `README.txt` inside the archive. **The Windows build is
+in [1.0.0-alpha.2](https://github.com/maxyo/seawolves/releases/tag/v1.0.0-alpha.2) only** and has not been tested on
+real Windows, only under Wine, and the Linux ARM64 build has not been tested on ARM64 hardware yet.
 
 ## Requirements
 
@@ -61,7 +62,7 @@ tested on real Windows**, only under Wine, and the Linux ARM64 build has not bee
 | GPU | mid-range of 2021 or newer | flagship of 2023 or newer |
 
 Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each His Own; Caribbean Legend needs about
-42 GB for the game plus room for caches and is less tested on phones.
+45 GB for the game plus room for caches and is less tested on phones.
 
 <details>
 <summary>GPUs in detail and what was tested</summary>
