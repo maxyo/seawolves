@@ -408,14 +408,15 @@ void Lights::DrawHalos(const glm::vec3 &camera)
         const auto &h = types[ls.type].halo;
         if (!ls.lit || !(h.size > 0.0f) || !(h.intensity > 0.0f))
             continue;
-        const glm::vec3 centre = glm::vec3(ls.pos.x, ls.pos.y, ls.pos.z) + h.offset;
+        const glm::vec3 centre = glm::vec3(ls.pos.x, ls.pos.y, ls.pos.z) + h.offset * ls.scale;
+        const float size = h.size * ls.scale;
         if (glm::distance(centre, camera) >= h.distance)
             continue;
         // The glow follows the flame: the light's own intensity, 1 + its flicker (that engine's per-light factor).
         const float shown = h.intensity * std::max(1.0f + ls.flicker.i, 0.0f);
         halos.push_back({.points = {centre},
-                         .size = h.size,
-                         .body = std::clamp(0.1f * h.size, 0.01f, 0.15f), // the flame, by that engine's rule
+                         .size = size,
+                         .body = std::clamp(0.1f * size, 0.01f, 0.15f), // the flame, by that engine's rule
                          .color = {h.color.r * shown, h.color.g * shown, h.color.b * shown},
                          .max_distance = h.distance,
                          .group = {}}); // its light is lit: the schedule was asked above
@@ -455,6 +456,8 @@ void Lights::AddLight(int32_t index, const glm::vec3 &pos, uint64_t owner)
     lights[numLights].type = index;
     lights[numLights].ray = {};
     lights[numLights].owner = owner;
+    lights[numLights].key.clear();
+    lights[numLights].scale = 1.0f;
     lights[numLights].lit = true;
 
     // Send a message to the lighter
@@ -500,6 +503,41 @@ void Lights::DelAllLights()
 void Lights::DelLightsOf(uint64_t owner)
 {
     EraseLights([owner](const Light &l) { return l.owner == owner; });
+}
+
+void Lights::SetLightsOf(uint64_t owner, const std::vector<storm::location::PlacedLight> &placed)
+{
+    EraseLights([&](const Light &l) {
+        return l.owner == owner && !storm::location::StillPlaced(placed, l.key, types[l.type].name);
+    });
+    for (const storm::location::PlacedLight &p : placed)
+    {
+        const auto had = std::find_if(lights.begin(), lights.begin() + numLights,
+                                      [&](const Light &l) { return l.owner == owner && l.key == p.key; });
+        size_t at = had - lights.begin();
+        if (at == numLights)
+        {
+            const int32_t type = FindLight(p.type.c_str());
+            if (type < 0)
+            {
+                core.Trace("Location lights: %s: no light type %s in lights.ini", p.key.c_str(), p.type.c_str());
+                continue;
+            }
+            AddLight(type, p.position, owner);
+            lights[at].key = p.key;
+        }
+        lights[at].pos = {p.position.x, p.position.y, p.position.z};
+        lights[at].scale = p.scale;
+    }
+}
+
+D3DLIGHT9 Lights::DxLight(const Light &light) const
+{
+    D3DLIGHT9 scaled = types[light.type].dxLight;
+    scaled.Range *= light.scale;
+    scaled.Attenuation1 /= light.scale;
+    scaled.Attenuation2 /= light.scale * light.scale;
+    return scaled;
 }
 
 // Add portable source
@@ -578,9 +616,12 @@ void Lights::RebuildComponents()
         const auto &t = types[l.type];
         // An unlit light (the schedule) has no steady colour: it joins no fixture and lights nothing.
         const float on = l.lit ? 1.0f : 0.0f;
+        const D3DLIGHT9 dx = DxLight(l);
+        const storm::fx::LightProfile profile{t.profile.core * l.scale, t.profile.width * l.scale,
+                                              t.profile.brightness};
         sources.push_back({l.identity, {l.pos.x, l.pos.y, l.pos.z}, glm::vec3(t.color.r, t.color.g, t.color.b) * on,
-                           glm::vec3(l.color.r, l.color.g, l.color.b) * on, t.dxLight.Range,
-                           {t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2}, t.profile,
+                           glm::vec3(l.color.r, l.color.g, l.color.b) * on, dx.Range,
+                           {dx.Attenuation0, dx.Attenuation1, dx.Attenuation2}, profile,
                            moving[i]});
     }
     components = storm::location::BuildLightComponents(sources);
@@ -623,15 +664,16 @@ void Lights::SetLightsAt(const glm::vec3 &pos)
         const auto &t = types[l.type];
         if (!l.lit)
             return 0.0f;
+        const D3DLIGHT9 dx = DxLight(l);
         return storm::location::LightStrength(float(storm::location::LightLuminance({t.color.r,t.color.g,t.color.b})),
-            t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2, t.dxLight.Range,
+            dx.Attenuation0, dx.Attenuation1, dx.Attenuation2, dx.Range,
             glm::length(pos - glm::vec3(l.pos.x,l.pos.y,l.pos.z)));
     };
     for (const uint32_t index : storm::location::ChooseLights(compound ? components.size() : numLights, strength, max_d3d_custom_lights))
     {
         const size_t original = compound ? components[index].members.front() : index;
         const auto &source = lights[original];
-        D3DLIGHT9 light = types[source.type].dxLight;
+        D3DLIGHT9 light = DxLight(source);
         light.Diffuse = source.color;
         light.Position = source.pos;
         if (compound)

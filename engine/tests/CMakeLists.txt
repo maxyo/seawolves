@@ -290,6 +290,9 @@ storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LAB
 storm_host_check(world_pickups SOURCES check.cpp ${core_fake_sources} ${src}/libs/location/src/world_pickups.cpp
     INCLUDES ${core_fake_includes} ${src}/libs/location/src ${src}/libs/math/include ${util_include} ${glm_headers}
     DEFINES ${core_fake_defines} OPTIONS -g ${asan_strict} LIBS scene_data CATCH2)
+storm_host_check(placed_lights SOURCES check.cpp ${core_fake_sources}
+    INCLUDES ${core_fake_includes} ${src}/libs/location/src ${util_include} ${glm_headers}
+    DEFINES ${core_fake_defines} OPTIONS -g ${asan_strict} LIBS CATCH2)
 # Caribbean Legend's dynamic objects registry (location/src/dynamic_objects.cpp) over invented prefabs, and the
 # character's interaction sessions.
 storm_host_check(dynamic_objects SOURCES check.cpp character_interaction.cpp ${core_fake_sources}

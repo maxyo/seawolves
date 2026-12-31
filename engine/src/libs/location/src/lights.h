@@ -11,6 +11,7 @@
 #include "collide.h"
 #include "flame_flicker.hpp"
 #include "light_components.hpp"
+#include "placed_light.hpp"
 #include "renderer.h"
 #include "storm/fx/aggregate_light.hpp"
 
@@ -58,7 +59,9 @@ class Lights : public Entity
 
         uint64_t identity = 0; // survives backing-array compaction
         int32_t type; // Source type index
-        uint64_t owner = 0;    // 0: the scripts' (DelAllLights); else the prop that carries it (DelLightsOf)
+        uint64_t owner = 0;    // 0: the scripts' (DelAllLights); else the prop or the place that has it (DelLightsOf)
+        std::string key;       // its name among its owner's (SetLightsOf)
+        float scale = 1.0f;    // of its type's lengths (PlacedLight::scale)
         bool lit = true;       // the place's schedule has its type lit now
     };
 
@@ -119,6 +122,8 @@ class Lights : public Entity
     }
     // Removes the lights a prop carries
     void DelLightsOf(uint64_t owner);
+    // The lights of `owner` are these from now on: one it had already goes on burning where it is now.
+    void SetLightsOf(uint64_t owner, const std::vector<storm::location::PlacedLight> &placed);
     // Add lantern model
     bool AddLampModel(entid_t lampModel);
     // Removes the scripts' lights and the moving ones; props keep theirs (the engine adds them, not the scripts)
@@ -145,6 +150,8 @@ class Lights : public Entity
     // The glows of the lit lights of types that have one (DrawEffectsHalos), camera at `camera`.
     void DrawHalos(const glm::vec3 &camera);
     void PrintDebugInfo();
+    // The light of its type at its scale.
+    D3DLIGHT9 DxLight(const Light &light) const;
     void RebuildComponents();
     // Drops the lights `remove` picks, keeping the moving lights' indices
     template <typename Pick> void EraseLights(Pick &&remove);

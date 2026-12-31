@@ -1599,6 +1599,17 @@ bool Location::MessageEx(const char *name, MESSAGE &message)
     {
         GetLights()->DelAllLights();
     }
+    else if (storm::iEquals(name, "SyncEffectLights"))
+    {
+        const ATTRIBUTES *const placed =
+            AttributesPointer ? AttributesPointer->GetAttributeClass("effectLights") : nullptr;
+        auto *const lights = GetLights();
+        if (!lights)
+            return false;
+        lights->SetLightsOf(GetId(), placed ? storm::location::ReadPlacedLights(*placed)
+                                                 : std::vector<storm::location::PlacedLight>{});
+        return true;
+    }
     else if (storm::iEquals(name, "LoadWorldPickups"))
     {
         return LoadWorldPickups(message);
