@@ -1,5 +1,6 @@
 #include "stall_watchdog.hpp"
 
+#include "diagnostic_facts.hpp"
 #include "loading_transaction.hpp"
 #include "platform/frame_work.hpp"
 #include "platform/process_memory.hpp"
@@ -252,9 +253,28 @@ void StallWatchdog::Run()
     }
 }
 
+void StallWatchdog::NoteMemory()
+{
+    namespace pm = storm::platform::process_memory;
+    const pm::Memory memory = pm::ReadMemory();
+    const double seconds = pm::ProcessSeconds();
+    pm::NoteRssPeaks(memory, seconds);
+    const auto report =
+        load_memory_.Note(memory, pm::Gpu(), storm::loading::active || storm::loading::screen_up, seconds);
+    if (!report)
+        return;
+    const pm::LoadMemory::Sample &peak = report->peak;
+    storm::facts::Log(storm::facts::kMemory)
+        .info("load memory{}: {:.0f} s, peak_total_mb={:.0f} at_s={:.1f} (anon_mb={:.0f} swap_mb={:.0f} "
+              "gpu_tex_mb={:.0f} gpu_rt_mb={:.0f} buf_gpu_mb={:.0f}; interim_mb={:.0f} tex_shadow_mb={:.0f}) "
+              "system_available_least_mb={:.0f}",
+              report->last ? " (final)" : "", report->seconds, peak.total(), peak.seconds, peak.anon, peak.swap,
+              peak.textures, peak.targets, peak.buffers, peak.interim, peak.sources, report->least_available);
+}
+
 void StallWatchdog::Check()
 {
-    storm::platform::process_memory::NoteRssPeaks();
+    NoteMemory();
     const int64_t now = sw::Now();
     const sw::Game &game = sw::game();
     const sw::Render &render = sw::render();

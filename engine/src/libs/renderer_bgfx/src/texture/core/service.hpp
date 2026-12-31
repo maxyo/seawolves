@@ -167,6 +167,10 @@ class Service
     {
         fallback_bytes_ += delta;
     }
+    int64_t fallback_bytes() const
+    {
+        return fallback_bytes_;
+    }
     // Pieces of work at once when the configuration has no share of its own (a quarter of the cores, one or two).
     static unsigned worker_count();
 

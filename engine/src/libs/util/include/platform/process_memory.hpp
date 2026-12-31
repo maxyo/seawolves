@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <ctime>
 #include <initializer_list>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -140,6 +141,104 @@ inline void NoteRssPeaks()
 {
     NoteRssPeaks(ReadMemory(), ProcessSeconds());
 }
+
+// What the renderer holds beside the process's own memory, in MB, as of its last presented frame. Written by the game
+// thread. On a phone it is the same memory as the process's.
+struct GpuMemory
+{
+    std::atomic<double> textures{0.0}, targets{0.0}, buffers{0.0};
+    std::atomic<double> interim{0.0},
+        sources{0.0};                    // of them the interim textures; CPU copies (in the process's memory)
+    std::atomic<bool> in_process{false}; // a driver that draws on the CPU: all of it is the process's memory already
+};
+
+inline GpuMemory &Gpu()
+{
+    static GpuMemory gpu;
+    return gpu;
+}
+
+// The largest memory of a place's load and its first half minute, the process's and the GPU's together: a load can end
+// the process, so it is said while it runs. One thread, at the stall watchdog's polls.
+class LoadMemory
+{
+  public:
+    static constexpr double kEverySeconds = 5.0;
+    static constexpr double kAfterSeconds = 30.0;
+
+    struct Sample
+    {
+        double anon = 0.0, swap = 0.0, textures = 0.0, targets = 0.0, buffers = 0.0, interim = 0.0, sources = 0.0;
+        double seconds = 0.0; // since the load began
+        bool gpu_in_process = false;
+        double total() const
+        {
+            return anon + swap + (gpu_in_process ? 0.0 : textures + targets + buffers);
+        }
+    };
+    struct Report
+    {
+        bool last = false; // the window is over
+        double seconds = 0.0;
+        Sample peak;
+        double least_available = 0.0;
+    };
+
+    std::optional<Report> Note(const Memory &memory, const GpuMemory &gpu, bool loading, double now)
+    {
+        std::optional<Report> report;
+        if (loading && !(loading_ || !open_))
+        {
+            report = Make(now, true); // another load within the half minute
+            open_ = false;
+        }
+        loading_ = loading;
+        if (loading && !open_)
+        {
+            open_ = true;
+            began_ = reported_ = now;
+            peak_ = {};
+            least_available_ = memory.available;
+        }
+        if (!open_)
+            return report;
+        if (loading)
+            ended_ = now;
+        const Sample sample{std::max(memory.anon, 0.0),
+                            std::max(memory.swap, 0.0),
+                            gpu.textures,
+                            gpu.targets,
+                            gpu.buffers,
+                            gpu.interim,
+                            gpu.sources,
+                            now - began_,
+                            gpu.in_process};
+        if (sample.total() > peak_.total())
+            peak_ = sample;
+        least_available_ = std::min(least_available_, memory.available);
+        if (!loading && now - ended_ >= kAfterSeconds)
+        {
+            open_ = false;
+            return Make(now, true);
+        }
+        if (!report && now - reported_ >= kEverySeconds)
+        {
+            reported_ = now;
+            return Make(now, false);
+        }
+        return report;
+    }
+
+  private:
+    Report Make(double now, bool last) const
+    {
+        return {last, now - began_, peak_, least_available_};
+    }
+
+    bool open_ = false, loading_ = false;
+    double began_ = 0.0, ended_ = 0.0, reported_ = 0.0, least_available_ = 0.0;
+    Sample peak_;
+};
 
 // The start's phases, in order, for the "memory at start" line: where in the start a peak (as the 1.6 GB anonymous one
 // of a first start after an install) happened.

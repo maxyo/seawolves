@@ -615,6 +615,7 @@ bool Context::start_backend(bgfx::RendererType::Enum type, const VulkanDevice *v
         FramePacing::instance().start(render_thread_,
                                       vulkan != nullptr); // bgfx presents through it from the first frame
     }
+    storm::platform::process_memory::Gpu().in_process = vulkan && vulkan->software;
     if (vulkan)
     {
         // The device the probe read is the one bgfx takes: it matches these ids where they fit bgfx's 16 bits (a

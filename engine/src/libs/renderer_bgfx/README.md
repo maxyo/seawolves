@@ -652,7 +652,10 @@ is pending. Time while the transaction is suspended (the app in the background) 
 A player who reports nothing pays for nothing measurable. Always on: the summaries every 30 s (`log.hpp`
 `kSummaryPeriod`): `frame pacing:`, `frame work:`, `memory:`, `gpu passes:` with the frame's GPU time and
 `effects: thermal status`, and, when it changed, the state of the background texture work (`effects relief:`,
-`effects gloss:`, `effects upscale:`, `texture fades:`, `texture realize (play):`); events (a location's readiness, a
+`effects gloss:`, `effects upscale:`, `texture fades:`, `texture realize (play):`); while a place loads and for 30 s after it, every 5 s,
+`load memory:` (the largest sum of the process's anonymous and swapped pages and the GPU's textures, targets and
+buffers so far, what it was made of, and the least memory the system had left: the last such line before the system
+ended the game says why); events (a location's readiness, a
 load, a setting), errors and the stall watchdog; once a session, when the scene after the title is shown, `memory at
 start` (anonymous and file pages at each phase of the start and the peaks up to it: where a start's peak happened).
 

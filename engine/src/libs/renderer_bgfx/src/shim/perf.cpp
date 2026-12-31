@@ -1,5 +1,8 @@
 #include "perf.hpp"
+#include "platform/process_memory.hpp"
 #include "shim.hpp"
+
+#include "../texture/core/service.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -105,6 +108,13 @@ void perf_frame_presented(double wait_ms)
     totals.triangles += stats->numPrims[bgfx::Topology::TriList] + stats->numPrims[bgfx::Topology::TriStrip];
     totals.texture_memory = static_cast<uint64_t>(std::max<int64_t>(0, stats->textureMemoryUsed));
     totals.render_target_memory = static_cast<uint64_t>(std::max<int64_t>(0, stats->rtMemoryUsed));
+    constexpr double kMb = 1.0 / (1024.0 * 1024.0);
+    storm::platform::process_memory::GpuMemory &gpu = storm::platform::process_memory::Gpu();
+    gpu.textures = totals.texture_memory * kMb;
+    gpu.targets = totals.render_target_memory * kMb;
+    gpu.buffers = totals.buffer_gpu_bytes * kMb;
+    gpu.interim = texture::Service::instance().fallback_bytes() * kMb;
+    gpu.sources = totals.texture_shadow_bytes * kMb;
 }
 
 } // namespace storm::shim

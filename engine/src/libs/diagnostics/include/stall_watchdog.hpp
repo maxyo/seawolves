@@ -12,7 +12,9 @@
 // A report is repeated every Config::repeat_seconds while the stall lasts; when the threads move again one line gives
 // the total. A long frame inside a load (the loading transaction or the loading screen) is reported as such at warning
 // level; any other stall at error level. Both levels are flushed at once (logging.cpp flush_on): the process is often
-// killed next.
+// killed next. The same polls watch the memory of a load ("load memory:", process_memory.hpp LoadMemory).
+#include "platform/process_memory.hpp"
+
 #include <atomic>
 #include <condition_variable>
 #include <cstdint>
@@ -60,6 +62,7 @@ class StallWatchdog
     };
 
     void Run();
+    void NoteMemory();
     void Check();
     void Report(int64_t now, bool game_stalled, bool render_stalled, bool render_busy, int64_t render_since);
     std::vector<std::string> Backtrace(const char *name, int tid);
@@ -72,6 +75,7 @@ class StallWatchdog
     bool stop_ = false;
     bool signal_ready_ = false;
 
+    storm::platform::process_memory::LoadMemory load_memory_;
     Episode game_, render_;
     int64_t last_report_ = 0;
     int reports_ = 0;
