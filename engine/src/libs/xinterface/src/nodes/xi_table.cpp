@@ -301,11 +301,22 @@ void XI_TableCellDescribe::SetData(int32_t nColIndex, ATTRIBUTES *pAttr, bool bH
     }
 }
 
+namespace
+{
+// Where a picture begins in a cell with `room` to spare: at its start, in its middle ("center") or at its `end`.
+int32_t AlignedOffset(const char *align, const char *end, int32_t room)
+{
+    if (storm::iEquals(align, "center"))
+        return room / 2;
+    return storm::iEquals(align, end) ? room : 0;
+}
+} // namespace
+
 void XI_TableCellDescribe::LoadImageParam(ImgDescribe *pImg, ATTRIBUTES *pA) const
 {
     Assert(pImg && pA);
     const char *pcStr;
-    int32_t nW, nH, nImgAlign;
+    int32_t nW, nH;
 
     if (!pImg->pImage)
     {
@@ -338,22 +349,15 @@ void XI_TableCellDescribe::LoadImageParam(ImgDescribe *pImg, ATTRIBUTES *pA) con
     pImg->offset.x = pImg->offset.y = 0;
     if (pA->GetAttribute("offset"))
         sscanf(pA->GetAttribute("offset"), "%d,%d", &pImg->offset.x, &pImg->offset.y);
+    // Across the cell from its left, down it from its top, unless the script says otherwise.
+    if ((pcStr = pA->GetAttribute("align")) != nullptr)
+        pImg->offset.x += AlignedOffset(pcStr, "right",
+                                        m_pTable->m_anColsWidth[m_nColIndex] - 2 * m_pTable->m_pntSpaceSize.x -
+                                            m_nLeftLineWidth - pImg->pImage->GetWidth());
     if ((pcStr = pA->GetAttribute("valign")) != nullptr)
-    {
-        nImgAlign = ALIGN_TOP;
-        if (storm::iEquals(pcStr, "center"))
-            nImgAlign = PR_ALIGN_CENTER;
-        else if (storm::iEquals(pcStr, "bottom"))
-            nImgAlign = ALIGN_BOTTOM;
-        if (nImgAlign != ALIGN_TOP)
-        {
-            nH = m_pLine->GetLineHeight() - 2 * m_pTable->m_pntSpaceSize.y - m_nTopLineHeight -
-                 pImg->pImage->GetHeight();
-            if (nImgAlign == PR_ALIGN_CENTER)
-                nH /= 2;
-            pImg->offset.y += nH;
-        }
-    }
+        pImg->offset.y += AlignedOffset(pcStr, "bottom",
+                                        m_pLine->GetLineHeight() - 2 * m_pTable->m_pntSpaceSize.y - m_nTopLineHeight -
+                                            pImg->pImage->GetHeight());
 }
 
 CXI_TABLE::CXI_TABLE()
