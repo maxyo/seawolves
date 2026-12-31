@@ -1,10 +1,11 @@
 #pragma once
 
-// The engine's own settings on desktop: what the player says of himself. One JSON object in the per-user settings
-// folder; the games are a file of their own there (game_library.hpp).
+// What the player keeps on desktop: the engine's own settings (what the player says of himself, one JSON object), the
+// list of games (game_library.hpp) and each game's saves and settings (player_folders.hpp).
 
 #include "desktop_folders.hpp"
 #include "game_library.hpp"
+#include "player_folders.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -105,6 +106,50 @@ inline library::Library changeGames(const BaseFolders &base, const std::function
     change(loaded.library);
     library::save(gamesFile(base), loaded.library);
     return std::move(loaded.library);
+}
+
+// The folder below `<base.data>/seawolves` a game's saves are in; its settings are in the folder of that name in
+// `config`.
+inline library::PlayerFolders playerFolders(const BaseFolders &base)
+{
+    return {base.data / kFolderName, {}, {}};
+}
+
+// The player's folders for `game`; the layers are the engine's (installed beside it), not the game's. `knownKey`: the
+// key the list has the game under (library::Game::key), empty when it has none.
+inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &game, const std::string &knownKey = {})
+{
+    if (!game.is_absolute())
+        throw std::invalid_argument("The game folder must be absolute: " + game.string());
+    const auto settingsFile = storage::engineSettingsFile(game);
+    if (!settingsFile)
+        throw std::runtime_error(game.string() + " is not a game folder: it has no engine.ini or start.ini");
+    const auto saves = library::playerFolder(playerFolders(base), knownKey, library::gameKey(game).key);
+    storage::Folders folders{game,
+                             saves / "saves",
+                             base.config / kFolderName / saves.filename(),
+                             {"options", *settingsFile},
+                             cacheFolder(base, library::buildIdentity(game)),
+                             {},
+                             {}};
+    for (const auto *root : {&folders.saves, &folders.settings, &folders.cache})
+        if (storage::inside(game, *root) || storage::inside(*root, game))
+            throw std::runtime_error("The player's folder " + root->string() + " and the game folder " + game.string() +
+                                     " overlap: the engine never writes into the game folder");
+    return folders;
+}
+
+// Puts `game` in the list as the one started last, and its key in its folder and the list: a game whose key changes
+// keeps its saves.
+inline void rememberStart(const BaseFolders &base, const fs::path &game,
+                          const std::function<void(const std::string &)> &warn)
+{
+    const auto key = library::gameKey(game).key;
+    changeGames(base, [&](library::Library &games) {
+        putLast(games, game);
+        auto &entry = *library::find(games, game);
+        entry.key = library::keepPlayerFolder(playerFolders(base), entry.key, key, warn);
+    });
 }
 
 struct SetAside

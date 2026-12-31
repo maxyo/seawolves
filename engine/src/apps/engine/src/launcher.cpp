@@ -102,7 +102,7 @@ void AddSteam(std::vector<fs::path> &found, const fs::path &steam, const Log &lo
     std::string list;
     try
     {
-        list = desktop::detail::fileText(steam / "steamapps" / "libraryfolders.vdf");
+        list = library::detail::fileText(steam / "steamapps" / "libraryfolders.vdf");
     }
     catch (const fs::filesystem_error &error)
     {
@@ -131,20 +131,6 @@ const char *KindName(Place::Kind kind)
         return "steam";
     case Place::Kind::Disk:
         return "disk";
-    }
-    return "";
-}
-
-const char *RefusalName(library::Refusal refusal)
-{
-    switch (refusal)
-    {
-    case library::Refusal::Missing:
-        return "missing";
-    case library::Refusal::Unreadable:
-        return "unreadable";
-    case library::Refusal::NotGame:
-        return "not_game";
     }
     return "";
 }
@@ -350,7 +336,7 @@ void Launcher::Add(const fs::path &folder)
     catch (const library::NotPlayable &error)
     {
         log_(Level::Error, std::string("Not connected: ") + error.what());
-        Say(std::string("folder_") + RefusalName(error.refusal), jni_text::IsUtf8(shown) ? shown : std::string());
+        Say(std::string("folder_") + refusalName(error.refusal), jni_text::IsUtf8(shown) ? shown : std::string());
     }
 }
 
@@ -368,11 +354,11 @@ void Launcher::Remove(const library::Game &game)
     builds_.Add([this, folder, others](const std::atomic<bool> &) -> Worker::Result {
         try
         {
-            const auto build = desktop::buildIdentity(folder);
+            const auto build = library::buildIdentity(folder);
             for (const auto &other : others)
             {
                 std::error_code away; // an entry whose disk is away has no build to compare
-                if (fs::exists(other, away) && desktop::buildIdentity(other) == build)
+                if (fs::exists(other, away) && library::buildIdentity(other) == build)
                     return {};
             }
             fs::remove_all(desktop::cacheFolder(base_, build));
@@ -394,12 +380,12 @@ void Launcher::Play()
     if (!game)
         return;
     starting_ = true;
-    builds_.Add([this, folder = game->folder](const std::atomic<bool> &) -> Worker::Result {
+    builds_.Add([this, folder = game->folder, key = game->key](const std::atomic<bool> &) -> Worker::Result {
         std::string failure;
         try
         {
             library::describe(folder);
-            desktop::gameFolders(base_, folder);
+            desktop::gameFolders(base_, folder, key);
         }
         catch (const std::exception &error)
         {
@@ -554,7 +540,7 @@ std::string Launcher::State(const std::string &system_language) const
                  {"name", Shown(seen.refusal ? game.title : seen.description.title, game.folder)},
                  {"version", seen.refusal ? game.version : seen.description.version},
                  {"place", library::utf8Text(game.folder)},
-                 {"problem", seen.refusal ? RefusalName(*seen.refusal) : ""},
+                 {"problem", seen.refusal ? library::refusalName(*seen.refusal) : ""},
                  {"selected", game.folder == selected_}};
         if (game.bytes)
             row["bytes"] = *game.bytes;

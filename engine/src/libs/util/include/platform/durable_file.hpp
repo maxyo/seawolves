@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <chrono>
 #include <filesystem>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -120,6 +121,19 @@ inline void syncDirectory([[maybe_unused]] const fs::path &directory)
         ::close(fd);
     }
 #endif
+}
+
+// The file's whole new contents, written beside it and renamed: a full disk, a kill or a power cut leaves the old file
+// whole. Throws. Two writers at once need a FileLock.
+inline void replace(const fs::path &file, std::string_view data)
+{
+    auto temporary = file;
+    temporary += ".storm-tmp";
+    std::string error;
+    if (!write(temporary, data, error))
+        throw std::runtime_error(temporary.string() + ": " + error);
+    fs::rename(temporary, file);
+    syncDirectory(file.parent_path());
 }
 
 // Held by one process (and one object in it) at a time; the others wait. `path` is a file of its own, made here and

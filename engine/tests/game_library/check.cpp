@@ -1,9 +1,12 @@
+#include "platform/app_games.hpp"
 #include "platform/game_library.hpp"
 
 #include <catch2/catch.hpp>
 
 #include <fstream>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 using namespace storm::library;
@@ -114,7 +117,7 @@ TEST_CASE("game_library.failed_write")
 TEST_CASE("game_library.damaged")
 {
     const auto file = scratch("damaged") / "games.json";
-    const auto text = [](const fs::path &path) { return storm::desktop::detail::fileText(path); };
+    const auto text = [](const fs::path &path) { return storm::library::detail::fileText(path); };
     put(file, "first {");
     put(file.string() + ".damaged", "earlier {");
     const auto loaded = load(file, FolderKind::Absolute);
@@ -135,6 +138,8 @@ TEST_CASE("game_library.untrusted")
          {"", "[]", "{}", R"({"format": 2, "games": []})", R"({"format": 1})", R"({"format": 1, "games": {}})",
           R"({"format": 1, "games": [5]})", R"({"format": 1, "games": [{"folder": "/a", "title": "", "version": 1}]})",
           R"({"format": 1, "games": [{"folder": "/a", "title": "", "version": "", "bytes": -1}]})",
+          R"({"format": 1, "games": [{"folder": "/a", "title": "", "version": "", "key": "../x"}]})",
+          R"({"format": 1, "games": [{"folder": "/a", "title": "", "version": "", "build": "0123456789ABCDEF"}]})",
           R"({"format": 1, "games": [], "last": "/a"})", R"({"format": 1, "games": [], "last": 1})",
           R"({"format": 1, "games": [{"folder": "/a", "title": "", "version": ""},
                                      {"folder": "/a", "title": "", "version": ""}]})"})
@@ -148,9 +153,15 @@ TEST_CASE("game_library.untrusted")
         INFO(folder);
         REQUIRE(!refused(listed(folder)).empty());
     }
-    // Names below the application's folder of games: nothing that leads elsewhere.
-    REQUIRE(refused(listed("one"), FolderKind::Name).empty());
-    for (const char *folder : {"", ".", "..", "/data", "a/b", "../saves", "a\\\\b"})
+    // The application's own folders of games: nothing that leads elsewhere.
+    for (const char *folder : {"game", "game-0123456789abcdef", "game-0123456789abcdef-12"})
+    {
+        INFO(folder);
+        REQUIRE(refused(listed(folder), FolderKind::Name).empty());
+    }
+    for (const char *folder :
+         {"", ".", "..", "/data", "a/b", "../saves", "one", "game-", "game2", "game-0123456789abcde",
+          "game-0123456789abcdef-", "game-0123456789abcdef/..", "game-0123456789abcdef-1/a"})
     {
         INFO(folder);
         REQUIRE(!refused(listed(folder), FolderKind::Name).empty());
@@ -201,4 +212,169 @@ TEST_CASE("game_library.bytes")
     REQUIRE(folderBytes(root / "game", stop) == 8);
     stop = true;
     REQUIRE(!folderBytes(root / "game", stop));
+}
+
+namespace
+{
+struct App
+{
+    explicit App(const std::string &name) : root(scratch(name)), games{root / "storm", root / "external"}
+    {
+        fs::create_directories(games.root);
+    }
+    fs::path root;
+    AppGames games;
+    std::vector<std::string> warnings;
+    Warn warn = [this](const std::string &line) { warnings.push_back(line); };
+
+    std::string read(const char *file) const
+    {
+        return storm::library::detail::fileText(games.user / file);
+    }
+    // What the import does: the copy gets its name and its place.
+    std::string add(const std::string &title, const std::string &script = "")
+    {
+        game(root / "copy", title);
+        put(root / "copy/Program/main.c", script);
+        const auto name = admission(games, root / "copy").name;
+        fs::rename(root / "copy", games.root / name);
+        refresh(games, warn, name);
+        return name;
+    }
+};
+} // namespace
+
+// The one game of the versions without a list keeps its folder and its saves; the next ones get their own.
+TEST_CASE("game_library.app_former_game")
+{
+    App app("former");
+    game(app.games.root / "game", "First");
+    put(app.games.user / "SaveData/player/one", "save");
+    const auto library = refresh(app.games, app.warn);
+    REQUIRE((library.games.size() == 1 && library.last == "game" && library.games[0].title == "First"));
+    const auto first = selected(app.games);
+    REQUIRE((first && first->game == app.games.root / "game" && first->player == app.games.user && !first->former));
+    REQUIRE(first->build == buildIdentity(app.games.root / "game"));
+
+    const auto name = app.add("Second");
+    REQUIRE(isAppGame(name));
+    const auto second = selected(app.games);
+    REQUIRE((second->game == app.games.root / name && second->player.parent_path() == app.games.user / "games"));
+    REQUIRE((second->former && second->former->first == app.games.user / "SaveData"));
+    select(app.games, "game");
+    REQUIRE(selected(app.games)->player == app.games.user);
+    REQUIRE_THROWS(select(app.games, "game-0123456789abcdef"));
+    REQUIRE(app.read("SaveData/player/one") == "save");
+    REQUIRE(app.warnings.empty());
+
+    // The first game taken away and put back finds its saves again, now below another name.
+    forget(app.games, "game");
+    fs::remove_all(app.games.root / "game");
+    REQUIRE(app.add("First") != "game");
+    REQUIRE(selected(app.games)->player == app.games.user);
+}
+
+TEST_CASE("game_library.app_new")
+{
+    App app("new");
+    REQUIRE(!selected(app.games));
+    app.add("First");
+    const auto first = selected(app.games);
+    REQUIRE(first->player == app.games.user); // the folder is the first game's that asks
+    app.add("Second");
+    REQUIRE(!selected(app.games)->former); // it had no saves of another game
+}
+
+TEST_CASE("game_library.app_admission")
+{
+    App app("admission");
+    const auto one = app.add("Game", "one"), two = app.add("Game", "two");
+    REQUIRE((two == one + "-2" && app.add("Game", "three") == one + "-3"));
+    // The same game, whatever its version: the same saves.
+    const auto third = selected(app.games)->player;
+    select(app.games, one);
+    REQUIRE(selected(app.games)->player == third);
+
+    fs::copy(app.games.root / two, app.root / "again", fs::copy_options::recursive);
+    const auto again = admission(app.games, app.root / "again");
+    REQUIRE((again.name.empty() && again.same == two));
+
+    // A folder that is there without an entry is not written over, and a cut short removal leaves the game listed.
+    forget(app.games, two);
+    REQUIRE(admission(app.games, app.root / "again").name == one + "-4");
+    REQUIRE(refresh(app.games, app.warn).games.size() == 3);
+}
+
+TEST_CASE("game_library.app_removal")
+{
+    App app("removal");
+    const auto one = app.add("One"), two = app.add("Two");
+    const auto build = selected(app.games)->build;
+    const auto player = selected(app.games)->player;
+    put(player / "SaveData/player/save", "save");
+    const auto removed = forget(app.games, two);
+    REQUIRE((removed.build == build && removed.library.last == one && removed.library.games.size() == 1));
+    fs::remove_all(app.games.root / two);
+    app.add("Two");
+    REQUIRE((selected(app.games)->player == player && fs::exists(player / "SaveData/player/save")));
+
+    // The files of another folder that are the same build still need its caches.
+    fs::copy(app.games.root / one, app.games.root / (one + "-2"), fs::copy_options::recursive);
+    refresh(app.games, app.warn);
+    REQUIRE(forget(app.games, one).build.empty());
+}
+
+TEST_CASE("game_library.app_damaged_list")
+{
+    App app("damaged-list");
+    game(app.games.root / "game", "First");
+    refresh(app.games, app.warn);
+    const auto second = app.add("Second");
+    const auto player = selected(app.games)->player;
+    put(app.games.list(), "{");
+    REQUIRE_THROWS(selected(app.games));
+    REQUIRE_THROWS(select(app.games, "game"));
+
+    // Without the storage nothing is written.
+    REQUIRE(refresh({app.games.user, {}}, app.warn).games.empty());
+    REQUIRE(app.read("games.json") == "{");
+
+    const auto library = refresh(app.games, app.warn);
+    REQUIRE((library.games.size() == 2 && library.last == "game"));
+    REQUIRE(app.read("games.json.damaged") == "{");
+    REQUIRE(selected(app.games)->player == app.games.user);
+    select(app.games, second);
+    REQUIRE(selected(app.games)->player == player);
+}
+
+TEST_CASE("game_library.app_storage_away")
+{
+    App app("away");
+    game(app.games.root / "game", "First");
+    refresh(app.games, app.warn);
+    const auto list = app.read("games.json");
+    REQUIRE(refresh({app.games.user, app.root / "nowhere"}, app.warn).games.size() == 1);
+    REQUIRE(app.read("games.json") == list);
+}
+
+// Scripts that change between two starts: the title that keys the saves too.
+TEST_CASE("game_library.app_key_change")
+{
+    App app("key");
+    app.add("First");
+    const auto name = app.add("");
+    const auto player = selected(app.games)->player;
+    const auto build = selected(app.games)->build;
+    game(app.games.root / name, "Named");
+    const auto library = prepare(app.games, name, app.warn);
+    REQUIRE((library.games[1].title == "Named" && library.games[1].build != build));
+    REQUIRE(selected(app.games)->player == player);
+    // Without its entry too: its folder names both keys.
+    forget(app.games, name);
+    refresh(app.games, app.warn, name);
+    REQUIRE(selected(app.games)->player == player);
+    REQUIRE(app.warnings.empty());
+
+    fs::remove_all(app.games.root / name / "Program");
+    REQUIRE_THROWS_AS(prepare(app.games, name, app.warn), NotPlayable);
 }

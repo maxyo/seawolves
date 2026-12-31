@@ -142,8 +142,10 @@ start-up (`src/libs/util/include/platform/storage.hpp`); the file service refuse
 scripts show (`VERSION_NUMBER1` in `PROGRAM/_LSC_on_off.h`), so an update or a script mod keeps the saves and two
 games of the series never share them; whether an old save still loads is the game scripts' business. `<build>` keys
 one exact build, a hash of its whole PROGRAM folder, so caches are never shared between builds. Scripts that name no
-title get `<build>` for their saves too, with a warning in the log (`platform/desktop_folders.hpp`). A game moved
-elsewhere keeps both. The XDG variables default to `~/.config`, `~/.local/share`, `~/.cache` and `~/.local/state`.
+title get `<build>` for their saves too, with a warning in the log (`platform/game_identity.hpp`). A game moved
+elsewhere keeps both. A game's title can change under it too (a patch, a game without one that is updated), so its
+folder below `seawolves/` lists in the file `keys` every key it has had, and the list of games keeps the last one: the
+folder found by either stays the game's (`platform/player_folders.hpp`). The XDG variables default to `~/.config`, `~/.local/share`, `~/.cache` and `~/.local/state`.
 `engine --game <folder> --folders` prints the folders and exits.
 A layer's `manifest.json` (written by its packager) lists its files: the engine indexes a layer from it and reads a
 file of it only when the file is opened (`platform/layer_files.hpp`), so nothing of a layer lives in the cache.

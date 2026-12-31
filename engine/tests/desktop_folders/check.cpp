@@ -4,11 +4,14 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <vector>
 
 #include <catch2/catch.hpp>
 
 namespace fs = std::filesystem;
 using namespace storm::desktop;
+using storm::library::buildIdentity;
+using storm::library::gameKey;
 
 namespace
 {
@@ -238,4 +241,56 @@ TEST_CASE("desktop_folders.player")
         put(file, bad);
         REQUIRE(failure([&] { playerSettings(file); }).find("not an app id") != std::string::npos);
     }
+}
+
+// A game whose key changes keeps its saves and settings.
+TEST_CASE("desktop_folders.key_change")
+{
+    const auto root = fs::temp_directory_path() / "desktop-key-change";
+    fs::remove_all(root);
+    const auto folders = base({{"HOME", (root / "home").string()}});
+    std::vector<std::string> warnings;
+    const auto start = [&](const fs::path &game) {
+        auto list = loadGames(folders).library;
+        const auto *entry = storm::library::find(list, game);
+        const auto found = gameFolders(folders, game, entry ? entry->key : "");
+        rememberStart(folders, game, [&](const std::string &line) { warnings.push_back(line); });
+        return found;
+    };
+    const auto one = root / "games/one";
+    game(one, "");
+    const auto untitled = start(one);
+    put(one / "PROGRAM/seadogs.c", "void Main() { Updated(); }\n");
+    const auto updated = start(one);
+    REQUIRE((updated.saves == untitled.saves && updated.settings == untitled.settings));
+    REQUIRE(updated.cache != untitled.cache);
+    game(one, "Sea Game");
+    REQUIRE(start(one).saves == untitled.saves);
+    REQUIRE(warnings.empty());
+
+    // Its folder says so itself: another copy, and this one after the list is lost, have the same saves.
+    game(root / "games/copy", "Sea Game");
+    REQUIRE(start(root / "games/copy").saves == untitled.saves);
+    fs::remove(folders.config / "seawolves/games.json");
+    REQUIRE(start(one).saves == untitled.saves);
+
+    // A key that is another game's already: each keeps its own.
+    const auto two = root / "games/two";
+    game(two, "Another Game");
+    const auto other = start(two);
+    REQUIRE(other.saves != untitled.saves);
+    game(two, "Sea Game");
+    REQUIRE(start(two).saves == other.saves);
+    REQUIRE(warnings.size() == 1);
+    REQUIRE(start(two).saves == other.saves); // and at the next start
+    REQUIRE(start(one).saves == untitled.saves);
+
+    // A damaged file of keys stops nothing: the folder's name is a key too.
+    warnings.clear();
+    game(two, "Another Game");
+    const auto keys = storm::library::keysFile(other.saves.parent_path());
+    put(keys, "{");
+    REQUIRE(start(two).saves == other.saves);
+    REQUIRE(warnings.size() == 1);
+    REQUIRE(storm::library::readKeys(other.saves.parent_path())->keys.size() == 1);
 }

@@ -3,8 +3,8 @@
 // The games the player has connected: a list kept in one JSON file, read by the launcher of every platform. The list
 // only names folders; what a folder holds is asked of the folder (describe). engine/README.md, "Where files live".
 
-#include "desktop_folders.hpp"
 #include "durable_file.hpp"
+#include "game_identity.hpp"
 #include "game_texts.hpp"
 #include "jni_text.hpp"
 #include "storage.hpp"
@@ -33,7 +33,7 @@ namespace fs = std::filesystem;
 enum class FolderKind
 {
     Absolute, // the player's own folder, wherever it is
-    Name,     // a folder directly in the application's folder of games: a list can never lead out of it
+    Name,     // one of the application's own folders of games (isAppGame): a list can never lead to anything else
 };
 
 struct Game
@@ -43,6 +43,8 @@ struct Game
     std::string title; // empty: the game names none
     std::string version;
     std::optional<uint64_t> bytes; // none: not counted yet
+    std::string key;               // gameKey when it was last started or added; empty: never. player_folders.hpp
+    std::string build;             // buildIdentity, of the application's own games; empty: not read
 };
 
 struct Library
@@ -58,18 +60,35 @@ inline Game *find(Library &library, const fs::path &folder)
     return found == library.games.end() ? nullptr : &*found;
 }
 
-inline bool validFolder(const fs::path &folder, FolderKind kind)
-{
-    if (kind == FolderKind::Absolute)
-        return folder.is_absolute() && folder == folder.lexically_normal();
-    const auto name = folder.u8string();
-    return !name.empty() && name != u8"." && name != u8".." && name.find_first_of(u8"/\\") == name.npos;
-}
-
 inline std::string utf8Text(const fs::path &path)
 {
     const auto text = path.u8string();
     return {text.begin(), text.end()};
+}
+
+// The folder names an application that copies games into its own storage gives them: "game" (the one of its versions
+// with a single game), "game-<key>", "game-<key>-2" and on.
+inline constexpr std::string_view kAppGame = "game";
+
+inline bool isAppGame(std::string_view name)
+{
+    if (!name.starts_with(kAppGame))
+        return false;
+    name.remove_prefix(kAppGame.size());
+    if (name.empty())
+        return true;
+    if (name[0] != '-' || !isIdentity(name.substr(1, 16)))
+        return false;
+    name.remove_prefix(17);
+    return name.empty() || (name.size() > 1 && name.size() < 8 && name[0] == '-' &&
+                            name.find_first_not_of("0123456789", 1) == name.npos);
+}
+
+inline bool validFolder(const fs::path &folder, FolderKind kind)
+{
+    if (kind == FolderKind::Absolute)
+        return folder.is_absolute() && folder == folder.lexically_normal();
+    return isAppGame(utf8Text(folder));
 }
 
 inline constexpr int kFormat = 1;
@@ -110,6 +129,12 @@ inline Library parse(std::string_view text, FolderKind kind)
                 check(bytes->is_number_unsigned(), "a size is not a number of bytes");
                 game.bytes = bytes->get<uint64_t>();
             }
+            for (const auto &[name, value] : {std::pair("key", &game.key), std::pair("build", &game.build)})
+                if (const auto identity = entry.find(name); identity != entry.end())
+                {
+                    *value = identity->get<std::string>();
+                    check(isIdentity(*value), "a key or a build is not one");
+                }
             library.games.push_back(std::move(game));
         }
         if (const auto last = json.find("last"); last != json.end())
@@ -133,6 +158,10 @@ inline std::string serialised(const Library &library)
         nlohmann::json entry{{"folder", utf8Text(game.folder)}, {"title", game.title}, {"version", game.version}};
         if (game.bytes)
             entry["bytes"] = *game.bytes;
+        if (!game.key.empty())
+            entry["key"] = game.key;
+        if (!game.build.empty())
+            entry["build"] = game.build;
         games.push_back(std::move(entry));
     }
     nlohmann::json json{{"format", kFormat}, {"games", std::move(games)}};
@@ -141,17 +170,10 @@ inline std::string serialised(const Library &library)
     return json.dump(2) + '\n';
 }
 
-// Written beside the file and renamed: a full disk, a kill or a power cut leaves the old list whole. A list that
-// several processes change is saved under its Lock.
+// A list that several processes change is saved under its Lock.
 inline void save(const fs::path &file, const Library &library)
 {
-    auto temporary = file;
-    temporary += ".storm-tmp";
-    std::string error;
-    if (!durable::write(temporary, serialised(library), error))
-        throw std::runtime_error(temporary.string() + ": " + error);
-    fs::rename(temporary, file);
-    durable::syncDirectory(file.parent_path());
+    durable::replace(file, serialised(library));
 }
 
 // Held from the reading of a list to its saving, so that no change of another process is lost between the two.
@@ -218,6 +240,21 @@ enum class Refusal
     NotGame,
 };
 
+// What the launcher screen calls it (a game's `problem`).
+inline const char *refusalName(Refusal refusal)
+{
+    switch (refusal)
+    {
+    case Refusal::Missing:
+        return "missing";
+    case Refusal::Unreadable:
+        return "unreadable";
+    case Refusal::NotGame:
+        return "not_game";
+    }
+    return "";
+}
+
 struct NotPlayable : std::runtime_error
 {
     NotPlayable(Refusal why, const std::string &what) : std::runtime_error(what), refusal(why)
@@ -251,10 +288,10 @@ inline Description describe(const fs::path &folder)
         const auto resource = directory("resource");
         if (!storage::engineSettingsFile(folder))
             throw NotPlayable(Refusal::NotGame, folder.string() + " has no engine settings file");
-        const auto title = desktop::gameTitle(folder);
+        const auto title = gameTitle(folder);
         const auto ini = storage::contained(resource, fs::path("ini") / "texts" / "language.ini");
         return {game_texts::utf8(title.title), game_texts::utf8(title.version),
-                game_texts::defaultLanguage(desktop::detail::fileText(ini))};
+                game_texts::defaultLanguage(detail::fileText(ini))};
     }
     catch (const fs::filesystem_error &error)
     {
@@ -267,7 +304,7 @@ inline Game &put(Library &library, const fs::path &folder, const Description &de
 {
     auto *game = find(library, folder);
     if (!game)
-        game = &library.games.emplace_back(Game{folder, {}, {}, {}});
+        game = &library.games.emplace_back(Game{folder, {}, {}, {}, {}, {}});
     game->title = description.title;
     game->version = description.version;
     return *game;

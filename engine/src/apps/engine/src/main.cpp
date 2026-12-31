@@ -512,18 +512,19 @@ storm::desktop::BaseFolders PlayerFolders()
 storm::storage::Folders DesktopFolders(const CommandLine &command)
 {
     const auto base = PlayerFolders();
+    auto games = storm::desktop::loadGames(base);
     auto game = command.game;
     if (game.empty())
     {
-        auto games = storm::desktop::loadGames(base);
         if (!games.damaged.empty())
             throw std::runtime_error("The list of games is damaged: " + games.damaged);
-        game = std::move(games.library.last);
+        game = games.library.last;
     }
     if (game.empty())
         throw std::runtime_error("No game folder: name one with --game <the folder of your game>");
     game = std::filesystem::canonical(game);
-    auto folders = storm::desktop::gameFolders(base, game);
+    const auto *entry = storm::library::find(games.library, game);
+    auto folders = storm::desktop::gameFolders(base, game, entry ? entry->key : std::string());
     // The layers the engine's build installed beside it; one without its manifest throws: the installation is
     // incomplete.
     const auto installed = EngineFolder() / "layers";
@@ -545,8 +546,8 @@ void RememberGame(const std::filesystem::path &game)
 {
     try
     {
-        storm::desktop::changeGames(PlayerFolders(),
-                                    [&](storm::library::Library &games) { storm::desktop::putLast(games, game); });
+        storm::desktop::rememberStart(PlayerFolders(), game,
+                                      [](const std::string &line) { spdlog::warn("{}", line); });
     }
     catch (const std::exception &error)
     {
@@ -648,7 +649,7 @@ bool PrepareGame([[maybe_unused]] const CommandLine &command)
         std::filesystem::current_path(folders.game);
         spdlog::info("Game folder {}; saves {}, settings {}, cache {}", folders.game.string(), folders.saves.string(),
                      folders.settings.string(), folders.cache.string());
-        if (storm::desktop::gameKey(folders.game).title.empty())
+        if (storm::library::gameKey(folders.game).title.empty())
             spdlog::warn("The game's scripts name no title (VERSION_NUMBER1 in PROGRAM/_LSC_on_off.h): its saves and "
                          "settings are kept for this exact build and are not found by another version");
         storm::storage::select(std::move(folders));
