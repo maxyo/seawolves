@@ -8,21 +8,22 @@
 // at once and keeps it with BTN_GRAPHICS_APPLY. Not offered: the keyboard, the rest of the preview (the
 // application's graphics settings), the game's HUD and its hints (the touch HUD replaces them). Implements contracts/settings.c.
 
-#define TOUCH_CL_SETTINGS_ROWS 30
+#define TOUCH_CL_SETTINGS_ROWS 32
 string TouchClSettings_Node[TOUCH_CL_SETTINGS_ROWS] = {
-	"NAVAL_COMBAT", "BEST_COURSE", "WORLDMAP_ICONS", "PROMO_CONTENT_CHECKBOX", "QUESTMARK_CHECKBOX",
+	"NAVAL_COMBAT", "BEST_COURSE", "WORLDMAP_ICONS", "PROMO_CONTENT_CHECKBOX",
+	"RANGEFINDER_CHECKBOX", "AUTO_LANTERN_CHECKBOX", "QUESTMARK_CHECKBOX",
 	"CHAR_STRING_CHECKBOX", "SHIPMARKS", "TARGET", "MAP_LABELS", "TUTORIAL_CHECKBOX", "LOC_MOUSE_SENSITIVITY_SLIDE",
 	"INVERT_MOUSE_CHECKBOX", "MUSIC_SLIDE", "SOUND_SLIDE", "DIALOG_SLIDE", "ISLAND_FOLIAGE_DENSITY_SLIDE",
 	"AUTOSAVE_RANK", "AUTOSAVE_PERK", "AUTOSAVE_LANDTOSEA", "AUTOSAVE_MAPTOSEA", "AUTOSAVE_MAP",
 	"AUTOSAVE_MOOR", "AUTOSAVE_BEFOREBOARDING", "AUTOSAVE_AFTERBOARDING", "AUTOSAVE_FORT",
 	"AUTOSAVE_TAVERNREST", "AUTOSAVE_BROTHELREST", "AUTOSAVE_LOVE", "AUTOSAVE_QUESTRECORD", "QUICKSAVES"};
 string TouchClSettings_Group[TOUCH_CL_SETTINGS_ROWS] = {
-	"sea", "sea", "sea", "sea", "marks", "marks", "marks", "marks", "marks", "marks", "camera", "camera",
+	"sea", "sea", "sea", "sea", "sea", "sea", "marks", "marks", "marks", "marks", "marks", "marks", "camera", "camera",
 	"sound", "sound", "sound", "graphics", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves",
 	"autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves", "autosaves"};
 // The caption: "" the switch's own, "<node>:<k>" row k of the page's caption list, else a caption node.
 string TouchClSettings_Caption[TOUCH_CL_SETTINGS_ROWS] = {
-	"TITLES_STR_ACCESSIBILITY:1", "TITLES_STR_ACCESSIBILITY:4", "TITLES_STR_ACCESSIBILITY:6", "", "", "",
+	"TITLES_STR_ACCESSIBILITY:1", "TITLES_STR_ACCESSIBILITY:4", "TITLES_STR_ACCESSIBILITY:6", "", "", "", "", "",
 	"TITLES_STR_INTERFACE:8", "TITLES_STR_INTERFACE:10", "TITLES_STR_INTERFACE:12", "", "", "",
 	"TITLES_STR_AUDIO:1", "TITLES_STR_AUDIO:2", "TITLES_STR_AUDIO:3",
 	"ISLAND_FOLIAGE_DENSITY_TITLE", "TITLES_STR_OTHER:1", "TITLES_STR_OTHER:2", "TITLES_STR_OTHER:3", "TITLES_STR_OTHER:4",
