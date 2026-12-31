@@ -5,10 +5,16 @@
 **Русский**
 
 - Значки интерфейса стали проще: те же рисунки, но плоские, без фасок и бликов.
+- «Каждому своё»: за кораблём снова остаётся пенный след на воде; серые полосы, которые тянулись от носа и кормы и дёргались
+  вместе с корпусом, убраны.
+- Исправлен возможный вылет при смене качества графики в море.
 
 **English**
 
 - The interface icons are plainer: the same drawings, flat, without bevels and highlights.
+- To Each His Own: a ship leaves a trail of foam on the water again; the grey streaks that ran from its bow and stern and
+  jerked along with the hull are gone.
+- Fixed a possible crash when the graphics quality is changed at sea.
 
 ## 1.0.0-beta.1 — 2026-12-28
 

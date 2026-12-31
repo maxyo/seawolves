@@ -59,48 +59,6 @@
   "characters_wetness_roughness": 0.45,
   "characters_wetness_edge": 0.15,
 
-  "fft_ship_waves_enabled": true,
-  "fft_ship_foam_enabled": true,
-  "fft_ship_wave_height": 1.5,
-  "fft_ship_foam_strength": 1.8,
-  "fft_ship_foam_bow_strength": 1.0,
-  "fft_ship_foam_bow_width": 0.8,
-  "fft_ship_foam_bow_decay": 2.5,
-  "fft_ship_foam_stern_strength": 0.7,
-  "fft_ship_foam_stern_width": 0.8,
-  "fft_ship_foam_stern_decay": 1.6,
-  "fft_ship_foam_keel_strength": 0.3,
-  "fft_ship_foam_contact_strength": 0.2,
-  "fft_ship_foam_radius": 0.5,
-  "fft_ship_foam_crest_threshold": 0.06,
-  "fft_object_foam_texture_scale": 12.0,
-  "fft_ship_wake": {
-    "bow": {
-      "enabled": true, "minimumSpeed": 1.0, "slowSpeed": 6.0, "fastSpeed": 12.0, "offset": 1.0, "thickness": 1.4,
-      "slow": {"height": 0.45, "width": 2.0, "length": 10.0, "angle": 40.0, "decay": 1.8, "hullFollow": 0.0,
-               "tailWidth": 1.6, "offset": 0.3, "hullLength": 0.25},
-      "fast": {"height": 0.5, "width": 1.8, "length": 16.0, "angle": 36.0, "decay": 0.8, "hullFollow": 0.5,
-               "tailWidth": 2.0, "offset": -0.6, "hullLength": 0.6}
-    },
-    "stern": {
-      "enabled": true, "minimumSpeed": 0.4, "slowSpeed": 3.5, "fastSpeed": 11.0, "offset": 0.0, "thickness": 5.0,
-      "slow": {"height": 0.4, "width": 0.4, "length": 14.0, "angle": 30.0, "decay": 3.5, "hullFollow": 0.0,
-               "tailWidth": 1.0, "offset": 1.2, "hullLength": 1.0},
-      "fast": {"height": 0.45, "width": 0.6, "length": 24.0, "angle": 19.5, "decay": 1.6, "hullFollow": 0.0,
-               "tailWidth": 1.1, "offset": 0.0, "hullLength": 1.0}
-    },
-    "keel": {
-      "enabled": true, "minimumSpeed": 1.0, "slowSpeed": 6.0, "fastSpeed": 14.0, "offset": 3.0, "thickness": 0.8,
-      "slow": {"height": 0.2, "width": 7.0, "length": 12.0, "angle": 4.0, "decay": 1.0, "hullFollow": 0.0,
-               "tailWidth": 1.3, "offset": 0.0, "hullLength": 1.0},
-      "fast": {"height": 0.2, "width": 2.5, "length": 28.0, "angle": 15.0, "decay": 0.9, "hullFollow": 0.0,
-               "tailWidth": 3.2, "offset": 0.0, "hullLength": 1.0}
-    },
-    "bowBendStartSpeed": 8.0, "bowBendEndSpeed": 13.0, "bowBendPower": 2.0, "bowTipOffset": 1.0,
-    "bowHullReach": 0.12, "bowFlareStart": 0.3, "bowFlareSmoothing": 1.0, "sternSeparation": 0.3,
-    "keelCrest": 0.25, "keelTrough": 0.35, "keelCrestLength": 0.15, "keelTroughLength": 0.14,
-    "minimumWorldSize": 128.0
-  },
 
   "appearance": {
     "dawn": {
@@ -111,10 +69,7 @@
       "sun_glare_intensity": 4.0, "sun_glare_sharpness": 800.0, "sun_glare_brightness_limit": 64.0,
       "moon_glare_intensity": 3.0, "moon_glare_sharpness": 1500.0, "moon_glare_brightness_limit": 32.0,
       "foam_color": [0.95, 0.95, 0.95], "foam_brightness": 0.9, "foam_roughness": 0.3, "sea_foam_opacity": 0.9,
-      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.5,
-      "ship_foam_fresh_color": [0.75, 0.75, 0.75], "ship_foam_old_color": [0.35, 0.35, 0.35],
-      "ship_foam_brightness": 0.6, "ship_foam_fresh_roughness": 0.5, "ship_foam_old_roughness": 0.0,
-      "ship_foam_opacity": 0.7
+      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.5
     },
     "day": {
       "deep_color": [0.012, 0.1, 0.15], "shallow_color": [0.0, 0.45, 0.4], "water_brightness": 0.6,
@@ -124,10 +79,7 @@
       "sun_glare_intensity": 4.0, "sun_glare_sharpness": 800.0, "sun_glare_brightness_limit": 64.0,
       "moon_glare_intensity": 3.0, "moon_glare_sharpness": 1500.0, "moon_glare_brightness_limit": 32.0,
       "foam_color": [0.95, 0.95, 0.95], "foam_brightness": 0.9, "foam_roughness": 0.3, "sea_foam_opacity": 0.9,
-      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.5,
-      "ship_foam_fresh_color": [0.75, 0.75, 0.75], "ship_foam_old_color": [0.35, 0.35, 0.35],
-      "ship_foam_brightness": 0.6, "ship_foam_fresh_roughness": 0.5, "ship_foam_old_roughness": 0.0,
-      "ship_foam_opacity": 0.7
+      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.5
     },
     "sunset": {
       "deep_color": [0.06, 0.11, 0.155], "shallow_color": [0.0, 0.3, 0.25], "water_brightness": 0.35,
@@ -137,10 +89,7 @@
       "sun_glare_intensity": 5.0, "sun_glare_sharpness": 1500.0, "sun_glare_brightness_limit": 48.0,
       "moon_glare_intensity": 4.0, "moon_glare_sharpness": 1500.0, "moon_glare_brightness_limit": 32.0,
       "foam_color": [1.0, 0.95, 0.9], "foam_brightness": 0.9, "foam_roughness": 0.3, "sea_foam_opacity": 0.6,
-      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.6,
-      "ship_foam_fresh_color": [0.75, 0.72, 0.7], "ship_foam_old_color": [0.35, 0.33, 0.32],
-      "ship_foam_brightness": 0.8, "ship_foam_fresh_roughness": 0.5, "ship_foam_old_roughness": 0.0,
-      "ship_foam_opacity": 0.45
+      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.6
     },
     "night": {
       "deep_color": [0.007, 0.013, 0.021], "shallow_color": [0.0, 0.03, 0.03], "water_brightness": 0.25,
@@ -150,10 +99,7 @@
       "sun_glare_intensity": 5.0, "sun_glare_sharpness": 2000.0, "sun_glare_brightness_limit": 48.0,
       "moon_glare_intensity": 8.0, "moon_glare_sharpness": 1500.0, "moon_glare_brightness_limit": 48.0,
       "foam_color": [0.9, 0.9, 0.95], "foam_brightness": 0.5, "foam_roughness": 0.5, "sea_foam_opacity": 0.12,
-      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.08,
-      "ship_foam_fresh_color": [0.4, 0.4, 0.42], "ship_foam_old_color": [0.18, 0.18, 0.19],
-      "ship_foam_brightness": 1.0, "ship_foam_fresh_roughness": 0.5, "ship_foam_old_roughness": 0.0,
-      "ship_foam_opacity": 0.1
+      "shore_foam_color": [1.0, 1.0, 1.0], "shore_foam_brightness": 0.08
     }
   }
 }

@@ -560,9 +560,10 @@ TEST_CASE("fft sea settings")
     const FftSeaSettings engine = ParseFftSeaSettings(engine_text.str(), engine_report);
     CHECK(engine_report.ok());
     CHECK(engine_report.unknown_keys.empty());
-    CHECK((engine.script_wave_heights && engine.water_follows_light && engine.whitecaps && engine.ship_wake &&
-           engine.caustics && engine.characters_wetness));
+    CHECK((engine.script_wave_heights && engine.water_follows_light && engine.whitecaps && engine.caustics &&
+           engine.characters_wetness));
     CHECK_FALSE(engine.shore_foam);
+    CHECK_FALSE(engine.ship_wake); // its hulls leave the renderer's trail of foam (fx::SeaWakes), no arms of waves
     // The height of the script waves, when the settings ask for it.
     Report scripted;
     CHECK(ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "script_wave_heights": true})", scripted)

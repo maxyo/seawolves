@@ -232,7 +232,8 @@ across the cube's texels rather than in steps of them.
   are and held in that cascade's fourth channel. On such a crest the pixel shader shows the main cascade's foam from
   its first trace instead of above the cutoff, through the same pattern and colour; where a pixel covers many main
   samples, on the share of them it shows on (`ShownOnCrests`), so the far crests stay white.
-- The waves and foam of the ships' hulls, when the settings describe them (`fft_ship_wake`,
+- The waves and foam of the ships' hulls, when a game's settings describe them (the engine's own do not: its hulls leave
+  `fx::SeaWakes`' trail of foam) (`fft_ship_wake`,
   `fft_ship_wave_height`, `fft_ship_foam_*`, the periods' `ship_foam_*`; `ship_wake`), built
   this way: per hull one emitter (`BuildShipWakeEmitter`) of the bow's V, the stern's arms and the keel's wash, each arm's
   shape turning from its slow to its fast one between its speeds in knots and rising from its minimum speed, the
