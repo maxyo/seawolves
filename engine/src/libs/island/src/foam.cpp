@@ -130,7 +130,7 @@ void CoastFoam::BuildBuffers()
     dwBufferVertices = vertices;
 }
 
-bool CoastFoam::UpdateHeights(const SEA_BASE &Sea, SeaHeightField &field)
+bool CoastFoam::UpdateHeights(SEA_BASE &Sea, SeaHeightField &field)
 {
     if (Sea.HeightField(field) && field.cascades <= sea_gpu::kMaxCascades)
         return true;

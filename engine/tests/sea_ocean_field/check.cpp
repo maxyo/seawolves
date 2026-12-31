@@ -3,6 +3,7 @@
 #include "ocean_driver.hpp"
 #include "ocean_field.hpp"
 #include "ocean_foam.hpp"
+#include "ocean_height_field.hpp"
 #include "ocean_shore.hpp"
 #include "scene_shore.hpp"
 #include "sea_patterns.hpp"
@@ -407,6 +408,22 @@ TEST_CASE("while the clock stands the field made last is read on, and the sea go
     for (int frame = 0; frame < 20; frame++)
         driver.Frame(3, 64, storm, 0.5, false);
     CHECK(driver.Current().MeanLevel() == Approx(MapScriptWaves(storm.script).mean_level));
+}
+
+TEST_CASE("the field's readers are told its own layout after the preset changes it")
+{
+    Driver driver;
+    SeaHeightField told;
+    driver.Frame(3, 128, Wind(10.0f), 0.0, true);
+    DescribeField(driver.Current(), told);
+    CHECK((told.cascades == 3 && told.size == 128));
+    // Fewer, smaller cascades, into the same record.
+    driver.Frame(2, 64, Wind(10.0f), 0.0, true);
+    DescribeField(driver.Current(), told);
+    CHECK((told.cascades == 2 && told.size == 64));
+    for (int c = 0; c < told.cascades; ++c)
+        CHECK(told.patch[c] == driver.Current().Layout()[c].patch);
+    CHECK((told.lowest == driver.Current().Lowest() && told.highest == driver.Current().Highest()));
 }
 
 TEST_CASE("the wind's long swell stays out of a location: its water holds its level in a storm's wind")

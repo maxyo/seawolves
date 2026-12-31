@@ -114,10 +114,11 @@ class SEA : public SEA_BASE, private SeaBlockTree
     std::array<int32_t, sea_gpu::kMaxCascades> slopeTextures_{-1, -1, -1};
     int textureCascades_ = 0, textureSize_ = 0;
     // The field a frame uses is chosen after the previous frame's draw (AdvanceField), so the ships and cameras of the
-    // frame's execute stage and its draw read the same field; it is uploaded at the frame's draw (UploadField).
+    // frame's execute stage and its draw read the same field; it is uploaded for the first of the frame's readers
+    // on the GPU (UploadField: HeightField, the sea's draw).
     bool uploadPending_ = false;
     void AdvanceField(float dt);
-    uint64_t UploadField();
+    void UploadField();
     float WindDirection() const;
     float WindSpeed() const;
     static storm::scene_data::FftSeaSettings LoadSettings();
@@ -188,7 +189,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
 
     int32_t iFoamTexture; // the game's foam texture (the hulls' wakes)
 
-    bool HeightField(SeaHeightField &field) const override;
+    bool HeightField(SeaHeightField &field) override;
     float WaveXZ(float x, float z, glm::vec3 *pNormal = nullptr) override;
     void AddWaveSource(const storm::render::EffectsWaveSource &source) override;
     bool DrawsShoreFoam() const override

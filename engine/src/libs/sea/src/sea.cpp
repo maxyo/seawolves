@@ -1,6 +1,7 @@
 #include "loading_transaction.hpp"
 #include "sea.h"
 #include "default_sea.hpp"
+#include "ocean_height_field.hpp"
 #include "ocean_shore.hpp"
 #include "scene_shore.hpp"
 #include "sea_surface_gpu.hpp"
@@ -369,23 +370,20 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
 
 
 // The field WaveXZ below reads, for the coast foam's vertex shader (vs_port_coastfoam.sc): keep the two together.
-bool SEA::HeightField(SeaHeightField &field) const
+bool SEA::HeightField(SeaHeightField &field)
 {
-    if (!driver_.Ready() || fieldTexture_ < 0)
+    if (!driver_.Ready())
         return false;
+    // A reader before the sea's own draw: the texture has to be this field's, in this field's layout.
+    if (uploadPending_)
+        UploadField();
     const storm::sea::ocean::Field &current = driver_.Current();
+    storm::sea::ocean::DescribeField(current, field);
     field.texture = fieldTexture_;
-    field.size = textureSize_;
-    field.cascades = textureCascades_;
-    for (int c = 0; c < textureCascades_; c++)
-        field.patch[c] = current.Layout()[c].patch;
-    field.mean_level = current.MeanLevel();
-    field.lowest = current.Lowest();
-    field.highest = current.Highest();
     field.camera = vCamPos;
     field.reach = fMaxSeaDistance;
-    if (MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade))
-        sea_gpu::main_sampling_registers(0.0, 0.0, textureSize_,
+    if (MainSampled())
+        sea_gpu::main_sampling_registers(0.0, 0.0, field.size,
                                          current.Layout()[storm::sea::ocean::kFftMainCascade].patch,
                                          keys_.fft.main_warp_strength, keys_.fft.main_warp_cell,
                                          field.main_sampling[0], field.main_sampling[1]);
@@ -511,8 +509,8 @@ void SEA::UpdateShore()
 }
 
 // The field drawn this frame to its textures, as the worker packed them in half floats: the samples (the vertex
-// shader's) and each cascade's mean slopes with their levels (the pixel shader's, filtered). Returns the bytes.
-uint64_t SEA::UploadField()
+// shader's) and each cascade's mean slopes with their levels (the pixel shader's, filtered).
+void SEA::UploadField()
 {
     uploadPending_ = false;
     const storm::sea::ocean::Field &field = driver_.Current();
@@ -562,7 +560,7 @@ uint64_t SEA::UploadField()
         }
         bytes += moments.size() * sizeof(uint32_t);
     }
-    return bytes;
+    storm::render::NoteSeaField(driver_.WorkerMs(), driver_.WaitMs(), bytes);
 }
 
 // The grid points of the block this block owns (PrepareIndicesForBlock: [iIFirst, iILast]; the points on an edge
@@ -859,7 +857,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
     if (!driver_.Ready())
         AdvanceField(0.0f);
     if (uploadPending_)
-        storm::render::NoteSeaField(driver_.WorkerMs(), driver_.WaitMs(), UploadField());
+        UploadField();
 
     uint64_t dwTotalRDTSC;
     RDTSC_B(dwTotalRDTSC);

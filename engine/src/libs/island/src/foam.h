@@ -130,6 +130,6 @@ class CoastFoam : public Entity
     void BuildBuffers();
     void ReleaseBuffers();
     // The sea's height field this frame, its frames on the GPU; false (logged) when the sea has none
-    bool UpdateHeights(const SEA_BASE &Sea, SeaHeightField &field);
+    bool UpdateHeights(SEA_BASE &Sea, SeaHeightField &field);
     void DrawStrands(const SeaHeightField &field, const glm::mat4 &mWVP);
 };
