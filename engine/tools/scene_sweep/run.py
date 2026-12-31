@@ -812,7 +812,7 @@ class Shard(threading.Thread):
         listed = subprocess.run([*command, '--folders'], env=environment, capture_output=True, text=True)
         if listed.returncode:
             raise RuntimeError(f'the engine cannot name its folders for {game}: {listed.stderr.strip()}')
-        folders = {name: Path(path) for name, path in json.loads(listed.stdout).items()}
+        folders = {name: Path(path) for name, path in json.loads(listed.stdout).items() if isinstance(path, str)}
         self.configure(folders)
         environment.update(
             DISPLAY=f':{self.display}',
