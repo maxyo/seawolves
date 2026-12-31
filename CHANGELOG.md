@@ -21,6 +21,11 @@
 - Caribbean Legend: на палубе пролога и в бортовых портах видно небо и обычное море. Раньше небо там было чёрным, а
   море — зелёным, жёлтым или лиловым. Свет неба в помещениях теперь считается по облакам самой игры, поэтому в части
   комнат стало немного темнее.
+- Поддержана новая сборка Caribbean Legend (2.0.5). Исправлены вылет в церквях, пещерах и на рассвете и Шарптаун,
+  который не открывался; на месте свет, предметы на улицах, камни пещер и картинки в таблицах.
+- Caribbean Legend: на морском дне у причалов больше нет дыр и пятен цвета неба.
+- Caribbean Legend: дальномер и автоматический фонарь включаются в настройках.
+- Caribbean Legend: урок ускорения времени в прологе проходится кнопкой на экране.
 
 **English**
 
@@ -40,6 +45,12 @@
 - Caribbean Legend: the prologue's deck and the gun ports show the sky and a sea of its own colour. The sky was black
   there, and the sea green, yellow or purple. The sky's light in rooms now comes from the game's own clouds, so some
   rooms are slightly darker.
+- The new build of Caribbean Legend (2.0.5) is supported. Fixed a crash in churches, in caves and at dawn, and
+  Sharptown, which did not open; the lights, the items in the streets, the caves' rocks and the tables' pictures are in
+  place.
+- Caribbean Legend: the sea floor at the piers has no more holes and sky-coloured patches.
+- Caribbean Legend: the rangefinder and the automatic lantern can be switched in the settings.
+- Caribbean Legend: the prologue's lesson of time acceleration can be passed with the button on the screen.
 
 ## 1.0.0-beta.1 — 2026-12-28
 
