@@ -260,11 +260,11 @@ std::array<uint32_t, 2> SunShadows::draw_tiles(shim::Device &device, Casters &ca
     {
         if (!reaches(0.5f * (tile.lo + tile.hi), 0.5f * glm::distance(tile.lo, tile.hi)))
             continue;
-        if (bgfx::isValid(tile.solid))
+        if (tile.solid.count > 0)
         {
             bgfx::setTransform(to_view_world);
             bgfx::setVertexBuffer(0, tiles_vb_);
-            bgfx::setIndexBuffer(tile.solid);
+            bgfx::setIndexBuffer(tiles_ib_, tile.solid.first, tile.solid.count);
             bgfx::setState(fx::Shadows::kCasterState);
             bgfx::submit(view, program);
         }
@@ -279,7 +279,7 @@ std::array<uint32_t, 2> SunShadows::draw_tiles(shim::Device &device, Casters &ca
             bgfx::setTexture(0, casters.sampler(), store->handle);
             bgfx::setTransform(to_view_world);
             bgfx::setVertexBuffer(0, tiles_vb_);
-            bgfx::setIndexBuffer(triangles);
+            bgfx::setIndexBuffer(tiles_ib_, triangles.first, triangles.count);
             bgfx::setState(fx::Shadows::kCasterState);
             bgfx::submit(view, program_cut);
         }
@@ -325,8 +325,7 @@ void SunShadows::build_tiles()
         x0 = std::min(x0, p[0]);
         z0 = std::min(z0, p[2]);
     }
-    // One vertex buffer of the whole place (positions, texture coordinates); per tile the solid triangles and, per
-    // cut-out texture, its own.
+    // Per tile the solid triangles and, per cut-out texture, its own.
     struct Cell
     {
         glm::vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
@@ -373,32 +372,33 @@ void SunShadows::build_tiles()
         .end();
     tiles_vb_ = bgfx::createVertexBuffer(
         bgfx::copy(vertices.data(), static_cast<uint32_t>(vertices.size() * sizeof(Vertex))), layout);
-    tiles_failed_ = !bgfx::isValid(tiles_vb_);
-    auto index_buffer = [this](const std::vector<uint32_t> &indices) {
-        const auto handle = bgfx::createIndexBuffer(
-            bgfx::copy(indices.data(), static_cast<uint32_t>(indices.size() * 4)), BGFX_BUFFER_INDEX32);
-        tiles_failed_ |= !bgfx::isValid(handle);
-        return handle;
+    std::vector<uint32_t> indices;
+    indices.reserve(caster_indices_.size());
+    const auto range = [&indices](const std::vector<uint32_t> &triangles) {
+        const Range at{static_cast<uint32_t>(indices.size()), static_cast<uint32_t>(triangles.size())};
+        indices.insert(indices.end(), triangles.begin(), triangles.end());
+        return at;
     };
-    size_t cut_triangles = 0, bytes = vertices.size() * sizeof(Vertex);
+    size_t cut_triangles = 0;
     for (auto &[key, cell] : cells)
     {
         Tile tile;
         tile.lo = cell.lo;
         tile.hi = cell.hi;
         tile.triangles = static_cast<uint32_t>(cell.solid.size() / 3);
-        bytes += cell.solid.size() * 4;
-        if (!cell.solid.empty())
-            tile.solid = index_buffer(cell.solid);
-        for (const auto &[texture, indices] : cell.cut)
+        tile.solid = range(cell.solid);
+        for (const auto &[texture, triangles] : cell.cut)
         {
-            bytes += indices.size() * 4;
-            tile.cut.push_back({texture, index_buffer(indices)});
-            tile.triangles += static_cast<uint32_t>(indices.size() / 3);
-            cut_triangles += indices.size() / 3;
+            tile.cut.push_back({texture, range(triangles)});
+            tile.triangles += static_cast<uint32_t>(triangles.size() / 3);
+            cut_triangles += triangles.size() / 3;
         }
         tiles_.push_back(std::move(tile));
     }
+    const size_t bytes = vertices.size() * sizeof(Vertex) + indices.size() * sizeof(uint32_t);
+    tiles_ib_ = bgfx::createIndexBuffer(
+        bgfx::copy(indices.data(), static_cast<uint32_t>(indices.size() * sizeof(uint32_t))), BGFX_BUFFER_INDEX32);
+    tiles_failed_ = !bgfx::isValid(tiles_vb_) || !bgfx::isValid(tiles_ib_);
     render::Log().info("effects: sun shadows: {}'s still geometry ({} triangles, {} of them cut out by their texture, "
                        "{} of trees) casts in {} tiles of {:.0f} m: {:.1f} MB, built in {:.0f} ms",
                        casters_name_, caster_indices_.size() / 3, cut_triangles, foliage_.indices.size() / 3,
@@ -408,18 +408,13 @@ void SunShadows::build_tiles()
 
 void SunShadows::destroy_tiles()
 {
-    for (Tile &tile : tiles_)
-    {
-        if (bgfx::isValid(tile.solid))
-            bgfx::destroy(tile.solid);
-        for (auto &[texture, triangles] : tile.cut)
-            if (bgfx::isValid(triangles))
-                bgfx::destroy(triangles);
-    }
     tiles_.clear();
     if (bgfx::isValid(tiles_vb_))
         bgfx::destroy(tiles_vb_);
     tiles_vb_ = BGFX_INVALID_HANDLE;
+    if (bgfx::isValid(tiles_ib_))
+        bgfx::destroy(tiles_ib_);
+    tiles_ib_ = BGFX_INVALID_HANDLE;
 }
 
 void SunShadows::before_frame()

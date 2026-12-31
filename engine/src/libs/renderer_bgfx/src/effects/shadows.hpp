@@ -177,17 +177,23 @@ class SunShadows
     bool active_ = false;   // ... and fx::Shadows::Begin() accepted it
     // The place's still geometry in tiles of kTileSize metres (xz): the tiles the static layer reaches are drawn into
     // it.
+    struct Range
+    {
+        uint32_t first = 0, count = 0; // indices of tiles_ib_
+    };
     struct Tile
     {
         glm::vec3 lo{}, hi{};
-        bgfx::IndexBufferHandle solid = BGFX_INVALID_HANDLE;
-        std::vector<std::pair<shim::TexStorePtr, bgfx::IndexBufferHandle>> cut; // with their texture's holes
+        Range solid;
+        std::vector<std::pair<shim::TexStorePtr, Range>> cut; // with their texture's holes
         uint32_t triangles = 0;
     };
-    bgfx::VertexBufferHandle tiles_vb_ = BGFX_INVALID_HANDLE; // positions and texture coordinates of every tile
+    // One pair of buffers for every tile: a place with trees to its horizon has more tiles than a device has buffers.
+    bgfx::VertexBufferHandle tiles_vb_ = BGFX_INVALID_HANDLE; // positions and texture coordinates
+    bgfx::IndexBufferHandle tiles_ib_ = BGFX_INVALID_HANDLE;
     std::vector<Tile> tiles_;
     bool tiles_dirty_ = false;
-    bool tiles_failed_ = false; // a required VB or (solid/cut) IB failed allocation
+    bool tiles_failed_ = false; // a required buffer failed allocation
     void build_tiles();
     void destroy_tiles();
     uint64_t drawn_cut_signature_ = 0; // cut_signature() the static layer was drawn with

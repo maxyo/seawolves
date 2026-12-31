@@ -590,6 +590,40 @@ int main()
                            sun_shadows.totals().dynamic_frames == before.dynamic_frames,
                        off == 0 ? "fx_shadows=0: neither layer is drawn" : "Низкая: neither layer is drawn");
             }
+            // A place whose still geometry lies in more tiles than a device has buffers (trees to the horizon): its
+            // plate still shades.
+            {
+                std::vector<glm::vec3> spread = positions;
+                std::vector<uint32_t> triangles = indices;
+                for (int z = 0; z < 100; ++z)
+                    for (int x = 0; x < 100; ++x)
+                    {
+                        const glm::vec3 at{100.0f + 30.0f * float(x), 0.0f, 100.0f + 30.0f * float(z)};
+                        for (const glm::vec3 &corner :
+                             {glm::vec3{0.0f}, glm::vec3{1.0f, 0.0f, 0.0f}, glm::vec3{0.0f, 0.0f, 1.0f}})
+                        {
+                            triangles.push_back(static_cast<uint32_t>(spread.size()));
+                            spread.push_back(at + corner);
+                        }
+                    }
+                const std::vector<std::array<float, 2>> spread_uvs(spread.size(), {0.0f, 0.0f});
+                const std::vector<uint32_t> spread_colors(spread.size(), 0xFF909090u);
+                render::SetEffectsLocationGeometry({"sun_layers_check_wide",
+                                                    spread,
+                                                    spread_colors,
+                                                    spread_uvs,
+                                                    triangles,
+                                                    {},
+                                                    false,
+                                                    room_lo,
+                                                    room_hi});
+                render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_town_light", 0}});
+                scene.lit_floor = true;
+                const std::vector<uint8_t> picture = settle(scene);
+                const float open = floor_at(picture, 2.4f, 2.4f), still = floor_at(picture, -1.7f, 0.8f);
+                std::printf("10 000 tiles: open %.1f, under the still plate %.1f\n", open, still);
+                expect(still < 0.7f * open, "a place of 10 000 tiles casts its still shadows");
+            }
             render::SetEffectsLocationGeometry({});
             render::ConfigureEffects(0, {});
             harness.render({});
