@@ -1314,6 +1314,11 @@ void SetEffectsFoliageCasters(const EffectsLocationGeometry &geometry, float sha
     effects::Host::instance().lighting().shadows().set_foliage(geometry, shadow_distance);
 }
 
+bool LocationIsOutdoors()
+{
+    return effects::Host::instance().lighting().lamp_shadows().outdoors();
+}
+
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry)
 {
     effects::CurrentSceneReveal().restart_frames();

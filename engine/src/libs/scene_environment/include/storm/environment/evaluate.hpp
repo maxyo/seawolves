@@ -165,7 +165,8 @@ struct Inputs
     float hour = 12.0f;
     float wind_speed = 0.0f;        // drifts the generated cloud layers (WindCloudDrift)
     glm::vec2 wind_dir{0.0f, 1.0f}; // where the wind blows to (x, z)
-    bool sky = true;                // the sky lights the place
+    bool sky = true;                // the sky lights the place, and is drawn
+    bool sky_behind = false;        // where it does not light the place it is drawn all the same (State::sky_drawn)
     bool inside = false;            // the period's interior camera shows the place (tod.enabled), else its outdoor one
     bool ambient_light = true;      // State::ambient_light
     bool sea = false;

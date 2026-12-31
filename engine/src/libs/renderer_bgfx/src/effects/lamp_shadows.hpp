@@ -44,6 +44,11 @@ class LampShadows
     {
         return interior_ && !positions_.empty();
     }
+    // A location is loaded and is no interior.
+    bool outdoors() const
+    {
+        return !interior_ && !positions_.empty();
+    }
     // Main thread, every frame the location draws: its lamps (empty when it has none).
     void set_lamps(const std::vector<fx::Lamp> &components, std::span<const render::EffectsLampFlame> flames);
     // The place's lamps as the relight lights them (merged fixtures, range = the radius it windows them to) and their

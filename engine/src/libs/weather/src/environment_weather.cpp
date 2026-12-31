@@ -294,7 +294,12 @@ void WEATHER::UpdateEnvironment()
         in.hour = data_->menu->hour;
         in.sun_arc = {data_->menu->sun_height, data_->menu->sun_azimuth};
     }
-    in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
+    // Indoors by the scripts' word is a type of place (its wind, rain and camera), and quests give it to open decks:
+    // where one walks under the open sky the sky lights it as any deck. The game's engine draws its sky everywhere:
+    // the windows and gun ports of an interior show it, and the sea below them mirrors it.
+    in.sky = (pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside) ||
+             storm::render::LocationIsOutdoors();
+    in.sky_behind = true;
     in.inside = pipeline_.inside;
     in.sea = pipeline_.lighting == Proc::Sea;
     in.wind_speed = fFloats[whf_wind_speed];

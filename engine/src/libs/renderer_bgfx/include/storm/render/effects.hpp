@@ -535,6 +535,8 @@ struct EffectsLocationGeometry
     const fx::InteriorLight *interior_light = nullptr;
 };
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry);
+// The loaded location's geometry is reported and one walks in it under the open sky, whatever the scripts call it.
+bool LocationIsOutdoors();
 // The foliage of a land place on «Высокая»: its trees as still casters of the sun's static layer (positions, uvs,
 // indices and the surfaces whose texture cuts holes; the other fields are not read). An empty one: none.
 // `shadow_distance`: how far from the shadowed region's centre the game wants its trees' shadows (metres); past the

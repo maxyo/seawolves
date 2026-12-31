@@ -380,6 +380,16 @@ TEST_CASE("a frame's state")
     CHECK((!inside.grade && inside.ambient == glm::vec3(0.0f) &&
            inside.sky_fill.x == Approx(fill.ambient_color[0] * fill.ambient_intensity) &&
            inside.sky_fill.z == Approx(fill.ambient_color[2] * fill.ambient_intensity) && inside.sky_fill.x > 0.0f));
+    CHECK((!inside.sky && !inside.sky_drawn));
+    // The sky is drawn round the interior (its windows and gun ports show it) as outdoors, and lights it no more for it.
+    in.sky_behind = true;
+    const State port = Evaluate(in);
+    in.sky = true;
+    const State deck = Evaluate(in);
+    in.sky = in.sky_behind = false;
+    CHECK((!port.sky && port.sky_drawn && port.light_color == inside.light_color && port.sky_fill == inside.sky_fill));
+    CHECK((port.sun_light == deck.sun_light && port.sun_light.x > 0.0f && port.sun_size == deck.sun_size));
+    CHECK((port.sky_day == deck.sky_day && port.haze == deck.haze && port.cloud_look.opacity == deck.cloud_look.opacity));
     // Indoors the game's own camera grades, its exposure_ev on the hour's.
     scene_data::ToneMapping aces;
     aces.type = "aces";

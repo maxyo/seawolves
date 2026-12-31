@@ -91,7 +91,7 @@ void Host::update_sky(float camera_height)
 void Host::draw_sky()
 {
     shim::Device *device = shim::Device::current;
-    if (!device || !device_ready_ || !shim::Context::instance().ready() || !env_.sky)
+    if (!device || !device_ready_ || !shim::Context::instance().ready() || !env_.sky_drawn)
         return;
     const D3DMATRIX &v = device->s.view, &p = device->s.proj;
     if (p.m[2][3] == 0.0f || p.m[0][0] == 0.0f || p.m[1][1] == 0.0f)

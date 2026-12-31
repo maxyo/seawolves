@@ -13,6 +13,9 @@
 - Caribbean Legend: в море появилась кнопка сюжетных действий — выйти на палубу, отплыть на Мартинику, покрасить корабль.
   Раньше на телефоне её не было, и пролог дальше не шёл.
 - Caribbean Legend: волны от носа и кормы корабля больше не прыгают вместе с корпусом.
+- Caribbean Legend: на палубе пролога и в бортовых портах видно небо и обычное море. Раньше небо там было чёрным, а
+  море — зелёным, жёлтым или лиловым. Свет неба в помещениях теперь считается по облакам самой игры, поэтому в части
+  комнат стало немного темнее.
 
 **English**
 
@@ -25,6 +28,9 @@
 - Caribbean Legend: the story's own actions at sea have a button — go on deck, sail to Martinique, paint the ship. The
   phone had none, and the prologue could not go on.
 - Caribbean Legend: the waves at a ship's bow and stern no longer jump with the hull.
+- Caribbean Legend: the prologue's deck and the gun ports show the sky and a sea of its own colour. The sky was black
+  there, and the sea green, yellow or purple. The sky's light in rooms now comes from the game's own clouds, so some
+  rooms are slightly darker.
 
 ## 1.0.0-beta.1 — 2026-12-28
 

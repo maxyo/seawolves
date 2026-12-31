@@ -540,6 +540,7 @@ State Evaluate(const Inputs &in)
     const float f = h - float(h0);
     s.hour = h;
     s.sky = in.sky;
+    s.sky_drawn = in.sky || in.sky_behind;
     s.ambient_light = in.ambient_light;
     s.sea = in.sea;
 
@@ -622,7 +623,7 @@ State Evaluate(const Inputs &in)
         s.surface_scale = kSurfaceScale;
     s.fill_diffuse_sky_only = in.shading.fill_diffuse_sky_only;
     s.occlusion_ambient_only = in.shading.occlusion_ambient_only;
-    if (in.sky)
+    if (s.sky_drawn)
     {
         // The sky: the periods' radiances, the discs and the clouds. The sun's colour is the periods' between the end
         // of dawn and the start of the night, never the night's; the moon's is the night's. Where the periods light the
@@ -780,7 +781,7 @@ State Evaluate(const Inputs &in)
     }
 
     // The haze band at the horizon.
-    if (in.atmosphere && in.atmosphere->horizon_haze && in.atmosphere->horizon_haze->enabled && in.sky)
+    if (in.atmosphere && in.atmosphere->horizon_haze && in.atmosphere->horizon_haze->enabled && s.sky_drawn)
     {
         const scene_data::HorizonHaze &haze = *in.atmosphere->horizon_haze;
         const PeriodMix m = mix_of(haze.transition_hours);
