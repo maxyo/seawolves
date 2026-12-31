@@ -70,7 +70,7 @@ CHECKS = {
     'android_menu_transition': ('MenuTransitionCheck.java', ['MenuTransition', 'LocationReadiness', 'MobileMailbox',
                                                          'AudioFocusState'], {}),
     'android_minimum_requirements': ('MinimumRequirementsCheck.java', ['MinimumRequirements', 'DurableFile'],
-                                     {'stubs': [STUBS], 'args': ['{work}/files']}),
+                                     {'stubs': [STUBS / 'android'], 'args': ['{work}/files']}),
     'android_preset_source': ('PresetSourceCheck.java', ['PresetSource'], {}),
     # The check starts a child JVM of itself (process death) and keeps its files in java.io.tmpdir. NativeArchives
     # stands in for the reader's tree removal (HostTreeRemoval).
