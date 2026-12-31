@@ -102,17 +102,23 @@ DEFAULT_RENDER = 'gles-gpu'
 # for them).
 KNOWN_DEFECTS = json.loads((HERE.parent / 'known_game_defects.json').read_text(encoding='utf-8'))['defects']
 SCRIPT_ERROR = re.compile(r'(?:RUNTIME|COMPILE) ERROR in (.+?)\((\d+)\): (.*)')
+SCRIPT_FUNCTION = re.compile(r' \[function (\w+)\]')  # what log_reasons adds to a script error's line
 
 
 def known_defect(defect, reason):
-    """Whether `reason` is this entry's defect: a script entry's file(line) with one of its messages, or an error
-    entry's text."""
+    """Whether `reason` is this entry's defect: a script entry's file and place (its line, or its function in a game
+    that is still updated) with one of its messages, or an error entry's text."""
     if 'script' in defect:
         error = SCRIPT_ERROR.search(reason)
+        function = SCRIPT_FUNCTION.search(reason)
         return bool(
             error
             and error[1].lower() == defect['script'].lower()
-            and int(error[2]) == defect['line']
+            and (
+                int(error[2]) == defect['line']
+                if 'line' in defect
+                else bool(function) and function[1] == defect['function']
+            )
             and any(error[3].startswith(message) for message in defect['messages'])
         )
     return 'error' in defect and defect['error'] in reason
@@ -485,13 +491,16 @@ class LogTail:
         return lines
 
 
-def log_reasons(lines):
+def log_reasons(lines, game=None):
+    """The lines that fail their scene, as reasons. With the game's directory a script error names its function too."""
     reasons = collections.Counter()
     for name, line in lines:
         for files, pattern, reason in LOG_RULES:
             if re.search(files, name) and re.search(pattern, line):
                 text = re.sub(r'^\[[^\]]*\] \[\w+\] \[\w+\] ', '', line).strip()
-                reasons[f'{reason}: {text[:200]}'] += 1
+                error = SCRIPT_ERROR.search(text) if game else None
+                function = inventory.script_function(game, error[1], int(error[2])) if error else None
+                reasons[f'{reason}: {text[:200]}' + (f' [function {function}]' if function else '')] += 1
                 break
     return [text if count == 1 else f'{text} (x{count})' for text, count in reasons.items()]
 
@@ -903,7 +912,7 @@ class Shard(threading.Thread):
 
         def close(scene, reasons):
             nonlocal current, pending, ended
-            reasons = reasons + metrics.pop('capture_reasons', []) + log_reasons(pending)
+            reasons = reasons + metrics.pop('capture_reasons', []) + log_reasons(pending, self.arguments.game)
             self.record(scene, reasons, seconds=round(time.monotonic() - begun, 2), **metrics)
             pending = []
             current = None
@@ -1066,11 +1075,12 @@ class Shard(threading.Thread):
         pending += take(final=True)
         code = engine.returncode
         how = f'killed by signal {signal.Signals(-code).name}' if code < 0 else f'exit code {code}'
+        left = log_reasons(pending, self.arguments.game)
         if finished and code == 0:
-            if pending and log_reasons(pending):
-                self.record('exit:shutdown', log_reasons(pending))
+            if left:
+                self.record('exit:shutdown', left)
         elif finished:
-            self.record('exit:shutdown', [f'crash at engine shutdown: {how}'] + log_reasons(pending))
+            self.record('exit:shutdown', [f'crash at engine shutdown: {how}'] + left)
         else:
             self.abnormal(current, f'crash: engine {how}', booted, close)
 

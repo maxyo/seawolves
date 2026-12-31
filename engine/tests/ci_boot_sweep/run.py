@@ -108,7 +108,7 @@ def check_final_logs():
         stdout.write_text('Engine stopped: final failure')
         recorded = []
         shard = types.SimpleNamespace(
-            arguments=types.SimpleNamespace(save=True),
+            arguments=types.SimpleNamespace(save=True, game=directory),
             logs=directory / 'logs',
             display_server=types.SimpleNamespace(poll=lambda: None),
             record=lambda scene, reasons: recorded.append((scene, reasons)),

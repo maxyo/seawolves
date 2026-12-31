@@ -93,7 +93,8 @@ Keep reports out of the repository.
 
 **Known defects of the game** that the engine reports correctly but cannot fix (we never ship or patch game data or
 scripts) are listed in `../known_game_defects.json`, keyed by the game profile the engine reports at start (`profile`
-in events.log): a script error by its file, line and our message (never the game's script text), any other line by
+in events.log): a script error by its file, our message (never the game's script text) and its line, or its function in a
+game that is still updated (the lines move with every update; the sweep reads the function from the game's script), any other line by
 its text, each with its scene pattern (or a list of them) and the proof; its texture entries are the engine's (the renderer logs no error
 for them), and so are its placeholder entries (an object whose colour is still the game's test board: the engine draws the
 texture the entry names instead and says so in one warning per model). A scene whose only problems match its game's entries is reported `KNOWN`. Remove an entry once its cause is

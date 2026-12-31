@@ -13,6 +13,9 @@ import hashlib
 from pathlib import Path
 import re
 
+# A definition in the games' scripts, which start each at the first column: "ref Name(", "void Name (".
+FUNCTION = re.compile(r'(?:[A-Za-z_]\w*[ \t]+[&*]?)+?([A-Za-z_]\w*)[ \t]*\(')
+
 LAND_KINDS = ('loc', 'night', 'combat', 'surface', 'saveload')
 # Kinds that are entered from land (see SceneSweep_StartSea in scene_sweep.c).
 SEA_KINDS = ('sea', 'battle', 'boarding', 'map', 'storm')
@@ -118,6 +121,17 @@ def program_directory(game):
     if program is None:
         raise SystemExit(f'{game} has no PROGRAM folder: not a game directory')
     return program
+
+
+@functools.cache
+def script_function(game, script, line):
+    """The function of the game's script that holds this line (the last definition at the start of a line up to it),
+    or None: the script's path is the one the engine reports, relative to the scripts' folder."""
+    path = find_case_insensitive(program_directory(game), script.replace('\\', '/'))
+    if path is None:
+        return None
+    definitions = [match for text in read_script(path).split('\n')[:line] if (match := FUNCTION.match(text))]
+    return definitions[-1][1] if definitions else None
 
 
 def defines(scripts, kind, name):

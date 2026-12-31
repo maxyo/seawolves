@@ -1,5 +1,5 @@
 {
-  "comment": "Defects of the games' own data and scripts (game data is never shipped or patched): the engine reports them, and draws around the one kind that names what its data was meant to show (placeholder): one list, keyed by the game profile (core game_profile.hpp: legacy, caribbean_legend). texture: a texture the game's models name but the game does not ship (the engine logs it once as a WARNING, renderer_bgfx KnownMissingGameTexture). placeholder: an object of a model whose colour texture is still a placeholder; the engine draws drawn_as, the texture the object's other maps belong to, in its place, and takes its vertex colours, the numbers of a painting the game does not ship, as white, while game, model, object and placeholder all match (lower case, forward slashes, the object as the model writes it), logs one WARNING per model, and an ERROR when the game lacks drawn_as (renderer_bgfx GamePlaceholderDrawnAs). script: a runtime error of the game's own script at file(line) with one of our messages (identifiers only, never the game's script text). error: a substring of a log line. The scene sweep reports a scene whose only problems match as KNOWN; anything else fails it. Each entry says why. Remove an entry once its cause is gone.",
+  "comment": "Defects of the games' own data and scripts (game data is never shipped or patched): the engine reports them, and draws around the one kind that names what its data was meant to show (placeholder): one list, keyed by the game profile (core game_profile.hpp: legacy, caribbean_legend). texture: a texture the game's models name but the game does not ship (the engine logs it once as a WARNING, renderer_bgfx KnownMissingGameTexture). placeholder: an object of a model whose colour texture is still a placeholder; the engine draws drawn_as, the texture the object's other maps belong to, in its place, and takes its vertex colours, the numbers of a painting the game does not ship, as white, while game, model, object and placeholder all match (lower case, forward slashes, the object as the model writes it), logs one WARNING per model, and an ERROR when the game lacks drawn_as (renderer_bgfx GamePlaceholderDrawnAs). script: a runtime error of the game's own script at file(line), or in that function of the file (a game that is still updated: its lines move with every update), with one of our messages (identifiers only, never the game's script text). error: a substring of a log line. The scene sweep reports a scene whose only problems match as KNOWN; anything else fails it. Each entry says why. Remove an entry once its cause is gone.",
   "defects": [
     {
       "game": "legacy",
@@ -363,18 +363,7 @@
       "scene": "menu:main",
       "file": "Program/characters/characters_init.c and Program/globals.c",
       "script": "globals.c",
-      "line": 219,
-      "messages": [
-        "assertion failed"
-      ],
-      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend evaluates assert in release builds too: it raises the same runtime error and the game goes on."
-    },
-    {
-      "game": "caribbean_legend",
-      "scene": "menu:main",
-      "file": "Program/characters/characters_init.c and Program/globals.c",
-      "script": "globals.c",
-      "line": 218,
+      "function": "GetCharacterSafe",
       "messages": [
         "assertion failed"
       ],
@@ -406,18 +395,18 @@
       "scene": "*",
       "file": "Program/ships/ships.c",
       "script": "ships\\ships.c",
-      "line": 358,
+      "function": "Ship_SimulateSailsSpeed",
       "messages": [
         "'-' is not defined for string and int"
       ],
-      "reason": "A misplaced parenthesis subtracts a number from a text in every new game. Caribbean Legend returns 0 for a text left operand of '-' without a log line; ours reports it once and leaves the value."
+      "reason": "Two misplaced parentheses subtract a number from a sail's name instead of from its length in every new game: the holes of that sail do not count in this estimate of the ship's speed. Caribbean Legend returns 0 for a text left operand of '-' without a log line; ours reports it once and leaves the value."
     },
     {
       "game": "caribbean_legend",
       "scene": "*",
       "file": "Program/interface/option_screen.c",
       "script": "interface\\option_screen.c",
-      "line": 121,
+      "function": "GetRequiredVRAM",
       "messages": [
         "'*' is not defined for string and string"
       ],
@@ -428,7 +417,7 @@
       "scene": "*",
       "file": "Program/Loc_ai/LAi_events.c and Program/dialog.c",
       "script": "Loc_ai\\LAi_events.c",
-      "line": 513,
+      "function": "LAi_Character_Dead_Process",
       "messages": [
         "Using reference variable without initializing",
         "null ap",
@@ -441,7 +430,7 @@
       "scene": "*:Terrain",
       "file": "Program/locations/init/QuestLocations.c (Terrain)",
       "script": "Loc_ai\\LAi_utilites.c",
-      "line": 3275,
+      "function": "CreateInsideHouseEncounters",
       "messages": [
         "missed attribute: label",
         "no rAP data"
@@ -453,7 +442,7 @@
       "scene": "*:Terrain",
       "file": "Program/locations/init/QuestLocations.c (Terrain)",
       "script": "scripts\\utils.c",
-      "line": 3455,
+      "function": "GetLocationLabelByRef",
       "messages": [
         "missed attribute: label",
         "no rAP data"
@@ -465,7 +454,7 @@
       "scene": "storm:*",
       "file": "Program/sea_ai/AIShip.c and Program/weather (Tornado)",
       "script": "sea_ai\\AIShip.c",
-      "line": 4319,
+      "function": "Ship_UpdateParameters",
       "messages": [
         "missed attribute: x",
         "missed attribute: z",
@@ -1188,6 +1177,55 @@
       "scene": "*"
     },
     {
+      "game": "caribbean_legend",
+      "texture": "location/inquisitioncave_02_mask.dds",
+      "named_by": "Resource/Models/Locations/Inside/InquisitionCave/InquisitionCave.json",
+      "reason": "Caribbean Legend shipped this mask and dropped it in a later update, the material still names it (searched by name, every extension). That ground is drawn as its base alone.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/animists_cave_02_mask.dds",
+      "named_by": "Resource/Models/Locations/Inside/Animists_cave/Animists_cave.json",
+      "reason": "Caribbean Legend shipped this mask and dropped it in a later update, the material still names it (searched by name, every extension). That ground is drawn as its base alone.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/cavernlow1_02_mask.dds",
+      "named_by": "Resource/Models/Locations/Inside/cavernLow1/cavernLow1_crystals.json",
+      "reason": "Caribbean Legend shipped this mask and dropped it in a later update, the material still names it (searched by name, every extension). That ground is drawn as its base alone.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/caveent3_01_mask.dds",
+      "named_by": "Resource/Models/Locations/Outside/Jungles/CaveEnt3/CaveEnt3.json",
+      "reason": "Caribbean Legend shipped this mask and dropped it in a later update, the material still names it (searched by name, every extension). That ground is drawn as its base alone.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/caveent3_02_mask.dds",
+      "named_by": "Resource/Models/Locations/Outside/Jungles/CaveEnt3/CaveEnt3.json",
+      "reason": "Caribbean Legend shipped this mask and dropped it in a later update, the material still names it (searched by name, every extension). That ground is drawn as its base alone.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/general_door_5_nom.dds.001",
+      "named_by": "Resource/Models/Locations/Inside/residence07/residence07.json, Residence09/residence09.json",
+      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. The door is drawn without this map.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/general_door_5_rma.dds.001",
+      "named_by": "Resource/Models/Locations/Inside/residence07/residence07.json, Residence09/residence09.json",
+      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. The door is drawn without this map.",
+      "scene": "*"
+    },
+    {
       "game": "legacy",
       "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
@@ -1449,7 +1487,7 @@
       "scene": "*",
       "file": "Program/scripts/GenQuests.c (the Indian encounter's clean-up)",
       "script": "scripts\\GenQuests.c",
-      "line": 9166,
+      "function": "GenQuests_QuestComplete",
       "messages": [
         "missed attribute: EncCarib_",
         "null ap",
@@ -1462,7 +1500,7 @@
       "scene": "*",
       "file": "Program/scripts/GenQuests.c (the raiders encounter's clean-up)",
       "script": "scripts\\GenQuests.c",
-      "line": 9076,
+      "function": "GenQuests_QuestComplete",
       "messages": [
         "missed attribute: EncRaiders_",
         "null ap",
@@ -1475,7 +1513,7 @@
       "scene": "*:Location_reserve_*",
       "file": "Program/scripts/utils.c (SelectQuestShoreLocation) and Program/Loc_ai/loc_encounters",
       "script": "scripts\\utils.c",
-      "line": 2142,
+      "function": "SelectQuestShoreLocation",
       "messages": [
         "Using reference variable without initializing",
         "null ap",
@@ -1488,7 +1526,7 @@
       "scene": "*",
       "file": "Program/worldmap/worldmap_globals.c (Map_ReleaseQuestEncounter)",
       "script": "worldmap\\worldmap_globals.c",
-      "line": 165,
+      "function": "Map_ReleaseQuestEncounter",
       "messages": [
         "missed attribute: characterid",
         "no rAP data"
@@ -1500,33 +1538,7 @@
       "scene": "loc:Quest_ShipboardFuneral",
       "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
       "script": "locations\\locations_loader.c",
-      "line": 245,
-      "messages": [
-        "missed attribute: environment",
-        "null ap",
-        "no rAP data"
-      ],
-      "reason": "The funeral deck of a companion quest defines no environment block, which the location loader reads; the quest brings the hero there with its own launch parameters. Our script engine reports the unset attribute; the game's reads it as empty."
-    },
-    {
-      "game": "caribbean_legend",
-      "scene": "loc:Quest_ShipboardFuneral",
-      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
-      "script": "locations\\locations_loader.c",
-      "line": 256,
-      "messages": [
-        "missed attribute: environment",
-        "null ap",
-        "no rAP data"
-      ],
-      "reason": "The funeral deck of a companion quest defines no environment block, which the location loader reads; the quest brings the hero there with its own launch parameters. Our script engine reports the unset attribute; the game's reads it as empty."
-    },
-    {
-      "game": "caribbean_legend",
-      "scene": "loc:Quest_ShipboardFuneral",
-      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
-      "script": "locations\\locations_loader.c",
-      "line": 539,
+      "function": "TryLoadLocation",
       "messages": [
         "missed attribute: environment",
         "null ap",
@@ -1539,7 +1551,7 @@
       "scene": "loc:Quest_ShipboardFuneral",
       "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
       "script": "animals.c",
-      "line": 30,
+      "function": "CreateAnimals",
       "messages": [
         "missed attribute: environment",
         "null ap",
@@ -1559,7 +1571,7 @@
       ],
       "file": "Program/weather/WhrUtils.c and Program/locations/locations_loader.c",
       "script": "weather\\WhrUtils.c",
-      "line": 189,
+      "function": "BigDebugLog",
       "messages": [
         "assertion failed"
       ],
@@ -1757,31 +1769,21 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "*",
-      "file": "Program/ships/ships.c (Ship_SimulateSailsSpeed)",
-      "script": "ships\\ships.c",
-      "line": 357,
-      "messages": [
-        "'-' is not defined for string and int; the value is left"
-      ],
-      "reason": "A misplaced parenthesis subtracts a number from a sail's name instead of from its length. The name is left as it is, so the holes of that sail do not count in this estimate of the ship's speed."
-    },
-    {
-      "game": "caribbean_legend",
       "scene": [
         "menu:main",
-        "*:OldWorld_*"
+        "*:OldWorld_*",
+        "*:Clone_location*"
       ],
       "file": "Program/interface/mainmenu.c (the menu's place)",
       "error": "Can't loaded patch data file Coast_patch.ptc for npc",
-      "reason": "The scripts name a walking patch the game does not ship (Program/interface/mainmenu.c sends it for the menu's place). Nobody walks in the menu. A load of an OldWorld location fails (its models are not shipped), the game goes back to its main menu and the menu sends it; OldWorld_Port itself names Town_Port_pd and Town_Port_pn."
+      "reason": "The scripts name a walking patch the game does not ship (Program/interface/mainmenu.c sends it for the menu's place). Nobody walks in the menu. A load of an OldWorld location or of Clone_location fails (their models are not shipped), the game goes back to its main menu and the menu sends it; OldWorld_Port itself names Town_Port_pd and Town_Port_pn."
     },
     {
       "game": "caribbean_legend",
       "scene": "loc:*",
       "file": "Program/locations/ship_placer.c and Program/scripts/utils.c (EmptyAllFantomCharacter)",
       "script": "scripts\\ShipsUtilites.c",
-      "line": 92,
+      "function": "GetRealShip",
       "messages": [
         "invalid index",
         "&["
@@ -1793,7 +1795,7 @@
       "scene": "loc:*",
       "file": "Program/locations/ship_placer.c and Program/scripts/utils.c (EmptyAllFantomCharacter)",
       "script": "Locations\\ship_placer.c",
-      "line": 82,
+      "function": "PlaceEnvShipToLocator",
       "messages": [
         "function 'GetRealShip' stack error"
       ],
