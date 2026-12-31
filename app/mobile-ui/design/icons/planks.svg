@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="2" data-tone="0.8">
+ <g data-tone="0.98">
   <path d="M5.4 35L36.7 23.4L43.7 28.0L12.4 39.6Z"/><path d="M12.4 39.6L43.7 28.0V33.6L12.4 45.2Z"/>
-  <g data-engraved="1"><path d="M14.8 38.9L41.7 28.6" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M14.8 38.9L41.7 28.6" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="1.4" data-tone="0.576">
+ <g data-tone="0.868">
   <path d="M5.4 35L12.4 39.6V45.2L5.4 40.6Z"/>
  </g>
- <g data-bevel="2" data-tone="0.88">
+ <g data-tone="1">
   <path d="M1.6 26.4L32.9 14.8L39.9 19.4L8.6 31.0Z"/><path d="M8.6 31.0L39.9 19.4V25.0L8.6 36.599999999999994Z"/>
-  <g data-engraved="1"><path d="M11.0 30.299999999999997L37.9 20.0" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M11.0 30.299999999999997L37.9 20.0" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="1.4" data-tone="0.6335999999999999">
+ <g data-tone="0.897">
   <path d="M1.6 26.4L8.6 31.0V36.599999999999994L1.6 32.0Z"/>
  </g>
- <g data-bevel="2" data-tone="0.97">
+ <g data-tone="1">
   <path d="M6.6 17.4L37.9 5.8L44.9 10.4L13.6 22.0Z"/><path d="M13.6 22.0L44.9 10.4V16.0L13.6 27.599999999999998Z"/>
-  <g data-engraved="1"><path d="M16.0 21.299999999999997L42.9 11.0" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M16.0 21.299999999999997L42.9 11.0" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="1.4" data-tone="0.6983999999999999">
+ <g data-tone="0.929">
   <path d="M6.6 17.4L13.6 22.0V27.599999999999998L6.6 23.0Z"/>
  </g>
 </svg>

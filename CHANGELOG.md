@@ -4,7 +4,11 @@
 
 **Русский**
 
+- Значки интерфейса стали проще: те же рисунки, но плоские, без фасок и бликов.
+
 **English**
+
+- The interface icons are plainer: the same drawings, flat, without bevels and highlights.
 
 ## 1.0.0-beta.1 — 2026-12-28
 

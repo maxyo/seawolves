@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="2" data-tone="0.84">
+ <g data-tone="1">
   <path d="M13.4 15H34.6L36.4 39.4H11.6Z"/>
   <g data-cut="1"><path d="M17.4 18.6H30.6L31.8 36H16.2Z" fill="#000" stroke="none"/></g>
  </g>
  <g data-accent="1">
   <path d="M24.6 18.8C25.4 23.4 29.8 25.6 29.8 30.2C29.8 33.6 27.4 35.8 24 35.8C20.6 35.8 18.2 33.6 18.2 30.6C18.2 26.4 23.4 24.2 24.6 18.8Z" fill="#e0574a"/><path d="M24.4 26C25 28.6 27 29.6 27 32C27 34 25.8 35.4 24 35.4C22.2 35.4 21 34.2 21 32.4C21 30.2 23.6 29 24.4 26Z" fill="#ffd27a"/>
  </g>
- <g data-bevel="2.2" data-tone="0.78">
+ <g data-tone="0.97">
   <path d="M8.6 40H39.4V46H8.6Z"/><path d="M24 8.4L39 16.2H9Z"/>
  </g>
- <g data-bevel="1.6" data-tone="0.9">
+ <g data-tone="1">
   <path d="M20.6 6.4H27.4V10H20.6Z"/>
  </g>
- <g data-bevel="1.3" data-tone="0.96">
+ <g data-tone="1">
   <path d="M20 4a4 4 0 1 0 8 0a4 4 0 1 0 -8 0ZM22.2 4a1.8 1.8 0 1 1 3.6 0a1.8 1.8 0 1 1 -3.6 0Z" fill-rule="evenodd" transform="translate(0 0.2)"/>
  </g>
 </svg>

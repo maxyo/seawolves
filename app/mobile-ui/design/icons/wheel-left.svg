@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
  <use data-icon="wheel" transform="translate(10.28 5.28) scale(.78)"/>
- <g data-bevel="2" data-tone="0.95">
+ <g data-tone="1">
   <path d="M12.5 13V35L0.5 24Z"/>
  </g>
 </svg>

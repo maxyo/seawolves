@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="3.4" data-tone="0.86">
+ <g data-tone="1">
   <path d="M7 4.6H41Q45.6 4.6 45.6 9.2V28.4Q45.6 33 41 33H24.6L12 45V33H7Q2.4 33 2.4 28.4V9.2Q2.4 4.6 7 4.6Z"/>
   <g data-cut="1"><path d="M11.6 14.4H36.4M11.6 23H27.6" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>

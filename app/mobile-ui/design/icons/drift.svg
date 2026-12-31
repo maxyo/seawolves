@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
  <use data-icon="ship" transform="translate(-1.6 6) scale(.8)"/>
- <g data-bevel="2.4" data-tone="0.95">
+ <g data-tone="1">
   <path d="M35 3H40.4V25H35ZM41.8 3H47.2V25H41.8Z"/>
  </g>
 </svg>

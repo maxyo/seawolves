@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.4" data-tone="0.7">
+ <g data-tone="0.93">
   <path d="M21.8 1.8h2V10h-2z"/>
   <path d="M23.2 2.4L32.5 4.8L23.2 7.2Z"/>
  </g>
- <g data-bevel="2.4" data-tone="0.76">
+ <g data-tone="0.96">
   <path d="M2.5 45.4V23H6.7V27H10.3V23H14.5V27H33.5V23H37.7V27H41.3V23H45.5V45.4Z"/>
   <g data-cut="1"><path d="M5.5 34H11M37 34H42.5" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></g>
  </g>
- <g data-bevel="2.6" data-tone="0.92">
+ <g data-tone="1">
   <path d="M14 45.4V8H18.4V12H21.6V8H26.4V12H29.6V8H34V45.4Z"/>
   <g data-cut="1"><path d="M22.7 16h2.6v7h-2.6z" fill="#000" stroke="none"/><path d="M19.4 46V37.5A4.6 4.6 0 0 1 28.6 37.5V46Z" fill="#000" stroke="none"/></g>
  </g>

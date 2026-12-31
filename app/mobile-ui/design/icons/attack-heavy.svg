@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
  <use data-icon="sabre" transform="translate(-1 -1) scale(.88)"/>
- <g data-bevel="3.4" data-tone="0.94">
+ <g data-tone="1">
   <path d="M35.60 25.00L37.44 31.97L43.66 28.34L40.03 34.56L47.00 36.40L40.03 38.24L43.66 44.46L37.44 40.83L35.60 47.80L33.76 40.83L27.54 44.46L31.17 38.24L24.20 36.40L31.17 34.56L27.54 28.34L33.76 31.97Z"/>
  </g>
 </svg>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="4" data-tone="0.84">
+ <g data-tone="1">
   <path d="M1.8 9.4L9 13.4H31.4L33.4 6.4H46.2C46 22 41.8 34 33.6 42.4H15.4C7.4 34.6 2.6 23.6 1.8 9.4Z"/>
   <g data-cut="1"><path d="M12 26.2h3.8v3.4H12zM19.4 27h3.8v3.4h-3.8zM26.8 26.6h3.8v3.4h-3.8zM34 25.2h3.8v3.4H34z" fill="#000" stroke="none"/></g>
-  <g data-engraved="1"><path d="M4.4 21.4Q25 26.4 44.6 18.6M8.6 31.4Q25 35.4 40.6 29.6M33 12.6H45.4" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M4.4 21.4Q25 26.4 44.6 18.6M8.6 31.4Q25 35.4 40.6 29.6M33 12.6H45.4" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
 </svg>

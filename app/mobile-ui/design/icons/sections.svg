@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="2" data-tone="0.72">
+ <g data-tone="0.94">
   <path d="M33 6.5H43Q45.6 6.5 45.6 9V14Q45.6 16.5 43 16.5H33ZM33 19.5H43Q45.6 19.5 45.6 22V27Q45.6 29.5 43 29.5H33ZM33 32.5H43Q45.6 32.5 45.6 35V40Q45.6 42.5 43 42.5H33Z"/>
  </g>
- <g data-bevel="3.2" data-tone="0.86">
+ <g data-tone="1">
   <path d="M7 3H37V45H7Q3 45 3 41V7Q3 3 7 3Z"/>
   <g data-cut="1"><path d="M10.4 3.4V44.6" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><path d="M15.5 10h16v9h-16z" fill="#000" stroke="none"/></g>
-  <g data-engraved="1"><path d="M16 28H31M16 33H31M16 38H26" fill="none" stroke-linecap="round"/></g>
+  <g data-cut="1"><path d="M16 28H31M16 33H31M16 38H26" fill="none" stroke-linecap="round"/></g>
  </g>
 </svg>

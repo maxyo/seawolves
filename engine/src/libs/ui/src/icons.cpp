@@ -4,7 +4,7 @@
 // element's `color`; full-colour symbols (nation-*, c-*) keep their own; `plain` draws a one-colour symbol in its own
 // fills (black). The accent layer of a symbol, when it has one, is drawn on top, untinted.
 //
-// A one-colour glyph is one cell, how much of the colour shows and how much it covers (tools/icon_relief.hpp), tinted
+// A one-colour glyph is one cell, how much of the colour shows and how much it covers (tools/icon_layers.hpp), tinted
 // by the colour. The atlas holds each icon at a chain of sizes; an icon draws the smallest at least as large as itself,
 // scaled down (above the largest it is scaled up).
 //

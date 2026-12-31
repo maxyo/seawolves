@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="3.2" data-tone="0.78">
+ <g data-tone="0.97">
   <path d="M9 13.6H39L36.4 45.4H11.6Z"/>
   <g data-cut="1"><path d="M17.4 19L18.4 40M24 19V40M30.6 19L29.6 40" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="1.9" data-tone="0.9">
+ <g data-tone="1">
   <path d="M18 7V2.6H30V7H42V11.8H6V7ZM21 5.4V7H27V5.4Z" fill-rule="evenodd"/>
  </g>
 </svg>

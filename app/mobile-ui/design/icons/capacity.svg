@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="2.6" data-tone="0.76">
+ <g data-tone="0.96">
   <path d="M2.6 26H22.8V45.4H2.6Z"/><path d="M25.2 26H45.4V45.4H25.2Z"/>
   <g data-cut="1"><path d="M6 41.8L19.4 29.6M28.6 41.8L42 29.6" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="4.5" data-tone="0.92">
+ <g data-tone="1">
   <path d="M14.5 2.6H33.5Q39 13.2 33.5 24H14.5Q9 13.2 14.5 2.6Z"/>
-  <g data-engraved="1"><path d="M20 4Q18 13.2 20 22.6M28 4Q30 13.2 28 22.6" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>
+  <g data-cut="1"><path d="M20 4Q18 13.2 20 22.6M28 4Q30 13.2 28 22.6" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>
   <path d="M12.2 7.6Q24 9.4 35.8 7.6M12.2 18.8Q24 20.6 35.8 18.8" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></g>
  </g>
 </svg>

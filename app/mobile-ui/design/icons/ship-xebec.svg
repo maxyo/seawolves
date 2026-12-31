@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.3" data-tone="0.62" transform="translate(.9 .7) scale(.965)">
+ <g data-tone="0.89" transform="translate(.9 .7) scale(.965)">
   <path d="M12.6 11V40M25 5V40M38 12V40" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M.6 34.6L10 38" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
  </g>
- <g data-bevel="2.8" data-tone="0.88" transform="translate(.9 .7) scale(.965)">
+ <g data-tone="1" transform="translate(.9 .7) scale(.965)">
   <path d="M3.4 31.6L14.6 10Q19 24.2 16.2 33.6Q9 34.2 3.4 31.6Z"/>
  </g>
- <g data-bevel="2.8" data-tone="0.88" transform="translate(.9 .7) scale(.965)">
+ <g data-tone="1" transform="translate(.9 .7) scale(.965)">
   <path d="M14.4 32L28.4 3Q32.8 21.6 30 34Q21.4 34.6 14.4 32Z"/>
  </g>
- <g data-bevel="2.8" data-tone="0.88" transform="translate(.9 .7) scale(.965)">
+ <g data-tone="1" transform="translate(.9 .7) scale(.965)">
   <path d="M30.6 31L41.4 11Q45.8 24.2 43 33Q36 33.6 30.6 31Z"/>
  </g>
- <g data-bevel="2.6" data-tone="0.78" transform="translate(.9 .7) scale(.965)">
+ <g data-tone="0.97" transform="translate(.9 .7) scale(.965)">
   <path d="M.8 37L10 38.8H37L38.6 35.6H47.4C46 40 42.6 43.6 38.6 45.6H13C7.6 44.4 3.6 41.4 .8 37Z"/>
   <g data-cut="1"><path d="M6.4 41.6Q25 43.6 44 39" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>

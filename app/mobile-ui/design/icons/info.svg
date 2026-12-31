@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="3" data-tone="0.86">
+ <g data-tone="1">
   <circle cx="24" cy="24" r="21.4"/>
   <g data-cut="1"><circle cx="24" cy="13.6" r="3" fill="#000" stroke="none"/><path d="M18.6 19.6H27.4V33.6H30.4V37.4H18V33.6H21V23.4H18.6Z" fill="#000" stroke="none"/></g>
  </g>

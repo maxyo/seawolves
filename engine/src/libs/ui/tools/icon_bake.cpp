@@ -8,8 +8,8 @@
 // (the pages, the cells as [x, y, page], the levels and the digest the design build checks) and the pages:
 //
 //   coverage-N.png  grey + alpha (RG8 at run time), drawn by the coverage shader as (colour.rgb * R, colour.a * G):
-//                   the one-colour glyphs, chased from their layers (icon_relief.hpp): R = how much of the colour
-//                   shows (the relief lowers it), G = coverage.
+//                   the one-colour glyphs, put together from their layers (icon_layers.hpp): R = how much of the
+//                   colour shows (a layer's tone lowers it), G = coverage.
 //   mask-N.png      grey (R8), drawn by the mask shader as colour * R: accent icons' occluders (glyph and accent
 //                   coverage).
 //   colour-N.png    RGBA (straight alpha in the file): full-colour icons (c-*, nation-*) and the accent layers.
@@ -18,7 +18,7 @@
 // them: the glyph's page, the colour page, or the mask page beside an accent icon's occluder.
 //
 // No page is larger than kPageLimit in either dimension; an icon's cells of one kind share a page.
-#include "icon_relief.hpp"
+#include "icon_layers.hpp"
 
 #include <lunasvg.h>
 #include <nlohmann/json.hpp>
@@ -101,28 +101,26 @@ std::vector<uint8_t> Render(const Pack &pack, const std::vector<std::string> &id
     return RenderBody(ids.front(), defs, use, px);
 }
 
-// The layers of a chased icon, their silhouettes and cuts rasterised for the relief.
-relief::Icon Chased(const std::string &id, const Json &layers)
+// The layers of a one-colour icon, their silhouettes and cuts rasterised.
+icon_layers::Icon Layered(const std::string &id, const Json &layers)
 {
     const auto coverage = [&](const std::string &body) {
-        const std::vector<uint8_t> rgba = RenderBody(id, "", body, relief::kSide);
+        const std::vector<uint8_t> rgba = RenderBody(id, "", body, icon_layers::kSide);
         std::vector<float> alpha(rgba.size() / 4);
         for (size_t i = 0; i < alpha.size(); ++i)
             alpha[i] = float(rgba[i * 4 + 3]) / 255.0f;
         return alpha;
     };
-    std::vector<relief::Layer> sheets;
+    std::vector<icon_layers::Layer> sheets;
     for (const Json &layer : layers)
     {
-        relief::Layer sheet;
+        icon_layers::Layer sheet;
         sheet.fill = coverage(layer.at("fill").get<std::string>());
         sheet.cut = coverage(layer.at("cut").get<std::string>());
-        sheet.engraved = coverage(layer.at("engraved").get<std::string>());
-        sheet.bevel = layer.at("bevel").get<float>();
         sheet.tone = layer.at("tone").get<float>();
         sheets.push_back(std::move(sheet));
     }
-    return relief::Icon(std::move(sheets));
+    return icon_layers::Icon(std::move(sheets));
 }
 
 std::string Use(const std::string &id, const char *fill)
@@ -304,14 +302,14 @@ int main(int argc, char **argv)
         mask.groups.emplace_back(), coverage.groups.emplace_back(), colour.groups.emplace_back();
         if (!full_colour && !symbol.contains("layers"))
             Fail("'" + id + "' is a one-colour icon without layers: a full-colour one is named c-* or i-nation-*");
-        const std::unique_ptr<relief::Icon> chased =
-            full_colour ? nullptr : std::make_unique<relief::Icon>(Chased(id, symbol.at("layers")));
+        const std::unique_ptr<icon_layers::Icon> layered =
+            full_colour ? nullptr : std::make_unique<icon_layers::Icon>(Layered(id, symbol.at("layers")));
         for (const int px : kLevels)
         {
             if (full_colour)
                 parts["colour"].push_back(add(colour, px, Render(pack, {id}, Use(id, nullptr), px)));
             else
-                parts["glyph"].push_back(add(coverage, px, chased->At(px)));
+                parts["glyph"].push_back(add(coverage, px, layered->At(px)));
             if (accent)
                 parts["accent"].push_back(add(colour, px, Render(pack, {id + "-acc"}, Use(id + "-acc", nullptr), px)));
         }

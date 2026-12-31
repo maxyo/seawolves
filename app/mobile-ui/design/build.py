@@ -291,8 +291,7 @@ def icon_file(path):
 
 def icon_layers(name, seen=()):
     """icons/<name>.svg as (layers, accent). A top-level <g> is a layer, back to front: its shapes are the silhouette,
-    a <g data-cut> in it the lines that part the metal, a <g data-engraved> lines on its unbroken surface; data-bevel is the width of the bevel in icon units, data-tone how
-    bright its flat top is. <use data-icon="other" transform> puts another icon's layers there. <g data-accent> is the
+    a <g data-cut> in it the lines cut into it; data-tone is how much of the icon's colour the layer shows (0..1). <use data-icon="other" transform> puts another icon's layers there. <g data-accent> is the
     coloured layer over the glyph."""
     path = HERE / "icons" / f"{name}.svg"
     if name in seen:
@@ -307,19 +306,17 @@ def icon_layers(name, seen=()):
             under, painted = icon_layers(child.get("data-icon"), (*seen, name))
             if painted:
                 raise DesignError(f"icons/{name}.svg: '{child.get('data-icon')}' has an accent and cannot be included")
-            layers += [{**layer, **{part: f"<g{turn}>{layer[part]}</g>" for part in ("fill", "cut", "engraved")}}
+            layers += [{**layer, **{part: f"<g{turn}>{layer[part]}</g>" for part in ("fill", "cut")}}
                        for layer in under]
         elif child.tag == "g" and child.get("data-accent"):
             accent += "".join(text(shape) for shape in child)
         elif child.tag == "g":
-            lines = {part: [shape for shape in child if shape.get("data-" + part)] for part in ("cut", "engraved")}
-            drawn = {part: "".join(f"<g {ICON_CUT}>" + "".join(text(shape) for shape in group) + "</g>" for group in groups)
-                     for part, groups in lines.items()}
+            cuts = [shape for shape in child if shape.get("data-cut")]
+            drawn = "".join(f"<g {ICON_CUT}>" + "".join(text(shape) for shape in cut) + "</g>" for cut in cuts)
             layers.append({
                 "fill": f"<g{turn}>" + "".join(text(shape) for shape in child
-                                               if not any(shape in groups for groups in lines.values())) + "</g>",
-                "cut": f"<g{turn}>{drawn['cut']}</g>", "engraved": f"<g{turn}>{drawn['engraved']}</g>",
-                "bevel": float(child.get("data-bevel", 3)), "tone": float(child.get("data-tone", 0.8)),
+                                               if shape not in cuts) + "</g>",
+                "cut": f"<g{turn}>{drawn}</g>", "tone": float(child.get("data-tone", 1)),
             })
         else:
             raise DesignError(f"icons/{name}.svg: <{child.tag}> outside a layer")
@@ -357,7 +354,7 @@ def build_icons():
     return {"symbols": symbols}
 
 
-ICON_BAKE_TOOL = ("src/libs/ui/tools/icon_bake.cpp", "src/libs/ui/tools/icon_relief.hpp")
+ICON_BAKE_TOOL = ("src/libs/ui/tools/icon_bake.cpp", "src/libs/ui/tools/icon_layers.hpp")
 
 
 def icon_digest(icon_pack, engine_root):

@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.6" data-tone="0.7">
+ <g data-tone="0.93">
   <path d="M9.6 37.2H38.4M13 37.6L8.6 46M35 37.6L39.4 46" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
  </g>
- <g data-bevel="4" data-tone="0.86">
+ <g data-tone="1">
   <path d="M20.2 6.4H27.8V14.6C33.4 16.2 36.4 19.8 36.4 24.6C36.4 30.8 31.2 35.2 24 35.2C16.8 35.2 11.6 30.8 11.6 24.6C11.6 19.8 14.6 16.2 20.2 14.6Z"/>
   <g data-cut="1"><path d="M12.4 25.4H35.6" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/><circle cx="28.6" cy="30.2" r="1.5" fill="#000" stroke="none"/><circle cx="25.2" cy="32.6" r="1" fill="#000" stroke="none"/></g>
  </g>
- <g data-bevel="1.8" data-tone="0.96">
+ <g data-tone="1">
   <path d="M17.6 1.8H30.4V6.4H17.6Z"/>
  </g>
- <g data-bevel="2" data-tone="1">
+ <g data-tone="1">
   <path d="M25.6 38.6C25.6 41 29 42 29 44.6C29 46.2 26.8 46.9 24.6 46.9C21.6 46.9 19.6 45.8 19.6 43.8C19.6 42 21.4 41.4 21.8 39.6C22.8 40.8 23.4 41 24 41C24.2 40 24.6 39.2 25.6 38.6Z"/>
  </g>
 </svg>

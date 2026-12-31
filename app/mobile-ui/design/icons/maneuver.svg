@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.8" data-tone="0.8">
+ <g data-tone="0.98">
   <path d="M24 32.2L24.00 19.60" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="24.00" cy="19.60" r="2.2"/><path d="M24 32.2L34.91 25.90" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="34.91" cy="25.90" r="2.2"/><path d="M24 32.2L34.91 38.50" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="34.91" cy="38.50" r="2.2"/><path d="M24 32.2L24.00 44.80" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="24.00" cy="44.80" r="2.2"/><path d="M24 32.2L13.09 38.50" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="13.09" cy="38.50" r="2.2"/><path d="M24 32.2L13.09 25.90" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round"/><circle cx="13.09" cy="25.90" r="2.2"/>
   <path d="M14.4 32.2a9.6 9.6 0 1 0 19.2 0a9.6 9.6 0 1 0 -19.2 0ZM17.6 32.2a6.4 6.4 0 1 1 12.8 0a6.4 6.4 0 1 1 -12.8 0Z" fill-rule="evenodd"/>
   <circle cx="24" cy="32.2" r="3.8"/>
  </g>
- <g data-bevel="2" data-tone="0.95">
+ <g data-tone="1">
   <circle cx="24" cy="32.2" r="3.2"/>
   <g data-cut="1"><circle cx="24" cy="32.2" r="1" fill="#000" stroke="none"/></g>
  </g>
- <g data-bevel="2.2" data-tone="0.9">
+ <g data-tone="1">
   <path d="M7.2 15C14 4.5 34 4.5 40.8 15L44.8 11.6L45.8 22.6L34.8 19.8L38.2 17.4C32 10 16 10 9.8 17.4L13.2 19.8L2.2 22.6L3.2 11.6Z"/>
  </g>
 </svg>

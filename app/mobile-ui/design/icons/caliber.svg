@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="4" data-tone="0.84">
+ <g data-tone="1">
   <path d="M2.0 19.6a17.6 17.6 0 1 0 35.2 0a17.6 17.6 0 1 0 -35.2 0ZM10.600000000000001 19.6a9 9 0 1 1 18 0a9 9 0 1 1 -18 0Z" fill-rule="evenodd"/>
-  <g data-engraved="1"><path d="M6.6 19.6a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M6.6 19.6a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="9" data-tone="0.9">
+ <g data-tone="1">
   <circle cx="35.6" cy="35.6" r="10.6"/>
-  <g data-engraved="1"><path d="M29.6 33.4Q31 29.8 34.4 29.2" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g data-cut="1"><path d="M29.6 33.4Q31 29.8 34.4 29.2" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
 </svg>

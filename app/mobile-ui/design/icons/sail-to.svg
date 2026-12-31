@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="3" data-tone="0.76">
+ <g data-tone="0.96">
   <circle cx="5.2" cy="42.6" r="3.2"/><circle cx="12.6" cy="36.4" r="3.4"/><circle cx="20.2" cy="29.6" r="3.6"/>
  </g>
- <g data-bevel="2" data-tone="0.7">
+ <g data-tone="0.93">
   <path d="M31 4.5V40" fill="none" stroke="#000" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.4 45.6C22.8 41 26.4 38.4 31 38.4C35.6 38.4 39.2 41 39.6 45.6Z"/>
  </g>
- <g data-bevel="3" data-tone="0.92">
+ <g data-tone="1">
   <path d="M33 4.4C37.5 2.4 41 7.6 46.8 5L42.4 13.4L46.8 22.4C41 25 37.5 19.4 33 21.6Z"/>
  </g>
 </svg>

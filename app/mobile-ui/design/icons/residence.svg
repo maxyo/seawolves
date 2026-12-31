@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.5" data-tone="0.62">
+ <g data-tone="0.89">
   <path d="M23.2 2.6V13" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M23.6 3L34 5.8L23.6 9Z"/>
  </g>
- <g data-bevel="2" data-tone="0.8">
+ <g data-tone="0.98">
   <path d="M6 22H42V40H6Z"/>
   <g data-cut="1">
    <path d="M10 26H16V33H10ZM32 26H38V33H32Z"/>
    <path d="M20 40V32Q20 28 24 28Q28 28 28 32V40Z"/>
   </g>
  </g>
- <g data-bevel="3" data-tone="0.95">
+ <g data-tone="1">
   <path d="M13 11H35L45 22.4H3Z"/>
   <g data-cut="1"><circle cx="24" cy="16.8" r="1.8" fill="#000" stroke="none"/></g>
  </g>
- <g data-bevel="1.8" data-tone="0.72">
+ <g data-tone="0.94">
   <path d="M4 40H44V43H46V46H2V43H4Z"/>
  </g>
 </svg>

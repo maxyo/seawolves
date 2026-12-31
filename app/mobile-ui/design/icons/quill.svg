@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="3" data-tone="0.86">
+ <g data-tone="1">
   <path d="M13.5 33.5C9 27 12 17 21 10.5C29 5 38 3 45 2.6L43.6 10.4L37.4 12.4L41 15.6L37.6 22.4L30.6 24L33.6 27.6L27.4 32L20.6 33.4L16.4 35Z" stroke-linejoin="round"/>
   <g data-cut="1"><path d="M42 5.4C32 12 22 22 14.6 32.4" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></g>
  </g>
- <g data-bevel="1.8" data-tone="0.96">
+ <g data-tone="1">
   <path d="M14.6 30.6L17.6 33.6L8.4 43.6L3 46L4.6 40Z"/>
   <g data-cut="1"><path d="M4 45L9.6 39" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round"/></g>
  </g>

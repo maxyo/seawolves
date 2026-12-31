@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="2.6" data-tone="0.82">
+ <g data-tone="0.99">
   <path d="M20.4 2.6H27.6L28.6 8L32 9.4L36.5 6.3L41.7 11.5L38.6 16L40 19.4L45.4 20.4V27.6L40 28.6L38.6 32L41.7 36.5L36.5 41.7L32 38.6L28.6 40L27.6 45.4H20.4L19.4 40L16 38.6L11.5 41.7L6.3 36.5L9.4 32L8 28.6L2.6 27.6V20.4L8 19.4L9.4 16L6.3 11.5L11.5 6.3L16 9.4L19.4 8ZM16.6 24a7.4 7.4 0 1 0 14.8 0a7.4 7.4 0 1 0 -14.8 0Z" fill-rule="evenodd"/>
   <g data-cut="1"><path d="M12.4 24a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>

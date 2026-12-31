@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="1.6" data-tone="0.62">
+ <g data-tone="0.89">
   <path d="M24 2V46" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
  </g>
- <g data-bevel="5" data-tone="0.88">
+ <g data-tone="1">
   <path d="M5.6 9.4H42.4C44.4 14.6 44.4 20 42 25.4Q24 19.8 6 25.4C3.6 20 3.6 14.6 5.6 9.4Z"/>
   <g data-cut="1"><path d="M16.4 10Q15.4 16 16.4 21.6M31.6 10Q32.6 16 31.6 21.6" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="2.1" data-tone="0.72">
+ <g data-tone="0.94">
   <path d="M3.4 7H44.6" fill="none" stroke="#000" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
  </g>
 </svg>

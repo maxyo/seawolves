@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
- <g data-bevel="4" data-tone="0.76">
+ <g data-tone="0.96">
   <path d="M6 17H42V37C38 43.4 32 45.6 24 45.6C16 45.6 10 43.4 6 37Z"/>
   <g data-cut="1"><path d="M7 23L13 39.6L18.6 25.6L24 42.4L29.4 25.6L35 39.6L41 23" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="2.4" data-tone="0.9">
+ <g data-tone="1">
   <ellipse cx="24" cy="17" rx="19.6" ry="7.4"/>
   <g data-cut="1"><path d="M9.6 17a14.4 4.2 0 1 0 28.8 0a14.4 4.2 0 1 0 -28.8 0Z" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></g>
  </g>
- <g data-bevel="1.6" data-tone="0.98">
+ <g data-tone="1">
   <path d="M8 2.6L25 14.6M40 2.6L23 14.6" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25.6" cy="15" r="2.4"/><circle cx="22.4" cy="15" r="2.4"/>
  </g>
 </svg>
