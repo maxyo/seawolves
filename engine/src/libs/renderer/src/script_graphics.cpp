@@ -615,6 +615,7 @@ constexpr Native kNatives[] = {
     {"Graphics_GetCloudResolution", 0, "int", GetCloudResolution},
     {"Graphics_SetSimplifiedLighting", 2, nullptr, SetSimplifiedLighting},
     {"Graphics_GetSimplifiedLighting", 0, "int", GetSimplifiedLighting},
+    {"Graphics_IsVRSSupported", 0, "int", GetZero},
     {"Graphics_IsInitialSetupComplete", 0, "int", IsInitialSetupComplete},
     {"Graphics_CompleteInitialSetup", 0, nullptr, CompleteInitialSetup},
     {"Graphics_GetFPS", 0, "int", GetFPS},
