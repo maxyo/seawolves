@@ -1,9 +1,10 @@
 // The HUD's time acceleration (android_time_scale.hpp) against the game's own rules, ported from
-// the stock scripts: the TimeScaleFaster / TimeScaleSlower handler (seadogs.c ProcessControls),
+// the stock scripts: the TimeScale, TimeScaleFaster / TimeScaleSlower handlers (seadogs.c ProcessControls),
 // procInterfacePrepare and Start_InterfaceDoExit (interface.c) and GetSeaTimeScale (x2), the latter
 // also as the app's script patch interface-exit-time-reset changes it (x1, counter 0, perk off).
 #include "android_time_scale.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -38,6 +39,13 @@ struct Game
         if (noFast)
             return;
         int32_t &c = timeScaleCounter;
+        if (std::string(control) == "TimeScale")
+        {
+            timeSpeedPerk = !timeSpeedPerk;
+            c = timeSpeedPerk ? 4 : 0;
+            timeScale = timeSpeedPerk ? 2.f : 1.f;
+            return;
+        }
         const bool faster = std::string(control) == "TimeScaleFaster";
         if (modStep)
             c += faster ? modStep : -modStep;
@@ -103,6 +111,35 @@ struct Game
     }
 };
 
+// Caribbean Legend's handlers (scale_control.c) with its prologue's lesson: the switch on, the switch off, the ladder
+// up to x6, back to x1 (controls_func.c).
+struct LessonGame
+{
+    int counter = 0, lesson = 0;
+    float timeScale = 1.f;
+
+    float scale() const
+    {
+        return timeScale;
+    }
+    void activate(const char *control)
+    {
+        const std::string name = control;
+        if (name == "TimeScale")
+            counter = counter != 0 ? 0 : 4;
+        else if (name == "TimeScaleFaster")
+            counter = std::min(counter + (counter >= 12 ? 4 : counter >= 4 ? 2 : 1), 28);
+        else
+            counter = std::max(counter - (counter >= 16 ? 4 : counter >= 6 ? 2 : 1), -2);
+        timeScale = 1.f + static_cast<float>(counter) * 0.25f;
+        if (name == "TimeScale" ? (lesson == 0 && counter != 0) || (lesson == 1 && counter == 0)
+                                : lesson == 2 && counter == 20)
+            ++lesson;
+        else if (lesson == 3 && counter == 0)
+            ++lesson;
+    }
+};
+
 // What the HUD's button asks for (ui hud.cpp BuildTimeScale): the step after the scale it shows.
 int nextStep(float scale)
 {
@@ -110,7 +147,7 @@ int nextStep(float scale)
     return (current + 1) % 4;
 }
 
-void tap(Game &game)
+template <class Played> void tap(Played &game)
 {
     requestTimeScaleStep(game, nextStep(game.timeScale));
 }
@@ -214,8 +251,17 @@ TEST_CASE("android_time_scale")
     { // A mod's ladder: the button lands on the mod's first scale at or above the step, never on one of ours.
         Game game;
         game.modStep = 5;
+        tap(game), tap(game);
+        REQUIRE((near(game.timeScale, 4.25f) && game.timeScaleCounter == 13));
+    }
+
+    { // The button's rounds alone finish the lesson of a game that teaches its switch and its ladder.
+        LessonGame game;
         tap(game);
-        REQUIRE((near(game.timeScale, 3.f) && game.timeScaleCounter == 8));
+        REQUIRE((near(game.timeScale, 2.f) && game.lesson == 1));
+        for (int i = 0; i < 7; ++i)
+            tap(game);
+        REQUIRE((near(game.timeScale, 1.f) && game.lesson == 4));
     }
 
     { // A step the engine already runs at with the counter in step is not activated again.

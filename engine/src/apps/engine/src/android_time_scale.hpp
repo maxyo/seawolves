@@ -1,8 +1,9 @@
 #pragma once
 // Four steps of the game's time acceleration for a touch HUD: x1, x2, x4, x8. The scripts own the ladder, its caps
-// and refusals: a step only presses their TimeScaleSlower / TimeScaleFaster controls and reads the engine's time
-// scale they set. Their counter can be out of step with the scale (leaving an interface sets x1 and keeps it), so a
-// step first presses Slower down to the bottom of their ladder and then Faster up to the target.
+// and refusals: a step only presses their controls and reads the engine's time scale they set. x1 and x2 are their
+// switch, TimeScale (its lessons wait for it); the others their ladder, TimeScaleSlower / TimeScaleFaster. Their
+// counter can be out of step with the scale (leaving an interface sets x1 and keeps it), so the switch may take a
+// second press, and the ladder is pressed down to its bottom first and then up to the target.
 #include <array>
 #include <cmath>
 #include <string_view>
@@ -38,6 +39,13 @@ template <class Game> void requestTimeScaleStep(Game &game, int step)
         game.activate(control);
         return std::fabs(game.scale() - was) >= 0.01f;
     };
+    if (step <= 1)
+        for (int presses = 0; presses < 2; ++presses)
+        {
+            game.activate("TimeScale");
+            if (std::fabs(game.scale() - target) < 0.01f)
+                return;
+        }
     while (press("TimeScaleSlower"))
     {
     }
