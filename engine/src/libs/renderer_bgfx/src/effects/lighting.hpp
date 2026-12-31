@@ -329,6 +329,13 @@ class Lighting
     {
         return terrain_clip_;
     }
+    // Before a draw is prepared: the glow of the draw before is no longer pending, taken or not. Its surface is gone,
+    // and draws prepare() is not called for (a port's, a slope-biased one) reach the submit too.
+    void begin_draw()
+    {
+        halo_pending_.clear();
+        surface_halo_pending_.reset();
+    }
     // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), joins the frame's.
     void submit_halo();
     // Of that draw, before its submit: its lamp glows by its shining surface (fx::SurfaceHalos) and `projection` (the

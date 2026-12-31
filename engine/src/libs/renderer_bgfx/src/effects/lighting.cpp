@@ -784,8 +784,6 @@ static float HaloFade(const glm::vec3 &eye, float max_distance)
 // A game's lamp object drawn into the game picture: its glows join the frame's when it is drawn (submit_halo).
 void Lighting::note_halo(const DrawPrep &p)
 {
-    halo_pending_.clear();
-    surface_halo_pending_.reset();
     if (!surface_ || !surface_->halo || !settings_.lamp_halos || !environment_set_ || !p.target ||
         p.target != p.picture)
         return;
@@ -877,7 +875,6 @@ void Lighting::copy_surface_halo(shim::Device &device, uint64_t primitive)
 void Lighting::submit_halo()
 {
     frame_halos_.insert(frame_halos_.end(), halo_pending_.begin(), halo_pending_.end());
-    halo_pending_.clear();
 }
 
 void Lighting::add_halos(const shim::Device &device, std::span<const render::EffectsHalo> halos)

@@ -1363,6 +1363,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
 {
     begin_draw(layout);
     effects::Lighting &fx_lighting = effects::Host::instance().lighting();
+    fx_lighting.begin_draw();
     effects::FfDraw fx_draw;
     DrawProgram program;
     if (!choose_program(call, layout, element_count, fx_lighting, fx_draw, program))

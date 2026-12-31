@@ -32,7 +32,7 @@
 //     as the light's body is seen past a wall;
 //   * the glow of a lamp whose own surface shines (EffectsHalo::surface) is that of the part of it the camera sees:
 //     with a wall before its half, the glow of a lamp of the other half alone; it follows a wall that moves without a
-//     jump.
+//     jump. The draw after such a lamp, which the lighting does not prepare, has no glow.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "lamps.hpp"
@@ -244,6 +244,14 @@ class Harness
                                     corner(lo.x, lo.z), corner(hi.x, hi.z), corner(lo.x, hi.z)};
             check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(Vertex)), "draw a shining lamp");
             render::SetEffectsSurfaceMaterial(nullptr);
+            // Then a projected shadow, out of the picture: its slope-scaled bias keeps it from the lighting, and the
+            // lamp's glow is not its own.
+            const float bias = 1.0f;
+            DWORD bits;
+            std::memcpy(&bits, &bias, sizeof(bits));
+            d_.SetRenderState(D3DRS_SLOPESCALEDEPTHBIAS, bits);
+            plate(8.0f, -1.0f, 0xFF000000u);
+            d_.SetRenderState(D3DRS_SLOPESCALEDEPTHBIAS, 0);
         }
         render::DrawEffectsHalos(halos);
         render::EffectsSceneComplete();
