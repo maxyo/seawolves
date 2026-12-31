@@ -4,6 +4,8 @@
 
 **Русский**
 
+- **На компьютере появился лаунчер.** Можно подключить несколько игр и выбирать, в какую играть; у каждой свои сохранения
+  и настройки. Видно, сколько места занимает игра. Папки игр только читаются.
 - Значки интерфейса стали проще: те же рисунки, но плоские, без фасок и бликов.
 - «Каждому своё»: за кораблём снова остаётся пенный след на воде; серые полосы, которые тянулись от носа и кормы и дёргались
   вместе с корпусом, убраны.
@@ -14,6 +16,8 @@
 
 **English**
 
+- **The desktop version has a launcher.** Connect several games and choose which one to play; each has its own saves and
+  settings. You see how much space a game takes. The games' folders are only read.
 - The interface icons are plainer: the same drawings, flat, without bevels and highlights.
 - To Each His Own: a ship leaves a trail of foam on the water again; the grey streaks that ran from its bow and stern and
   jerked along with the hull are gone.

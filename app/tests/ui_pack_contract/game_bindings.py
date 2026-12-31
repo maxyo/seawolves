@@ -9,7 +9,8 @@
   handle (SetEventHandler), a com:/select: of the ini, or the interface script's ievnt_command handler naming
   the node.
 - An action of an application screen (screen app:launcher, app:downloads, app:about: the verb is the command)
-  is a command the application's Java handles (a string literal of android/).
+  is a command the application handles: a string literal of its Java (android/) or of the desktop's launcher
+  (the engine's src/apps/engine/src/launcher.cpp).
 
 The game's scripts are the installed game's PROGRAM/ with this application's interface scripts
 (mobile-ui/PROGRAM) over it and the lines its script patches add (script-patches/sets/*/*.patch).
@@ -117,11 +118,11 @@ def press_handled(game, screen, node, commands):
     return None
 
 
-def check(game, record, java):
+def check(game, record, application):
     screen, node, verb = record['screen'], record['node'], record['verb']
     if screen.startswith('app:'):
-        if not re.search(r'"%s"' % re.escape(verb), java):
-            return f'the application command "{verb}" is handled nowhere in android/'
+        if not re.search(r'"%s"' % re.escape(verb), application):
+            return f'the application command "{verb}" is handled neither in android/ nor by the desktop\'s launcher'
         return None
     if screen in ('hud', 'dialogue', 'mainmenu', 'game_over', 'sound') or not record.get('widget'):
         return None  # engine commands: the pack check holds them to tools/android/app_contract.json
@@ -154,7 +155,8 @@ def main():
     if not (args.game / 'PROGRAM/interface/BaseInterface.c').is_file():
         sys.exit(f'game_bindings: {args.game} has no PROGRAM/interface/BaseInterface.c')
     game = Game(args.game, args.engine if (args.engine / 'src/libs/xinterface').is_dir() else None)
-    java = '\n'.join(path.read_text(errors='replace') for path in (root / 'android').rglob('*.java'))
+    sources = [*(root / 'android').rglob('*.java'), args.engine / 'src/apps/engine/src/launcher.cpp']
+    application = '\n'.join(path.read_text(errors='replace') for path in sources)
     problems, seen, other = [], set(), set()
     records = [json.loads(line) for line in args.actions.read_text().splitlines() if line.strip()]
     for record in records:
@@ -162,7 +164,7 @@ def main():
         if key in seen:
             continue
         seen.add(key)
-        wrong = check(game, record, java)
+        wrong = check(game, record, application)
         if wrong == 'other game':
             other.add(record['screen'])
         elif wrong:

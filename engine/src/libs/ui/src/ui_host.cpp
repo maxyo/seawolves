@@ -841,6 +841,8 @@ bool HostImpl::Prepare(double &delay)
     if (relaid)
         for (int pass = 0; pass < 2 && ScrollEdgesChanged(context_->GetRootElement()); ++pass)
             UpdateContext();
+    if (focus_.on && PlaceFocusRing())
+        UpdateContext();
     // Debug and contract hosts: what a game interface's screen draws for a tap is mapped (else the tap would be
     // reported only when the player makes it, and do nothing).
     if (screen_root_ && counters_.touched > 0 && (config_.show_errors || config_.check_taps))

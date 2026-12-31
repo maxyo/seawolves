@@ -1,0 +1,23 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "browse",
+  "offers": [
+   "folder"
+  ],
+  "browse": {
+   "path": "/home/player/Пусто",
+   "up": true,
+   "places": [
+    {
+     "id": "0",
+     "kind": "home",
+     "name": "",
+     "selected": false
+    }
+   ],
+   "folders": []
+  }
+ }
+}

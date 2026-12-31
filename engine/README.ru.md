@@ -64,7 +64,17 @@ xvfb-run -a -s -noreset ctest --test-dir build/ui-host --output-on-failure   # �
 (`cmake/host.cmake`). `tools/ci/boot_stage.py` настраивает и собирает его (с санитайзерами) в `build/boot-asan`.
 Сборка кладёт рядом с исполняемым файлом слои, которые движок накладывает на игру (ниже); `-DSTORM_SCRIPT_PATCHES=DIR`
 указывает каталог `script-patches` приложения (по умолчанию `app/script-patches` репозитория). Запуск:
-`<build>/engine --game <каталог игры>`.
+`<build>/engine --game <каталог игры>`; без игры открывается лаунчер.
+
+## Лаунчер
+
+Движок на компьютере, запущенный без `--game`, открывает лаунчер: список игр с размером и местом каждой. Игру добавляют,
+найдя там её каталог или бросив его на окно; она остаётся на месте и только читается. «Отключить» убирает игру из списка
+вместе с её кэшем; каталог, сохранения и настройки остаются. Работают мышь, стрелки, Tab, Enter и Escape. «Играть»
+запускает игру новым процессом того же файла с `--game`; игра, запущенная так, тоже попадает в список.
+
+Список — `games.json` (`src/libs/util/include/platform/game_library.hpp`); нечитаемый откладывается как
+`games.json.damaged`. Журнал лаунчера — `launcher.log`.
 
 ## Где лежат файлы
 
@@ -73,12 +83,12 @@ xvfb-run -a -s -noreset ctest --test-dir build/ui-host --output-on-failure   # �
 
 | | Android | Linux |
 | --- | --- | --- |
-| игра | каталог, выбранный в приложении | `--game <каталог>`, запоминается в `$XDG_CONFIG_HOME/seawolves/settings.json` |
+| игры | каталог, выбранный в приложении | `--game <каталог>` или каталоги лаунчера; список в `$XDG_CONFIG_HOME/seawolves/games.json` |
 | сохранения (`SAVE\…` игры) | `<files>/storm/SaveData` | `$XDG_DATA_HOME/seawolves/<игра>/saves` |
 | файлы настроек игры, при первом запуске копируются из игры | `options` в `<files>/storm` | `options` и `engine.ini` в `$XDG_CONFIG_HOME/seawolves/<игра>` |
 | кэши | корень кэша приложения | `$XDG_CACHE_HOME/seawolves/<сборка>` |
 | журналы | `<files>/storm/Logs` | `$XDG_STATE_HOME/seawolves/logs` |
-| слои поверх игры | приложение ставит их из APK в свой кэш: `mobile-ui`, `engine-shaders`, `script-patches` | сборка кладёт их рядом с исполняемым файлом в `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (набор приложения для ПК) |
+| слои поверх игры | приложение ставит их из APK в свой кэш: `mobile-ui`, `engine-shaders`, `script-patches` | сборка кладёт их рядом с исполняемым файлом в `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (набор приложения для ПК), `ui` (интерфейс лаунчера) |
 
 `<files>` — внутреннее хранилище приложения. `<игра>` — ключ игры независимо от версии: хеш названия, которое
 показывают её скрипты (`VERSION_NUMBER1` в `PROGRAM/_LSC_on_off.h`); обновление или мод скриптов сохраняет

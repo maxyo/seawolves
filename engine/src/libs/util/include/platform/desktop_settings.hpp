@@ -1,9 +1,10 @@
 #pragma once
 
-// The engine's own settings on desktop: the game folder it runs and what the player says of himself. One JSON object
-// in the per-user settings folder.
+// The engine's own settings on desktop: what the player says of himself. One JSON object in the per-user settings
+// folder; the games are a file of their own there (game_library.hpp).
 
 #include "desktop_folders.hpp"
+#include "game_library.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -47,8 +48,13 @@ inline nlohmann::json readSettings(const fs::path &settings)
 }
 } // namespace detail
 
-// The game folder named last, empty when none was.
-inline fs::path rememberedGame(const fs::path &settings)
+inline fs::path gamesFile(const BaseFolders &base)
+{
+    return base.config / kFolderName / "games.json";
+}
+
+// The game folder versions without a list of games kept here ("game"), empty when there is none.
+inline fs::path formerGame(const fs::path &settings)
 {
     const auto json = detail::readSettings(settings);
     const auto game = json.find("game");
@@ -57,6 +63,33 @@ inline fs::path rememberedGame(const fs::path &settings)
     if (!game->is_string())
         throw std::runtime_error(settings.string() + ": \"game\" is not a string");
     return storage::utf8Path(game->get<std::string>());
+}
+
+// Makes `game` the one started last in the player's list, adding it when it is not there.
+inline void rememberGame(const BaseFolders &base, library::Library &games, const fs::path &game)
+{
+    library::Description description;
+    try
+    {
+        description = library::describe(game);
+    }
+    catch (const library::NotPlayable &)
+    {
+        // Listed without a title; the launcher shows the entry with the reason.
+    }
+    library::put(games, game, description);
+    games.last = game;
+    library::save(gamesFile(base), games);
+}
+
+// The player's list of games. Its first reading after a version that kept one game puts that game in it, and on disk.
+inline library::Loaded loadGames(const BaseFolders &base)
+{
+    auto loaded = library::load(gamesFile(base), library::FolderKind::Absolute);
+    const auto game = loaded.found ? fs::path() : formerGame(settingsFile(base)).lexically_normal();
+    if (library::validFolder(game, library::FolderKind::Absolute))
+        rememberGame(base, loaded.library, game);
+    return loaded;
 }
 
 // The player's name ("player_name", empty when unset) and what he owns of the store ("owned_apps": the app ids of
@@ -89,23 +122,5 @@ inline PlayerSettings playerSettings(const fs::path &settings)
         }
     }
     return player;
-}
-
-inline void rememberGame(const fs::path &settings, const fs::path &game)
-{
-    auto json = detail::readSettings(settings);
-    const auto text = game.u8string();
-    json["game"] = std::string(text.begin(), text.end());
-    fs::create_directories(settings.parent_path());
-    auto temporary = settings;
-    temporary += ".storm-tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        file << json.dump(2) << '\n';
-        file.close();
-        if (!file)
-            throw std::runtime_error("Cannot write " + temporary.string());
-    }
-    fs::rename(temporary, settings);
 }
 } // namespace storm::desktop

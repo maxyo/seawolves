@@ -65,7 +65,7 @@ The whole engine on the Linux host uses the same pinned sources as Android plus 
 (`cmake/host.cmake`). `tools/ci/boot_stage.py` configures and builds it (with sanitizers) in `build/boot-asan`. The
 build installs the layers the engine lays over the game beside the executable (below); `-DSTORM_SCRIPT_PATCHES=DIR`
 names the application's `script-patches` folder (default: the repository's `app/script-patches`). Run it with
-`<build>/engine --game <game folder>`.
+`<build>/engine --game <game folder>`; without a game it opens the launcher.
 The players' Linux package is made by `tools/desktop/linux_package.py` (the release workflow runs it in an old
 distribution's container, `app/tools/android/RELEASE.md`); its docstring says what the archive holds and which
 system libraries and versions it needs.
@@ -101,11 +101,25 @@ it again. The touch build brings the menu back with its own script (`interface/a
 **Touch interface on the desktop — development only.** `-DSTORM_TOUCH_UI=ON` (in its own build directory) builds
 the touch interface in, as on Android: the game's interfaces go to the script screens, the touch HUD is drawn, the
 left mouse button is one finger, the wheel a short drag, Escape is Back. The build also installs `layers/mobile-ui`
-(the interface scripts from `app/mobile-ui/PROGRAM`, and in `ui/` the pack `app/mobile-ui/design/build.py` makes).
+(the interface scripts from `app/mobile-ui/PROGRAM`).
 Not on the desktop: the system text editor (a text field keeps its text, logged), the application's own actions
 (settings, About, exit to the menu; logged), haptics. Players' desktop builds never have it: they keep the game's own
 interface. The touch traces switched on by `adb shell setprop log.tag.<name> DEBUG` on Android are the environment
 variables `<name>=DEBUG` here (`platform/debug_switch.hpp`).
+
+## The launcher
+
+The desktop engine started without `--game` opens the launcher: the list of the player's games, each with its size and
+place. A game is added by finding its folder there or dropping it on the window; it stays where it is and is only read.
+Disconnecting a game takes it off the list with its caches; its folder, saves and settings stay. The mouse or the arrows,
+Tab, Enter and Escape work it. «Play» starts the game as a new process of the same executable with `--game`, which puts
+any game it starts in the list.
+
+The list is `games.json` (`src/libs/util/include/platform/game_library.hpp`, the format and its checks); a list that
+cannot be read is set aside as `games.json.damaged`. What the launcher does is `src/apps/engine/src/launcher.cpp`, its
+window `launcher_window.cpp`, its screen the interface library's (`src/libs/ui/src/screens/launcher.cpp`) drawn from the
+pack the build installs in `layers/ui`. A game is known by its engine settings file, PROGRAM and RESOURCE; its title and
+version come from the headers in `game_texts::kTitleHeaders`. The launcher's log is `launcher.log`.
 
 ## Where files live
 
@@ -114,12 +128,12 @@ start-up (`src/libs/util/include/platform/storage.hpp`); the file service refuse
 
 | | Android | Linux | Windows |
 | --- | --- | --- | --- |
-| the game | the folder chosen in the app | `--game <folder>`, remembered in `$XDG_CONFIG_HOME/seawolves/settings.json` | `--game <folder>`, remembered in `%APPDATA%\seawolves\settings.json` |
+| the games | the folder chosen in the app | `--game <folder>` or the launcher's; listed in `$XDG_CONFIG_HOME/seawolves/games.json` | the same; listed in `%APPDATA%\seawolves\games.json` |
 | saves (the game's `SAVE\…`) | `<files>/storm/SaveData` | `$XDG_DATA_HOME/seawolves/<game>/saves` | `%APPDATA%\seawolves\<game>\saves` |
 | the game's settings files, first copied from the game | `options` in `<files>/storm` | `options` and `engine.ini` in `$XDG_CONFIG_HOME/seawolves/<game>` | `options` and `engine.ini` in `%APPDATA%\seawolves\<game>` |
 | caches | the app's cache root | `$XDG_CACHE_HOME/seawolves/<build>` | `%LOCALAPPDATA%\seawolves\<build>` |
 | logs | `<files>/storm/Logs` | `$XDG_STATE_HOME/seawolves/logs` | `%LOCALAPPDATA%\seawolves\logs` |
-| layers over the game | read in place from the APK's assets: `mobile-ui`, `engine-shaders`, `script-patches` | installed by the build beside the executable in `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (the application's desktop set), `game-settings` (our settings in the games' own options screens); `mobile-ui` in a touch interface build instead of the last | as on Linux |
+| layers over the game | read in place from the APK's assets: `mobile-ui`, `engine-shaders`, `script-patches` | installed by the build beside the executable in `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (the application's desktop set), `game-settings` (our settings in the games' own options screens), `ui` (the interface's pack, for the launcher); `mobile-ui` in a touch interface build instead of `game-settings` | as on Linux |
 
 `<files>` is the app's internal storage. `<game>` keys the game whatever its version: a hash of the title its
 scripts show (`VERSION_NUMBER1` in `PROGRAM/_LSC_on_off.h`), so an update or a script mod keeps the saves and two

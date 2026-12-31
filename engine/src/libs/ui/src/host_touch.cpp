@@ -8,6 +8,8 @@ namespace storm::ui
 void HostImpl::Touch(TouchPhase phase, int pointer, float x, float y, double time)
 {
     changed_ = true;
+    if (focus_.on && phase == TouchPhase::Down && pointer != kKeyPointer)
+        HideFocus();
     if (config_.trace_actions && phase == TouchPhase::Down)
         Traced(tracer_.Finish(true)); // a new gesture: what the last one did is over
     else if (config_.trace_actions && phase == TouchPhase::Up)

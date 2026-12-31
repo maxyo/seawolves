@@ -33,6 +33,10 @@ s-launcher c-notice.box .ntc-text { max-height: none; white-space: pre-line; wor
 /* the word of a notice stands under its text */
 s-launcher .ln-act { display: flex; flex-direction: row; margin: -6dp 0 0 14dp; }
 
+/* the player's games over the picture: a list of its own under the name, the notices above it */
+s-launcher .ln-games { flex: 0 1 auto; min-height: 52dp; overflow-y: auto; display: flex; flex-direction: column; background-color: @{color.scrim/.62}; shadow: @{color.brassLine/.34} 0 0 0 1dp; }
+s-launcher .ln-games > c-list-row { flex: 0 0 auto; }
+
 s-launcher .ln-foot { position: absolute; display: flex; flex-direction: row; flex-wrap: wrap-reverse; justify-content: space-between; align-items: flex-start; gap: @{space.sm}dp @{space.lg}dp; }
 s-launcher .ln-rare { flex: 0 1 auto; display: flex; flex-direction: row; flex-wrap: wrap; }
 s-launcher .ln-main { flex: 0 0 auto; width: 304dp; margin-left: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
@@ -56,6 +60,9 @@ s-launcher.noted .ln-card .ln-shade, s-launcher .ln-card.noted .ln-shade { decor
 s-launcher .ln-card .ln-scroll, s-launcher .ln-card .ln-dock { position: relative; }
 s-launcher .ln-card .ln-dock { margin-left: -@{space.panelPadH}dp; }
 s-launcher .ln-card .ln-title, s-launcher .ln-card .ln-meta { font-effect: shadow(0dp 1dp @{color.black}); }
+s-launcher .ln-places { flex: 0 0 240dp; display: flex; }
+s-launcher .ln-path { flex: 0 0 auto; padding: @{space.panelPadV}dp @{space.panelPadH}dp 6dp @{space.panelPadH}dp; color: @{color.textSecond}; word-break: break-word; }
+s-launcher .ln-none { padding: @{space.panelPadV}dp @{space.panelPadH}dp; color: @{color.textSecond}; }
 s-launcher .ln-chosen { flex: 0 0 300dp; }
 s-launcher .ln-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
 s-launcher .ln-scroll > * { flex-shrink: 0; }

@@ -1,0 +1,12 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "setup",
+  "offers": [
+   "folder"
+  ],
+  "keeps": true,
+  "problem": "no_game"
+ }
+}

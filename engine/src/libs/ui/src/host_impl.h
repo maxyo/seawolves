@@ -132,6 +132,31 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void Touch(TouchPhase phase, int pointer, float x, float y, double time) override;
     void Sampled(int pointer, float x, float y, double time);
     void PlaceTouches(double time) override;
+    // A touch region of a drawn component.
+    struct Tappable
+    {
+        ComponentElement *component;
+        Rml::Element *part;
+        std::string id, verb;  // as the component reports the tap
+        Rml::Rectanglef box;   // in physical pixels
+        Rml::Rectanglef shown; // what of it its scrolling ancestors leave visible
+        bool reach = false;    // a pointer going down in the middle of `shown` is taken by this component
+        bool disabled = false;
+        bool hold = false; // acts only when held
+
+        bool InView() const
+        {
+            return shown.Width() >= 1.0f && shown.Height() >= 1.0f;
+        }
+    };
+    void Press(Key key) override;
+    std::vector<Tappable> FocusStops();
+    const Tappable *Focused(const std::vector<Tappable> &stops) const;
+    const Tappable &FirstStop(const std::vector<Tappable> &stops) const;
+    void FocusOn(const std::vector<Tappable> &stops, const Tappable &stop);
+    bool PlaceFocusRing();
+    void HideFocus();
+    static constexpr int kKeyPointer = 1000; // the pointer Enter taps with, no finger's
     void Apply(TouchPhase phase, int pointer, float x, float y, double time);
     float Slop() const;
     void MoveTo(Capture &capture, int pointer, Rml::Vector2f at, double time, bool sampled);
@@ -208,7 +233,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void Refuse(const std::string &id) override;
     void CheckTaps(Rml::Element *element);
     void LogTaps();
-    void MapTaps(Rml::Element *element, const std::string &where, std::vector<std::string> &lines);
+    void MapTaps(Rml::Element *element, std::vector<Tappable> &tappables);
     static void TapText(Rml::Element *element, std::string &text);
 
     // --- Services -----------------------------------------------------------------
@@ -326,7 +351,17 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     std::vector<std::vector<uint8_t>> system_font_files_; // read by RmlUi until its shutdown
     std::set<std::string> component_errors_;              // "<tag>: what" logged (ComponentError)
     std::string screen_failure_, hud_failure_; // the first component error of each since TakeComponentFailures
-    std::string logged_taps_;                  // LogTaps: the last block logged
+    // The keyboard's place on the screen (host_keys.cpp): the nth tappable part with this id and verb. Kept by name:
+    // a rebuild may replace the element.
+    struct Focus
+    {
+        bool on = false;
+        std::string id, verb;
+        size_t nth = 0;
+        bool operator==(const Focus &) const = default;
+    } focus_;
+    Rml::Rectanglef ring_ = Rml::Rectanglef::FromSize({0, 0}); // where its ring is drawn
+    std::string logged_taps_;                                  // LogTaps: the last block logged
     int taps_block_ = 0;
     std::set<std::string>
         unmapped_taps_; // said once each: screen, element id and verb drawn with no mapping (CheckTaps)

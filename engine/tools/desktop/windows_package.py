@@ -112,7 +112,10 @@ def main():
             sys.exit(f'{build_dir / directory} is empty')
         add_tree(files, build_dir / directory, f'{name}/{directory}')
     add_tree(files, ENGINE / 'third_party/licenses', f'{name}/licenses')
-    add_tree(files, build_dir / 'engine-licenses', f'{name}/licenses')
+    for built in ('engine-licenses', 'licenses'):  # the engine's libraries, the interface's
+        add_tree(files, build_dir / built, f'{name}/licenses')
+    for notice in (ROOT / 'app/mobile-ui/design/fonts').glob('OFL-*.txt'):  # the interface's fonts
+        files[f'{name}/licenses/{notice.name}'] = notice
     files[f'{name}/licenses/FFmpeg-configure.txt'] = configure
     readme = (Path(__file__).resolve().parent / 'windows/README.txt').read_text().replace('{version}', version)
     commit, dirty = stamp.removesuffix('+dirty'), stamp.endswith('+dirty')

@@ -14,7 +14,7 @@ the driver, glibc and libstdc++ to the distribution). Any other dependency stops
 player's machine.
 
 The archive: engine, the run script `seawolves`, lib/, layers/ and relief_models/ as the build makes them, the
-licences (the repository's LICENSE and NOTICE, engine/third_party/licenses, the build's engine-licenses and
+licences (the repository's LICENSE and NOTICE, engine/third_party/licenses, the build's engine-licenses, licenses and
 FFmpeg's configure.txt), README.txt and build-info.json (version, commit, dirty, platform, the versions it needs),
 which the publication checks. Its entries are sorted and dated by the commit, so a rebuild of the same binaries
 gives the same bytes. SHA256SUMS in --out names the archive.
@@ -198,7 +198,10 @@ def main():
             sys.exit(f'{build_dir / directory} is empty')
         add_tree(files, build_dir / directory, f'{name}/{directory}')
     add_tree(files, ENGINE / 'third_party/licenses', f'{name}/licenses')
-    add_tree(files, build_dir / 'engine-licenses', f'{name}/licenses')
+    for built in ('engine-licenses', 'licenses'):  # the engine's libraries, the interface's
+        add_tree(files, build_dir / built, f'{name}/licenses')
+    for notice in (ROOT / 'app/mobile-ui/design/fonts').glob('OFL-*.txt'):  # the interface's fonts
+        files[f'{name}/licenses/{notice.name}'] = notice
     files[f'{name}/licenses/FFmpeg-configure.txt'] = next(iter(ffmpeg)) / 'configure.txt'
     readme = (here / 'README.txt').read_text().replace('{version}', version).replace('{glibc}', limits['GLIBC']) \
         .replace('{arch}', arch_name)

@@ -54,7 +54,15 @@
 #include <android/log.h>
 #include <unistd.h>
 #else
+#include "launcher.hpp"
+#include "launcher_window.hpp"
 #include "platform/desktop_settings.hpp"
+#include <spdlog/sinks/basic_file_sink.h>
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 #endif
 #ifdef STORM_TOUCH_UI
 #include "android_game.hpp"
@@ -62,7 +70,9 @@
 #else
 #include "game_settings.hpp"
 #endif
+#include <cerrno>
 #include <cstdio>
+#include <cstring>
 #include <functional>
 
 using namespace storm::engine;
@@ -454,8 +464,8 @@ bool StartLogs()
     }
 }
 
-// The command line: on desktop `--game <folder>` names the game folder (remembered for the next start) and `--folders`
-// prints the folders the engine uses for it and exits. Android starts the engine without arguments.
+// The command line: on desktop `--game <folder>` starts the game there (it joins the list of games), nothing opens the
+// launcher, and `--folders` prints the folders the engine uses for the game named or started last and exits. Android starts the engine without arguments.
 struct CommandLine
 {
     std::filesystem::path game;
@@ -493,17 +503,29 @@ std::filesystem::path EngineFolder()
     return folder;
 }
 
-// The game folder named on the command line, else the one named last, and the player's folders for it. `remember`: a
-// game folder named on the command line is the one the next start runs.
+storm::desktop::BaseFolders PlayerFolders()
+{
+    return storm::desktop::baseFolders([](const char *name) -> const char * { return std::getenv(name); });
+}
+
+// The player's list of games; a damaged one is set aside, said in the log.
+storm::library::Library Games(const storm::desktop::BaseFolders &base)
+{
+    auto loaded = storm::desktop::loadGames(base);
+    if (!loaded.damaged.empty())
+        spdlog::error("The list of games is damaged: {}", loaded.damaged);
+    return std::move(loaded.library);
+}
+
+// The game folder named on the command line, else the one started last, and the player's folders for it. `remember`:
+// the game joins the player's list as the one started last.
 storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember)
 {
-    const auto base = storm::desktop::baseFolders([](const char *name) -> const char * { return std::getenv(name); });
-    const auto settings = storm::desktop::settingsFile(base);
-    auto game = command.game.empty() ? storm::desktop::rememberedGame(settings) : command.game;
+    const auto base = PlayerFolders();
+    auto games = Games(base);
+    auto game = command.game.empty() ? games.last : command.game;
     if (game.empty())
-        throw std::runtime_error("No game folder: start the engine once with --game <the folder of your game>; it is "
-                                 "remembered in " +
-                                 settings.string());
+        throw std::runtime_error("No game folder: name one with --game <the folder of your game>");
     game = std::filesystem::canonical(game);
     auto folders = storm::desktop::gameFolders(base, game);
     // The layers the engine's build installed beside it; one without its manifest throws: the installation is
@@ -512,14 +534,14 @@ storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember
     folders.layers.engineShaders = storm::layers::directory("engine-shaders", installed / "engine-shaders");
     folders.layers.scriptPatches = storm::layers::directory("script-patches", installed / "script-patches");
 #ifdef STORM_TOUCH_UI
-    // The touch interface's scripts and, in its ui/, its pack: the development build's (README.md, "Linux").
+    // The touch interface's scripts and its pack: the development build's (README.md, "Linux").
     folders.layers.mobileUi = storm::layers::directory("mobile-ui", installed / "mobile-ui");
-    folders.uiPack = installed / "mobile-ui" / "ui";
+    folders.uiPack = installed / "ui";
 #else
     folders.layers.gameSettings = storm::layers::directory("game-settings", installed / "game-settings");
 #endif
-    if (remember && !command.game.empty())
-        storm::desktop::rememberGame(settings, game);
+    if (remember)
+        storm::desktop::rememberGame(base, games, game);
     return folders;
 }
 
@@ -542,6 +564,66 @@ int PrintFolders(const CommandLine &command)
     catch (const std::exception &error)
     {
         std::fprintf(stderr, "%s\n", error.what());
+        return EXIT_FAILURE;
+    }
+}
+
+// Starts `game` as a new process of this executable: the engine runs one game per process, and the launcher's window
+// and device are gone before the game makes its own. Returns only what a failed start or the ended game leaves.
+int StartGame(const std::filesystem::path &game)
+{
+#ifdef _WIN32
+    // The launcher waits, so that what started it (a store's client) sees the game's end.
+    const auto executable = EngineFolder() / "engine.exe";
+    const auto quoted = [](const std::filesystem::path &path) { // a path has no quote; a closing backslash is doubled
+        auto text = path.wstring();
+        return L'"' + text + (text.ends_with(L'\\') ? L"\\\"" : L"\"");
+    };
+    const auto name = quoted(executable), folder = quoted(game);
+    const auto code = _wspawnl(_P_WAIT, executable.c_str(), name.c_str(), L"--game", folder.c_str(), nullptr);
+    if (code != -1)
+        return static_cast<int>(code);
+#else
+    const auto executable = EngineFolder() / "engine";
+    execl(executable.c_str(), executable.c_str(), "--game", game.c_str(), nullptr);
+#endif
+    throw std::runtime_error("Cannot start " + executable.string() + ": " + std::strerror(errno));
+}
+
+// The launcher keeps a log of its own: the engine's logs stay as the last game left them, so that the next game finds
+// how it ended.
+int RunLauncher()
+{
+    try
+    {
+        const auto base = PlayerFolders();
+        const auto logs = storm::desktop::logsFolder(base);
+        std::filesystem::create_directories(logs);
+        const auto log = spdlog::basic_logger_mt("launcher", (logs / "launcher.log").string(), true);
+        log->flush_on(spdlog::level::info);
+        spdlog::set_default_logger(log);
+        std::filesystem::path game;
+        {
+            storm::launcher::Launcher launcher(
+                base,
+                storm::launcher::Places([](const char *name) -> const char * { return std::getenv(name); }),
+                [](storm::launcher::Launcher::Level level, const std::string &line) {
+                    spdlog::log(level == storm::launcher::Launcher::Level::Error ? spdlog::level::err
+                                                                                 : spdlog::level::info,
+                                "{}", line);
+                });
+            storm::launcher::Show(launcher, EngineFolder() / "layers" / "ui");
+            game = launcher.Started();
+        }
+        SDL_Quit();
+        if (game.empty())
+            return EXIT_SUCCESS;
+        spdlog::info("Starting {}", game.string());
+        return StartGame(game);
+    }
+    catch (const std::exception &error)
+    {
+        ShowEngineError("The launcher stopped", "", error.what());
         return EXIT_FAILURE;
     }
 }
@@ -917,6 +999,8 @@ int main(int argc, char *argv[])
         return 2;
     if (command.printFolders)
         return PrintFolders(command);
+    if (command.game.empty())
+        return RunLauncher();
 #endif
     // Every return from here on is a clean exit: the running marker goes (a crash or a kill leaves it).
     struct RunningMarker

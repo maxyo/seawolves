@@ -9,14 +9,13 @@
 #include "storm_ui/asset_files.h"
 #include "storm_ui/backend_bgfx.h"
 #include "storm_ui/ui.h"
+#include "storm/render/quiet_callback.hpp"
 #include "platform/jni_text.hpp"
 #include "app_ui_names.hpp"
 
 #include <EGL/egl.h>
 #include <android/asset_manager_jni.h>
 #include <bgfx/bgfx.h>
-#include <cstdarg>
-#include <cstdlib>
 #include <android/log.h>
 #include <jni.h>
 #include <memory>
@@ -31,52 +30,9 @@ using storm::ui::jni::Bytes;
 using storm::ui::jni::MonotonicSeconds;
 using storm::ui::jni::Text;
 
-// bgfx's fatal errors end the process loudly; its traces are not needed here.
-struct Callback final : bgfx::CallbackI
-{
-    void fatal(const char *file, uint16_t line, bgfx::Fatal::Enum, const char *message) override
-    {
-        __android_log_print(ANDROID_LOG_FATAL, "StormUi", "bgfx fatal %s:%u: %s", file, line, message);
-        std::abort();
-    }
-    void traceVargs(const char *, uint16_t, const char *, va_list) override
-    {
-    }
-    void profilerBegin(const char *, uint32_t, const char *, uint16_t) override
-    {
-    }
-    void profilerBeginLiteral(const char *, uint32_t, const char *, uint16_t) override
-    {
-    }
-    void profilerEnd() override
-    {
-    }
-    uint32_t cacheReadSize(uint64_t) override
-    {
-        return 0;
-    }
-    bool cacheRead(uint64_t, void *, uint32_t) override
-    {
-        return false;
-    }
-    void cacheWrite(uint64_t, const void *, uint32_t) override
-    {
-    }
-    void screenShot(const char *, uint32_t, uint32_t, uint32_t, bgfx::TextureFormat::Enum, const void *, uint32_t,
-                    bool) override
-    {
-    }
-    void captureBegin(uint32_t, uint32_t, uint32_t, bgfx::TextureFormat::Enum, bool) override
-    {
-    }
-    void captureEnd() override
-    {
-    }
-    void captureFrame(const void *, uint32_t) override
-    {
-    }
-};
-Callback g_callback;
+storm::render::QuietCallback g_callback([](const char *file, uint16_t line, const char *message) {
+    __android_log_print(ANDROID_LOG_FATAL, "StormUi", "bgfx fatal %s:%u: %s", file, line, message);
+});
 
 struct Session
 {
@@ -88,7 +44,6 @@ struct Session
     jobject assets_reference = nullptr; // keeps the Java AssetManager alive
     bool bgfx_started = false;
     uint16_t width = 0, height = 0;
-    uint64_t frame_index = 0;
     // Debug hosts log what the UI frames cost, every few seconds (logcat tag StormUiFrames).
     bool log_frames = false;
     struct
@@ -169,31 +124,6 @@ void Destroy(JNIEnv *env, std::unique_ptr<Session> session)
     if (session->bgfx_started)
         bgfx::shutdown();
     env->DeleteGlobalRef(session->assets_reference);
-}
-
-// One frame of the UI over the surface: the UI views draw into the back buffer of the view's
-// EGL surface (GLSurfaceView swaps it after onDrawFrame).
-double DrawFrame(Session &session)
-{
-    const storm::render::FrameContext frame = [&] {
-        storm::render::FrameContext context;
-        context.frame_index = ++session.frame_index;
-        return context;
-    }();
-    for (uint16_t view = frame.ui_view_begin; view < frame.ui_view_begin + frame.ui_view_count; ++view)
-    {
-        bgfx::setViewFrameBuffer(view, BGFX_INVALID_HANDLE);
-        bgfx::setViewRect(view, 0, 0, session.width, session.height);
-        bgfx::setViewClear(view, BGFX_CLEAR_NONE);
-        bgfx::setViewMode(view, bgfx::ViewMode::Sequential);
-    }
-    // The screen has no game under it: the surface starts clear.
-    bgfx::setViewClear(frame.ui_view_begin, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL, 0x000000ff, 1.0f,
-                       0);
-    bgfx::touch(frame.ui_view_begin);
-    session.backend->OnUiRender(frame);
-    bgfx::frame();
-    return session.backend->NextFrameDelay();
 }
 
 } // namespace
@@ -333,7 +263,7 @@ extern "C"
     {
         Session *session = From(handle);
         const double started = session->log_frames ? MonotonicSeconds() : 0.0;
-        const double delay = DrawFrame(*session);
+        const double delay = storm::ui::DrawAlone(*session->backend, session->width, session->height);
         if (session->log_frames)
         {
             const double now = MonotonicSeconds();

@@ -182,23 +182,40 @@ TEST_CASE("desktop_folders.game")
             std::string::npos);
 }
 
-TEST_CASE("desktop_folders.settings")
+// The list of games takes over the one game earlier versions kept in the settings.
+TEST_CASE("desktop_folders.former_game")
 {
-    const auto root = fs::temp_directory_path() / "desktop-settings";
+    const auto root = fs::temp_directory_path() / "desktop-former";
     fs::remove_all(root);
-    const auto file = root / "config/seawolves/settings.json";
-    REQUIRE(rememberedGame(file).empty());
-    put(file, R"({"other": 1})");
-    rememberGame(file, "/games/Корсары");
-    REQUIRE(rememberedGame(file) == storm::storage::utf8Path("/games/Корсары"));
-    std::ifstream in(file);
-    REQUIRE(nlohmann::json::parse(in)["other"] == 1); // the other settings stay
+    const auto folders = base({{"HOME", root.string()}});
+    const auto file = settingsFile(folders);
+    REQUIRE(loadGames(folders).library.games.empty());
+    REQUIRE(!fs::exists(gamesFile(folders))); // nothing to say yet
+
+    const auto one = root / "Корсары";
+    game(one);
+    fs::create_directories(one / "RESOURCE");
+    put(file, R"({"game": ")" + one.string() + R"(", "player_name": "Шарль"})");
+    const auto taken = loadGames(folders).library;
+    REQUIRE(taken.games.size() == 1);
+    REQUIRE((taken.last == one && taken.games[0].folder == one && taken.games[0].title == "Sea Game"));
+    REQUIRE(playerSettings(file).name == "Шарль");
+    // Once only: a game the player removed from the list does not come back.
+    storm::library::save(gamesFile(folders), {});
+    REQUIRE(loadGames(folders).library.games.empty());
+
+    // Its disk is away: the entry is there to be seen.
+    fs::remove(gamesFile(folders));
+    put(file, R"({"game": "/nowhere/game"})");
+    REQUIRE(loadGames(folders).library.games.at(0).folder == "/nowhere/game");
+
+    fs::remove(gamesFile(folders));
     put(file, "{\"game\": ");
-    REQUIRE(failure([&] { rememberedGame(file); }).find(file.string()) != std::string::npos);
+    REQUIRE(failure([&] { loadGames(folders); }).find(file.string()) != std::string::npos);
     put(file, R"({"game": 5})");
-    REQUIRE(failure([&] { rememberedGame(file); }).find("not a string") != std::string::npos);
+    REQUIRE(failure([&] { loadGames(folders); }).find("not a string") != std::string::npos);
     put(file, "[]");
-    REQUIRE(failure([&] { rememberedGame(file); }).find("not a JSON object") != std::string::npos);
+    REQUIRE(failure([&] { loadGames(folders); }).find("not a JSON object") != std::string::npos);
 }
 
 TEST_CASE("desktop_folders.player")

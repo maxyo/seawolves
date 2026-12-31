@@ -9,11 +9,6 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         message(FATAL_ERROR "The Android UI runtime is built by the engine build (tools/android/ci_engine.sh), with the libbgfx.so it shares with libengine.so")
     endif()
     include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/StormBuildCache.cmake")
-    set(STORM_ENABLE_UI ON)
-endif()
-option(STORM_ENABLE_UI "Build the RmlUi based portable game UI runtime" OFF)
-if(NOT STORM_ENABLE_UI)
-    return()
 endif()
 # OFF (stand-alone host builds only): the runtime and the checks that draw nothing (storm_ui_pack_check, the
 # screen/HUD unit checks), without the bgfx backend, the .tx decoder, captures, the shader build (no host shaderc)
@@ -100,6 +95,7 @@ add_library(storm_ui STATIC
     src/host_touch.cpp
     src/host_toasts.cpp
     src/host_hud.cpp
+    src/host_keys.cpp
     src/host_taps.cpp
     src/host_reports.cpp
     src/host_screens.cpp
@@ -290,6 +286,8 @@ elseif(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     storm_ui_check(quantity quantity_check.cpp "${models}" "${CMAKE_BINARY_DIR}/app-pack")
     target_link_libraries(storm_ui_quantity_unit PRIVATE storm_ui_script_game)
     add_dependencies(storm_ui_quantity_unit storm_ui_app_pack)
+    storm_ui_check(keys keys_check.cpp "${states}" "${CMAKE_BINARY_DIR}/app-pack")
+    add_dependencies(storm_ui_keys_unit storm_ui_app_pack)
     storm_ui_check(theme theme_check.cpp "${CMAKE_BINARY_DIR}/app-pack")
     add_dependencies(storm_ui_theme_unit storm_ui_app_pack)
     storm_ui_check(taps taps_check.cpp "${models}" "${pack}" "${font}" "${CMAKE_BINARY_DIR}/app-pack")

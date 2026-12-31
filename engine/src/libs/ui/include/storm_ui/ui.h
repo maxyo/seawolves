@@ -193,6 +193,18 @@ enum class TouchPhase
     Sample
 };
 
+// The keys that work a screen without a pointer.
+enum class Key
+{
+    Next, // in reading order (Tab)
+    Previous,
+    Left,
+    Right,
+    Up,
+    Down,
+    Enter
+};
+
 // The pack's signs of the text (pack.json "signs"): one character for each icon, from the code point `first` on. The
 // host's texts draw them by a face of the pack; for the texts the game draws in its own fonts, `alpha` is a row of
 // square cells, one each.
@@ -241,6 +253,9 @@ class Host
     // (the frame's time on the host's clock), resampled between its samples as Android does, so a
     // dragged slider or list moves evenly. One move per pointer and frame reaches the behaviours.
     virtual void PlaceTouches(double time) = 0;
+    // A keyboard key: moves a ring over everything that can be tapped and taps what it is on. The first one only shows
+    // the ring, on the screen's main button when it has one; a pointer that goes down hides it. Escape is Back.
+    virtual void Press(Key key) = 0;
     // The host's clock in seconds (Config::clock, else a monotonic clock from its start).
     virtual double Now() const = 0;
     // Settles timers, routing and the documents without drawing. True when the frame on

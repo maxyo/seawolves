@@ -31,9 +31,6 @@ option(STORM_TOUCH_UI "Build the touch interface in (Android; a development buil
 if(ANDROID AND NOT STORM_TOUCH_UI)
     message(FATAL_ERROR "STORM_TOUCH_UI=OFF: Android has no other interface")
 endif()
-if(STORM_TOUCH_UI)
-    set(STORM_ENABLE_UI ON)
-endif()
 
 ### Set up build scripts
 set(SRC_DIRS "src" CACHE STRING "File locations for public header files" FORCE)

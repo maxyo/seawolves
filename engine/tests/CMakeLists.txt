@@ -206,6 +206,9 @@ storm_host_check(cpu_admission SOURCES check.cpp ${src}/libs/renderer_bgfx/fx/sr
 storm_check_test(cpu_admission.exit COMMAND cpu_admission --exit-waiting-bake LABELS host TIMEOUT 300)
 storm_host_check(desktop_folders INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict}
     CATCH2)
+storm_host_check(desktop_launcher SOURCES check.cpp ${src}/apps/engine/src/launcher.cpp
+    INCLUDES ${src}/apps/engine/src ${util_include} ${storm_json_SOURCE_DIR}/include
+    OPTIONS ${warnings} ${asan_strict} -pthread CATCH2)
 storm_host_check(display_options INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(flame_flicker INCLUDES ${glm_headers} ${src}/libs/core/include ${src}/libs

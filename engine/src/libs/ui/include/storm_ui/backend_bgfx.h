@@ -54,4 +54,7 @@ class BgfxBackend : public RenderBackend, public storm::render::FrameClient
     virtual double NextFrameDelay() const = 0;
 };
 
+// One frame of a host that shows nothing but the interface: over a clear surface, presented. Seconds until the next.
+double DrawAlone(BgfxBackend &backend, uint16_t width, uint16_t height);
+
 } // namespace storm::ui

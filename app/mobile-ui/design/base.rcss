@@ -76,7 +76,9 @@ ui-game-image { display: block; position: absolute; left: 0; top: 0; right: 0; b
 .ui-unknown { display: block; }
 .ui-debug .ui-error { min-width: 24dp; min-height: 24dp; decorator: repeating-linear-gradient(45deg, @{color.dangerFill/.7} 0dp, @{color.dangerFill/.7} 4dp, @{color.dangerFill/0} 4dp, @{color.dangerFill/0} 8dp); }
 
-/* Overlay: toasts (one place, the top edge) and the long-press tooltip. */
+/* Overlay: toasts (one place, the top edge), the long-press tooltip and the keyboard's ring. */
+#focus { position: absolute; display: none; box-sizing: border-box; border: 2dp @{color.brass}; border-radius: 4dp; pointer-events: none; }
+#focus.on { display: block; }
 /* gap: c-notice gap.toasts (a leaving toast closes it up) */
 #toasts { position: absolute; left: 0; right: 0; top: 8dp; display: flex; flex-direction: column; align-items: center; gap: 6dp; pointer-events: none; }
 #tooltip { position: absolute; display: none; box-sizing: border-box; padding: 10dp 12dp; border-radius: 2dp;

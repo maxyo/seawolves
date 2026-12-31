@@ -3,11 +3,12 @@
 `storm_ui` draws the game interface from a *UI pack* supplied by the application
 (documents, styles, component specs, icons, fonts). It is built on RmlUi and renders only through
 bgfx (`include/storm_ui/backend_bgfx.h`); the platform host owns the window, the frame loop and
-touch delivery. The pack and the design rules live with the application
+touch delivery. A desktop window gives it the mouse as fingers (`include/storm_ui/sdl_mouse.h`) and the keyboard
+(`Host::Press`: a ring over what can be tapped, `src/host_keys.cpp`). The pack and the design rules live with the application
 (`app/mobile-ui/design` in the repository). Game interfaces and the HUD: [src/screens/README.md](src/screens/README.md).
 
-Build option `STORM_ENABLE_UI` (off in the main engine build; the directory is also a
-stand-alone CMake project for host checks and captures). Dependencies are SHA256-pinned release
+The engine build always has it: the game's touch interface, and on the desktop the launcher (`src/apps/engine`). The
+directory is also a stand-alone CMake project for host checks and captures. Dependencies are SHA256-pinned release
 archives fetched at configure time: RmlUi 6.3 (MIT), FreeType 2.14.3 (FTL), nlohmann/json 3.12.0 (MIT), and
 bimg's bundled stb_image (the pack's PNG and JPEG pictures, decoded when the pack loads). The stand-alone host build
 also fetches lunasvg 3.5.0 with plutovg (MIT) for its tools: `storm_ui_icon_bake` rasterises the pack's icon atlas

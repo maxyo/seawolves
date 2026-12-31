@@ -5,18 +5,24 @@
 //   {screen: launcher|downloads|about, language: <game language name>, <screen>: {...}}
 // with the raw data of that screen; every text the player reads is formatted here from the
 // pack's string table.
-//   launcher:  {phase: setup|ready|busy, starting, files, hasGame, installed (the game's copy as
+//   launcher:  {phase: setup|ready|busy|browse, starting, files, hasGame, installed (the game's copy as
 //               the choices describe one, absent until read), problem: ""|no_game|
 //               recovery_required|start_failed, result: {key, args}, exit: {reason, when,
 //               textureQuality (with reason gpu_memory: the stored texture level, 0…2)},
 //               belowMinimum (the phone misses the minimum requirements and the player has not closed the notice),
 //               import: {recovering, cancelling, canCancel, stage, bytes, total, files,
 //               choices: [{id, name, version, languages, defaultLanguage, bytes, files,
-//               patches, place, missing, identified, patchSet, testedVersions}], password: {for, retry}}}
-//               A copy (installed or a choice) is identified by the engine's archive reader with the engine's own
-//               script patch rule: identified (its identify files were read), patchSet ({id, version} of the set
-//               that identifies it, null when none does), testedVersions (the versions of its game the APK's sets are
-//               for).
+//               patches, place, missing, identified, patchSet, testedVersions}], password: {for, retry}},
+//               offers: the ways to add a game and the pages this host has, of folder, archive, library, help, about
+//               (absent: all of them),
+//               games: [{id, name, version, bytes (absent: not counted), place, problem: ""|missing|unreadable|
+//               not_game, selected}] (a host with a list of games; phase ready), keeps: true (removing a game only
+//               takes it off the list),
+//               browse: {path, up, loading, problem (as of a game), places: [{id, kind: home|steam|disk, name,
+//               selected}], folders: [{id, name, game: absent or {name, version}}]} (phase browse)} A copy (installed
+//               or a choice) is identified by the engine's archive reader with the engine's own script patch rule:
+//               identified (its identify files were read), patchSet ({id, version} of the set that identifies it, null
+//               when none does), testedVersions (the versions of its game the APK's sets are for).
 //   downloads: {loaded (the library was read once), sets: [{id, kind, name, state, downloaded, wanted, rate, peers,
 //   stalled,
 //               offline (the phone has no network), checked (0…1 of the hash check in state checking),
@@ -43,6 +49,7 @@
 #include <cstdio>
 #include <optional>
 #include <tuple>
+#include <utility>
 
 namespace storm::ui::screens
 {
@@ -240,6 +247,11 @@ std::span<const LauncherResult> LauncherResults()
         {StringKey("launcher.result.import_interrupted"), false},
         {StringKey("launcher.result.game_deleted"), false},
         {StringKey("launcher.result.delete_failed"), false},
+        {StringKey("launcher.result.folder_missing"), true},
+        {StringKey("launcher.result.folder_unreadable"), true},
+        {StringKey("launcher.result.folder_not_game"), true},
+        {StringKey("launcher.result.list_damaged"), false},
+        {StringKey("launcher.result.list_not_saved"), false},
     };
     return kResults;
 }
@@ -267,7 +279,7 @@ Json ResultNotice(Bindings &bindings, const Json &result, bool has_game)
         notice["tone"] = "ok";
     else if (key == "import_cancelled" || key == "picker_unavailable" || key == "exit_game_first")
         notice["tone"] = "info";
-    else if (key == "import_interrupted")
+    else if (key == "import_interrupted" || key == "list_damaged")
         notice["tone"] = "warn"; // found and cleaned up at this start: said once, with what is left
     else
     {
@@ -473,9 +485,9 @@ class LauncherScreen final : public Screen
         view["notices"] = Json::array();
         view["password"] = nullptr;
         view["question"] = nullptr;
-        if (phase != "setup")
-            deleting_ = false; // the question stands on the page of the game's files only
-        if (!state.is_object() || (phase != "setup" && phase != "ready" && phase != "busy"))
+        if (phase == "busy" || phase == "browse")
+            deleting_.clear();
+        if (!state.is_object() || (phase != "setup" && phase != "ready" && phase != "busy" && phase != "browse"))
         {
             bindings.Error("launcher: state without a known phase: " + state.dump());
             view["view"] = "setup";
@@ -488,15 +500,28 @@ class LauncherScreen final : public Screen
 
         if (phase == "busy")
             return Busy(view, import, bindings);
+        if (phase == "browse")
+            return Browse(view, Obj(bindings, state, "browse"), bindings);
         Notices(view, state, bindings);
+        if (phase == "ready" && state.contains("games"))
+            return Games(view, state, bindings);
         if (phase == "ready")
             return Ready(view, state, bindings);
         return Setup(view, state, bindings);
     }
 
   private:
-    void About(Json &view, Bindings &bindings)
+    static bool Offers(Bindings &bindings, const Json &state, const char *what)
     {
+        const Json &offers = List(bindings, state, "offers");
+        return !state.contains("offers") || std::find(offers.begin(), offers.end(), what) != offers.end();
+    }
+
+    void About(Json &view, const Json &state, Bindings &bindings)
+    {
+        view["about"] = Offers(bindings, state, "about");
+        if (!view["about"].get<bool>())
+            return;
         view["actions"].push_back(Json{{"id", "about"}, {"icon", "info"}, {"label", bindings.Text("launcher.about")}});
         bindings.On("about", "", [send = Sender(bindings)](const Event &) { send("about"); });
     }
@@ -621,11 +646,133 @@ class LauncherScreen final : public Screen
         const Json &installed = Obj(bindings, state, "installed");
         view["play"] = Json{{"label", bindings.Text("launcher.play")},
                             {"sub", installed.is_object() ? RootName(bindings, installed) : std::string()},
+                            {"disabled", false},
+                            {"reason", ""},
                             {"busy", bindings.Pending("play") || Flag(bindings, state, "starting")}};
         view["files"] = bindings.Text("launcher.files");
         bindings.On("play", "", [send](const Event &) { send("play"); });
         bindings.On("files", "", [send](const Event &) { send("files"); });
-        About(view, bindings);
+        About(view, state, bindings);
+        return view;
+    }
+
+    static std::string FolderProblem(Bindings &bindings, const std::string &problem)
+    {
+        static const char *const kProblems[] = {StringKey("launcher.problem.missing"),
+                                                StringKey("launcher.problem.unreadable"),
+                                                StringKey("launcher.problem.not_game")};
+        const std::string key = "launcher.problem." + problem;
+        if (std::find(std::begin(kProblems), std::end(kProblems), key) != std::end(kProblems))
+            return bindings.Text(key);
+        bindings.Error("launcher: unknown problem of a game's folder " + problem);
+        return problem;
+    }
+
+    // The player's games on the front page: a tap chooses the one «Играть» starts, the sign at the row's end takes it
+    // off after a question.
+    Json Games(Json &view, const Json &state, Bindings &bindings)
+    {
+        const auto send = Sender(bindings);
+        view["view"] = "ready";
+        view["title"] = bindings.Text("launcher.app_name");
+        view["play"] = Json{{"label", bindings.Text("launcher.play")},
+                            {"sub", ""},
+                            {"disabled", true},
+                            {"reason", ""},
+                            {"busy", bindings.Pending("play") || Flag(bindings, state, "starting")}};
+        Json rows = Json::array();
+        const Json *asked = nullptr;
+        for (const Json &game : List(bindings, state, "games"))
+        {
+            const std::string id = Str(bindings, game, "id"), problem = Str(bindings, game, "problem"),
+                              why = problem.empty() ? std::string() : FolderProblem(bindings, problem),
+                              place = Str(bindings, game, "place");
+            std::string meta = why;
+            if (problem.empty() && Num(bindings, game, "bytes") > 0)
+                meta = Size(bindings, Num(bindings, game, "bytes"));
+            if (!place.empty())
+                meta += (meta.empty() ? "" : " · ") + place;
+            const bool selected = Flag(bindings, game, "selected");
+            if (selected)
+            {
+                view["play"]["sub"] = RootName(bindings, game);
+                view["play"]["disabled"] = !problem.empty();
+                view["play"]["reason"] = why;
+            }
+            if (id == deleting_)
+                asked = &game;
+            rows.push_back(Json{{"id", "game-" + id},
+                                {"title", RootName(bindings, game)},
+                                {"meta", meta},
+                                {"metaTone", problem.empty() ? "" : "danger"},
+                                {"selected", selected}});
+            bindings.On("game-" + id, "", [this, send, id, &bindings](const Event &event) {
+                if (event.verb != "action")
+                    return send("select", id);
+                deleting_ = id;
+                bindings.Rebuild();
+            });
+        }
+        const bool keeps = Flag(bindings, state, "keeps");
+        view["games"] = Json{{"rows", std::move(rows)},
+                             {"remove", keeps ? "close" : "trash"},
+                             {"removeLabel", bindings.Text(keeps ? StringKey("launcher.disconnect")
+                                                                 : StringKey("launcher.delete_game"))}};
+        if (asked)
+            view["question"] = DeleteQuestion(*asked, keeps, bindings);
+        else
+            deleting_.clear();
+        view["files"] = bindings.Text(StringKey("launcher.add_game"));
+        bindings.On("play", "", [send](const Event &) { send("play"); });
+        bindings.On("files", "", [send](const Event &) { send("add"); });
+        About(view, state, bindings);
+        return view;
+    }
+
+    // The computer's folders, to find a game in: its usual places beside the folders of the one that is open. A tap
+    // on a folder opens it, on a game connects it.
+    Json Browse(Json &view, const Json &browse, Bindings &bindings)
+    {
+        const auto send = Sender(bindings);
+        view["view"] = "browse";
+        view["title"] = bindings.Text("launcher.folder");
+        view["back"] = true;
+        bindings.On("header-back", "", [send](const Event &) { send("browse-close"); });
+        Json places = Json::array(), folders = Json::array();
+        for (const Json &place : List(bindings, browse, "places"))
+        {
+            const std::string id = Str(bindings, place, "id");
+            places.push_back(
+                Json{{"id", "place-" + id},
+                     {"title", Str(bindings, place, "kind") == "home" ? bindings.Text(StringKey("launcher.home_folder"))
+                                                                      : Str(bindings, place, "name")},
+                     {"selected", Flag(bindings, place, "selected")}});
+            bindings.On("place-" + id, "", [send, id](const Event &) { send("place", id); });
+        }
+        for (const Json &folder : List(bindings, browse, "folders"))
+        {
+            const std::string id = Str(bindings, folder, "id");
+            const Json &game = Obj(bindings, folder, "game");
+            folders.push_back(Json{{"id", "folder-" + id},
+                                   {"title", Str(bindings, folder, "name")},
+                                   {"meta", game.is_object() ? RootName(bindings, game) : std::string()},
+                                   {"game", game.is_object()}});
+            const char *verb = game.is_object() ? "connect" : "enter";
+            bindings.On("folder-" + id, "", [send, verb, id](const Event &) { send(verb, id); });
+        }
+        const std::string problem = Str(bindings, browse, "problem");
+        std::string empty;
+        if (!problem.empty())
+            empty = FolderProblem(bindings, problem);
+        else if (folders.empty() && !Flag(bindings, browse, "loading"))
+            empty = bindings.Text(StringKey("launcher.no_folders"));
+        view["browse"] =
+            Json{{"path", Str(bindings, browse, "path")},
+                 {"up", Flag(bindings, browse, "up") ? bindings.Text(StringKey("launcher.folder_up")) : std::string()},
+                 {"places", std::move(places)},
+                 {"folders", std::move(folders)},
+                 {"empty", empty}};
+        bindings.On("folder-up", "", [send](const Event &) { send("up"); });
         return view;
     }
 
@@ -643,7 +790,7 @@ class LauncherScreen final : public Screen
             bindings.Error("launcher: unknown storage problem " + problem);
         view["installed"] = nullptr;
         if (!files)
-            deleting_ = false;
+            deleting_.clear();
         else
         {
             view["back"] = true;
@@ -658,39 +805,43 @@ class LauncherScreen final : public Screen
                  untested.empty() ? std::string() : Fill(bindings.Text("launcher.root_untested"), {untested})},
                 {"delete", bindings.Text("launcher.delete_game")}};
             bindings.On("delete-game", "", [this, &bindings](const Event &) {
-                deleting_ = true;
+                deleting_ = "installed";
                 bindings.Rebuild();
             });
-            if (deleting_)
-                view["question"] = DeleteQuestion(installed, bindings);
+            if (!deleting_.empty())
+                view["question"] = DeleteQuestion(installed, false, bindings);
         }
+        const auto offered = [&](const char *what, const char *text) {
+            return Offers(bindings, state, what) ? bindings.Text(text) : std::string();
+        };
         view["setup"] = Json{{"prompt", bindings.Text(files ? "launcher.replace" : "launcher.need")},
                              {"folder", bindings.Text("launcher.folder")},
-                             {"archive", bindings.Text("launcher.archive")},
+                             {"archive", offered("archive", StringKey("launcher.archive"))},
                              {"archiveMeta", bindings.Text("launcher.archive_meta")},
-                             {"help", bindings.Text("launcher.help")},
-                             {"library", bindings.Text("launcher.library")}};
+                             {"help", offered("help", StringKey("launcher.help"))},
+                             {"library", offered("library", StringKey("launcher.library"))}};
         bindings.On("folder", "", [send](const Event &) { send("folder"); });
         bindings.On("archive", "", [send](const Event &) { send("archive"); });
         bindings.On("help", "", [&bindings](const Event &) {
             bindings.Read(bindings.Text("launcher.help"), bindings.Text("launcher.help_text"));
         });
         bindings.On("library", "", [send](const Event &) { send("library"); });
-        About(view, bindings);
+        About(view, state, bindings);
         return view;
     }
 
     // «Удалить игру?»: which one and how large, and that the saves stay (they are not among the game's files).
-    Json DeleteQuestion(const Json &installed, Bindings &bindings)
+    // `keeps`: the game's folder stays too, only the list forgets it.
+    Json DeleteQuestion(const Json &installed, bool keeps, Bindings &bindings)
     {
         const auto close = [this, &bindings](const Event &) {
-            deleting_ = false;
+            deleting_.clear();
             bindings.Rebuild();
         };
         bindings.On("question-cancel", "", close);
         bindings.On("question-confirm", "", [this, &bindings](const Event &) {
-            deleting_ = false;
-            bindings.Send(command_, "delete-game");
+            const std::string game = std::exchange(deleting_, {});
+            bindings.Send(command_, "delete-game", game == "installed" ? std::string() : game);
             bindings.Rebuild();
         });
         bindings.Modal("question", close);
@@ -701,10 +852,13 @@ class LauncherScreen final : public Screen
             if (Num(bindings, installed, "bytes") > 0)
                 game += " · " + Size(bindings, Num(bindings, installed, "bytes"));
         }
-        return Json{{"title", bindings.Text("launcher.delete_question")},
-                    {"game", game},
-                    {"text", bindings.Text("launcher.delete_keeps")},
-                    {"confirm", bindings.Text("launcher.delete_game")}};
+        return Json{
+            {"title",
+             bindings.Text(keeps ? StringKey("launcher.disconnect_question") : StringKey("launcher.delete_question"))},
+            {"game", game},
+            {"text",
+             bindings.Text(keeps ? StringKey("launcher.disconnect_keeps") : StringKey("launcher.delete_keeps"))},
+            {"confirm", bindings.Text(keeps ? StringKey("launcher.disconnect") : StringKey("launcher.delete_game"))}};
     }
 
     // Several game copies found: a copy that lacks volumes says which and cannot be chosen; one that is not the
@@ -804,7 +958,7 @@ class LauncherScreen final : public Screen
         return widget;
     }();
     std::string chosen_;
-    bool deleting_ = false; // «Удалить» was tapped: its question is asked
+    std::string deleting_; // the game whose removal is asked about
     Rate rate_;
 };
 

@@ -7,6 +7,7 @@
 #include "platform/android_ui.hpp"
 #include "platform/host_hooks.hpp"
 #include "platform/storage.hpp"
+#include "storm_ui/sdl_mouse.h"
 
 #include <SDL2/SDL.h>
 #include <algorithm>
@@ -19,18 +20,14 @@ namespace
 {
 using storm::ui::TouchPhase;
 
-// Window points to the surface's pixels (a window on a high-density screen has more pixels than points).
-std::pair<float, float> SurfacePixels(uint32_t window_id, float x, float y)
+// Pixels of the surface to one of the window's points (a window on a high-density screen has more pixels than points).
+float SurfaceScale()
 {
     const auto *owner = storm::render::FrameOwner::Get();
-    SDL_Window *window = SDL_GetWindowFromID(window_id);
-    int width = 0, height = 0;
-    if (window)
-        SDL_GetWindowSize(window, &width, &height);
-    if (!owner || width <= 0 || height <= 0)
-        return {x, y};
-    const auto surface = owner->Surface();
-    return {x * float(surface.width_px) / float(width), y * float(surface.height_px) / float(height)};
+    int width = 0;
+    if (SDL_Window *window = SDL_GetMouseFocus())
+        SDL_GetWindowSize(window, &width, nullptr);
+    return owner && width > 0 ? float(owner->Surface().width_px) / float(width) : 1.0f;
 }
 
 // The text field being typed into (ShowTextEditor): the keyboard is its editor until Enter or Escape. The host asks
@@ -111,36 +108,13 @@ int Filter(void *, SDL_Event *event)
         return EditText(*event);
     EngineUi &ui = EngineUi::Get();
     const double now = MonotonicMs();
+    if (storm::ui::MouseAsFingers(*event, SurfaceScale(),
+                                  [&](TouchPhase phase, int pointer, float x, float y, double ago) {
+                                      ui.Touch(int(phase), pointer, x, y, now - ago);
+                                  }))
+        return 0;
     switch (event->type)
     {
-    case SDL_MOUSEBUTTONDOWN:
-    case SDL_MOUSEBUTTONUP:
-        if (event->button.button == SDL_BUTTON_LEFT)
-        {
-            const auto [x, y] = SurfacePixels(event->button.windowID, float(event->button.x), float(event->button.y));
-            ui.Touch(int(event->type == SDL_MOUSEBUTTONDOWN ? TouchPhase::Down : TouchPhase::Up), 0, x, y, now);
-        }
-        return 0;
-    case SDL_MOUSEMOTION:
-        if (event->motion.state & SDL_BUTTON_LMASK)
-        {
-            const auto [x, y] = SurfacePixels(event->motion.windowID, float(event->motion.x), float(event->motion.y));
-            ui.Touch(int(TouchPhase::Move), 0, x, y, now);
-        }
-        return 0;
-    case SDL_MOUSEWHEEL: {
-        // A wheel step is a short drag of a second finger where the pointer is (lists scroll, nothing is tapped).
-        int px = 0, py = 0;
-        SDL_GetMouseState(&px, &py);
-        const auto [x, y] = SurfacePixels(event->wheel.windowID, float(px), float(py));
-        constexpr float kStepPx = 120.0f;
-        const float dy = float(event->wheel.y) * kStepPx;
-        ui.Touch(int(TouchPhase::Down), 1, x, y, now - 32.0);
-        ui.Touch(int(TouchPhase::Move), 1, x, y + dy * 0.5f, now - 16.0);
-        ui.Touch(int(TouchPhase::Move), 1, x, y + dy, now - 1.0);
-        ui.Touch(int(TouchPhase::Up), 1, x, y + dy, now);
-        return 0;
-    }
     case SDL_KEYDOWN:
     case SDL_KEYUP:
         if (event->key.keysym.sym != SDLK_ESCAPE)

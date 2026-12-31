@@ -2332,4 +2332,24 @@ std::unique_ptr<BgfxBackend> BgfxBackend::Create(const BgfxBackendOptions &optio
     return backend;
 }
 
+double DrawAlone(BgfxBackend &backend, uint16_t width, uint16_t height)
+{
+    static uint64_t index = 0;
+    storm::render::FrameContext frame;
+    frame.frame_index = ++index;
+    for (uint16_t view = frame.ui_view_begin; view < frame.ui_view_begin + frame.ui_view_count; ++view)
+    {
+        bgfx::setViewFrameBuffer(view, BGFX_INVALID_HANDLE);
+        bgfx::setViewRect(view, 0, 0, width, height);
+        bgfx::setViewClear(view, BGFX_CLEAR_NONE);
+        bgfx::setViewMode(view, bgfx::ViewMode::Sequential);
+    }
+    bgfx::setViewClear(frame.ui_view_begin, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH | BGFX_CLEAR_STENCIL, 0x000000ff, 1.0f,
+                       0);
+    bgfx::touch(frame.ui_view_begin);
+    backend.OnUiRender(frame);
+    bgfx::frame();
+    return backend.NextFrameDelay();
+}
+
 } // namespace storm::ui

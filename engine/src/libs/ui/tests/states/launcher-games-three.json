@@ -1,0 +1,40 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "ready",
+  "offers": [
+   "folder"
+  ],
+  "keeps": true,
+  "problem": "",
+  "games": [
+   {
+    "id": "0",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "place": "/home/player/Games/Корсары Каждому своё",
+    "problem": "",
+    "selected": true
+   },
+   {
+    "id": "1",
+    "name": "Caribbean Legend",
+    "version": "ver. 2.0.3 (24.12.26)",
+    "bytes": 31138512896,
+    "place": "/home/player/.steam/steam/steamapps/common/Caribbean Legend",
+    "problem": "",
+    "selected": false
+   },
+   {
+    "id": "2",
+    "name": "Старая игра",
+    "version": "",
+    "place": "/media/player/Диск/Старая игра",
+    "problem": "missing",
+    "selected": false
+   }
+  ]
+ }
+}

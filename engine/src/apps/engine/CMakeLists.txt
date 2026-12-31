@@ -43,7 +43,7 @@ endif()
 if(NOT ANDROID)
     # The engine's own settings file (platform/desktop_settings.hpp).
     include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
-    target_link_libraries(engine PRIVATE nlohmann_json::nlohmann_json)
+    target_link_libraries(engine PRIVATE nlohmann_json::nlohmann_json storm_ui storm_ui_bgfx) # the launcher's screen
 
     # The layers laid over the game, installed beside the engine as the APK carries them (README.md, "Where files
     # live"): the engine's techniques and the application's script fixes for desktop, written by the application's own
@@ -72,22 +72,37 @@ if(NOT ANDROID)
     add_custom_target(storm_engine_layers DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/layers.stamp")
     add_dependencies(engine storm_engine_layers)
 
+    # The interface's pack, generated from the application's design sources: the launcher's screens, and in the
+    # development build with the touch interface the game's.
+    set(STORM_MOBILE_UI "${STORM_SCRIPT_PATCHES}/../mobile-ui" CACHE PATH "The application's mobile-ui folder")
+    if(NOT EXISTS "${STORM_MOBILE_UI}/design/build.py")
+        message(FATAL_ERROR "STORM_MOBILE_UI=${STORM_MOBILE_UI}: no design/build.py")
+    endif()
+    file(GLOB_RECURSE pack_sources CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/design/*"
+         "${STORM_MOBILE_UI}/../game-settings/settings.json")
+    list(FILTER pack_sources EXCLUDE REGEX "/__pycache__/")
+    add_custom_command(
+        OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ui-pack.stamp"
+        COMMAND "${Python3_EXECUTABLE}" "${STORM_MOBILE_UI}/design/build.py" --pack "${layers}/ui"
+                --engine-root "${CMAKE_SOURCE_DIR}"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/ui-pack.stamp"
+        DEPENDS ${pack_sources}
+        COMMENT "Installing the interface's pack in ${layers}/ui"
+        VERBATIM)
+    add_custom_target(storm_ui_pack DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ui-pack.stamp")
+    add_dependencies(engine storm_ui_pack)
+
     if(STORM_TOUCH_UI)
-        # The touch interface's layer as the APK carries it: the interface scripts, and in ui/ the pack generated
-        # from the application's design sources (the development build only: README.md, "Linux").
-        set(STORM_MOBILE_UI "${STORM_SCRIPT_PATCHES}/../mobile-ui" CACHE PATH "The application's mobile-ui folder")
+        # The touch interface's scripts as the APK carries them (the development build only: README.md, "Linux").
         set(layer_writer "${STORM_MOBILE_UI}/../tools/android/mobile_ui_assets.py")
-        if(NOT EXISTS "${STORM_MOBILE_UI}/design/build.py" OR NOT EXISTS "${layer_writer}")
-            message(FATAL_ERROR "STORM_MOBILE_UI=${STORM_MOBILE_UI}: no design/build.py or no ${layer_writer}")
+        if(NOT EXISTS "${layer_writer}")
+            message(FATAL_ERROR "STORM_MOBILE_UI=${STORM_MOBILE_UI}: no ${layer_writer}")
         endif()
-        file(GLOB_RECURSE mobile_ui_sources CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/PROGRAM/*" "${STORM_MOBILE_UI}/design/*"
-             "${STORM_MOBILE_UI}/../game-settings/settings.json")
+        file(GLOB_RECURSE mobile_ui_sources CONFIGURE_DEPENDS "${STORM_MOBILE_UI}/PROGRAM/*" "${STORM_MOBILE_UI}/design/*")
         list(FILTER mobile_ui_sources EXCLUDE REGEX "/__pycache__/")
         add_custom_command(
             OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mobile-ui.stamp"
             COMMAND "${Python3_EXECUTABLE}" "${layer_writer}" layer "${STORM_MOBILE_UI}" "${layers}/mobile-ui"
-            COMMAND "${Python3_EXECUTABLE}" "${STORM_MOBILE_UI}/design/build.py" --pack "${layers}/mobile-ui/ui"
-                    --engine-root "${CMAKE_SOURCE_DIR}"
             COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_CURRENT_BINARY_DIR}/mobile-ui.stamp"
             DEPENDS ${mobile_ui_sources} "${layer_writer}"
             COMMENT "Installing the touch interface's layer in ${layers}/mobile-ui"

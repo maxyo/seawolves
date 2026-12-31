@@ -37,11 +37,30 @@ void HostImpl::LogTaps()
     std::vector<std::string> lines;
     for (int d = 0; d < context_->GetNumDocuments(); ++d)
         if (Rml::ElementDocument *document = context_->GetDocument(d); document && document->IsVisible())
-            MapTaps(document,
-                    document == hud_document_ ? "hud"
-                    : document == document_   ? (router_->Using().empty() ? "document" : router_->Using())
-                                              : "layer",
-                    lines);
+        {
+            const std::string where = document == hud_document_ ? "hud"
+                                      : document == document_
+                                          ? (router_->Using().empty() ? "document" : router_->Using())
+                                          : "layer";
+            std::vector<Tappable> tappables;
+            MapTaps(document, tappables);
+            for (const Tappable &tap : tappables)
+            {
+                std::string at = "-";
+                if (tap.InView())
+                    at = std::to_string(int(tap.shown.Center().x)) + "," + std::to_string(int(tap.shown.Center().y));
+                std::string text;
+                TapText(tap.part, text);
+                char line[200];
+                std::snprintf(line, sizeof line, " %s %s %s box=%d,%d,%d,%d at=%s reach=%d dis=%d hold=%d st=%08x \"",
+                              tap.component->GetTagName().c_str(), tap.id.empty() ? "-" : tap.id.c_str(),
+                              tap.verb.c_str(), int(tap.box.Left()), int(tap.box.Top()), int(tap.box.Width()),
+                              int(tap.box.Height()), at.c_str(), tap.reach ? 1 : 0, tap.disabled ? 1 : 0,
+                              tap.hold ? 1 : 0,
+                              unsigned(std::hash<std::string>{}(tap.component->Props().dump()) & 0xffffffffu));
+                lines.push_back(where + line + std::string(Utf8Prefix(text, 60)) + "\"");
+            }
+        }
     std::string joined;
     for (const std::string &line : lines)
         joined += line + '\n';
@@ -56,7 +75,8 @@ void HostImpl::LogTaps()
     Log("taps end " + std::to_string(taps_block_));
 }
 
-void HostImpl::MapTaps(Rml::Element *element, const std::string &where, std::vector<std::string> &lines)
+// Every touch region of the drawn components below `element`, in document order.
+void HostImpl::MapTaps(Rml::Element *element, std::vector<Tappable> &tappables)
 {
     if (!element->IsVisible(true))
         return;
@@ -95,12 +115,10 @@ void HostImpl::MapTaps(Rml::Element *element, const std::string &where, std::vec
                     shown = shown.Intersect(Rml::Rectanglef::FromPositionSize(
                         clip->GetAbsoluteOffset(Rml::BoxArea::Padding), clip->GetBox().GetSize(Rml::BoxArea::Padding)));
             shown = shown.Intersect(Rml::Rectanglef::FromSize({float(config_.width), float(config_.height)}));
-            std::string at = "-";
             bool reach = false;
             if (shown.Width() >= 1.0f && shown.Height() >= 1.0f)
             {
                 const Rml::Vector2f middle = shown.Center();
-                at = std::to_string(int(middle.x)) + "," + std::to_string(int(middle.y));
                 Pointer pointer;
                 pointer.position = pointer.start = middle;
                 reach = InteractiveComponentAt(context_->GetElementAtPoint(middle), pointer) == component;
@@ -112,20 +130,12 @@ void HostImpl::MapTaps(Rml::Element *element, const std::string &where, std::vec
                                                            : part->GetAttribute<Rml::String>("data-action", "click");
             // Behaviours that report no taps (a stick, a lever, a swipe) take their regions as they are.
             const bool disabled = taps.empty() ? component->Flag("disabled") : offered == taps.end();
-            const bool hold = offered != taps.end() && offered->hold;
-            std::string text;
-            TapText(part, text);
-            char line[200];
-            std::snprintf(line, sizeof line, " %s %s %s box=%d,%d,%d,%d at=%s reach=%d dis=%d hold=%d st=%08x \"",
-                          component->GetTagName().c_str(), id.empty() ? "-" : id.c_str(), verb.c_str(), int(box.Left()),
-                          int(box.Top()), int(box.Width()), int(box.Height()), at.c_str(), reach ? 1 : 0,
-                          disabled ? 1 : 0, hold ? 1 : 0,
-                          unsigned(std::hash<std::string>{}(component->Props().dump()) & 0xffffffffu));
-            lines.push_back(where + line + std::string(Utf8Prefix(text, 60)) + "\"");
+            tappables.push_back(
+                {component, part, id, verb, box, shown, reach, disabled, offered != taps.end() && offered->hold});
         }
     }
     for (int i = 0; i < element->GetNumChildren(); ++i)
-        MapTaps(element->GetChild(i), where, lines);
+        MapTaps(element->GetChild(i), tappables);
 }
 
 void HostImpl::TapText(Rml::Element *element, std::string &text)
