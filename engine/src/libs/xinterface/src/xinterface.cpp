@@ -3461,9 +3461,10 @@ void XINTERFACE::HoverTriggerNode()
          node = node->m_next ? node->m_next->FindNode(x, y) : nullptr)
         if (node->m_bUse && node->m_bUseTrigger && node->m_nodeName)
         {
-            const auto part = node->m_nNodeType == NODETYPE_TABLE
-                                  ? static_cast<CXI_TABLE *>(node)->TriggerPart(FXYPOINT(x, y))
-                                  : storm::xi::HoverTrigger::Part{};
+            auto *const table = node->m_nNodeType == NODETYPE_TABLE ? static_cast<CXI_TABLE *>(node) : nullptr;
+            if (table && !table->TriggersAt(FXYPOINT(x, y)))
+                continue;
+            const auto part = table ? table->TriggerPart(FXYPOINT(x, y)) : storm::xi::HoverTrigger::Part{};
             static_cast<CXI_TRIGGER *>(m_pTriggerNode)->Hover(node->m_nodeName, part);
             return;
         }

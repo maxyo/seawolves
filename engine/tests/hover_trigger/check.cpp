@@ -95,3 +95,14 @@ TEST_CASE("hover_trigger.parts_after_it_fired")
                                                     "part TABLE 1 -1 10", "part TABLE 1 2 10", "cancel", "start TABLE",
                                                     "end TABLE", "part TABLE 1 2 10"});
 }
+
+TEST_CASE("hover_trigger.first_cells")
+{
+    const std::vector<int32_t> widths{89, 80, 70};
+    const auto two = storm::xi::SpanOfCells(1000, widths, 2);
+    REQUIRE(two);
+    CHECK((two->from == 1000 && two->to == 1169));
+    CHECK(storm::xi::SpanOfCells(1000, widths, 0)->to == 1000); // nothing: the trigger is off
+    CHECK(storm::xi::SpanOfCells(1000, widths, 9)->to == 1239);
+    CHECK_FALSE(storm::xi::SpanOfCells(1000, widths, -1));
+}

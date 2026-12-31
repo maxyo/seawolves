@@ -115,6 +115,8 @@ class CXI_TABLE : public CINODE
   public:
     // the line (-1: the header or none) and column under the point, for UseLineTrigger and UseColTrigger
     storm::xi::HoverTrigger::Part TriggerPart(const FXYPOINT &pnt);
+    // whether the point is where the table's hover trigger is on: all of it, or the first cells the scripts gave it
+    bool TriggersAt(const FXYPOINT &pnt) const;
     CXI_TABLE(CXI_TABLE &&) = delete;
     CXI_TABLE(const CXI_TABLE &) = delete;
     CXI_TABLE();
@@ -230,6 +232,8 @@ class CXI_TABLE : public CINODE
     XYPOINT m_pntSpaceSize;
 
     int32_t m_nRowQuantity;
+    std::optional<XYRECT> m_wholeTriggerFrame; // the frame before SetTriggerCells cut it (none: not cut)
+    void SetTriggerCells(int32_t columns, int32_t rows);
     int32_t m_nColQuantity;
     std::vector<int32_t> m_anRowsHeights;
     std::vector<int32_t> m_anColsWidth;

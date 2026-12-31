@@ -8,8 +8,12 @@
 // column of a node that has them (a TABLE's UseLineTrigger, UseColTrigger) announces the new part (the scripts move
 // the frame and the info window there: Event_ChangeTableTriggerFrame).
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <numeric>
+#include <optional>
+#include <span>
 #include <string>
 
 namespace storm::xi
@@ -20,6 +24,20 @@ struct HoverPart
     int32_t line = -1, column = -1;
     int32_t left = 0, top = 0, right = 0, bottom = 0;
 };
+
+// A side of the frame of a table's first cells: from the table's own edge over the first `count` of its columns' or
+// rows' `sizes` (0: nothing of it); none (-1) leaves the frame's side as it was.
+struct HoverSpan
+{
+    int32_t from = 0, to = 0;
+};
+inline std::optional<HoverSpan> SpanOfCells(int32_t edge, std::span<const int32_t> sizes, int32_t count)
+{
+    if (count < 0)
+        return std::nullopt;
+    const auto taken = sizes.first(std::min(sizes.size(), static_cast<size_t>(count)));
+    return HoverSpan{edge, std::accumulate(taken.begin(), taken.end(), edge)};
+}
 
 class HoverTrigger
 {

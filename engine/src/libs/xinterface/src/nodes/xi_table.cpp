@@ -732,6 +732,12 @@ uint64_t CXI_TABLE::MessageProc(int32_t msgcode, MESSAGE &message)
         SelectLine(line);
         break;
     }
+    case 6: // the hover trigger's frame and area: the first columns and visible rows (-1: that side as it was)
+    {
+        const int32_t columns = message.Long(), rows = message.Long();
+        SetTriggerCells(columns, rows);
+        break;
+    }
     default:
         spdlog::error("TABLE {}: no message {}", m_nodeName, msgcode);
         break;
@@ -1259,6 +1265,23 @@ storm::xi::HoverTrigger::Part CXI_TABLE::TriggerPart(const FXYPOINT &pnt)
             part.right = part.left + m_anColsWidth[column];
         }
     return part;
+}
+
+void CXI_TABLE::SetTriggerCells(int32_t columns, int32_t rows)
+{
+    const XYRECT whole = m_wholeTriggerFrame.value_or(m_rectTriggerFrame);
+    m_rectTriggerFrame = whole;
+    if (const auto across = storm::xi::SpanOfCells(m_rect.left, m_anColsWidth, columns))
+        m_rectTriggerFrame.left = across->from, m_rectTriggerFrame.right = across->to;
+    if (const auto down = storm::xi::SpanOfCells(m_rect.top, m_anRowsHeights, rows))
+        m_rectTriggerFrame.top = down->from, m_rectTriggerFrame.bottom = down->to;
+    m_wholeTriggerFrame = columns < 0 && rows < 0 ? std::nullopt : std::optional(whole);
+}
+
+bool CXI_TABLE::TriggersAt(const FXYPOINT &pnt) const
+{
+    const XYRECT &r = m_rectTriggerFrame;
+    return !m_wholeTriggerFrame || (pnt.x >= r.left && pnt.x < r.right && pnt.y >= r.top && pnt.y < r.bottom);
 }
 
 int32_t CXI_TABLE::GetColByX(int32_t x)
