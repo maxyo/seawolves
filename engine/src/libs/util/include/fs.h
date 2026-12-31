@@ -64,10 +64,8 @@ inline path GetSaveDataPath()
 // The running game's engine settings file (storm::storage::engineSettingsFile).
 inline std::string EngineSettingsFileName()
 {
-    const auto &game = storm::storage::folders().game;
-    auto name = storm::storage::engineSettingsFile(game);
-    if (!name)
-        throw std::runtime_error(game.string() + " has no engine settings file (engine.ini or start.ini)");
-    return *name;
+    const auto name = storm::storage::engineSettingsFile(storm::storage::folders().game);
+    // Without one the first name: each reader says what it does about a file that is not there.
+    return name ? *name : std::string(storm::storage::kEngineSettingsFiles[0]);
 }
 } // namespace fs
