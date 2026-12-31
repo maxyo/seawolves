@@ -165,13 +165,14 @@ void main()
     vec3 uvG = vec3(frameUv * u_fxLayer[0].z, 1.0);
     vec3 uvB = vec3(frameUv * u_fxLayer[0].w, 2.0);
     vec3 weight = texture2D(s_fxLayerMask, v_texcoord1.xy).rgb;
-    // Blended as light, each layer decoded first (that game samples its colour maps through sRGB views).
+    // Blended as light, each layer decoded first (that game samples its colour maps through sRGB views). Opaque: the
+    // vertices of its sea floors carry alphas that fall to 0 under the water, and its layered surfaces do not read them.
     vec4 albedo = vec4(ffLayerBlend(vec4(fxSrgbDecode(texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw).rgb), 0.0),
                                     ffLayerShares(weight * u_fxLayer[1].xyz),
                                     vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvR).rgb), 0.0),
                                     vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvG).rgb), 0.0),
                                     vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvB).rgb), 0.0)).rgb,
-                       v_color0.a);
+                       1.0);
 #elif defined(FX_FF_PAINT)
     vec3 paintedP = mul(u_fxLampView, vec4(P, 1.0)).xyz;
     FfPaintedPoint paintedAt =
@@ -392,6 +393,10 @@ void main()
             }
         }
 #endif
+        // Under the water no film of air over water mirrors the sky, and the water itself takes most of what the pores
+        // darken: both fade out over the first 35 cm of still depth, as the game does on its sunken sand.
+        float sunken = smoothstep(0.0, 0.35, u_fxPbr[6].x - Pw.y);
+        wet *= vec2(1.0 - 0.68 * sunken, 1.0 - sunken);
         base *= exp2(-2.0 * u_fxPbr[6].z * wet.x);
         roughness = mix(roughness, min(roughness, clamp(u_fxPbr[6].w, 0.045, 1.0)), max(wet.y, wet.x * 0.2));
     }
