@@ -925,6 +925,7 @@ class Character : public Entity
     char *characterID; // Character ID
 
     int32_t m_nHandLightID;
+    std::optional<glm::vec2> m_handLightPlace; // the light's height over the feet and its way ahead (none: in the hand)
     const char *m_pcHandLightLocator;
     glm::vec3 GetHandLightPos();
 

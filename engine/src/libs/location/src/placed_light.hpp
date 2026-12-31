@@ -31,11 +31,11 @@ inline std::vector<PlacedLight> ReadPlacedLights(const ATTRIBUTES &list)
         const char *type = of.GetAttribute("profile");
         const float scale = of.GetAttributeAsFloat("scale", 1.0f);
         if (type && *type && scale > 0.0f)
-            lights.push_back({.key = list.GetAttributeName(i),
-                              .type = type,
-                              .position = {of.GetAttributeAsFloat("x"), of.GetAttributeAsFloat("y"),
-                                           of.GetAttributeAsFloat("z")},
-                              .scale = scale});
+            lights.push_back(
+                {.key = list.GetAttributeName(i),
+                 .type = type,
+                 .position = {of.GetAttributeAsFloat("x"), of.GetAttributeAsFloat("y"), of.GetAttributeAsFloat("z")},
+                 .scale = scale});
     }
     return lights;
 }
@@ -43,6 +43,7 @@ inline std::vector<PlacedLight> ReadPlacedLights(const ATTRIBUTES &list)
 // Which of an owner's lights go: those whose key it no longer has, or has with another type.
 inline bool StillPlaced(const std::vector<PlacedLight> &lights, const std::string &key, const std::string &type)
 {
-    return std::ranges::any_of(lights, [&](const PlacedLight &l) { return l.key == key && storm::iEquals(l.type, type); });
+    return std::ranges::any_of(lights,
+                               [&](const PlacedLight &l) { return l.key == key && storm::iEquals(l.type, type); });
 }
 } // namespace storm::location

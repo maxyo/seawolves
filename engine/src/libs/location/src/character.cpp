@@ -3576,6 +3576,13 @@ uint64_t Character::zExMessage(MESSAGE &message)
             location->GetLights()->DelMovingLight(m_nHandLightID);
         // create a new
         const std::string &secondMsg = message.String();
+        // Held at a height over the feet and so far ahead of them, for a character without a lantern of its own.
+        m_handLightPlace.reset();
+        if (message.GetCurrentFormatType() == 'f')
+        {
+            const float height = message.Float();
+            m_handLightPlace = glm::vec2(height, message.GetCurrentFormatType() == 'f' ? message.Float() : 0.0f);
+        }
         m_nHandLightID = location->GetLights()->AddMovingLight(secondMsg.c_str(), GetHandLightPos());
         return 1;
     }
@@ -5650,6 +5657,9 @@ const char *Character::GetValueByPrefix(const char *str, const char *pref)
 
 glm::vec3 Character::GetHandLightPos()
 {
+    if (m_handLightPlace)
+        return curPos + glm::vec3(std::sin(ay) * m_handLightPlace->y, m_handLightPlace->x,
+                                  std::cos(ay) * m_handLightPlace->y);
     MODEL *mdlChr = Model();
     NODE *mdlNode = mdlChr ? mdlChr->GetNode(0) : nullptr;
     if (mdlNode)
