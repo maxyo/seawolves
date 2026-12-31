@@ -57,6 +57,7 @@ void AICannonAim::ReadAttributes()
     heightSpeed_ = a->GetAttributeAsFloat("HeightSpeed", 2.8f);
     sizeMax_ = a->GetAttributeAsFloat("CrosshairSizeMax", 2.05f);
     targetSize_ = a->GetAttributeAsFloat("TargetSize", 1.0f);
+    rangefinder_ = a->GetAttributeAsDword("ShowRangefinder", 1) != 0;
 }
 
 entid_t AICannonAim::FireCamera()
@@ -821,7 +822,8 @@ void AICannonAim::Realize()
         return;
     if (texture_ >= 0)
         DrawCrosshair();
-    DrawRangefinder();
+    if (rangefinder_)
+        DrawRangefinder();
 }
 
 void AICannonAim::DrawCrosshair()

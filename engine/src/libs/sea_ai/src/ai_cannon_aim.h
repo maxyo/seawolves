@@ -134,6 +134,7 @@ class AICannonAim
     float boxWidth_ = 1.0f, boxLength_ = 1.0f;
     float swellTime_ = 0.3f, swellMax_ = 0.2f;
     float sizeMin_ = 0.85f, sizeMax_ = 2.05f, targetSize_ = 1.0f;
+    bool rangefinder_ = true; // the game's own setting; a game without it always shows the chart
     uint32_t colorNormal_ = 0xFFFFFFFF, colorUncharged_ = 0xFFFF0000, colorDamaged_ = 0xFF404040,
              colorCenter_ = 0xFFFF0000;
     uint32_t targetNeutral_ = 0xFF808080, targetFriend_ = 0xFF00FF00, targetEnemy_ = 0xFFFF0000;
