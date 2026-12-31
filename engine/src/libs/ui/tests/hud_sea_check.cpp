@@ -121,8 +121,8 @@ static void CheckConsumers()
            "seaQuickAction: no offer");
     bad = State("sea-quick-moor");
     bad["revision"] = 40;
-    bad["action"] = "EnterToSea";
-    rejected("seaQuickAction", bad, "seaQuickAction: an action outside the five");
+    bad["action"] = "";
+    rejected("seaQuickAction", bad, "seaQuickAction: an offer without its action");
     Expect(!states.sea_quick.known, "seaQuickAction: a rejected offer leaves none");
     bad = State("sea-quick-moor");
     bad.erase("revision");
@@ -251,6 +251,18 @@ struct SailingRun
         bench.Frame(0.3);
         bench.Press("context");
         Expect(mount.Last() == "seaquick:32\tBoard", "board: " + mount.Last());
+        // an action only this game has: its caption on the plain action's glyph, sent back by its name
+        Json own = State("sea-quick-board");
+        own["revision"] = 35;
+        own["action"] = "QuestAction";
+        own["label"] = "Own action";
+        bench.Set("seaQuickAction", own);
+        bench.Frame(0.3);
+        Expect(mount.Has("context") && mount.shown.elements["context"]["icon"] == "hand" &&
+                   mount.shown.elements["context"]["label"] == "Own action",
+               "an action of the game's own is a button with its caption");
+        bench.Press("context");
+        Expect(mount.Last() == "seaquick:35\tQuestAction", "and does that action: " + mount.Last());
         bench.Feed("seaQuickAction", "sea-quick-none");
         bench.Frame();
         Expect(!mount.Has("context"), "no offer, no button");

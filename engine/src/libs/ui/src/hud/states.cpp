@@ -636,8 +636,8 @@ std::string ReadSeaQuick(const Json &state, SeaQuick &next)
         return "the world map offered beside no other action ('" + *action + "')";
     if (map.value_or(false) && !map_label)
         return "the world map offered without its caption";
-    if (*available && !OneOf(*action, {"Map", "Moor", "Board", "LandTroops", "Reload"}))
-        return "unknown sea quick action '" + *action + "'";
+    if (*available && action->empty())
+        return "a sea quick action offered without its name";
     next.known = true;
     next.revision = *revision;
     next.available = *available;

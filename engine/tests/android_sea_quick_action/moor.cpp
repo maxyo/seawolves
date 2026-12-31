@@ -20,7 +20,7 @@ static void set(ATTRIBUTES &root, const char *path, const char *value)
     root.CreateSubAClass(&root, path)->SetValue(value);
 }
 
-TEST_CASE("Moor is offered for the island's reload locator, whose object holds no value")
+TEST_CASE("the reader names what each offered action acts on")
 {
     constexpr entid_t battleId = 5, shipId = 20, logId = 9;
     auto &scripts = fake.scripts;
@@ -65,4 +65,14 @@ TEST_CASE("Moor is offered for the island's reload locator, whose object holds n
     CHECK(frame.target.find("4:name8:reload_1") != std::string::npos);
     CHECK(frame.target.find("FortFrance_town") != std::string::npos);
     CHECK(frame.target.find("Shore39") == std::string::npos); // the other locator is not the target
+
+    // A quest's own action, which is no order of the battle interface: its prompt's caption, on the player's ship.
+    set(log, "ActiveActions.QuestAction.Text", "Quest caption");
+    const auto own = readSeaQuickAction(logId, &log, "QuestAction", true);
+    REQUIRE(own.complete);
+    CHECK(own.label == "Quest caption");
+    CHECK(own.target == own.owner);
+    // One the scripts declared without a caption cannot be shown.
+    set(log, "ActiveActions.Unnamed.IconNum", "3");
+    CHECK_FALSE(readSeaQuickAction(logId, &log, "Unnamed", true).complete);
 }

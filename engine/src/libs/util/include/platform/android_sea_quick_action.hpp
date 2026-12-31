@@ -9,7 +9,8 @@ namespace storm::android
 // The quick action ILogAndActions offers at sea (requirement U1). The complete target
 // identity stays native; the touch HUD receives a revision that fences that tuple.
 // The script offers one action at a time, by priority (BI_SetSeaState: Board, LandTroops,
-// Reload, Moor, Map). `map`: the script would also let the squadron go to the world map now
+// Reload, Moor, Map), and a game or a quest has further ones of its own: whatever the scripts
+// offer is offered here, by its name. `map`: the script would also let the squadron go to the world map now
 // (its bMapEnter), so the HUD offers Map beside the action it shows (moor and
 // map together whenever both are possible); `mapLabel` is the script's caption of Map.
 struct SeaQuickActionFrame
@@ -21,10 +22,6 @@ struct SeaQuickActionFrame
     std::string mapLabel;
     bool operator==(const SeaQuickActionFrame &) const = default;
 };
-inline bool knownSeaQuickAction(std::string_view action)
-{
-    return action == "Map" || action == "Moor" || action == "Board" || action == "LandTroops" || action == "Reload";
-}
 // Game-thread owned.
 //
 class SeaQuickActionState
@@ -45,7 +42,7 @@ class SeaQuickActionState
     }
     bool valid() const
     {
-        return frame_.sea && frame_.host && frame_.available && frame_.complete && knownSeaQuickAction(frame_.action);
+        return frame_.sea && frame_.host && frame_.available && frame_.complete && !frame_.action.empty();
     }
     void update(SeaQuickActionFrame frame)
     {

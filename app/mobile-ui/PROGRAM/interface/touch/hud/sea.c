@@ -297,7 +297,7 @@ void TouchHudSea_Abilities(aref view, aref play, aref ship)
 void TouchHudSea_Action(aref view, aref quick)
 {
 	if (!sti(quick.available)) return;
-	string icon = "";
+	string icon = "hand"; // an action of the game's own, told by its caption
 	string variant = "primary";
 	switch (quick.action)
 	{
@@ -306,8 +306,8 @@ void TouchHudSea_Action(aref view, aref quick)
 		case "Board": icon = "grapple"; variant = "combat"; break;
 		case "LandTroops": icon = "boat"; variant = "combat"; break;
 		case "Reload": icon = "exchange"; break;
+		case "Deck": icon = "door"; break;
 	}
-	if (icon == "") return; // the engine offers only these five
 	view.elements.context.icon = icon;
 	view.elements.context.label = quick.label;
 	view.elements.context.variant = variant;

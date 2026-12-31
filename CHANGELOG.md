@@ -8,6 +8,8 @@
 - «Каждому своё»: за кораблём снова остаётся пенный след на воде; серые полосы, которые тянулись от носа и кормы и дёргались
   вместе с корпусом, убраны.
 - Исправлен возможный вылет при смене качества графики в море.
+- Caribbean Legend: в море появилась кнопка сюжетных действий — выйти на палубу, отплыть на Мартинику, покрасить корабль.
+  Раньше на телефоне её не было, и пролог дальше не шёл.
 
 **English**
 
@@ -15,6 +17,8 @@
 - To Each His Own: a ship leaves a trail of foam on the water again; the grey streaks that ran from its bow and stern and
   jerked along with the hull are gone.
 - Fixed a possible crash when the graphics quality is changed at sea.
+- Caribbean Legend: the story's own actions at sea have a button — go on deck, sail to Martinique, paint the ship. The
+  phone had none, and the prologue could not go on.
 
 ## 1.0.0-beta.1 — 2026-12-28
 

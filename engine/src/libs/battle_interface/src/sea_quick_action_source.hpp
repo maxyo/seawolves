@@ -72,7 +72,7 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
         return frame;
     frame.action = selected ? selected : "";
     frame.available = available;
-    if (!seaQuickLifecycleReady || !mobileScreen.empty() || !knownSeaQuickAction(frame.action))
+    if (!seaQuickLifecycleReady || !mobileScreen.empty() || frame.action.empty())
         return frame;
     // These guards bind the owner of the touch control. BI_FastCommand still owns every
     // refusal and effect of the action itself.
@@ -98,6 +98,10 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
                         ? battleAttributes->FindAClass(battleAttributes, ("Commands." + frame.action).c_str())
                         : nullptr;
     frame.label = attribute(command, "note");
+    // An action that is no order of the battle interface has only the caption of its own prompt.
+    if (!command)
+        if (auto *prompt = attributes->FindAClass(attributes, ("ActiveActions." + frame.action).c_str()))
+            frame.label = attribute(prompt, "Text");
     if (frame.label.empty() || !hudTextValid(frame.label))
         return frame;
     frame.owner = std::to_string(host) + ":" + std::to_string(ship->pShip->GetId()) + ":" +
@@ -112,9 +116,7 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
             battleAttributes ? battleAttributes->FindAClass(battleAttributes, "Commands.Map") : nullptr, "note");
         frame.map = !frame.mapLabel.empty() && hudTextValid(frame.mapLabel);
     }
-    if (frame.action == "Map")
-        frame.target = frame.owner;
-    else if (frame.action == "Moor")
+    if (frame.action == "Moor")
     {
         auto *reload = variable("arIslandReload");
         auto *root = reload ? reload->GetAClass() : nullptr;
@@ -135,7 +137,7 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
         if (!match || !locatorIdentity(match, frame.target))
             return frame;
     }
-    else
+    else if (frame.action == "Board" || frame.action == "LandTroops" || frame.action == "Reload")
     {
         const char *source = frame.action == "Board"        ? "iAbordageShipEnemyCharacter"
                              : frame.action == "LandTroops" ? "iAbordageFortEnemyCharacter"
@@ -163,6 +165,8 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
             frame.target += ":" + std::to_string(targetShip->pShip->GetId());
         }
     }
+    else // the world map, a quest's own action: nothing but the player's ship is acted on
+        frame.target = frame.owner;
     frame.complete = true;
     return frame;
 }

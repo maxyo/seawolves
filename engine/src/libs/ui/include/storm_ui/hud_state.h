@@ -298,7 +298,7 @@ struct SeaQuick
     bool known = false;
     uint64_t revision = 0;
     bool available = false;
-    std::string action, label; // Map, Moor, Board, LandTroops, Reload; the engine's caption
+    std::string action, label; // the game's name (Map, Moor, Board…) and caption
     bool map = false;          // the world map can be entered too, beside `action`
     std::string map_label;     // the engine's caption of Map
     bool operator==(const SeaQuick &) const = default;

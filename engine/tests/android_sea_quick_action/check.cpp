@@ -49,17 +49,19 @@ TEST_CASE("android_sea_quick_action")
         REQUIRE(!both.hud().map);
         REQUIRE(!both.offer(tap(both, "Map")));
     }
-    for (const auto *id : {"Map", "Moor", "Board", "LandTroops", "Reload"})
+    for (const auto *id : {"Map", "Moor", "Board", "LandTroops", "Reload", "QuestAction"})
     {
         SeaQuickActionState one;
         one.update(frame(id));
         REQUIRE((one.offer(tap(one, id)) && one.consume() == id));
     }
-    for (const auto *id : {"Nothing", "Closed", "EnterToSea", "Unknown", ""})
+    for (const bool named : {false, true})
     {
+        auto refused = frame(named ? "Nothing" : "");
+        refused.available = !named; // the prompt says that "Nothing" is no action
         SeaQuickActionState one;
-        one.update(frame(id));
-        REQUIRE((!one.valid() && !one.offer(tap(one, id))));
+        one.update(refused);
+        REQUIRE((!one.valid() && !one.offer(tap(one, refused.action))));
         REQUIRE((!one.hud().available && one.hud().action.empty()));
     }
     {
@@ -69,5 +71,5 @@ TEST_CASE("android_sea_quick_action")
         one.update(incomplete);
         REQUIRE((!one.valid() && !one.offer(tap(one, "Map"))));
     }
-    std::cout << "sea quick action: exact single activation, stale offer and tap, unknown actions PASS\n";
+    std::cout << "sea quick action: exact single activation, stale offer and tap, no action PASS\n";
 }
