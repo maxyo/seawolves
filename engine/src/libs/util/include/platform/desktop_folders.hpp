@@ -6,12 +6,14 @@
 #include "../fnv_hash.hpp"
 #include "../hex.hpp"
 #include "../istring.hpp"
+#include "game_texts.hpp"
 #include "path_fingerprint.hpp"
 #include "storage.hpp"
 
 #include <cstdint>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -89,31 +91,11 @@ inline std::string hex64(uint64_t value)
     return ToHex(bytes);
 }
 
-// The quoted text of `#define <name> "<text>"` in a game script, trimmed of spaces; empty when there is none. A text
-// scan, not the compiler: the folders are chosen before any script is compiled.
-inline std::string definedText(const fs::path &script, std::string_view name)
+// Empty when the file is not there.
+inline std::string fileText(const fs::path &path)
 {
-    std::ifstream file(script, std::ios::binary);
-    std::string line;
-    while (std::getline(file, line))
-    {
-        const auto words = line.find_first_not_of(" \t");
-        if (words == std::string::npos || line.compare(words, 7, "#define") != 0)
-            continue;
-        const auto at = line.find_first_not_of(" \t", words + 7);
-        if (at == std::string::npos || line.compare(at, name.size(), name) != 0)
-            continue;
-        const auto open = line.find_first_not_of(" \t", at + name.size());
-        if (open == std::string::npos || line[open] != '"')
-            continue;
-        const auto close = line.find('"', open + 1);
-        if (close == std::string::npos)
-            continue;
-        const auto text = line.substr(open + 1, close - open - 1);
-        const auto first = text.find_first_not_of(' ');
-        return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(' ') - first + 1);
-    }
-    return {};
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 } // namespace detail
 
@@ -143,10 +125,29 @@ inline std::string buildIdentity(const fs::path &game)
     return detail::hex64(identity);
 }
 
-// The game whatever its version: the title its scripts show (VERSION_NUMBER1 in PROGRAM/_LSC_on_off.h, the header
-// the series' scripts keep their version in; «Каждому своё» and Caribbean Legend name themselves there). It keys
-// the saves and the settings, which every version and script mod of the game shares. `title` is empty when the
-// scripts name no title: the key is then the build identity, and the saves follow that exact build.
+// The title and the version the game's scripts show (game_texts::kTitleHeaders), in the file's own bytes; empty when
+// they name none.
+struct GameTitle
+{
+    std::string title;
+    std::string version;
+};
+
+inline GameTitle gameTitle(const fs::path &game)
+{
+    const auto program = storage::child(game, "program");
+    for (const auto name : game_texts::kTitleHeaders)
+    {
+        const auto script = detail::fileText(storage::child(program, fs::path(name)));
+        if (auto title = game_texts::defined(script, "VERSION_NUMBER1"); !title.empty())
+            return {std::move(title), game_texts::defined(script, "VERSION_NUMBER2")};
+    }
+    return {};
+}
+
+// The game whatever its version: the title its scripts show. It keys the saves and the settings, which every version
+// and script mod of the game shares. `title` is empty when the scripts name no title: the key is then the build
+// identity, and the saves follow that exact build.
 struct GameKey
 {
     std::string key; // 16 hexadecimal digits
@@ -155,11 +156,16 @@ struct GameKey
 
 inline GameKey gameKey(const fs::path &game)
 {
-    auto title =
-        detail::definedText(storage::child(storage::child(game, "program"), "_lsc_on_off.h"), "VERSION_NUMBER1");
+    auto title = gameTitle(game).title;
     if (title.empty())
         return {buildIdentity(game), {}};
     return {detail::hex64(hash::fnv1a(title)), std::move(title)};
+}
+
+// Where what the engine derives from this exact build of a game is kept.
+inline fs::path cacheFolder(const BaseFolders &base, const std::string &identity)
+{
+    return base.cache / kFolderName / identity;
 }
 
 // The player's folders for `game`; the layers are the engine's (installed beside it), not the game's.
@@ -175,7 +181,7 @@ inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &gam
                              base.data / kFolderName / key / "saves",
                              base.config / kFolderName / key,
                              {"options", *settingsFile},
-                             base.cache / kFolderName / buildIdentity(game),
+                             cacheFolder(base, buildIdentity(game)),
                              {},
                              {}};
     for (const auto *root : {&folders.saves, &folders.settings, &folders.cache})

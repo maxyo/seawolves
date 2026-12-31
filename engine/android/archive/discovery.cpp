@@ -3,7 +3,7 @@
 // extraction of exactly one chosen root. Nothing found in a source is ever run.
 #include "internal.hpp"
 #include "memory.hpp"
-#include "platform/jni_text.hpp"
+#include "platform/game_texts.hpp"
 #include "platform/script_patches.hpp"
 #include "volume_names.hpp"
 #include <algorithm>
@@ -13,7 +13,6 @@
 #include <cstring>
 #include <map>
 #include <memory>
-#include <sstream>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -53,11 +52,6 @@ std::string child(const std::string &dir, const std::string &name)
 {
     return dir.empty() ? name : name.empty() ? dir : dir + "/" + name;
 }
-// Text in old game files is often Windows-1251; JSON carries UTF-8.
-std::string utf8_text(const std::string &s)
-{
-    return storm::jni_text::IsUtf8(s) ? s : windows1251_text(s);
-}
 std::string trimmed(std::string s)
 {
     auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
@@ -76,46 +70,6 @@ std::string trimmed(std::string s)
         s.resize(end);
     }
     return s;
-}
-// #define VERSION_NUMBER2 "ver. 1.7.3 (26.11.21) x64" in PROGRAM/_LSC_on_off.h.
-std::string define_string(const std::string &text, const std::string &name)
-{
-    for (size_t at = text.find(name); at != text.npos; at = text.find(name, at + 1))
-    {
-        auto line = text.rfind('\n', at);
-        line = line == text.npos ? 0 : line + 1;
-        if (text.compare(line, 7, "#define") != 0)
-            continue;
-        auto open = text.find('"', at), eol = text.find('\n', at);
-        if (open == text.npos || (eol != text.npos && open > eol))
-            continue;
-        auto close = text.find('"', open + 1);
-        if (close == text.npos || (eol != text.npos && close > eol))
-            continue;
-        return trimmed(utf8_text(text.substr(open + 1, close - open - 1)));
-    }
-    return {};
-}
-// defaultLanguage = russian in RESOURCE/INI/texts/language.ini (";" comments).
-std::string default_language(const std::string &text)
-{
-    std::istringstream in(text);
-    std::string line;
-    while (std::getline(in, line))
-    {
-        auto key = lower(trimmed(line));
-        if (key.rfind("defaultlanguage", 0) != 0)
-            continue;
-        auto eq = key.find('=');
-        if (eq == key.npos)
-            continue;
-        auto value = trimmed(key.substr(eq + 1));
-        auto comment = value.find(';');
-        if (comment != value.npos)
-            value = trimmed(value.substr(0, comment));
-        return utf8_text(value);
-    }
-    return {};
 }
 bool patch_marker(const std::string &name)
 {
@@ -191,7 +145,7 @@ struct Catalog
                 else if (rest >= 5 && root.languages.size() < 16)
                     root.languages.insert(lower(parts[i + 3]));
             }
-            if (kind == PROGRAM_DIR && rest == 2 && lower(parts[i + 1]) == "_lsc_on_off.h")
+            if (kind == PROGRAM_DIR && rest == 2 && storm::game_texts::isTitleHeader(lower(parts[i + 1])))
                 root.version_member = normal(parts);
         }
         if (patch_marker(parts.back()) && markers.size() < 4096)
@@ -612,15 +566,17 @@ struct Session
     {
         if (!version_text.empty())
         {
-            auto title = define_string(version_text, "VERSION_NUMBER1"),
-                 version = define_string(version_text, "VERSION_NUMBER2");
+            const auto text = [&](const char *name) {
+                return trimmed(storm::game_texts::utf8(storm::game_texts::defined(version_text, name)));
+            };
+            auto title = text("VERSION_NUMBER1"), version = text("VERSION_NUMBER2");
             if (!title.empty())
                 c.title = title;
             if (!version.empty())
                 c.version = version;
         }
         if (!language_text.empty())
-            c.language = default_language(language_text);
+            c.language = storm::game_texts::defaultLanguage(language_text);
     }
 
     void scan(char base, const std::string &dir_rel, const std::vector<std::string> &chain, unsigned depth)
@@ -799,8 +755,8 @@ struct Session
                 if (!root.complete())
                     continue;
                 auto c = candidate("inno", "inno", base, rel, location, prefix, root, catalog);
-                c.title = trimmed(utf8_text(listing.title));
-                c.version = trimmed(utf8_text(listing.version));
+                c.title = trimmed(storm::game_texts::utf8(listing.title));
+                c.version = trimmed(storm::game_texts::utf8(listing.version));
                 c.missing = missing;
                 candidates.push_back(std::move(c));
             }

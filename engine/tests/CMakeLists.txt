@@ -300,6 +300,8 @@ storm_host_check(effects.table DIRECTORY effects SOURCES check.cpp ${src}/libs/e
              ${src}/libs/renderer_bgfx/include
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_check_test(effects.corpus COMMAND effects.table "[corpus]" LABELS game)
+storm_host_check(game_library INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict}
+    CATCH2)
 storm_host_check(game_profile INCLUDES ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(blade_ids SOURCES check.cpp ${core_fake_sources} ${src}/libs/blade/src/blade.cpp
     ${src}/libs/core/src/message.cpp INCLUDES ${core_fake_includes} ${src}/libs/blade/src

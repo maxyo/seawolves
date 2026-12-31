@@ -46,8 +46,6 @@ struct Fd
 std::vector<std::string> path_parts(const std::string &raw);
 // A name for messages and logs: bytes that are not UTF-8, and control characters, as \xNN.
 std::string printable_name(const std::string &raw);
-// Windows-1251 text (old game files) as UTF-8; a byte the code page does not define becomes '?'.
-std::string windows1251_text(const std::string &s);
 // Writes a warning to the log (logcat on Android, stderr on a host).
 void warn(const std::string &message);
 // Entry names of one container that are not UTF-8 (formats without a defined name encoding: ZIP without the UTF-8
