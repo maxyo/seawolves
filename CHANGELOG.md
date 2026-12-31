@@ -10,6 +10,7 @@
 - «Каждому своё»: за кораблём снова остаётся пенный след на воде; серые полосы, которые тянулись от носа и кормы и дёргались
   вместе с корпусом, убраны.
 - Исправлен возможный вылет при смене качества графики в море.
+- «Каждому своё»: на карте мира под иконкой рома снова видно его количество.
 - Caribbean Legend: в море появилась кнопка сюжетных действий — выйти на палубу, отплыть на Мартинику, покрасить корабль.
   Раньше на телефоне её не было, и пролог дальше не шёл.
 - Caribbean Legend: волны от носа и кормы корабля больше не прыгают вместе с корпусом.
@@ -25,6 +26,7 @@
 - To Each His Own: a ship leaves a trail of foam on the water again; the grey streaks that ran from its bow and stern and
   jerked along with the hull are gone.
 - Fixed a possible crash when the graphics quality is changed at sea.
+- To Each His Own: the world map shows the amount of rum under its icon again.
 - Caribbean Legend: the story's own actions at sea have a button — go on deck, sail to Martinique, paint the ship. The
   phone had none, and the prologue could not go on.
 - Caribbean Legend: the waves at a ship's bow and stern no longer jump with the hull.
