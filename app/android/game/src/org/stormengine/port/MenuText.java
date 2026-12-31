@@ -49,17 +49,17 @@ final class MenuText {
      * that the UI pack has no strings for is logged as an error (once per problem) and leaves the phone's.
      */
     static synchronized String appLanguage(Context context) {
-        String path = null;
+        File installed = null;
         try {
-            path = GameStorage.readyPath(context);
+            installed = GameStorage.ready(context).game;
         } catch (IOException noGame) {
             /* no ready game copy (setup, import, recovery): the phone's language */
         }
         String game = null;
         StringBuilder problem = new StringBuilder();
-        if (path != null) {
+        if (installed != null) {
             try {
-                game = GameLanguage.of(new File(path));
+                game = GameLanguage.of(installed);
             } catch (IOException error) {
                 problem.append("cannot read the installed game's language.ini (")
                         .append(error)
@@ -68,7 +68,7 @@ final class MenuText {
         }
         String language =
                 GameLanguage.choose(
-                        path != null,
+                        installed != null,
                         game,
                         uiPackCodes(context),
                         GameLanguage.name(contextLocale(context).getLanguage()),

@@ -42,9 +42,33 @@ The graphics API the engine's device runs and why is recorded for «О прог�
 settings screen. `engine/tools/android/app_contract.json` lists every key, fact and override; both sides name them
 only through the classes generated from it (`AppNames`, the engine's `app_ui_names.hpp`).
 
+## Games (`GameLibrary`, `GameStorage`, `ResourceImporter`)
+
+The games are folders of the app's external storage: `game`, the one of the versions with a single game, and
+`game-<key>`, one per import. The list, the chosen game and each game's folder of saves and settings are the engine's
+(`platform/app_games.hpp`, over JNI in `libstorm_archive`); where everything lives: `engine/README.md`, "Where files
+live". An update of the app moves neither a game nor a save.
+
+One transaction at a time changes the storage (`ResourceImporter`; its working files are the hidden `.game-import-*`):
+
+- An import fills `stage`, checks it, writes the journal (`N` and the new folder's name), renames `stage` to that name,
+  lists the game and removes the journal. No game that is there is touched; the same exact build is refused.
+- A removal takes the game off the list, renames its folder to `trash` and deletes that. The saves stay: the game finds
+  them when it is added again.
+- A start first repairs what a kill left: without the rename the import is rolled back (a moved download gets its parts
+  back), after it the game is listed; a game still whole after a cut removal is listed again. The journals of the
+  versions that replaced the one game (`0`, `1`) are still understood.
+
+While the external storage is away the list is only read and nothing is changed. `tests/android_game_library` kills the
+app's code before every change to the files, and fails each of them, in all of these.
+
+The list says which game a save folder belongs to since there can be several. The saves made before that are the first
+game's, but may be another's too: «О программе» → «Сохранения до обновления» copies them into the chosen game; they stay
+where they are.
+
 ## Saves (`SaveArchive`, `SaveExport`, `SaveRestore`)
 
-The engine keeps saves as `<filesDir>/storm/SaveData/<profile>/<file>` and compares names ASCII-case-insensitively;
+The engine keeps a game's saves as `SaveData/<profile>/<file>` in its player's folder and compares names ASCII-case-insensitively;
 `netsave` is not a profile, and the suffixes of its atomic save machinery (`.storm-tmp`, `.storm-bak`,
 `.storm-deleted`) are never saves.
 

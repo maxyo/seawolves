@@ -3043,7 +3043,7 @@ struct LauncherRun
 
     void SetupView()
     {
-        router.SetState("launcher", LauncherState({{"phase", "setup"}, {"hasGame", false}, {"problem", "no_game"}}));
+        router.SetState("launcher", LauncherState({{"phase", "setup"}, {"hasGame", false}}));
         ExpectEqual(surface.tag, "s-launcher", "launcher channel mounts the launcher");
         ExpectEqual(surface.language, "english", "launcher language follows the host");
         ExpectEqual(surface.props["view"].get<std::string>(), "setup", "no game: setup");
@@ -3069,7 +3069,6 @@ struct LauncherRun
         router.SetState("launcher",
                         LauncherState({{"phase", "setup"},
                                        {"hasGame", true},
-                                       {"files", true},
                                        {"result", {{"key", "import_archive_volumes"}, {"args", {"setup-2.bin"}}}}}));
         Expect(surface.errors.size() == errorsBefore, "a detail placed by {1} is no error");
         const Json notice = surface.props["notices"][0];
@@ -3098,61 +3097,45 @@ struct LauncherRun
             Expect(results.errors.size() == 2 && results.errors[1].find("has {1}") != std::string::npos,
                    "a result without a detail whose text has {1} is an error");
         }
-        Expect(surface.props["back"].get<bool>(), "changing files of a ready game has ←");
+        Expect(!surface.props["leave"].get<std::string>().empty(), "adding to the games there are has «Назад»");
         router.Back();
-        ExpectEqual(Verb(), "APP files-close ", "← returns to the ready launcher");
-        ExpectEqual(surface.props["setup"]["prompt"].get<std::string>(), "<launcher.replace>",
-                    "a ready game's files: another copy replaces it");
-        ExpectEqual(surface.props["installed"]["title"].get<std::string>(), "<launcher.installed>",
-                    "the installed game before it was read");
-        router.SetState("launcher", LauncherState({{"phase", "setup"},
+        ExpectEqual(Verb(), "APP add-close ", "it leads back to them");
+        ExpectEqual(surface.props["setup"]["prompt"].get<std::string>(), "<launcher.add_game>",
+                    "another game is added");
+        router.SetState("launcher", LauncherState({{"phase", "ready"},
                                                    {"hasGame", true},
-                                                   {"files", true},
-                                                   {"installed",
-                                                    {{"name", "Sea Dogs"},
-                                                     {"version", "ver. 1.7.3"},
-                                                     {"languages", {"russian"}},
-                                                     {"defaultLanguage", "russian"},
-                                                     {"bytes", 1073741824.0},
-                                                     {"patches", Json::array()}}}}));
-        ExpectEqual(surface.props["installed"]["title"].get<std::string>(), "Sea Dogs 1.7.3",
-                    "the installed game by its name and version");
-        ExpectEqual(surface.props["installed"]["meta"].get<std::string>(), "<launcher.language.russian>\n<launcher.gb>",
-                    "its languages and size");
-        ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "",
-                    "a copy not read for its version says nothing about it");
-        surface.texts["launcher.root_untested"] = "<not {1}>";
-        const Json tested = Json::array({"ver. 1.7.3 (26.11.21) x64"});
-        const auto installedCopy = [&](Json patchSet) {
-            return LauncherState({{"phase", "setup"},
-                                  {"hasGame", true},
-                                  {"files", true},
-                                  {"installed",
-                                   {{"name", "Sea Dogs"},
-                                    {"version", "ver. 1.8"},
-                                    {"identified", true},
-                                    {"patchSet", std::move(patchSet)},
-                                    {"testedVersions", tested}}}});
-        };
-        router.SetState("launcher", installedCopy(nullptr));
-        ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "<not ver. 1.7.3 (26.11.21) x64>",
-                    "a copy no script patch set identifies: not the tested version, named from the patch layer");
-        router.SetState("launcher",
-                        installedCopy({{"id", "teho-1.7.3-x64"}, {"version", "ver. 1.7.3 (26.11.21) x64"}}));
-        ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "", "the tested version says nothing");
+                                                   {"keeps", false},
+                                                   {"games",
+                                                    {{{"id", "game"}, {"name", "Sea Dogs"}, {"version", "ver. 1.7.3"}},
+                                                     {{"id", "game-1"},
+                                                      {"name", "Legend"},
+                                                      {"version", "2.0"},
+                                                      {"bytes", 1073741824.0},
+                                                      {"selected", true}}}}}));
+        ExpectEqual(surface.props["play"]["sub"].get<std::string>(), "Legend 2.0", "«Играть» names the chosen game");
+        router.OnEvent({"game-game", "click", ""});
+        ExpectEqual(Verb(), "APP select game", "a tap chooses another");
+        router.OnEvent({"files", "click", ""});
+        ExpectEqual(Verb(), "APP add ", "one more is added");
         const size_t sent = surface.actions.size();
-        router.OnEvent({"delete-game", "click", ""});
+        router.OnEvent({"game-game-1", "action", ""});
         Expect(surface.actions.size() == sent && surface.props["question"].is_object(),
-               "«Удалить» deletes nothing yet: it asks");
+               "the bin deletes nothing yet: it asks");
+        ExpectEqual(surface.props["question"]["title"].get<std::string>(), "<launcher.delete_question>",
+                    "the files go, not only the entry");
         router.OnEvent({"question-cancel", "click", ""});
         Expect(surface.actions.size() == sent && surface.props["question"].is_null(), "«Отмена»: nothing is deleted");
-        router.OnEvent({"delete-game", "click", ""});
+        router.OnEvent({"game-game-1", "action", ""});
         router.Back();
         Expect(surface.actions.size() == sent && surface.props["question"].is_null(), "back answers no, too");
-        router.OnEvent({"delete-game", "click", ""});
+        router.OnEvent({"game-game-1", "action", ""});
         router.OnEvent({"question-confirm", "click", ""});
-        ExpectEqual(Verb(), "APP delete-game ", "the question's «Удалить» deletes the game");
+        ExpectEqual(Verb(), "APP delete-game game-1", "the question's «Удалить» deletes that game");
         Expect(surface.props["question"].is_null(), "and the question is gone");
+        router.SetState("launcher",
+                        LauncherState({{"phase", "ready"}, {"hasGame", true}, {"problem", "storage_away"}}));
+        ExpectEqual(surface.props["notices"][0]["text"].get<std::string>(), "<launcher.result.storage_away>",
+                    "why nothing can be played or changed now");
         router.SetState("launcher",
                         LauncherState({{"phase", "ready"},
                                        {"hasGame", true},
@@ -3183,11 +3166,9 @@ struct LauncherRun
         {
             router.SetState("launcher", LauncherState({{"phase", "setup"},
                                                        {"hasGame", true},
-                                                       {"files", true},
                                                        {"result", {{"key", key}, {"args", Json::array()}}}}));
             router.SetState("launcher", LauncherState({{"phase", "setup"},
                                                        {"hasGame", true},
-                                                       {"files", true},
                                                        {"result", {{"key", key}, {"args", Json::array()}}}}));
         }
         Expect(ShownCount("info (notice on screen app:launcher): <launcher.result.picker_unavailable>") == 2,
@@ -3229,9 +3210,12 @@ struct LauncherRun
                    surface.props["notices"][0]["text"] ==
                        Json("<settings.texture_quality>: <settings.texture_quality.v1>"),
                "and what it is now is said");
-        router.SetState("launcher", LauncherState({{"phase", "ready"},
-                                                   {"hasGame", true},
-                                                   {"installed", {{"name", "Sea Dogs"}, {"version", "ver. 1.7.3"}}}}));
+        router.SetState(
+            "launcher",
+            LauncherState(
+                {{"phase", "ready"},
+                 {"hasGame", true},
+                 {"games", {{{"id", "game"}, {"name", "Sea Dogs"}, {"version", "ver. 1.7.3"}, {"selected", true}}}}}));
         ExpectEqual(surface.props["play"]["sub"].get<std::string>(), "Sea Dogs 1.7.3", "«Играть» names the game");
         // A phone below the minimum requirements: one warning after the others, on the ready and the setup view, closed
         // by its × (the app stores that); logged when it appears.
@@ -3248,9 +3232,7 @@ struct LauncherRun
                "the below-minimum notice is logged");
         router.OnEvent({"below-minimum", "click", ""});
         ExpectEqual(Verb(), "APP below-minimum-dismiss ", "its × closes it");
-        router.SetState(
-            "launcher",
-            LauncherState({{"phase", "setup"}, {"hasGame", false}, {"problem", "no_game"}, {"belowMinimum", true}}));
+        router.SetState("launcher", LauncherState({{"phase", "setup"}, {"hasGame", false}, {"belowMinimum", true}}));
         Expect(surface.props["notices"].size() == 1 &&
                    surface.props["notices"][0]["dismiss"].get<std::string>() == "below-minimum",
                "the setup view shows it too");
@@ -3660,10 +3642,31 @@ struct LauncherRun
     {
         // «Восстановить сохранение»: the row asks the host for the picker; its question and result are dialogs.
         const auto aboutRestoring = [](Json restore) {
-            return Json{{"screen", "about"},
-                        {"language", "english"},
-                        {"about", {{"app", Json::object()}, {"notices", Json::array()}, {"restore", restore}}}};
+            return Json{
+                {"screen", "about"},
+                {"language", "english"},
+                {"about",
+                 {{"app", Json::object()}, {"game", "Sea Dogs"}, {"notices", Json::array()}, {"restore", restore}}}};
         };
+        const Json none = {{"app", Json::object()}, {"notices", Json::array()}};
+        router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", none}});
+        Expect(surface.props["restoreSave"].is_null() && surface.props["formerSaves"].is_null(),
+               "no game to restore into, no saves from before");
+        // The saves of the versions with one game: listed, and copied one by one or all.
+        Json former = none;
+        former["game"] = "Sea Dogs";
+        former["former"] = true;
+        router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", former}});
+        router.OnEvent({"former-list", "click", ""});
+        ExpectEqual(Verb(), "APP former-list ", "the former saves are listed");
+        former["pickingFormer"] = true;
+        former["saves"] = {{{"key", "Player/One"}, {"name", "One"}, {"date", "01.12.2026 10:00"}},
+                           {{"key", "Player/Two"}, {"name", "Two"}, {"date", "01.12.2026 09:00"}}};
+        router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", former}});
+        router.OnEvent({surface.props["saves"]["rows"][1]["id"], "click", ""});
+        ExpectEqual(Verb(), "APP former-save Player/One", "one is copied");
+        router.OnEvent({"save-all", "click", ""});
+        ExpectEqual(Verb(), "APP former-all ", "all are copied");
         router.SetState("launcher", aboutRestoring(Json::object()));
         ExpectEqual(surface.props["restoreSave"]["title"].get<std::string>(), "<about.restore_save>",
                     "«Восстановить сохранение» row");

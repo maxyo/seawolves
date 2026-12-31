@@ -131,6 +131,19 @@ TEST_CASE("desktop_folders.key")
     game(root / "other", "Other Sea Game");
     REQUIRE(gameKey(root / "other").key != one.key);
 
+    // A version in the title is not the game's name, a number is.
+    const auto titled = [&](const std::string &title) {
+        game(root / "titled", title);
+        return gameKey(root / "titled").key;
+    };
+    const auto mod = titled("Sea Mod v.1.3.2 ATR");
+    REQUIRE((titled("Sea Mod v.1.3.3 ATR") == mod && titled("Sea Mod Ver1.4 ATR") == mod));
+    REQUIRE((titled("Sea Mod ATR") == mod && titled("Sea Mod 2.0 ATR") == mod));
+    REQUIRE((titled("Sea Mod 2 ATR") != mod && titled("Sea Mod v2 ATR") != mod && titled("Sea Mod 2. ATR") != mod));
+    const auto bare = titled("1.3.2");
+    REQUIRE(titled("1.3.3") != bare);
+    REQUIRE(gameKey(root / "titled").title == "1.3.3");
+
     // Scripts that name no title: the key is the build's.
     game(root / "untitled");
     put(root / "untitled/PROGRAM/_LSC_on_off.h", "#define VERSION_NUMBER2 \"ver. 1\"\n");

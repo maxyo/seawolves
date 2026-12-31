@@ -1,0 +1,15 @@
+# The application's list of games (library_jni.cpp) for a host JVM, without the archive reader, and the library that
+# ends a process, or fails a call, at a chosen step (file_faults.cpp): the application's check android_game_library.
+cmake_minimum_required(VERSION 3.20)
+project(storm_library_host LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(E "${CMAKE_CURRENT_SOURCE_DIR}/../../../..")
+include("${E}/cmake/StormBuildCache.cmake")
+include("${E}/cmake/nlohmann_json.cmake")
+find_package(JNI REQUIRED COMPONENTS JVM)
+add_library(storm_archive SHARED ../../library_jni.cpp)
+target_include_directories(storm_archive PRIVATE "${E}/src/libs/util/include" ${JNI_INCLUDE_DIRS})
+target_link_libraries(storm_archive PRIVATE nlohmann_json::nlohmann_json)
+add_library(file_faults SHARED file_faults.cpp)
+target_link_libraries(file_faults PRIVATE ${CMAKE_DL_LIBS})

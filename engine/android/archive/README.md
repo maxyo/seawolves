@@ -96,6 +96,13 @@ app decides by them alone (its `ArchiveStatus` holds the codes by name). Both th
 
 Statuses 4, 6, 7 and 10 to 12 end the call; other container failures during discovery become `issues`.
 
+### The list of games
+
+Class `org.stormengine.port.GameLibrary` (`library_jni.cpp`): the application's games by the engine's own rules
+(`platform/app_games.hpp`), in this library because the launcher asks them without loading the engine. An error is an
+`IOException`. `tests/library` builds this part alone for a host JVM, with a library that kills the process at a
+chosen change of the file system or fails that change.
+
 ### discover
 
 Finds **every complete game root** (a folder holding `engine.ini`, `PROGRAM/` and `RESOURCE/`, ASCII

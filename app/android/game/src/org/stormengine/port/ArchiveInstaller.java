@@ -239,7 +239,8 @@ public final class ArchiveInstaller {
      */
     public static int installDirectory(
             File directory,
-            File game,
+            File slot,
+            ResourceImporter.Publication publication,
             AssetManager assets,
             long memoryBytes,
             ResourceImporter.Monitor monitor,
@@ -247,10 +248,10 @@ public final class ArchiveInstaller {
             throws IOException {
         checkCancelled(monitor);
         requireLayer(assets);
-        if (directory == null || game == null)
+        if (directory == null || slot == null)
             throw new Failure(
                     Failure.SELECTION, "A downloaded set and the game directory are required");
-        File source = directory.getCanonicalFile(), destination = game.getCanonicalFile();
+        File source = directory.getCanonicalFile(), destination = slot.getCanonicalFile();
         if (!source.isDirectory() || !source.canRead())
             throw new Failure(Failure.SELECTION, "The downloaded files are missing or unreadable");
         requireSeparateSource(source, destination);
@@ -266,6 +267,7 @@ public final class ArchiveInstaller {
                                 choices,
                                 true),
                 destination,
+                publication,
                 monitor);
     }
 
@@ -374,7 +376,8 @@ public final class ArchiveInstaller {
      */
     public static int installDocuments(
             List<? extends Document> documents,
-            File game,
+            File slot,
+            ResourceImporter.Publication publication,
             AssetManager assets,
             long memoryBytes,
             ResourceImporter.Monitor monitor,
@@ -382,7 +385,7 @@ public final class ArchiveInstaller {
             throws IOException {
         checkCancelled(monitor);
         requireLayer(assets);
-        if (documents == null || documents.isEmpty() || game == null)
+        if (documents == null || documents.isEmpty() || slot == null)
             throw new Failure(Failure.SELECTION, "Choose files to import first");
         HashSet<String> unique = new HashSet<>();
         long total = 0, unpacked = 0;
@@ -397,7 +400,7 @@ public final class ArchiveInstaller {
             total += Math.max(0, document.size());
             unpacked += Math.max(0, document.unpackedBytes());
         }
-        File destination = game.getCanonicalFile();
+        File destination = slot.getCanonicalFile();
         // The copies stay until the game is unpacked from them: both must fit before anything is
         // copied. What other formats unpack to is known only after reading them (checked again
         // before extraction).
@@ -432,6 +435,7 @@ public final class ArchiveInstaller {
                     }
                 },
                 destination,
+                publication,
                 monitor);
     }
 

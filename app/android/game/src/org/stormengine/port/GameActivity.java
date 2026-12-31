@@ -141,15 +141,40 @@ public final class GameActivity extends SDLActivity {
         GraphicsSettings.renderBackend(this, backend, reason);
     }
 
+    private GameLibrary.Selected played;
+
+    /** The game this process plays: the one the launcher started last, read once. */
+    private synchronized GameLibrary.Selected played() {
+        if (played == null)
+            try {
+                // Android may start this activity by itself after an update, before the launcher
+                // made the list.
+                GameLibrary library = GameStorage.library(this);
+                if (library.slot != null && library.selected() == null) library.refresh(null);
+                played = GameStorage.ready(this);
+            } catch (IOException e) {
+                throw new IllegalStateException(e.getMessage(), e);
+            }
+        return played;
+    }
+
     public String getGameDataDirectory() {
         try {
-            return GameStorage.readyPath(this);
+            return played().game.getCanonicalPath();
         } catch (IOException e) {
             throw new IllegalStateException(e.getMessage(), e);
         }
     }
 
-    /** The engine's one cache root (GameCache), read once by the engine at start. */
+    /** The folder of the player's own with this game's saves and options. */
+    public String getUserDirectory() {
+        File player = played().player;
+        if (!player.isDirectory() && !player.mkdirs())
+            throw new IllegalStateException("Cannot create " + player);
+        return player.getPath();
+    }
+
+    /** The cache of this build of the game (below GameCache's root), read once by the engine at start. */
     public String getCacheRoot() {
         File external = getExternalCacheDir();
         File root = GameCache.root(external, getCacheDir());
@@ -178,11 +203,12 @@ public final class GameActivity extends SDLActivity {
                                 + marker
                                 + ": the cache is cleared again at the next start");
         }
-        if (!root.isDirectory() && !root.mkdirs())
-            throw new IllegalStateException("Cannot create the engine cache " + root);
+        File build = new File(root, played().build);
+        if (!build.isDirectory() && !build.mkdirs())
+            throw new IllegalStateException("Cannot create the engine cache " + build);
         cacheRoot = root;
         measureCache(root);
-        return root.getAbsolutePath();
+        return build.getAbsolutePath();
     }
 
     private static native void nativeSurfaceDestroying();
@@ -212,7 +238,7 @@ public final class GameActivity extends SDLActivity {
         activityCreated = true;
         // An import may have started after the launcher queued Play.
         // SDL has initialized here, but its native thread has not resumed yet.
-        if (ResourceImporter.importing(GameStorage.imported(this))) {
+        if (GameStorage.changing(this)) {
             finish();
             return;
         }
@@ -393,7 +419,7 @@ public final class GameActivity extends SDLActivity {
 
     @Override
     protected void resumeNativeThread() {
-        if (ResourceImporter.importing(GameStorage.imported(this)) && !isEngineAlive(this)) {
+        if (GameStorage.changing(this) && !isEngineAlive(this)) {
             finish();
             return;
         }

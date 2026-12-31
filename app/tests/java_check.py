@@ -31,7 +31,8 @@ ORG_JSON = ('android-json-0.0.20131108.vaadin1.jar',
 
 # name (the directory under tests/ that holds the check): (check file, production classes, options).
 # Options: stubs (directories of stand-ins), args (passed to main; "{work}" is the class directory, which is also
-# java.io.tmpdir), main (default: org.stormengine.port.<check file's name>).
+# java.io.tmpdir), native (a CMake project under engine/, built first and on java.library.path; "{native}" in args is
+# its build directory), main (default: org.stormengine.port.<check file's name>).
 CHECKS = {
     'android_app_language': ('AppLanguageCheck.java', ['GameLanguage'], {}),
     'android_archive_install': ('ArchiveInstallerCheck.java', ['ResourceImporter', 'ArchiveInstaller', 'ArchiveStatus', 'Streams',
@@ -52,6 +53,10 @@ CHECKS = {
     'android_engine_exit': ('EngineExitTest.java', ['EngineExit'], {}),
     'android_frame_rates': ('FrameRatesCheck.java', ['FrameRates'], {}),
     'android_game_cache': ('GameCacheCheck.java', ['GameCache', 'Trees'], {'args': ['{work}']}),
+    'android_game_library': ('GameLibraryCheck.java', ['GameLibrary', 'GameStorage', 'ResourceImporter', 'ArchiveStatus'],
+                             {'stubs': [STUBS / 'android', STUBS / 'org/stormengine',
+                                        TESTS / 'android_resource_import/stubs', TESTS / 'android_game_library/stubs'],
+                              'native': 'android/archive/tests/library', 'args': ['{work}', '{native}']}),
     'android_game_restart': ('GameRestartTest.java', ['GameRestart'], {}),
     'android_import_lock': ('ImportLockCheck.java', ['ResourceImporter', 'ArchiveStatus'],
                             {'stubs': [STUBS / 'android', STUBS / 'org/stormengine',
@@ -98,8 +103,14 @@ def run(name, extra=()):
         sources += [path for stub in options.get('stubs', ()) for path in sorted(Path(stub).rglob('*.java'))]
         subprocess.run(['javac', '-source', '8', '-target', '8', '-nowarn', '-Xlint:-options', '-cp', classpath,
                         '-d', str(work), *map(str, sources), str(check)], check=True)
-        args = [arg.replace('{work}', str(work)) for arg in options.get('args', ())] + list(extra)
-        return subprocess.run(['java', '-ea', '-Djava.io.tmpdir=' + str(work), '-cp', f'{work}:{classpath}',
+        native = work / 'native'
+        if 'native' in options:
+            subprocess.run(['cmake', '-S', str(APP.parent / 'engine' / options['native']), '-B', str(native),
+                            '-DCMAKE_BUILD_TYPE=Release', '-Wno-dev'], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(['cmake', '--build', str(native), '--parallel'], check=True, stdout=subprocess.DEVNULL)
+        args = [arg.replace('{work}', str(work)).replace('{native}', str(native)) for arg in options.get('args', ())]
+        args += extra
+        return subprocess.run(['java', '-ea', '-Djava.io.tmpdir=' + str(work), '-Djava.library.path=' + str(native), '-cp', f'{work}:{classpath}',
                                options.get('main', 'org.stormengine.port.' + check.stem), *args]).returncode
 
 

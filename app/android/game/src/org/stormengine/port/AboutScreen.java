@@ -58,6 +58,15 @@ final class AboutScreen {
     /** The save picker is open: the saves listed when it opened. */
     private List<SaveExport.Save> saves;
 
+    /** The picker lists {@link #former}. */
+    private boolean pickingFormer;
+
+    /** Whose saves the screen is about, asked when it opens (null: there is no game). */
+    private GameLibrary.Selected game;
+
+    /** The saves from before there could be several games: to copy into this one's. */
+    private List<SaveExport.Save> former;
+
     /** «Восстановить сохранение»: a file is being read or written; the plan waiting for the player's answer; the result. */
     private boolean restoring;
 
@@ -87,6 +96,7 @@ final class AboutScreen {
             if (notices == null) notices = new String[0];
             Arrays.sort(notices, String.CASE_INSENSITIVE_ORDER);
         }
+        if (former == null) readGame();
         JSONObject app =
                 new JSONObject()
                         .put("version", info.optString("versionName"))
@@ -98,6 +108,8 @@ final class AboutScreen {
         if (backend != null) app.put("renderBackend", backend[0]);
         app.put("detailedDiagnostics", GraphicsSettings.detailedDiagnostics(context));
         JSONObject state = new JSONObject().put("app", app).put("notices", new JSONArray(notices));
+        if (game != null) state.put("game", game.title);
+        if (!former.isEmpty()) state.put("former", true);
         if (openFile != null)
             state.put(
                     "open",
@@ -114,7 +126,7 @@ final class AboutScreen {
                                 .put("key", save.key)
                                 .put("name", save.name)
                                 .put("date", date.format(new Date(save.written))));
-            state.put("saves", rows);
+            state.put("saves", rows).put("pickingFormer", pickingFormer);
         }
         if (restoring) state.put("restore", new JSONObject().put("busy", true));
         else if (conflict != null) {
@@ -169,6 +181,16 @@ final class AboutScreen {
             case "save-close":
                 saves = null;
                 break;
+            case "former-list":
+                saves = former;
+                pickingFormer = true;
+                break;
+            case "former-save":
+                copyFormer(Collections.singletonList(value));
+                break;
+            case "former-all":
+                copyFormer(keys(former));
+                break;
             case "share-save":
                 share(Collections.singletonList(value));
                 break;
@@ -195,6 +217,7 @@ final class AboutScreen {
                 openFile = null;
                 openText = null;
                 saves = null;
+                former = null; // the next opening asks again
                 return false;
             default:
                 Log.e(TAG, "Unknown about action " + verb + " " + value);
@@ -202,10 +225,35 @@ final class AboutScreen {
         return true;
     }
 
+    private void readGame() {
+        game = null;
+        former = Collections.emptyList();
+        try {
+            game = GameStorage.library(context).selected();
+            if (game != null && game.formerSaves != null)
+                former = SaveExport.list(game.formerSaves, game.formerUntil);
+        } catch (IOException error) {
+            Log.e(TAG, "Cannot tell whose saves these are", error);
+        }
+    }
+
+    /** Without a game: those of the first one, which stay when it is deleted. */
+    private File root() {
+        return SaveArchive.root(
+                game == null ? new File(context.getFilesDir(), "storm") : game.player);
+    }
+
+    private static List<String> keys(List<SaveExport.Save> saves) {
+        List<String> keys = new ArrayList<>();
+        for (SaveExport.Save save : saves) keys.add(save.key);
+        return keys;
+    }
+
     private void listSaves() {
         saves = null;
+        pickingFormer = false;
         try {
-            saves = SaveExport.list(SaveArchive.root(context.getFilesDir()));
+            saves = SaveExport.list(root());
         } catch (IOException error) {
             Log.e(TAG, "Cannot list the saves", error);
             ui.toast(error.toString(), "danger");
@@ -214,17 +262,16 @@ final class AboutScreen {
 
     /** «Отправить все сохранения»: every save the picker lists, in one archive of the same format. */
     private void shareAll() {
-        List<String> keys = new ArrayList<>();
-        if (saves != null) for (SaveExport.Save save : saves) keys.add(save.key);
-        if (keys.isEmpty()) {
+        if (saves == null || saves.isEmpty()) {
             Log.e(TAG, "share-all-saves without listed saves");
             return;
         }
-        share(keys);
+        share(keys(saves));
     }
 
     private void share(final List<String> keys) {
-        final File root = SaveArchive.root(context.getFilesDir());
+        final File root = root();
+        final String title = game == null ? "" : game.title;
         ShareSheet.offer(
                 context,
                 ui,
@@ -235,6 +282,7 @@ final class AboutScreen {
                                 root,
                                 keys,
                                 ShareSheet.directory(context, ShareSheet.SAVES),
+                                title,
                                 new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT)
                                         .format(new Date())));
     }
@@ -255,36 +303,91 @@ final class AboutScreen {
         }
     }
 
-    /** The picked file: copied into the cache, read and checked off the main thread; written at once without a conflict. */
+    /** What {@link SaveRestore#inspect} reads: an archive or a save file, inside the staging folder. */
+    private static final class Source {
+        final File file;
+        final String name;
+
+        Source(File file, String name) {
+            this.file = file;
+            this.name = name;
+        }
+    }
+
+    private interface Staging {
+        Source fill(File staging) throws IOException;
+    }
+
+    /** The picked file, copied into the cache. */
     void restorePicked(final Uri uri) {
+        restore(
+                staging -> {
+                    String[] described = describe(uri);
+                    File picked = new File(staging, "picked");
+                    copy(uri, picked, described[1] == null ? -1 : Long.parseLong(described[1]));
+                    return new Source(picked, described[0]);
+                });
+    }
+
+    /** The former saves stay where they are: an archive of them is restored into this game. */
+    private void copyFormer(List<String> keys) {
+        saves = null;
+        final File root = game.formerSaves;
+        final String title = game.title;
+        restore(
+                staging -> {
+                    List<String> whole = keys;
+                    if (keys.size() > 1) {
+                        // One damaged save must not keep the others from being copied.
+                        whole = new ArrayList<>();
+                        for (String key : keys)
+                            try {
+                                SaveArchive.checkSave(SaveExport.resolve(root, key));
+                                whole.add(key);
+                            } catch (SaveArchive.Refused damaged) {
+                                Log.e(TAG, "Not copied: " + key, damaged);
+                            }
+                        if (whole.isEmpty())
+                            throw new SaveArchive.Refused(
+                                    SaveArchive.Refused.NOT_SAVE, "no whole save in " + root);
+                    }
+                    long bytes = 0;
+                    for (String key : whole) bytes += SaveExport.resolve(root, key).length();
+                    SaveRestore.requireSpace(staging, bytes);
+                    File archive = SaveExport.zip(root, whole, staging, title, "");
+                    return new Source(archive, archive.getName());
+                });
+    }
+
+    /** Read and checked off the main thread; written at once without a conflict. */
+    private void restore(final Staging source) {
         if (restoring || conflict != null) {
-            Log.e(TAG, "A second restore file while one is open: " + uri);
+            Log.e(TAG, "A second restore while one is open");
+            return;
+        }
+        if (former == null) readGame(); // the picker's answer may come to a new activity
+        if (game == null) {
+            Log.e(TAG, "A restore without a game");
             return;
         }
         restoring = true;
         final File staging = new File(context.getCacheDir(), "save-restore"),
-                files = context.getFilesDir();
+                root = root(),
+                options = new File(game.player, "options");
         new Thread(
                         () -> {
                             try {
                                 clear(staging);
-                                String[] described = describe(uri);
-                                File picked = new File(staging, "picked");
-                                copy(
-                                        uri,
-                                        picked,
-                                        described[1] == null ? -1 : Long.parseLong(described[1]));
+                                Source filled = source.fill(staging);
                                 SaveRestore.Plan plan =
                                         SaveRestore.inspect(
-                                                picked,
-                                                described[0],
-                                                SaveArchive.root(files),
-                                                new File(files, "storm/options"),
-                                                staging);
+                                                filled.file, filled.name, root, options, staging);
                                 Log.i(
                                         TAG,
                                         "Restore "
-                                                + described[0]
+                                                + filled.name
+                                                + " into "
+                                                + root
                                                 + ": "
                                                 + plan.items.size()
                                                 + " saves, "
@@ -299,7 +402,7 @@ final class AboutScreen {
                                             });
                                     return;
                                 }
-                                finish(plan, null, staging);
+                                finish(plan, null, root, staging);
                             } catch (IOException | RuntimeException error) {
                                 failed(error, staging);
                             }
@@ -324,11 +427,11 @@ final class AboutScreen {
                         + " for "
                         + plan.conflicts().size()
                         + " saves already there");
-        final File staging = new File(context.getCacheDir(), "save-restore");
+        final File staging = new File(context.getCacheDir(), "save-restore"), root = root();
         new Thread(
                         () -> {
                             try {
-                                finish(plan, choice, staging);
+                                finish(plan, choice, root, staging);
                             } catch (IOException | RuntimeException error) {
                                 failed(error, staging);
                             }
@@ -358,14 +461,9 @@ final class AboutScreen {
     }
 
     /** Worker thread: writes the plan and publishes the result. */
-    private void finish(SaveRestore.Plan plan, SaveRestore.Choice choice, File staging)
+    private void finish(SaveRestore.Plan plan, SaveRestore.Choice choice, File root, File staging)
             throws IOException {
-        List<String> keys =
-                SaveRestore.commit(
-                        plan,
-                        SaveArchive.root(context.getFilesDir()),
-                        choice,
-                        AboutScreen::syncDirectory);
+        List<String> keys = SaveRestore.commit(plan, root, choice, AboutScreen::syncDirectory);
         Log.i(TAG, "Restored " + keys);
         clear(staging);
         String first = keys.get(0).substring(keys.get(0).indexOf('/') + 1);

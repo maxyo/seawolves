@@ -1,0 +1,28 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "ready",
+  "starting": false,
+  "hasGame": true,
+  "problem": "storage_away",
+  "keeps": false,
+  "games": [
+   {
+    "id": "game",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "problem": "unreadable",
+    "selected": true
+   },
+   {
+    "id": "game-3a5f0c7be2914d68",
+    "name": "Caribbean Legend",
+    "version": "ver. 2.0.3 (24.12.26)",
+    "problem": "unreadable",
+    "selected": true
+   }
+  ]
+ }
+}

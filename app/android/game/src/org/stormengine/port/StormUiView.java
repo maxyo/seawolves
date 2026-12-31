@@ -1,6 +1,7 @@
 package org.stormengine.port;
 
 import android.content.Context;
+import android.opengl.EGL14;
 import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
 
@@ -40,7 +41,7 @@ final class StormUiView extends GLSurfaceView
     private static final String PACK = "ui";
 
     private final Listener listener;
-    private final String gameRoot;
+    private volatile String gameRoot;
     private String document;
 
     /** GL thread only: the runtime and the look it was started in. */
@@ -267,16 +268,25 @@ final class StormUiView extends GLSurfaceView
         return true;
     }
 
-    /** The installed game may be another one, or none: the runtime starts anew when its look is another. */
-    void gameChanged() {
+    /** The game played is another one, or none (""): the runtime starts anew when its look is another. */
+    void gameChanged(String root) {
+        gameRoot = root;
         queueEvent(
                 () -> {
-                    // Not started yet: it will read the new one.
-                    if (handle == 0 || StormUi.nativeGameTheme(gameRoot).equals(theme)) return;
+                    // Not started yet, or paused (an import ends behind another window): the next
+                    // surface does it (onSurfaceChanged).
+                    if (handle == 0
+                            || EGL14.eglGetCurrentContext().equals(EGL14.EGL_NO_CONTEXT)
+                            || !otherLook()) return;
                     destroyHost();
                     start(getWidth(), getHeight());
                     requestRender();
                 });
+    }
+
+    /** GL thread: the runtime was started in another game's look. */
+    private boolean otherLook() {
+        return !StormUi.nativeGameTheme(gameRoot).equals(theme);
     }
 
     // --- GL thread ---
@@ -295,6 +305,7 @@ final class StormUiView extends GLSurfaceView
 
     @Override
     public void onSurfaceChanged(GL10 unused, int newWidth, int newHeight) {
+        if (handle != 0 && otherLook()) destroyHost();
         if (handle == 0) start(newWidth, newHeight);
         else StormUi.nativeResize(handle, newWidth, newHeight, density());
     }

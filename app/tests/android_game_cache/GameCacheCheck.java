@@ -75,6 +75,15 @@ final class GameCacheCheck {
         // Idempotent: a second start finds nothing to remove.
         assert GameCache.remove(GameCache.stale(cache, external, root)).isEmpty();
 
+        // One build's caches stay; another build's and the loose ones of a single game go.
+        write(new File(root, "0123456789abcdef/ProgramCache/x.bin"), 8);
+        write(new File(root, "fedcba9876543210/ProgramCache/x.bin"), 8);
+        GameCache.remove(
+                GameCache.unused(root, java.util.Collections.singleton("0123456789abcdef")));
+        assert java.util.Arrays.equals(root.list(), new String[] {"0123456789abcdef"});
+        assert new File(root, "0123456789abcdef/ProgramCache/x.bin").isFile();
+        assert GameCache.unused(new File(work, "none"), java.util.Collections.emptySet()).isEmpty();
+
         // Internal root (no external volume): the external volume's old root is stale instead.
         write(new File(external, "engine/ProgramCache/x.bin"), 8);
         File internal = GameCache.root(null, cache);
@@ -83,6 +92,7 @@ final class GameCacheCheck {
                 GameCache.remove(GameCache.stale(cache, external, internal));
         assert other.size() == 1 && other.get(0).path.equals(new File(external, "engine")) : other;
         assert new File(internal, "relief/live.relief").isFile();
-        System.out.println("PASS: engine cache root and removal of the other volume's cache");
+        System.out.println(
+                "PASS: engine cache root and removal of the other volume's cache and other builds'");
     }
 }

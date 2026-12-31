@@ -358,6 +358,25 @@ TEST_CASE("game_library.app_storage_away")
 }
 
 // Scripts that change between two starts: the title that keys the saves too.
+// An update of a mod whose title has its version: changed in place, and as another copy beside it.
+TEST_CASE("game_library.app_version_in_title")
+{
+    App app("version");
+    app.add("First");
+    const auto name = app.add("Sea Mod v.1.3.2 ATR");
+    const auto player = selected(app.games)->player;
+    game(app.games.root / name, "Sea Mod v.1.3.3 ATR");
+    prepare(app.games, name, app.warn);
+    REQUIRE((selected(app.games)->player == player && selected(app.games)->title == "Sea Mod v.1.3.3 ATR"));
+    REQUIRE(app.add("Sea Mod v.1.4.0 ATR") != name);
+    REQUIRE(selected(app.games)->player == player);
+    // Renamed as well: the folder it had.
+    game(app.games.root / name, "Sea Mod v.1.5.0 Renamed");
+    prepare(app.games, name, app.warn);
+    REQUIRE(selected(app.games)->player == player);
+    REQUIRE(app.warnings.empty());
+}
+
 TEST_CASE("game_library.app_key_change")
 {
     App app("key");

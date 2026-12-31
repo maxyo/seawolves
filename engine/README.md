@@ -131,17 +131,19 @@ start-up (`src/libs/util/include/platform/storage.hpp`); the file service refuse
 
 | | Android | Linux | Windows |
 | --- | --- | --- | --- |
-| the games | the folder chosen in the app | `--game <folder>` or the launcher's; listed in `$XDG_CONFIG_HOME/seawolves/games.json` | the same; listed in `%APPDATA%\seawolves\games.json` |
-| saves (the game's `SAVE\…`) | `<files>/storm/SaveData` | `$XDG_DATA_HOME/seawolves/<game>/saves` | `%APPDATA%\seawolves\<game>\saves` |
-| the game's settings files, first copied from the game | `options` in `<files>/storm` | `options` and `engine.ini` in `$XDG_CONFIG_HOME/seawolves/<game>` | `options` and `engine.ini` in `%APPDATA%\seawolves\<game>` |
-| caches | the app's cache root | `$XDG_CACHE_HOME/seawolves/<build>` | `%LOCALAPPDATA%\seawolves\<build>` |
+| the games | `<external>/game`, `<external>/game-<key>`; listed in `<files>/storm/games.json` | `--game <folder>` or the launcher's; listed in `$XDG_CONFIG_HOME/seawolves/games.json` | the same; listed in `%APPDATA%\seawolves\games.json` |
+| saves (the game's `SAVE\…`) | `<player>/SaveData` | `$XDG_DATA_HOME/seawolves/<game>/saves` | `%APPDATA%\seawolves\<game>\saves` |
+| the game's settings files, first copied from the game | `options` in `<player>` | `options` and `engine.ini` in `$XDG_CONFIG_HOME/seawolves/<game>` | `options` and `engine.ini` in `%APPDATA%\seawolves\<game>` |
+| caches | `<build>` in the app's cache root | `$XDG_CACHE_HOME/seawolves/<build>` | `%LOCALAPPDATA%\seawolves\<build>` |
 | logs | `<files>/storm/Logs` | `$XDG_STATE_HOME/seawolves/logs` | `%LOCALAPPDATA%\seawolves\logs` |
 | layers over the game | read in place from the APK's assets: `mobile-ui`, `engine-shaders`, `script-patches` | installed by the build beside the executable in `layers/`: `engine-shaders` (`src/techniques`), `script-patches` (the application's desktop set), `game-settings` (our settings in the games' own options screens), `ui` (the interface's pack, for the launcher); `mobile-ui` in a touch interface build instead of `game-settings` | as on Linux |
 
-`<files>` is the app's internal storage. `<game>` keys the game whatever its version: a hash of the title its
-scripts show (`VERSION_NUMBER1` in `PROGRAM/_LSC_on_off.h`), so an update or a script mod keeps the saves and two
-games of the series never share them; whether an old save still loads is the game scripts' business. `<build>` keys
-one exact build, a hash of its whole PROGRAM folder, so caches are never shared between builds. Scripts that name no
+`<files>` is the app's internal storage, `<external>` its own folder on the external one. `<player>` is
+`<files>/storm/games/<game>`, except for the game that was there when an app had one: it keeps `<files>/storm`
+(`platform/app_games.hpp`). `<game>` keys the game whatever its version: a hash of the title its scripts show
+(`VERSION_NUMBER1` in a header of `game_texts::kTitleHeaders`) less a version in it, so an update or a script mod keeps
+the saves and two games of the series never share them; whether an old save still loads is the game scripts' business.
+`<build>` keys one exact build, a hash of its whole PROGRAM folder, so caches are never shared between builds. Scripts that name no
 title get `<build>` for their saves too, with a warning in the log (`platform/game_identity.hpp`). A game moved
 elsewhere keeps both. A game's title can change under it too (a patch, a game without one that is updated), so its
 folder below `seawolves/` lists in the file `keys` every key it has had, and the list of games keeps the last one: the

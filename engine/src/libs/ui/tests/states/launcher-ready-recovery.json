@@ -1,0 +1,25 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "ready",
+  "starting": false,
+  "hasGame": true,
+  "problem": "",
+  "result": {
+   "key": "recovery_required",
+   "args": []
+  },
+  "keeps": false,
+  "games": [
+   {
+    "id": "game",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "problem": "",
+    "selected": true
+   }
+  ]
+ }
+}

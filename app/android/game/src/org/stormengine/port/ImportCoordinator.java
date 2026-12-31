@@ -12,6 +12,10 @@ import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -23,6 +27,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -47,6 +53,12 @@ final class ImportCoordinator {
         final String resultKey;
         final Object[] resultArgs;
 
+        /** The launcher screen's rows; null until the storage was read once. */
+        final JSONArray games;
+
+        /** The storage with the games is away: nothing of it can be changed. */
+        final boolean away;
+
         Snapshot(ImportCoordinator c) {
             busy = c.busy;
             recovering = c.recovering;
@@ -61,6 +73,8 @@ final class ImportCoordinator {
             passwordRetry = c.passwordRetry;
             resultKey = c.resultKey;
             resultArgs = c.resultArgs.clone();
+            games = c.games;
+            away = c.away;
         }
     }
 
@@ -88,6 +102,17 @@ final class ImportCoordinator {
     private String passwordFor;
     private boolean passwordRetry;
 
+    private JSONArray games;
+    private boolean away;
+
+    /** Reads and changes the list of games in turn; an import and a removal do so on their own threads, busy. */
+    private final ExecutorService reader =
+            Executors.newSingleThreadExecutor(work -> new Thread(work, "storm-games"));
+
+    private final ExecutorService counter =
+            Executors.newSingleThreadExecutor(work -> new Thread(work, "storm-game-bytes"));
+    private final Set<String> counted = new HashSet<>();
+
     static synchronized ImportCoordinator get(Context context) {
         if (instance == null) instance = new ImportCoordinator(context.getApplicationContext());
         return instance;
@@ -99,7 +124,17 @@ final class ImportCoordinator {
                         () -> {
                             String result = "";
                             try {
-                                switch (ResourceImporter.recover(GameStorage.imported(context))) {
+                                GameLibrary library = GameStorage.library(context);
+                                if (library.slot == null)
+                                    Log.e(
+                                            "StormImport",
+                                            "The storage with the games is away; nothing is changed");
+                                switch (library.slot == null
+                                        ? ResourceImporter.Recovery.NONE
+                                        : library.recover()) {
+                                    case FINISHED:
+                                        result = finishedKey(library);
+                                        break;
                                     case CLEANED:
                                         Log.w(
                                                 "StormImport",
@@ -223,7 +258,7 @@ final class ImportCoordinator {
         choices = Collections.emptyList();
         passwordFor = null;
         answers.clear();
-        holdImport();
+        if (!holdImport()) return true;
         notifyListeners();
         ImportService.start(context);
         new Thread(() -> run(uris, tree, directory), "storm-resource-import").start();
@@ -345,32 +380,52 @@ final class ImportCoordinator {
         String key;
         Object[] args = new Object[0];
         ContentResolver resolver = context.getContentResolver();
-        File game = null;
         try {
-            game = GameStorage.imported(context);
+            GameLibrary library = GameStorage.library(context);
+            if (library.slot == null) throw new GameStorage.AwayException();
             // The found copies are identified against the script patch layer the engine will apply
             // (the choice marks a copy that is not the tested version), the APK's.
             AssetManager assets = context.getAssets();
             long memory = ArchiveMemory.bytes(context);
             if (directory != null) {
                 Log.i("StormImport", "Importing the finished download " + directory);
-                ArchiveInstaller.installDirectory(directory, game, assets, memory, monitor, bridge);
+                ArchiveInstaller.installDirectory(
+                        directory,
+                        library.slot,
+                        library.publication(),
+                        assets,
+                        memory,
+                        monitor,
+                        bridge);
             } else if (tree)
                 importTree(
                         new TreeImporter(resolver, uris.get(0), assets, memory),
-                        game,
+                        library,
                         assets,
                         memory,
                         monitor);
             else {
                 List<PickedDocument> documents = new ArrayList<>();
                 for (Uri uri : uris) documents.add(PickedDocument.query(resolver, uri));
-                ArchiveInstaller.installDocuments(documents, game, assets, memory, monitor, bridge);
+                ArchiveInstaller.installDocuments(
+                        documents,
+                        library.slot,
+                        library.publication(),
+                        assets,
+                        memory,
+                        monitor,
+                        bridge);
             }
-            key = "import_finished";
+            key = finishedKey(library);
         } catch (ResourceImporter.CancelledException e) {
             Log.i("StormImport", "Import cancelled");
             key = "import_cancelled";
+        } catch (GameLibrary.AlreadyThereException e) {
+            Log.i("StormImport", e.getMessage());
+            key = "import_already_there";
+        } catch (GameStorage.AwayException e) {
+            Log.e("StormImport", "Cannot import", e);
+            key = "storage_away";
         } catch (ResourceImporter.StorageException e) {
             Log.e(
                     "StormImport",
@@ -406,10 +461,27 @@ final class ImportCoordinator {
         finish(key, args);
     }
 
+    private static final String FINISHED = "import_finished",
+            FINISHED_FORMER = "import_finished_former";
+
+    /** Tells of the saves from before there could be several games, when the added one has none of its own. */
+    private static String finishedKey(GameLibrary library) {
+        try {
+            GameLibrary.Selected added = library.selected();
+            if (added.formerSaves != null
+                    && SaveExport.list(SaveArchive.root(added.player)).isEmpty()
+                    && !SaveExport.list(added.formerSaves, added.formerUntil).isEmpty())
+                return FINISHED_FORMER;
+        } catch (IOException error) {
+            Log.e("StormImport", "Cannot look for the saves from before the update", error);
+        }
+        return FINISHED;
+    }
+
     /** Unpacked roots in the folder are offered; a folder without one is read for archives and installers. */
     private void importTree(
             TreeImporter folder,
-            File game,
+            GameLibrary library,
             AssetManager assets,
             long memory,
             ResourceImporter.Monitor monitor)
@@ -427,7 +499,13 @@ final class ImportCoordinator {
                             + scan.containers.size()
                             + " archive/installer files");
             ArchiveInstaller.installDocuments(
-                    scan.containers, game, assets, memory, monitor, bridge);
+                    scan.containers,
+                    library.slot,
+                    library.publication(),
+                    assets,
+                    memory,
+                    monitor,
+                    bridge);
             return;
         }
         if (!scan.containers.isEmpty())
@@ -446,12 +524,16 @@ final class ImportCoordinator {
         }
         String id = chosen.id;
         ResourceImporter.importExtracted(
-                (stage, progress) -> folder.copyRoot(id, stage, progress), game, monitor);
+                (stage, progress) -> folder.copyRoot(id, stage, progress),
+                library.slot,
+                library.publication(),
+                monitor);
     }
 
-    /** Deletes the installed game (and what the engine derived from it) as an operation of its own, shown like an import. */
-    boolean deleteGame() {
+    /** Deletes the game (and what the engine derived from it) as an operation of its own, shown like an import. */
+    boolean deleteGame(String game) {
         if (busy) return false;
+        counted.remove(game);
         busy = true;
         recovering = false;
         cancelled = false;
@@ -462,24 +544,27 @@ final class ImportCoordinator {
         totalBytes = 0;
         choices = Collections.emptyList();
         passwordFor = null;
-        holdImport();
+        if (!holdImport()) return true;
         notifyListeners();
         ImportService.start(context);
         new Thread(
                         () -> {
                             String key = "game_deleted";
                             try {
-                                ResourceImporter.discard(GameStorage.imported(context));
-                                File external = context.getExternalCacheDir();
-                                for (GameCache.Removed removed :
-                                        GameCache.remove(
-                                                Collections.singletonList(
-                                                        GameCache.root(
-                                                                external, context.getCacheDir()))))
-                                    Log.i("StormImport", "Removed with the game: " + removed);
-                                Log.i("StormImport", "The player deleted the installed game");
+                                String build = GameStorage.library(context).remove(game);
+                                Log.i("StormImport", "The player deleted the game " + game);
+                                File caches =
+                                        GameCache.root(
+                                                context.getExternalCacheDir(),
+                                                context.getCacheDir());
+                                if (!build.isEmpty())
+                                    for (GameCache.Removed removed :
+                                            GameCache.remove(
+                                                    Collections.singletonList(
+                                                            new File(caches, build))))
+                                        Log.i("StormImport", "Removed with the game: " + removed);
                             } catch (Exception e) {
-                                Log.e("StormImport", "Cannot delete the installed game", e);
+                                Log.e("StormImport", "Cannot delete the game " + game, e);
                                 key = "delete_failed";
                             }
                             finish(key, new Object[0]);
@@ -492,15 +577,86 @@ final class ImportCoordinator {
     /** Held from an import's start to its result (ResourceImporter.holdImport). */
     private FileChannel importHold;
 
-    /** Other processes (the game, the download library) see that the game is being replaced. */
-    private void holdImport() {
+    /** Other processes (the game, the download library) see that the games are changing. False: their storage is away,
+     *  which is the operation's result. */
+    private boolean holdImport() {
+        File slot = GameStorage.library(context).slot;
+        if (slot == null) {
+            finish("storage_away", new Object[0]);
+            return false;
+        }
         try {
-            importHold = ResourceImporter.holdImport(GameStorage.imported(context));
+            importHold = ResourceImporter.holdImport(slot);
         } catch (IOException error) {
             Log.e(
                     "StormImport",
                     "Cannot take the import lock: the game and the download library do not see this import",
                     error);
+        }
+        return true;
+    }
+
+    private interface Reading {
+        /** The rows of the list as it is now. */
+        String games(GameLibrary library) throws IOException;
+    }
+
+    /** The games, read again: the screen comes to the front, or the storage may have changed. */
+    void reread() {
+        if (busy) return;
+        // A storage that was away at the start may hold an interrupted import.
+        boolean returned = away;
+        change(
+                library -> {
+                    if (returned && library.slot != null) library.recover();
+                    return library.refresh(null);
+                });
+    }
+
+    void select(String game) {
+        if (!busy) change(library -> library.select(game));
+    }
+
+    private void change(Reading reading) {
+        reader.execute(() -> read(reading));
+    }
+
+    /** On the reader's thread. */
+    private void read(Reading reading) {
+        GameLibrary library = GameStorage.library(context);
+        JSONArray rows = null;
+        try {
+            rows = new JSONArray(reading.games(library));
+        } catch (IOException | JSONException error) {
+            Log.e("StormImport", "Cannot read the list of games", error);
+        }
+        JSONArray now = rows;
+        main.post(
+                () -> {
+                    away = library.slot == null;
+                    if (now != null) games = now;
+                    else if (games == null) games = new JSONArray();
+                    if (!away) countBytes();
+                    notifyListeners();
+                });
+    }
+
+    /** Counts the games whose size the list does not have, each once: that walks all files of a game. */
+    private void countBytes() {
+        for (int i = 0; i < games.length(); ++i) {
+            JSONObject row = games.optJSONObject(i);
+            String game = row.optString("id");
+            if (row.has("bytes") || !row.optString("problem").isEmpty() || !counted.add(game))
+                continue;
+            counter.execute(
+                    () -> {
+                        try {
+                            GameStorage.library(context).measure(game);
+                            change(library -> library.refresh(null));
+                        } catch (IOException error) {
+                            Log.w("StormImport", "Cannot count the size of " + game, error);
+                        }
+                    });
         }
     }
 
@@ -515,32 +671,41 @@ final class ImportCoordinator {
     }
 
     private void finish(String result, Object[] args) {
-        main.post(
+        // Read where the operation ended, before it stops being busy: the screen never shows the
+        // list of before.
+        reader.execute(
                 () -> {
-                    busy = false;
-                    recovering = false;
-                    stage = null;
-                    choices = Collections.emptyList();
-                    passwordFor = null;
-                    resultKey = result;
-                    resultArgs = args;
-                    releaseImport();
-                    List<Uri> queued = pendingUris;
-                    File queuedDirectory = pendingDirectory;
-                    Runnable queuedConsumed = pendingConsumed;
-                    pendingUris = null;
-                    pendingDirectory = null;
-                    pendingConsumed = null;
-                    Runnable used = consumed;
-                    consumed = null;
-                    if (used != null && result.equals("import_finished")) used.run();
-                    // A start queued behind the recovery runs after a clean one, also after
-                    // cleaning up an interrupted import.
-                    if ((queued != null || queuedDirectory != null)
-                            && (result.isEmpty() || result.equals("import_interrupted")))
-                        start(queued, pendingTree, queuedDirectory, queuedConsumed);
-                    else notifyListeners();
+                    read(library -> library.refresh(null));
+                    main.post(() -> finished(result, args));
                 });
+    }
+
+    private void finished(String result, Object[] args) {
+        boolean recovered = recovering;
+        busy = false;
+        recovering = false;
+        stage = null;
+        choices = Collections.emptyList();
+        passwordFor = null;
+        resultKey = result;
+        resultArgs = args;
+        releaseImport();
+        List<Uri> queued = pendingUris;
+        File queuedDirectory = pendingDirectory;
+        Runnable queuedConsumed = pendingConsumed;
+        pendingUris = null;
+        pendingDirectory = null;
+        pendingConsumed = null;
+        Runnable used = consumed;
+        consumed = null;
+        if (used != null && (result.equals(FINISHED) || result.equals(FINISHED_FORMER))) used.run();
+        // A start queued behind the recovery runs after a clean one, also after cleaning up an
+        // interrupted import.
+        if ((queued != null || queuedDirectory != null)
+                && recovered
+                && !result.equals("import_recovery_failed"))
+            start(queued, pendingTree, queuedDirectory, queuedConsumed);
+        else notifyListeners();
     }
 
     private void notifyListeners() {

@@ -44,7 +44,6 @@
   {"family":"seawolves text","size":17.0,"weight":400},
   {"effect":"shadow(0dp 1dp rgba(0,0,0,204))","family":"seawolves text","size":17.0,"weight":400},
   {"family":"seawolves text","size":20.0,"weight":400},
-  {"effect":"shadow(0dp 1dp #000000)","family":"seawolves text","size":20.0,"weight":400},
   {"family":"seawolves text","size":13.0,"weight":700},
   {"effect":"outline(1dp #000000), glow(3dp rgba(0,0,0,204)), shadow(0dp 1dp #000000)","family":"seawolves text","size":13.0,"weight":700},
   {"effect":"outline(1dp #000000), shadow(0dp 1dp rgba(0,0,0,230))","family":"seawolves text","size":13.0,"weight":700},

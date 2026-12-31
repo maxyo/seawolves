@@ -4,8 +4,11 @@
  "launcher": {
   "phase": "setup",
   "starting": false,
-  "files": false,
-  "hasGame": false,
-  "problem": "recovery_required"
+  "hasGame": true,
+  "problem": "",
+  "result": {
+   "key": "import_already_there",
+   "args": []
+  }
  }
 }

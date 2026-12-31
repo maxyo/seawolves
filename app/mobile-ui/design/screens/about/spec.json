@@ -1,6 +1,6 @@
 {
   "tag": "s-about",
-  "doc": "About and licences: application, version, source revisions (GPL-3.0 corresponding source) and every bundled notice; «Подробная диагностика» (a switch, off by default, beside «Поделиться отчётом»); the studio's wordmark (Dustoff, a picture) under the licence note; a notice opens verbatim on parchment; «Отправить сохранение» lists the player's saves to share one (or all of them, «Все сохранения», when there are several); «Восстановить сохранение» opens the system file picker, asks when a save of that name is already there (dialog: replace / keep both / cancel) and shows the result (dialog). Filled by the engine's launcher.cpp.",
+  "doc": "About and licences: application, version, source revisions (GPL-3.0 corresponding source) and every bundled notice; «Подробная диагностика» (a switch, off by default, beside «Поделиться отчётом»); the studio's wordmark (Dustoff, a picture) under the licence note; a notice opens verbatim on parchment; «Отправить сохранение» lists the player's saves to share one (or all of them, «Все сохранения», when there are several); «Восстановить сохранение» opens the system file picker, asks when a save of that name is already there (dialog: replace / keep both / cancel) and shows the result (dialog); «Сохранения до обновления» lists those of the versions with a single game, to copy into this one's. Filled by the engine's launcher.cpp.",
   "props": {
     "title": {"type": "text", "default": ""},
     "name": {"type": "text", "default": ""},
@@ -10,8 +10,9 @@
     "sources": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "meta": "text"}]},
     "detailed": {"type": "json", "default": {}, "shape": {"id": "text", "label": "text", "hint": "text", "on": "bool"}},
     "shareLog": {"type": "json", "default": {}, "shape": {"id": "text", "title": "text"}},
-    "shareSave": {"type": "json", "default": {}, "shape": {"id": "text", "title": "text"}},
-    "restoreSave": {"type": "json", "default": {}, "shape": {"id": "text", "title": "text", "meta": "text"}},
+    "shareSave": {"type": "json", "default": {}, "shape": {"id": "text", "title": "text", "meta": "text"}},
+    "restoreSave": {"type": "json", "default": null, "shape": {"$null": {"id": "text", "title": "text", "meta": "text"}}},
+    "formerSaves": {"type": "json", "default": null, "shape": {"$null": {"id": "text", "title": "text"}}},
     "dialog": {"type": "json", "default": null, "shape": {"$null": {"icon": "text", "title": "text", "text": "text", "actions": {"$of": "c-dialog.actions"}}}},
     "saves": {"type": "json", "default": null, "shape": {"$null": {"rows": [{"id": "text", "icon": "text", "title": "text", "meta": "text"}], "hint": "text", "empty": "text"}}},
     "note": {"type": "text", "default": ""},

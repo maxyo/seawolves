@@ -142,7 +142,7 @@ public final class SaveRestoreCheck {
         temp = Files.createTempDirectory("save-restore").toFile();
         File phone = new File(temp, "phone"),
                 root = SaveArchive.root(phone),
-                options = new File(phone, "storm/options");
+                options = new File(phone, "options");
         byte[] a = save("state of A", "Шарль · Сен-Пьер"),
                 map = save("карта мира", "Шарль · Карибы"),
                 b = save("second", null);
@@ -163,13 +163,13 @@ public final class SaveRestoreCheck {
         for (SaveExport.Save listed : SaveExport.list(root)) all.add(listed.key);
         File out = new File(temp, "cache");
         out.mkdirs();
-        File every = SaveExport.zip(root, all, out, "all"),
-                one = SaveExport.zip(root, Collections.singletonList("Player/A"), out, "one");
+        File every = SaveExport.zip(root, all, out, "", "all"),
+                one = SaveExport.zip(root, Collections.singletonList("Player/A"), out, "", "one");
         Map<String, String> original = tree(root, true);
         File fresh = new File(temp, "fresh"), freshRoot = SaveArchive.root(fresh);
         int syncsBefore = syncs;
         List<String> restored =
-                restore(every, every.getName(), freshRoot, new File(fresh, "storm/options"), null);
+                restore(every, every.getName(), freshRoot, new File(fresh, "options"), null);
         if (!tree(freshRoot, true).equals(original))
             throw new AssertionError(
                     "round trip differs:\n" + tree(freshRoot, true) + "\n" + original);
@@ -221,9 +221,7 @@ public final class SaveRestoreCheck {
 
         // 3. Which profile: the archive's; an existing folder of another spelling; a bare file:
         // options, else Player.
-        File p3 = new File(temp, "p3"),
-                r3 = SaveArchive.root(p3),
-                o3 = new File(p3, "storm/options");
+        File p3 = new File(temp, "p3"), r3 = SaveArchive.root(p3), o3 = new File(p3, "options");
         new File(r3, "player").mkdirs();
         if (!restore(one, one.getName(), r3, o3, null)
                 .equals(Collections.singletonList("player/A")))

@@ -59,7 +59,7 @@ public final class UiGalleryActivity extends Activity implements StormUiView.Lis
 
         String gameRoot = "";
         try {
-            gameRoot = GameStorage.readyPath(this);
+            gameRoot = GameStorage.ready(this).game.getPath();
         } catch (IOException noGameYet) {
             Log.i("StormUi", "Gallery without a ready game: placeholders stay", noGameYet);
         }

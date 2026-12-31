@@ -1,7 +1,8 @@
 #pragma once
 
 // The games an application keeps in its own storage (Android): copied there by its import, listed in one games.json
-// (game_library.hpp), each with a folder of the player's own (player_folders.hpp). engine/README.md, "Where files live".
+// (game_library.hpp), each with a folder of the player's own (player_folders.hpp). engine/README.md, "Where files
+// live".
 
 #include "game_library.hpp"
 #include "player_folders.hpp"

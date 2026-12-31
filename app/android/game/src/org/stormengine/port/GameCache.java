@@ -6,10 +6,11 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * The one directory for everything the game derives and can make again: {@code (getExternalCacheDir() ?:
- * getCacheDir())/engine}. Android's «Очистить кэш» deletes it and the engine rebuilds what is missing; saves,
+ * The one directory for everything the games derive and can make again: {@code (getExternalCacheDir() ?:
+ * getCacheDir())/engine}, a folder in it per build of a game. Android's «Очистить кэш» deletes it and the engine rebuilds what is missing; saves,
  * settings, the imported game and the logs stay in persistent storage.
  */
 final class GameCache {
@@ -38,6 +39,16 @@ final class GameCache {
             File other = new File(volume, ENGINE);
             if (!other.getAbsoluteFile().equals(root.getAbsoluteFile())) result.add(other);
         }
+        return result;
+    }
+
+    /** What is in the root and belongs to none of {@code builds}: earlier builds' and what versions with a single game
+     *  kept loose in it. */
+    static List<File> unused(File root, Set<String> builds) {
+        List<File> result = new ArrayList<>();
+        File[] children = root.listFiles();
+        if (children != null)
+            for (File child : children) if (!builds.contains(child.getName())) result.add(child);
         return result;
     }
 

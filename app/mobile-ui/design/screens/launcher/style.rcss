@@ -1,6 +1,6 @@
 /* s-launcher. The front page stands on our own picture (textures/front.jpg, drawn by seascape.py): the name at the top left
    and the notices under it, one plate at the bottom right, words along the foot; two shades under the writing end where
-   nothing is written. The files of a ready game and the picker of copies are ordinary screens under a header. */
+   nothing is written. The picker of copies and the folders are ordinary screens under a header. */
 s-launcher { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: @{color.text}; }
 s-launcher.view-setup, s-launcher.view-ready, s-launcher.view-busy { decorator: image(textures/front.jpg cover); }
 s-launcher .ln-above { position: absolute; left: 0; top: 0; right: 0; height: 110dp; decorator: linear-gradient(180deg, @{color.scrim/.5}, @{color.scrim/0}); }
@@ -18,11 +18,11 @@ s-launcher.view-ready .ln-head { right: 24dp; max-width: 520dp; }
     s-launcher.view-ready .ln-name { font-size: 28dp; line-height: 1.1; }
     s-launcher.view-ready .ln-notices { gap: 0; }
 }
-s-launcher .ln-head .scroll-fade, s-launcher .ln-card .scroll-fade { decorator: none; }
+s-launcher .ln-head .scroll-fade { decorator: none; }
 s-launcher .ln-name { flex: 0 0 auto; font-family: "@{font.carved}"; font-size: 34dp; line-height: 1.2; font-effect: shadow(0dp 2dp @{color.black/.8}); }
 s-launcher .ln-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-launcher .ln-notices > * { flex-shrink: 0; }
-s-launcher .ln-head c-notice.box .ntc-body, s-launcher .ln-card c-notice.box .ntc-body { min-height: 0; padding: 4dp 0; background-color: transparent; shadow: none; font-size: @{type.body}dp; font-effect: shadow(0dp 1dp @{color.black}); }
+s-launcher .ln-head c-notice.box .ntc-body { min-height: 0; padding: 4dp 0; background-color: transparent; shadow: none; font-size: @{type.body}dp; font-effect: shadow(0dp 1dp @{color.black}); }
 /* a result shows whole: the reader's detail (an entry or file names, long and without spaces) on lines of its own */
 s-launcher #roots .tb-t, s-launcher #roots .tb-sub { white-space: normal; text-overflow: clip; }
 /* what happened stands over why */
@@ -50,16 +50,6 @@ s-launcher .ln-stage { flex: 1 1 0; min-width: 0; font-family: "@{font.carved}";
 s-launcher .ln-percent { flex: 0 0 auto; font-size: 34dp; line-height: 1; font-weight: bold; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
 s-launcher .ln-status { font-size: @{type.body}dp; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
 
-s-launcher .ln-pair { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; gap: @{space.md}dp; }
-s-launcher .ln-pair > c-panel { flex: 1 1 0; min-width: 0; }
-/* the installed game: a page of the front's picture, its edge a panel's */
-s-launcher .ln-card { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp;
-    decorator: image(textures/front.jpg cover); shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
-s-launcher .ln-card .ln-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: linear-gradient(180deg, @{color.scrim/.78}, @{color.scrim/.62} 45%, @{color.scrim/.2} 72%, @{color.scrim/.7}); }
-s-launcher.noted .ln-card .ln-shade, s-launcher .ln-card.noted .ln-shade { decorator: linear-gradient(180deg, @{color.scrim/.8}, @{color.scrim/.6}); }
-s-launcher .ln-card .ln-scroll, s-launcher .ln-card .ln-dock { position: relative; }
-s-launcher .ln-card .ln-dock { margin-left: -@{space.panelPadH}dp; }
-s-launcher .ln-card .ln-title, s-launcher .ln-card .ln-meta { font-effect: shadow(0dp 1dp @{color.black}); }
 s-launcher .ln-places { flex: 0 0 240dp; display: flex; }
 s-launcher .ln-path { flex: 0 0 auto; padding: @{space.panelPadV}dp @{space.panelPadH}dp 6dp @{space.panelPadH}dp; color: @{color.textSecond}; word-break: break-word; }
 s-launcher .ln-none { padding: @{space.panelPadV}dp @{space.panelPadH}dp; color: @{color.textSecond}; }
@@ -72,8 +62,5 @@ s-launcher .ln-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: f
 s-launcher .ln-scroll > * { flex-shrink: 0; }
 s-launcher .ln-title { font-size: @{type.title}dp; line-height: 1.2; }
 s-launcher .ln-meta { white-space: pre-line; line-height: 1.35; color: @{color.textSecond}; }
-/* the ways to replace the game run to the panel's edges, no gaps between the rows */
+/* rows run to the panel's edges, no gaps between them */
 s-launcher .ln-scroll.rows { gap: 0; }
-s-launcher .ln-label { padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp; }
-s-launcher .ln-dock { flex: 0 0 auto; margin-top: auto; display: flex; flex-direction: row; }
-s-launcher c-panel > .inner > .ln-scroll > .ln-dock { padding-top: 4dp; }

@@ -4,9 +4,8 @@
  "launcher": {
   "phase": "setup",
   "starting": false,
-  "files": false,
   "hasGame": false,
-  "problem": "no_game",
+  "problem": "",
   "result": {
    "key": "import_no_space_need",
    "args": [

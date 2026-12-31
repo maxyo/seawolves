@@ -50,8 +50,9 @@ final class SaveArchive {
         }
     }
 
-    static File root(File filesDir) {
-        return new File(filesDir, "storm/SaveData");
+    /** {@code player}: the game's folder of the player's files ({@link GameLibrary.Selected}). */
+    static File root(File player) {
+        return new File(player, "SaveData");
     }
 
     /** The engine owns the rules for names in a save folder (save_trash.hpp); these ask it. */

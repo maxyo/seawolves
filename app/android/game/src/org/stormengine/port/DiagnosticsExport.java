@@ -101,9 +101,9 @@ final class DiagnosticsExport {
      * files screen does (ArchiveInstaller.describeInstalled: the engine's rule, run by the archive reader).
      */
     private static void game(Context context, DiagnosticsReport report) {
-        String path;
+        File game;
         try {
-            path = GameStorage.readyPath(context);
+            game = GameStorage.ready(context).game;
         } catch (IOException none) {
             report.fact("installed", "none (" + none.getMessage() + ")");
             return;
@@ -111,7 +111,7 @@ final class DiagnosticsExport {
         try {
             ArchiveInstaller.GameRoot root =
                     ArchiveInstaller.describeInstalled(
-                            new File(path),
+                            game,
                             new File(context.getCacheDir(), "diagnostics-game-scan"),
                             context.getAssets(),
                             ArchiveMemory.bytes(context));

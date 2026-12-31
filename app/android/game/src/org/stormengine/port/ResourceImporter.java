@@ -7,6 +7,8 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -15,7 +17,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Recoverable publication of an extracted game directory; also tested on the host JVM. */
+/**
+ * Recoverable publication of an extracted game directory beside the ones that are there; also tested on the host JVM.
+ * There is one import at a time in the storage of the games, whatever game it brings: its working files are the hidden
+ * siblings of {@code slot}, the folder "game" there, which the versions with a single game replaced.
+ */
 public final class ResourceImporter {
     /** Import steps in order; a step may be skipped (a single game root needs no choice). */
     public enum Stage {
@@ -49,6 +55,15 @@ public final class ResourceImporter {
         int extract(File emptyStage, Monitor monitor) throws IOException;
     }
 
+    /** Where a complete new copy goes, asked while the transaction holds its lock. */
+    public interface Publication {
+        /** The folder the copy becomes, beside the slot; nothing may be there. */
+        File place(File copy) throws IOException;
+
+        /** The copy is in its place for good. A failure leaves it there: the next start finds it. */
+        void published(File place) throws IOException;
+    }
+
     public static final class CancelledException extends IOException {
         public CancelledException() {
             super("Import cancelled");
@@ -72,7 +87,8 @@ public final class ResourceImporter {
 
     public static final class MissingGameRootException extends IOException {
         MissingGameRootException() {
-            super("Game folder must contain engine.ini, PROGRAM and RESOURCE at its root.");
+            super(
+                    "Game folder must contain engine.ini or start.ini, PROGRAM and RESOURCE at its root.");
         }
     }
 
@@ -107,7 +123,8 @@ public final class ResourceImporter {
         if (!directory.isAbsolute()
                 || !directory.isDirectory()
                 || !directory.canRead()
-                || !new File(directory, "engine.ini").isFile()
+                || !(new File(directory, "engine.ini").isFile()
+                        || new File(directory, "start.ini").isFile())
                 || !new File(directory, "PROGRAM").isDirectory()
                 || !new File(directory, "RESOURCE").isDirectory())
             throw new MissingGameRootException();
@@ -122,27 +139,41 @@ public final class ResourceImporter {
     public enum Recovery {
         /** No interrupted import. */
         NONE,
+        /** An interrupted import had put its game in place: only its leftovers were removed. */
+        FINISHED,
         /** An interrupted import was rolled back and its leftovers removed. */
         CLEANED,
         /** An interrupted import was rolled back, but a leftover could not be removed: it was set aside (logged). */
         QUARANTINED
     }
 
-    /** Cleans up after an interrupted import. */
-    public static Recovery recover(File game) throws IOException {
-        return Recovery.values()[withLock(game, () -> recoverLocked(game).ordinal())];
+    /** Cleans up after an interrupted import; one that had put its game in place is published by {@code publication}. */
+    public static Recovery recover(File game, Publication publication) throws IOException {
+        return Recovery.values()[withLock(game, () -> recoverLocked(game, publication).ordinal())];
     }
 
-    /** Removes the imported game (a recoverable rename first: an interruption never leaves half a game behind). */
-    public static void discard(File game) throws IOException {
+    /** Removes a game (a recoverable rename first: an interruption never leaves half a game behind). */
+    public static void discard(File slot, File game) throws IOException {
+        requireBeside(slot, game);
         withLock(
-                game,
+                slot,
                 () -> {
-                    recoverLocked(game);
-                    if (game.exists()) move(game, sibling(game, "trash"));
-                    deleteTree(sibling(game, "trash"));
+                    recoverLocked(slot, null); // the start has published what there was
+                    if (game.exists()) move(game, sibling(slot, "trash"));
+                    deleteTree(sibling(slot, "trash"));
                     return 0;
                 });
+    }
+
+    /** A game is a folder directly beside the slot (or the slot itself), never a working file of the import. */
+    private static void requireBeside(File slot, File game) throws IOException {
+        String name = game.getName();
+        if (name.isEmpty()
+                || name.startsWith(".")
+                || !game.getAbsoluteFile()
+                        .getParentFile()
+                        .equals(slot.getAbsoluteFile().getParentFile()))
+            throw new IOException("Not a game folder of this storage: " + game);
     }
 
     private interface Operation {
@@ -201,8 +232,15 @@ public final class ResourceImporter {
         }
     }
 
+    /**
+     * The journal of a publication: 'N' and the new folder's name. It never replaces a game, so recovery never deletes
+     * one: the stage is still there (rolled back) or became the folder (finished). '0' and '1' are the versions' with a
+     * single game, which replaced the slot: no game or the backup was there before.
+     */
+    private static final char NEW = 'N';
+
     /** On interruption before commit, restore the previous complete tree whenever it exists. */
-    private static Recovery recoverLocked(File game) throws IOException {
+    private static Recovery recoverLocked(File game, Publication publication) throws IOException {
         File pending = sibling(game, "pending"),
                 backup = sibling(game, "backup"),
                 stage = sibling(game, "stage");
@@ -211,23 +249,43 @@ public final class ResourceImporter {
                         || stage.exists()
                         || input(game).exists()
                         || scratch(game).exists();
-        int hadOriginal = -1;
-        if (pending.exists())
-            try (FileInputStream in = new FileInputStream(pending)) {
-                hadOriginal = in.read();
-            }
-        giveBack(game, hadOriginal == '0' || backup.exists());
-        if (pending.exists()) {
-            if (backup.exists()) {
-                deleteTree(game);
-                move(backup, game);
-            } else if (hadOriginal == '0') {
-                deleteTree(game);
-            } else if (!game.exists()) {
-                throw new IOException(
-                        "Cannot recover interrupted import; previous resources were retained for inspection");
-            }
+        String journal =
+                pending.exists()
+                        ? new String(Files.readAllBytes(pending.toPath()), StandardCharsets.UTF_8)
+                        : "";
+        boolean added = !journal.isEmpty() && journal.charAt(0) == NEW;
+        File place =
+                new File(
+                        game.getAbsoluteFile().getParentFile(), added ? journal.substring(1) : ".");
+        boolean finished = added && !stage.exists() && place.isDirectory();
+        if (added) {
+            if (finished) {
+                Log.i("StormImport", "An interrupted import had finished " + place);
+                if (publication != null)
+                    try {
+                        publication.published(place);
+                    } catch (IOException unlisted) {
+                        // It stays a complete game: reading the list again finds it.
+                        Log.e("StormImport", "Cannot list " + place, unlisted);
+                    }
+                remove(sibling(game, "moved")); // moved download parts are the game's now
+            } else giveBack(game, false);
             remove(pending);
+        } else {
+            boolean hadNone = journal.startsWith("0");
+            giveBack(game, hadNone || backup.exists());
+            if (pending.exists()) {
+                if (backup.exists()) {
+                    deleteTree(game);
+                    move(backup, game);
+                } else if (hadNone) {
+                    deleteTree(game);
+                } else if (!game.exists()) {
+                    throw new IOException(
+                            "Cannot recover interrupted import; previous resources were retained for inspection");
+                }
+                remove(pending);
+            }
         }
         // A backup without a journal is from a completed publication. Never delete the only tree.
         if (backup.exists() && !game.exists()) move(backup, game);
@@ -237,7 +295,8 @@ public final class ResourceImporter {
                 new File[] {backup, stage, input(game), scratch(game), sibling(game, "trash")})
             removed &= removeOrQuarantine(game, leftover);
         remove(sibling(game, "journal-temp"));
-        return !removed ? Recovery.QUARANTINED : interrupted ? Recovery.CLEANED : Recovery.NONE;
+        if (!removed) return Recovery.QUARANTINED;
+        return finished ? Recovery.FINISHED : interrupted ? Recovery.CLEANED : Recovery.NONE;
     }
 
     private static final String QUARANTINE = "quarantine-";
@@ -329,14 +388,17 @@ public final class ResourceImporter {
                             ? (key.equals("resource")
                                     ? "RESOURCE"
                                     : key.equals("program") ? "PROGRAM" : null)
-                            : child.isFile() && (key.equals("engine.ini") || key.equals("options"))
+                            : child.isFile()
+                                            && (key.equals("engine.ini")
+                                                    || key.equals("start.ini")
+                                                    || key.equals("options"))
                                     ? key
                                     : null;
             if (target == null) continue;
             if (parts.put(target, child) != null)
                 throw new IOException("The downloaded game has two " + target + " (letter case)");
         }
-        if (!parts.containsKey("engine.ini")
+        if (!(parts.containsKey("engine.ini") || parts.containsKey("start.ini"))
                 || !parts.containsKey("PROGRAM")
                 || !parts.containsKey("RESOURCE")) throw new MissingGameRootException();
         if (monitor != null) monitor.stage(Stage.VERIFYING, 0);
@@ -385,63 +447,74 @@ public final class ResourceImporter {
         else if (++files[0] % 500 == 0 && monitor != null) monitor.progress(files[0], 0);
     }
 
-    /** Extract once into an empty stage, validate, then publish by a recoverable rename transaction. */
-    public static int importExtracted(StageExtractor extractor, File game, Monitor monitor)
+    /**
+     * Extract once into an empty stage, validate, then publish it as a new folder by a recoverable rename. No game that
+     * is there is touched.
+     */
+    public static int importExtracted(
+            StageExtractor extractor, File slot, Publication publication, Monitor monitor)
             throws IOException {
         if (extractor == null) throw new IOException("No resource extractor was provided");
         return withLock(
-                game,
+                slot,
                 () -> {
-                    recoverLocked(game);
-                    File stage = sibling(game, "stage"),
-                            backup = sibling(game, "backup"),
-                            pending = sibling(game, "pending");
+                    recoverLocked(slot, publication);
+                    File stage = sibling(slot, "stage"), pending = sibling(slot, "pending");
+                    int files;
+                    File place;
                     try {
                         check(monitor);
                         if (!stage.mkdir())
                             throw new IOException("Cannot create import staging directory");
-                        int files = extractor.extract(stage, monitor);
+                        files = extractor.extract(stage, monitor);
                         if (files < 0) throw new IOException("Invalid extracted file count");
                         if (monitor != null) monitor.stage(Stage.VERIFYING, 0);
                         validate(stage);
+                        place = publication.place(stage);
+                        requireBeside(slot, place);
+                        if (Files.exists(place.toPath(), LinkOption.NOFOLLOW_LINKS))
+                            throw new IOException("The new game's folder is taken: " + place);
                         check(monitor);
                         if (monitor != null) {
                             monitor.stage(Stage.FINISHING, 0);
                             monitor.committing();
                         }
-                        // Persist intent before moving either tree. Cancellation stops before this
-                        // short commit section.
-                        File journalTemp = sibling(game, "journal-temp");
-                        try (FileOutputStream journal = new FileOutputStream(journalTemp)) {
-                            journal.write(game.exists() ? '1' : '0');
-                            journal.getFD().sync();
+                        // Cancellation stops before this short commit section.
+                        File journal = sibling(slot, "journal-temp");
+                        try (FileOutputStream out = new FileOutputStream(journal)) {
+                            out.write((NEW + place.getName()).getBytes(StandardCharsets.UTF_8));
+                            out.getFD().sync();
                         }
-                        move(journalTemp, pending);
-                        if (game.exists()) move(game, backup);
-                        move(stage, game);
-                        // Commit point; backup cleanup can safely resume after process death.
-                        remove(pending);
-                        remove(sibling(game, "moved")); // moved download parts are the game's now
-                        // Cleanup failure must not report a failed replacement after it has already
-                        // committed. The next recovery (app start or import) removes the backup.
-                        try {
-                            deleteTree(backup);
-                        } catch (IOException cleanup) {
-                            Log.w(
-                                    "StormImport",
-                                    "Previous game copy left at " + backup + " until next start",
-                                    cleanup);
-                        }
-                        return files;
+                        move(journal, pending);
+                        syncDirectory(pending);
+                        move(stage, place); // the commit point
                     } catch (IOException | RuntimeException failure) {
                         try {
-                            recoverLocked(game);
+                            recoverLocked(slot, publication);
                         } catch (IOException cleanup) {
                             failure.addSuppressed(cleanup);
                         }
                         throw failure;
                     }
+                    syncDirectory(place);
+                    try {
+                        publication.published(place);
+                    } finally {
+                        remove(sibling(slot, "moved")); // moved download parts are the game's now
+                        remove(pending);
+                    }
+                    return files;
                 });
+    }
+
+    /** Makes a rename in `file`'s directory last through a power cut, where its file system can. */
+    private static void syncDirectory(File file) {
+        File directory = file.getAbsoluteFile().getParentFile();
+        try (FileChannel channel = FileChannel.open(directory.toPath(), StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (IOException unsupported) {
+            Log.w("StormImport", "Cannot sync " + directory + ": " + unsupported);
+        }
     }
 
     private static void move(File from, File to) throws IOException {

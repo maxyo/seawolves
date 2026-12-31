@@ -34,8 +34,8 @@ licence ([NOTICE](NOTICE)).</sub>
    installed on a computer or as an archive or installer.
 2. **Install the app**: download the APK from [Releases](https://github.com/maxyo/seawolves/releases), open it on
    the phone and allow the installation when Android asks.
-3. **Import the game**: start Seawolves, open **Game files** and pick the game's folder, its ZIP, 7z or RAR archive,
-   or `setup.exe` together with all its `setup-*.bin` files.
+3. **Import the game**: start Seawolves and pick the game's folder, its ZIP, 7z or RAR archive,
+   or `setup.exe` together with all its `setup-*.bin` files. Another game goes beside it: **Add a game**.
 4. **Play.**
 
 Other versions of To Each His Own start too, but the fixes to the game's scripts are applied only to 1.7.3. Of

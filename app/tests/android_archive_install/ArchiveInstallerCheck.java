@@ -186,7 +186,13 @@ public final class ArchiveInstallerCheck {
     static int install(Answers answers, ResourceImporter.Monitor monitor, Doc... docs)
             throws IOException {
         return ArchiveInstaller.installDocuments(
-                Arrays.asList(docs), game, assets, MEMORY, monitor, answers);
+                Arrays.asList(docs),
+                game,
+                new SlotPublication(game),
+                assets,
+                MEMORY,
+                monitor,
+                answers);
     }
 
     public static void main(String[] args) throws Exception {
@@ -202,6 +208,7 @@ public final class ArchiveInstallerCheck {
                     return 2;
                 },
                 game,
+                new SlotPublication(game),
                 null);
         old = hash(game);
 
@@ -659,7 +666,15 @@ public final class ArchiveInstallerCheck {
                                 "")));
         Answers chooseSecond = new Answers();
         chooseSecond.choices.add(1);
-        if (ArchiveInstaller.installDirectory(set, game, assets, MEMORY, null, chooseSecond) != 3
+        if (ArchiveInstaller.installDirectory(
+                                set,
+                                game,
+                                new SlotPublication(game),
+                                assets,
+                                MEMORY,
+                                null,
+                                chooseSecond)
+                        != 3
                 || !NativeArchives.sources.get(0).equals(set.getCanonicalPath()))
             throw new AssertionError("Download set source " + NativeArchives.sources);
         if (chooseSecond.offered.size() != 2
@@ -672,12 +687,19 @@ public final class ArchiveInstallerCheck {
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                overlapping, game, assets, MEMORY, null, new Answers()));
+                                overlapping,
+                                game,
+                                new SlotPublication(game),
+                                assets,
+                                MEMORY,
+                                null,
+                                new Answers()));
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
                                 new File(root, "missing-set"),
                                 game,
+                                new SlotPublication(game),
                                 assets,
                                 MEMORY,
                                 null,
@@ -687,12 +709,19 @@ public final class ArchiveInstallerCheck {
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                set, game, null, MEMORY, null, new Answers()));
+                                set,
+                                game,
+                                new SlotPublication(game),
+                                null,
+                                MEMORY,
+                                null,
+                                new Answers()));
         rejected(
                 () ->
                         ArchiveInstaller.installDocuments(
                                 Arrays.asList(new Doc("y.zip", 1)),
                                 game,
+                                new SlotPublication(game),
                                 null,
                                 MEMORY,
                                 null,
@@ -755,14 +784,21 @@ public final class ArchiveInstallerCheck {
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                loose, game, assets, MEMORY, cancelAfterMove, new Answers()));
+                                loose,
+                                game,
+                                new SlotPublication(new File(root, "second")),
+                                assets,
+                                MEMORY,
+                                cancelAfterMove,
+                                new Answers()));
         if (!new File(looseGame, "Resource/x.txt").isFile()
                 || !new File(looseGame, "Engine.ini").isFile()
                 || new File(looseGame, "Resource/bad.dll").exists())
             throw new AssertionError("A cancelled move gives the parts back (programs left out)");
         NativeArchives.reset();
         NativeArchives.discoveries.add(ok(discovery(folder, "", "")));
-        if (ArchiveInstaller.installDirectory(loose, game, assets, MEMORY, null, new Answers())
+        if (ArchiveInstaller.installDirectory(
+                        loose, game, new SlotPublication(game), assets, MEMORY, null, new Answers())
                 != 3) throw new AssertionError("Moved file count");
         if (!Files.readString(new File(game, "RESOURCE/x.txt").toPath()).equals("moved")
                 || !new File(game, "engine.ini").isFile()
@@ -778,11 +814,11 @@ public final class ArchiveInstallerCheck {
         File stage = new File(root, ".game-import-stage");
         stage.mkdir();
         ResourceImporter.moveInto(looseGame, game, stage, null); // the process dies here
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.CLEANED
+        if (ResourceImporter.recover(game, null) != ResourceImporter.Recovery.CLEANED
                 || !new File(looseGame, "Resource/x.txt").isFile()
                 || stage.exists()) throw new AssertionError("Interrupted move given back");
         oldUnchanged();
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.NONE)
+        if (ResourceImporter.recover(game, null) != ResourceImporter.Recovery.NONE)
             throw new AssertionError("A clean start reports no interruption");
 
         // Interrupted import: recovery removes stale copies and scratch.
@@ -790,7 +826,7 @@ public final class ArchiveInstallerCheck {
                 scratch = new File(root, ".game-import-scratch");
         if (!stale.mkdir() || !scratch.mkdir() || !new File(scratch, "1").mkdir())
             throw new AssertionError();
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         if (stale.exists() || scratch.exists())
             throw new AssertionError("Recovery kept stale transaction directories");
         System.out.println(

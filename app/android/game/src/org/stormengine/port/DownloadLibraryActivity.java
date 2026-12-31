@@ -123,10 +123,8 @@ public final class DownloadLibraryActivity extends UiScreenActivity {
                                         List<DownloadLibraryState.Row> next =
                                                 library.rows(
                                                         fresh,
-                                                        ResourceImporter.importing(
-                                                                GameStorage.imported(
-                                                                        DownloadLibraryActivity
-                                                                                .this)));
+                                                        GameStorage.changing(
+                                                                DownloadLibraryActivity.this));
                                         for (DownloadLibraryState.Row r : next)
                                             if ("checking".equals(r.discovered))
                                                 SetDiscovery.request(

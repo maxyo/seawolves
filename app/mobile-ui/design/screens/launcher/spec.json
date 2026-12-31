@@ -1,14 +1,14 @@
 {
   "tag": "s-launcher",
-  "doc": "Launcher of the application: its front page over a picture of our own (no game yet, ready, importing; laid out as the title screen: who at the top left, the one way on at the bottom right, the rest as words along the foot), the files of a ready game, the picker of found copies and the folders of a computer under a header; filled by the engine's launcher.cpp from the platform host's \"launcher\" channel.",
+  "doc": "Launcher of the application: its front page over a picture of our own (no game yet, ready, importing; laid out as the title screen: who at the top left, the one way on at the bottom right, the rest as words along the foot), the picker of found copies and the folders of a computer under a header; filled by the engine's launcher.cpp from the platform host's \"launcher\" channel.",
   "props": {
-    "view": {"type": "enum", "options": ["setup", "ready", "busy", "files", "choose", "browse"], "default": "setup"},
+    "view": {"type": "enum", "options": ["setup", "ready", "busy", "choose", "browse"], "default": "setup"},
     "title": {"type": "text", "default": ""},
     "back": {"type": "bool", "default": false},
     "actions": {"type": "json", "default": [], "shape": {"$of": "c-screen.actions"}},
     "notices": {"type": "json", "default": [], "shape": [{"dismiss": "text", "tone": "text", "text": "text", "lead": "text", "action": {"$null": {"id": "text", "label": "text"}}}]},
     "setup": {"type": "json", "default": null, "shape": {"$null": {"prompt": "text", "folder": "text", "archive": "text", "archiveMeta": "text", "help": "text", "library": "text"}}},
-    "installed": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "meta": "text", "delete": "text", "untested": "text"}}},
+    "leave": {"type": "text", "default": ""},
     "play": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "sub": "text", "busy": "bool", "disabled": "bool", "reason": "text"}}},
     "games": {"type": "json", "default": null, "shape": {"$null": {"remove": "text", "removeLabel": "text", "rows": [{"id": "text", "title": "text", "meta": "text", "metaEnd": "text", "metaTone": "text", "selected": "bool"}]}}},
     "browse": {"type": "json", "default": null, "shape": {"$null": {"path": "text", "up": "text", "loading": "bool", "empty": "text", "places": [{"id": "text", "title": "text", "selected": "bool"}], "folders": [{"id": "text", "title": "text", "meta": "text", "game": "bool"}]}}},

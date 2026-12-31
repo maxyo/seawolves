@@ -9,6 +9,7 @@
 #include "path_fingerprint.hpp"
 #include "storage.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -92,9 +93,37 @@ inline GameTitle gameTitle(const fs::path &game)
     return {};
 }
 
-// The game whatever its version: the title its scripts show. It keys the saves and the settings, which every version
-// and script mod of the game shares. `title` is empty when the scripts name no title: the key is then the build
-// identity, and the saves follow that exact build.
+namespace detail
+{
+// A version as a word: "1.3.2", "v1.3", "v.1.3.2", "ver.2.0".
+inline bool isVersion(std::string_view word)
+{
+    const auto number = word.find_first_of("0123456789");
+    const auto before = AsciiLower(std::string(word.substr(0, number)));
+    return number != word.npos && word.find_first_not_of("0123456789.", number) == word.npos &&
+           word.find('.', number) < word.size() - 1 &&
+           (before.empty() || before == "v" || before == "v." || before == "ver" || before == "ver.");
+}
+
+// Some mods write their version into the title itself.
+inline std::string withoutVersion(std::string_view title)
+{
+    std::string kept;
+    while (!title.empty())
+    {
+        const auto word = title.substr(0, title.find(' '));
+        title.remove_prefix(std::min(word.size() + 1, title.size()));
+        if (word.empty() || isVersion(word))
+            continue;
+        kept += (kept.empty() ? "" : " ") + std::string(word);
+    }
+    return kept;
+}
+} // namespace detail
+
+// The game whatever its version: the title its scripts show, less a version in it. It keys the saves and the settings,
+// which every version and script mod of the game shares. `title` is empty when the scripts name no title: the key is
+// then the build identity, and the saves follow that exact build.
 struct GameKey
 {
     std::string key; // 16 hexadecimal digits
@@ -106,7 +135,8 @@ inline GameKey gameKey(const fs::path &game)
     auto title = gameTitle(game).title;
     if (title.empty())
         return {buildIdentity(game), {}};
-    return {detail::hex64(hash::fnv1a(title)), std::move(title)};
+    const auto versionless = detail::withoutVersion(title);
+    return {detail::hex64(hash::fnv1a(versionless.empty() ? title : versionless)), std::move(title)};
 }
 
 // A key or a build as detail::hex64 writes it.

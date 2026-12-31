@@ -1,10 +1,11 @@
 import org.stormengine.port.HostTreeRemoval;
 import org.stormengine.port.ResourceImporter;
+import org.stormengine.port.SlotPublication;
 
 import java.io.*;
 import java.nio.file.*;
 
-/** Publication transaction: replacement, failure/cancel preservation, process death, recovery, locking. */
+/** Publication transaction: failure/cancel preservation, process death, recovery, locking. */
 public class ResourceImporterTest {
     static void writeGame(File root, String marker, String extra) throws IOException {
         for (String name :
@@ -38,6 +39,7 @@ public class ResourceImporterTest {
                     return files;
                 },
                 game,
+                new SlotPublication(game),
                 monitor);
     }
 
@@ -99,6 +101,7 @@ public class ResourceImporterTest {
                             return failure.equals("negative-count") ? -1 : 4;
                         },
                         game,
+                        new SlotPublication(game),
                         monitor);
                 throw new AssertionError("Failed/cancelled stage published: " + failure);
             } catch (IOException expected) {
@@ -114,7 +117,7 @@ public class ResourceImporterTest {
         }
         // A process interrupted while writing journal intent has not moved any live tree yet.
         Files.writeString(sibling(game, "journal-temp").toPath(), "");
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         assertOld(game);
         // Kill an actual JVM after extraction has started; its OS lock must release and live data
         // remain intact.
@@ -130,7 +133,7 @@ public class ResourceImporterTest {
                         .start();
         if (child.waitFor() != 17) throw new AssertionError("Crash fixture failed");
         assertOld(game);
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         assertOld(game);
         // Interrupted directory swap: both old backup and newly published root exist, journal still
         // pending.
@@ -142,17 +145,17 @@ public class ResourceImporterTest {
             throw new AssertionError("Pending game launch allowed");
         } catch (IOException expected) {
         }
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         assertOld(game);
         // Interruption between moving old aside and publishing new.
         if (!game.renameTo(sibling(game, "backup"))) throw new AssertionError();
         Files.writeString(sibling(game, "pending").toPath(), "1");
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         assertOld(game);
         // Do not recover the old tree after commit, even if old-tree cleanup was interrupted.
         if (!game.renameTo(sibling(game, "backup"))) throw new AssertionError();
         writeGame(game, "new", "new-only.txt");
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         if (!Files.readString(new File(game, "engine.ini").toPath()).equals("new"))
             throw new AssertionError("Committed install rolled back");
         install(game, "old", "old-only.txt", null);
@@ -163,7 +166,7 @@ public class ResourceImporterTest {
             if (!stale.mkdir() || !new File(stale, "nested").mkdir()) throw new AssertionError();
             Files.writeString(new File(stale, "nested/part.bin").toPath(), "x");
         }
-        ResourceImporter.recover(game);
+        ResourceImporter.recover(game, null);
         if (sibling(game, "input").exists() || sibling(game, "scratch").exists())
             throw new AssertionError("Recovery kept stale source copies");
         java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
@@ -218,6 +221,7 @@ public class ResourceImporterTest {
                         throw new IOException("Bad source");
                     },
                     initial,
+                    new SlotPublication(initial),
                     null);
             throw new AssertionError("Bad initial import succeeded");
         } catch (IOException expected) {
@@ -225,7 +229,7 @@ public class ResourceImporterTest {
         }
         writeGame(initial, "new", "new-only.txt");
         Files.writeString(sibling(initial, "pending").toPath(), "0");
-        ResourceImporter.recover(initial);
+        ResourceImporter.recover(initial, null);
         if (initial.exists())
             throw new AssertionError("Uncommitted initial publication recovered as valid");
     }
@@ -261,6 +265,7 @@ public class ResourceImporterTest {
                             }
                         },
                         game,
+                        new SlotPublication(game),
                         new ResourceImporter.Monitor() {
                             public boolean cancelled() {
                                 return false;
@@ -290,45 +295,6 @@ public class ResourceImporterTest {
         ResourceImporter.validate(game);
     }
 
-    /** A previous copy that cannot be deleted after the commit is reported and removed by the next recovery. */
-    static void backupCleanup(File parent) throws Exception {
-        File game = new File(parent, "game");
-        install(game, "old", "old-only.txt", null);
-        File locked = new File(game, "RESOURCE/locked");
-        if (!locked.mkdirs()) throw new AssertionError("mkdirs");
-        Files.writeString(new File(locked, "kept.txt").toPath(), "old");
-        if (!locked.setWritable(false, false)) throw new AssertionError("chmod");
-        try {
-            if (new File(locked, "kept.txt").delete())
-                throw new AssertionError("Directory permissions are not enforced for this user");
-            int logged = android.util.Log.lines.size();
-            install(game, "new", "new-only.txt", null);
-            if (!Files.readString(new File(game, "engine.ini").toPath()).equals("new"))
-                throw new AssertionError("Committed replacement not published");
-            if (!sibling(game, "backup").isDirectory())
-                throw new AssertionError("Fixture backup was removed");
-            java.util.List<String> lines =
-                    android.util.Log.lines.subList(logged, android.util.Log.lines.size());
-            if (lines.stream()
-                    .noneMatch(
-                            line ->
-                                    line.startsWith("W/StormImport: ")
-                                            && line.contains(sibling(game, "backup").getPath())
-                                            && line.contains("IOException")))
-                throw new AssertionError("Backup cleanup failure was not logged: " + lines);
-        } finally {
-            locked.setWritable(true, false);
-            File backupLocked = new File(sibling(game, "backup"), "RESOURCE/locked");
-            if (backupLocked.exists()) backupLocked.setWritable(true, false);
-        }
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.NONE)
-            throw new AssertionError("A leftover backup is not an interrupted import");
-        if (sibling(game, "backup").exists())
-            throw new AssertionError("Recovery kept the leftover backup");
-        if (!Files.readString(new File(game, "engine.ini").toPath()).equals("new"))
-            throw new AssertionError("Recovery changed the published game");
-    }
-
     /** A stage with a name that is not UTF-8 (sh makes it: a Java string cannot spell one), as an older reader left. */
     static void plantForeignStage(File game) throws Exception {
         File stage = sibling(game, "stage");
@@ -351,7 +317,7 @@ public class ResourceImporterTest {
         File game = new File(root, "game");
         install(game, "old", "old-only.txt", null);
         plantForeignStage(game);
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.CLEANED)
+        if (ResourceImporter.recover(game, null) != ResourceImporter.Recovery.CLEANED)
             throw new AssertionError("A stage with names that are not UTF-8 was not cleaned");
         if (sibling(game, "stage").exists()) throw new AssertionError("Foreign stage kept");
         assertOld(game);
@@ -359,7 +325,7 @@ public class ResourceImporterTest {
         plantForeignStage(game);
         HostTreeRemoval.refused.add(sibling(game, "stage").getAbsolutePath());
         int logged = android.util.Log.lines.size();
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.QUARANTINED)
+        if (ResourceImporter.recover(game, null) != ResourceImporter.Recovery.QUARANTINED)
             throw new AssertionError("An unremovable stage was not reported");
         HostTreeRemoval.refused.clear();
         File[] aside =
@@ -376,7 +342,7 @@ public class ResourceImporterTest {
         if (!Files.readString(new File(game, "engine.ini").toPath()).equals("new"))
             throw new AssertionError("Import after a set-aside stage failed");
         if (aside[0].exists()) throw new AssertionError("Set-aside stage not removed later");
-        if (ResourceImporter.recover(game) != ResourceImporter.Recovery.NONE)
+        if (ResourceImporter.recover(game, null) != ResourceImporter.Recovery.NONE)
             throw new AssertionError("A clean start reports a leftover");
     }
 
@@ -401,10 +367,9 @@ public class ResourceImporterTest {
         try {
             transactions(new File(root, "transactions"));
             stagesAndInode(new File(root, "stages"));
-            backupCleanup(new File(root, "cleanup"));
             leftoverStages(new File(root, "leftovers"));
             System.out.println(
-                    "PASS: stage transaction replacement, hash preservation on failure/cancel/missing roots, inode-preserving publication, verify/finish stages, process death, recovery of journals, input and scratch, concurrency, initial import, logged backup cleanup failure, leftover stages with foreign names or unremovable");
+                    "PASS: stage transaction, hash preservation on failure/cancel/missing roots, inode-preserving publication, verify/finish stages, process death, recovery of journals, input and scratch, concurrency, initial import, leftover stages with foreign names or unremovable");
         } finally {
             try (java.util.stream.Stream<Path> paths = Files.walk(root.toPath())) {
                 paths.sorted(java.util.Comparator.reverseOrder())

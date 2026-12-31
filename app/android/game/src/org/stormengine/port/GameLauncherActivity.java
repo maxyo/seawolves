@@ -20,8 +20,10 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * The launcher: game files are imported through the Storage Access Framework (a folder,
@@ -101,11 +103,11 @@ public final class GameLauncherActivity extends UiScreenActivity {
 
     private ImportCoordinator imports;
 
-    /** The files of a ready game are being changed (setup over a ready game, with ←). */
-    private boolean changingFiles, wasBusy;
+    /** A game is being added to those there are (setup over the list, with ←). */
+    private boolean adding, wasBusy;
 
-    /** The last readyPath failure written to the log; "" once the game is ready. */
-    private String loggedProblem = "";
+    /** The game the screen has the look and the language of; null before the list was read. */
+    private String shownGame;
 
     /** A launcher message (picker missing, game still running, storage problem) until the next action. */
     private String messageKey = "";
@@ -122,11 +124,6 @@ public final class GameLauncherActivity extends UiScreenActivity {
         return imports.busy();
     }
 
-    /** The installed game as the import describes a copy, read once per launcher and import (off the main thread):
-     *  «Играть» names it, the game files screen describes it. */
-    private JSONObject installed;
-
-    private boolean describing;
     private String[] exitNotice;
 
     /** The phone misses the minimum requirements (MinimumRequirements, checked at each resume) and the player has not
@@ -164,7 +161,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         aboutOnly = getIntent().getBooleanExtra(EXTRA_ABOUT, false);
         showingAbout = aboutOnly;
         if (state != null) {
-            changingFiles = state.getBoolean("changingFiles");
+            adding = state.getBoolean("adding");
             showingAbout = state.getBoolean("showingAbout", aboutOnly);
             messageKey = state.getString("messageKey", "");
             messageNumber = state.getLong("messageNumber");
@@ -202,6 +199,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
     protected void onStart() {
         super.onStart();
         imports.add(importListener);
+        imports.reread();
         ImportService.forgetResult(this);
         importDownload(getIntent());
     }
@@ -265,7 +263,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
-        state.putBoolean("changingFiles", changingFiles);
+        state.putBoolean("adding", adding);
         state.putBoolean("showingAbout", showingAbout);
         state.putString("messageKey", messageKey);
         state.putLong("messageNumber", messageNumber);
@@ -278,34 +276,27 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (showingAbout) return about.state();
         ImportCoordinator.Snapshot snapshot = imports.snapshot();
         boolean busy = snapshot.busy;
-        String path = null, problem = "";
-        if (!busy) {
-            try {
-                path = GameStorage.readyPath(this);
-                loggedProblem = "";
-            } catch (IOException error) {
-                problem = storageProblem(error);
-                // The state is rebuilt on every publish: log each new cause once.
-                if (!problem.equals("no_game") && !error.toString().equals(loggedProblem)) {
-                    loggedProblem = error.toString();
-                    Log.e("StormLauncher", "The installed game is not ready: " + problem, error);
-                }
-            }
-            if (wasBusy) {
-                if (path != null) changingFiles = false; // a finished import returns to «Играть»
-                ui.gameChanged();
-            }
+        JSONArray games = snapshot.games == null ? new JSONArray() : snapshot.games;
+        JSONObject selected = selected(games);
+        if (!busy && snapshot.games != null) {
+            if (wasBusy && games.length() > 0)
+                adding = false; // a finished import returns to the list
+            String shown = selected == null ? "" : selected.getString("id");
+            if (wasBusy || !shown.equals(shownGame)) ui.gameChanged(gameRoot());
+            shownGame = shown;
         }
-        if (busy || path == null) installed = null;
-        else if (installed == null && !describing && !starting) describeInstalled();
         wasBusy = busy;
         JSONObject state = new JSONObject();
-        state.put("phase", busy ? "busy" : path != null && !changingFiles ? "ready" : "setup");
+        state.put(
+                "phase",
+                busy || snapshot.games == null
+                        ? "busy"
+                        : games.length() > 0 && !adding ? "ready" : "setup");
         state.put("starting", starting);
-        state.put("files", changingFiles && path != null);
-        state.put("hasGame", path != null);
-        state.put("problem", problem);
-        if (installed != null) state.put("installed", installed);
+        state.put("keeps", false);
+        state.put("hasGame", games.length() > 0);
+        state.put("problem", busy ? "" : snapshot.away ? "storage_away" : "");
+        state.put("games", games);
         if (belowMinimum) state.put("belowMinimum", true);
         if (exitNotice != null) {
             JSONObject exit =
@@ -332,41 +323,20 @@ public final class GameLauncherActivity extends UiScreenActivity {
             for (Object arg : snapshot.resultArgs) args.put(arg);
             state.put("result", new JSONObject().put("key", snapshot.resultKey).put("args", args));
         }
-        if (snapshot.busy) state.put("import", importState(snapshot));
+        if (busy || snapshot.games == null) state.put("import", importState(snapshot));
         return state;
     }
 
-    private void describeInstalled() {
-        describing = true;
-        File game = GameStorage.imported(this), scratch = new File(getCacheDir(), "installed-scan");
-        new Thread(
-                        () -> {
-                            JSONObject found = null;
-                            try {
-                                ArchiveInstaller.GameRoot root =
-                                        ArchiveInstaller.describeInstalled(
-                                                game,
-                                                scratch,
-                                                getAssets(),
-                                                ArchiveMemory.bytes(this));
-                                found = copyState(root);
-                            } catch (Exception error) {
-                                Log.e("StormLauncher", "Cannot describe the installed game", error);
-                            }
-                            final JSONObject result = found;
-                            runOnUiThread(
-                                    () -> {
-                                        describing = false;
-                                        installed = result;
-                                        if (result != null) publish();
-                                    });
-                        },
-                        "StormInstalledGame")
-                .start();
+    private static JSONObject selected(JSONArray games) {
+        for (int i = 0; i < games.length(); ++i) {
+            JSONObject game = games.optJSONObject(i);
+            if (game.optBoolean("selected")) return game;
+        }
+        return null;
     }
 
     /**
-     * A game copy as the launcher screen reads one (engine launcher.cpp: the installed game and each choice), with the
+     * A game copy as the launcher screen reads one (engine launcher.cpp: each choice), with the
      * script patch identification the archive reader made (identified, patchSet, testedVersions).
      */
     static JSONObject copyState(ArchiveInstaller.GameRoot root) throws JSONException {
@@ -428,17 +398,21 @@ public final class GameLauncherActivity extends UiScreenActivity {
             case "play":
                 play();
                 break;
-            case "files":
+            case "select":
                 clearMessages();
-                changingFiles = true;
+                if (canChangeSource()) imports.select(value);
                 break;
-            case "files-close":
+            case "add":
                 clearMessages();
-                changingFiles = false;
+                adding = true;
+                break;
+            case "add-close":
+                clearMessages();
+                adding = false;
                 break;
             case "delete-game":
                 clearMessages();
-                if (canChangeSource()) imports.deleteGame();
+                if (canChangeSource()) imports.deleteGame(value);
                 break;
             case "folder":
                 pick(true);
@@ -511,7 +485,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (canChangeSource()) {
             try {
                 File source = TorrentDownloadService.catalog(this).importSource(id);
-                changingFiles = true;
+                adding = true;
                 Context app = getApplicationContext();
                 // The set is used up: removed by the download process, which owns the library.
                 imports.startTree(
@@ -542,8 +516,8 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (showingAbout) {
             closeAbout();
             publish();
-        } else if (changingFiles && !imports.busy()) {
-            changingFiles = false;
+        } else if (adding && !imports.busy()) {
+            adding = false;
             publish();
         } else finish();
     }
@@ -578,24 +552,33 @@ public final class GameLauncherActivity extends UiScreenActivity {
         imports.clearResult();
     }
 
-    /** The engine cache left on the other cache volume (GameCache.stale); logged, never silent. */
-    private void removeOldCaches() throws IOException {
-        File external = getExternalCacheDir();
-        for (GameCache.Removed removed :
-                GameCache.remove(
-                        GameCache.stale(
-                                getCacheDir(), external, GameCache.root(external, getCacheDir()))))
+    /** The engine caches of the other cache volume (GameCache.stale) and of no game of `rows`; logged, never silent. */
+    private void removeOldCaches(JSONArray rows) throws IOException {
+        File external = getExternalCacheDir(), root = GameCache.root(external, getCacheDir());
+        Set<String> builds = new HashSet<>();
+        for (int i = 0; i < rows.length(); ++i)
+            builds.add(rows.optJSONObject(i).optString("build"));
+        List<File> old = GameCache.stale(getCacheDir(), external, root);
+        old.addAll(GameCache.unused(root, builds));
+        for (GameCache.Removed removed : GameCache.remove(old))
             Log.i("StormCache", "Removed the old cache " + removed);
     }
 
     /**
-     * Checks the imported game and removes an old cache off the main thread: both walk files on disk and would hold
-     * the launcher's frames.
+     * Checks the game and removes old caches off the main thread: both walk files on disk and would hold the launcher's
+     * frames.
      * A second tap while it runs starts nothing more.
      */
     private void play() {
         clearMessages();
-        if (imports.busy() || starting) return;
+        ImportCoordinator.Snapshot snapshot = imports.snapshot();
+        if (snapshot.busy || starting || snapshot.games == null) return;
+        JSONObject game = selected(snapshot.games);
+        if (game == null) {
+            Log.e("StormLauncher", "Play without a game");
+            return;
+        }
+        final String name = game.optString("id");
         if (restart.pending()) {
             Log.i("StormLauncher", "Play ignored: the game is restarting at its main menu");
             return;
@@ -607,8 +590,9 @@ public final class GameLauncherActivity extends UiScreenActivity {
                         () -> {
                             Exception failure = null;
                             try {
-                                GameStorage.readyPath(this);
-                                removeOldCaches();
+                                GameStorage.ready(this);
+                                removeOldCaches(
+                                        new JSONArray(GameStorage.library(this).prepare(name)));
                             } catch (Exception error) {
                                 failure = error;
                             }
@@ -638,12 +622,14 @@ public final class GameLauncherActivity extends UiScreenActivity {
                                                 "Cannot start the imported game",
                                                 failed);
                                         messageKey =
-                                                failed
-                                                                instanceof
-                                                                ResourceImporter
-                                                                        .RecoveryRequiredException
-                                                        ? "recovery_required"
-                                                        : "start_failed";
+                                                failed instanceof GameStorage.AwayException
+                                                        ? "storage_away"
+                                                        : failed
+                                                                        instanceof
+                                                                        ResourceImporter
+                                                                                .RecoveryRequiredException
+                                                                ? "recovery_required"
+                                                                : "start_failed";
                                         publish();
                                     });
                         },
@@ -690,12 +676,6 @@ public final class GameLauncherActivity extends UiScreenActivity {
             return false;
         }
         return true;
-    }
-
-    private static String storageProblem(Exception error) {
-        if (error instanceof ResourceImporter.RecoveryRequiredException) return "recovery_required";
-        if (error instanceof ResourceImporter.MissingGameRootException) return "no_game";
-        return "start_failed";
     }
 
     @Override

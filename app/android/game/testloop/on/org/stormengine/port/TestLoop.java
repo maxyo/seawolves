@@ -287,9 +287,9 @@ final class TestLoop {
         waitFor("launcher resumed", 20_000, () -> launcher.hasWindowFocus());
         SystemClock.sleep(3_000); // the portable UI draws its first frames
         shot(launcher, launcher.ui, "01-launcher");
-        onUi(launcher, () -> launcher.onAction("files", ""));
+        onUi(launcher, () -> launcher.onAction("add", ""));
         SystemClock.sleep(2_500);
-        shot(launcher, launcher.ui, "02-files");
+        shot(launcher, launcher.ui, "02-add");
         onUi(launcher, () -> launcher.onAction("folder", ""));
         waitFor("system folder picker over the launcher", 15_000, () -> !launcher.hasWindowFocus());
         note(launcher, "system folder picker opened (import from a folder is reachable)");
@@ -301,7 +301,7 @@ final class TestLoop {
                 "launcher on top again after closing the folder picker",
                 15_000,
                 () -> launcher.hasWindowFocus());
-        put(summary, "launcher", "files screen and folder picker reached");
+        put(summary, "launcher", "adding a game and the folder picker reached");
     }
 
     /**
@@ -319,6 +319,12 @@ final class TestLoop {
             long started)
             throws Exception {
         installPushedGame(launcher, summary);
+        ImportCoordinator games = ImportCoordinator.get(launcher);
+        onUi(launcher, games::reread);
+        waitFor(
+                "the pushed game in the launcher's list",
+                20_000,
+                () -> games.snapshot().games != null && games.snapshot().games.length() > 0);
         // A first install for the graphics choice: no stored preset, measurement or player's
         // choice, so the automatic preset measures again.
         File settings = new File(launcher.getFilesDir(), "settings.json");
@@ -411,7 +417,9 @@ final class TestLoop {
                                 !b.getName().startsWith("main.")));
         if (!obbs[0].getName().startsWith("main."))
             throw new IOException("no main.*.obb among the pushed OBBs");
-        File game = GameStorage.imported(context), storm = new File(context.getFilesDir(), "storm");
+        GameLibrary library = GameStorage.library(context);
+        if (library.slot == null) throw new GameStorage.AwayException();
+        File game = library.slot, storm = new File(context.getFilesDir(), "storm");
         // The same OBBs extracted before on this device (a local emulator): nothing to do.
         StringBuilder set = new StringBuilder();
         for (File obb : obbs)
@@ -424,7 +432,8 @@ final class TestLoop {
         File stamp = new File(game, ".testloop-obbs");
         if (stamp.isFile()
                 && new String(read(stamp), StandardCharsets.UTF_8).equals(set.toString())) {
-            GameStorage.validate(game);
+            ResourceImporter.validate(game);
+            library.refresh(GameLibrary.SLOT);
             note(context, "the pushed game subset is installed already (" + stamp + ")");
             put(summary, "installMs", 0);
             return;
@@ -466,7 +475,8 @@ final class TestLoop {
                 }
             }
         }
-        GameStorage.validate(game);
+        ResourceImporter.validate(game);
+        library.refresh(GameLibrary.SLOT);
         write(stamp, set.toString().getBytes(StandardCharsets.UTF_8));
         long ms = SystemClock.elapsedRealtime() - start;
         StringBuilder names = new StringBuilder();

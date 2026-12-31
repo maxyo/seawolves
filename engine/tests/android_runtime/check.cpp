@@ -24,38 +24,22 @@ int main()
     Lifecycle quit;
     quit.consume(SDL_QUIT);
     assert(quit.terminating());
-    const auto paths =
-        storm::android::storagePaths("/data/user/0/app/files", "/storage/emulated/0/Android/data/app/files");
-    assert(paths.game == "/storage/emulated/0/Android/data/app/files/game");
-    assert(paths.user == "/data/user/0/app/files/storm");
-    assert(storm::android::storagePaths("/private", nullptr).game == "/private/game");
-    assert(storm::android::storagePaths("/private", "").game == "/private/game");
-    const auto direct = storm::android::storagePaths("/private", "/external", "/storage/emulated/0/TEHO");
-    assert(direct.game == "/storage/emulated/0/TEHO");
-    assert(direct.user == "/private/storm");
     assert(storm::android::userDirectory("/private") == "/private/storm"); // the logs' root, without a game folder
-    bool relativeRejected = false;
-    try
-    {
-        storm::android::storagePaths("/private", "/external", "relative/game");
-    }
-    catch (const std::runtime_error &)
-    {
-        relativeRejected = true;
-    }
-    assert(relativeRejected);
-    for (const char *invalid : {static_cast<const char *>(nullptr), "", "relative"})
-    {
-        bool rejected = false;
+    assert(storm::android::activityFolder("/storage/games/game", "The game") == "/storage/games/game");
+    const auto refused = [](auto call) {
         try
         {
-            storm::android::storagePaths(invalid, "/external");
+            call();
         }
         catch (const std::runtime_error &)
         {
-            rejected = true;
+            return true;
         }
-        assert(rejected);
-    }
+        return false;
+    };
+    for (const char *invalid : {"", "relative/game"})
+        assert(refused([&] { storm::android::activityFolder(invalid, "The game"); }));
+    for (const char *invalid : {static_cast<const char *>(nullptr), "", "relative"})
+        assert(refused([&] { storm::android::userDirectory(invalid); }));
     return 0;
 }

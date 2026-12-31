@@ -1,8 +1,8 @@
 #pragma once
 
-// Which folder a game's saves and settings are in. Each such folder says in its file `keys` which games' it is, by every
-// key (gameKey) they have been known under: a game keeps its folder when its key changes (its scripts are given a title,
-// a game without one is updated). engine/README.md, "Where files live".
+// Which folder a game's saves and settings are in. Each such folder says in its file `keys` which games' it is, by
+// every key (gameKey) they have been known under: a game keeps its folder when its key changes (its scripts are given a
+// title, a game without one is updated). engine/README.md, "Where files live".
 
 #include "durable_file.hpp"
 #include "game_identity.hpp"
@@ -24,8 +24,8 @@ namespace storm::library
 struct PlayerFolders
 {
     fs::path folder; // one folder per game in it, first named by the game's key
-    // The one folder of the versions that had a single game, and its saves (empty: there was no such version). It is the
-    // first game's that asks: the installed one's, which had it until then.
+    // The one folder of the versions that had a single game, and its saves (empty: there was no such version). It is
+    // the first game's that asks: the installed one's, which had it until then.
     fs::path former, formerSaves;
 };
 
@@ -104,8 +104,8 @@ inline fs::path holder(const PlayerFolders &folders, const std::string &key)
 }
 } // namespace detail
 
-// The folder of the game with this key now. `known`: the key it had when its folder was last asked for, empty when none.
-// Only looks; keepPlayerFolder makes the answer last.
+// The folder of the game with this key now. `known`: the key it had when its folder was last asked for, empty when
+// none. Only looks; keepPlayerFolder makes the answer last.
 inline fs::path playerFolder(const PlayerFolders &folders, const std::string &known, const std::string &key)
 {
     if (auto folder = detail::holder(folders, known); !folder.empty())
@@ -117,10 +117,10 @@ inline fs::path playerFolder(const PlayerFolders &folders, const std::string &kn
     return folders.folder / key;
 }
 
-// The same, and the folder says so from now on. Returns the key the game is known by next time: `known` when its new key
-// is another folder's already (warned of), so that it keeps the one it had.
+// The same, and the folder says so from now on. Returns the key the game is known by next time: `known` when its new
+// key is another folder's already (warned of), so that it keeps the one it had.
 inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::string &known, const std::string &key,
-                                 const std::function<void(const std::string &)> &warn)
+                                    const std::function<void(const std::string &)> &warn)
 {
     const auto folder = playerFolder(folders, known, key);
     std::string damaged;
@@ -141,9 +141,9 @@ inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::str
         if (folder != folders.former)
             keys->keys.push_back(folder.filename().string());
         else if (fs::is_directory(folders.formerSaves) && !fs::is_empty(folders.formerSaves))
-            keys->before = std::chrono::duration_cast<std::chrono::seconds>(
-                               std::chrono::system_clock::now().time_since_epoch())
-                               .count();
+            keys->before =
+                std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch())
+                    .count();
     }
     if (!detail::has(keys, key))
         keys->keys.push_back(key);

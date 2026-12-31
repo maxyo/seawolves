@@ -15,6 +15,7 @@ import android.widget.TextView;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -70,11 +71,21 @@ abstract class UiScreenActivity extends Activity implements StormUiView.Listener
                                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(0x22, 0x20, 0x1c));
-        ui = new StormUiView(this, null, GameStorage.imported(this).getPath(), this);
+        ui = new StormUiView(this, null, gameRoot(), this);
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         editor = new UiTextEditor(root, ui);
         setContentView(root);
         BackNavigation.register(this, this::back);
+    }
+
+    /** Whose pictures the UI may read; an empty path while there is no game. */
+    protected final String gameRoot() {
+        try {
+            GameLibrary.Selected selected = GameStorage.library(this).selected();
+            return selected == null ? "" : selected.game.getPath();
+        } catch (IOException damaged) {
+            return ""; // the launcher makes a damaged list anew (ImportCoordinator)
+        }
     }
 
     @Override

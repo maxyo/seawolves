@@ -62,7 +62,7 @@ public final class SaveExportCheck {
 
     public static void main(String[] args) throws IOException {
         File temp = Files.createTempDirectory("save-export").toFile();
-        File files = new File(temp, "files"), root = SaveArchive.root(files);
+        File files = new File(temp, "files"), root = SaveArchive.root(new File(files, "storm"));
         if (!SaveExport.list(root).isEmpty()) throw new AssertionError("no SaveData yet: no saves");
         if (!root.getPath().endsWith("files/storm/SaveData".replace('/', File.separatorChar)))
             throw new AssertionError(root.getPath());
@@ -117,13 +117,18 @@ public final class SaveExportCheck {
         java.util.Map<String, String> before = hashes(root.toPath());
         File out = new File(temp, "cache/saves");
         out.mkdirs();
+        List<String> early = new ArrayList<>();
+        for (SaveExport.Save save : SaveExport.list(root, 3_000_000L)) early.add(save.name);
+        if (!early.toString().equals("[Карта мира, Old]"))
+            throw new AssertionError("the saves up to a time: " + early);
         File archive =
                 SaveExport.zip(
                         root,
                         java.util.Collections.singletonList("Player/Карта мира"),
                         out,
+                        "Корсары: «Каждому своё»",
                         "20261114-120000");
-        if (!archive.getName().startsWith("seawolves-save-20261114-120000-")
+        if (!archive.getName().startsWith("seawolves-save-Корсары-Каждому-своё-20261114-120000-")
                 || !archive.getName().endsWith(".zip")) throw new AssertionError(archive.getName());
         try (ZipFile zip = new ZipFile(archive)) {
             List<String> names = new ArrayList<>();
@@ -141,7 +146,7 @@ public final class SaveExportCheck {
         // «Отправить все сохранения»: every listed save, one entry each, the same format.
         List<String> all = new ArrayList<>();
         for (SaveExport.Save save : SaveExport.list(root)) all.add(save.key);
-        File every = SaveExport.zip(root, all, out, "20261114-120000");
+        File every = SaveExport.zip(root, all, out, "", "20261114-120000");
         if (!every.getName().startsWith("seawolves-saves-20261114-120000-"))
             throw new AssertionError(every.getName());
         try (ZipFile zip = new ZipFile(every)) {
@@ -153,13 +158,17 @@ public final class SaveExportCheck {
         }
         if (!every.delete()) throw new AssertionError("cannot remove " + every);
         try {
-            SaveExport.zip(root, java.util.Collections.<String>emptyList(), out, "none");
+            SaveExport.zip(root, java.util.Collections.<String>emptyList(), out, "", "none");
             throw new AssertionError("an empty export");
         } catch (IOException expectedError) {
         }
         try {
             SaveExport.zip(
-                    root, java.util.Arrays.asList("Player/Old", "Player/Missing"), out, "partial");
+                    root,
+                    java.util.Arrays.asList("Player/Old", "Player/Missing"),
+                    out,
+                    "",
+                    "partial");
             throw new AssertionError("a missing save among all");
         } catch (IOException expectedError) {
         }
@@ -168,19 +177,28 @@ public final class SaveExportCheck {
                         root,
                         java.util.Collections.singletonList("Player/Карта мира"),
                         out,
+                        "Корсары: «Каждому своё»",
                         "20261114-120000");
         if (second.equals(archive) || !archive.isFile())
             throw new AssertionError("a second share replaced a live URI");
         try {
             SaveExport.zip(
-                    root, java.util.Collections.singletonList("Player/Missing"), out, "missing");
+                    root,
+                    java.util.Collections.singletonList("Player/Missing"),
+                    out,
+                    "",
+                    "missing");
             throw new AssertionError("missing save exported");
         } catch (IOException expectedError) {
         }
         File notDirectory = write(new File(temp, "not-directory"), "x", 0);
         try {
             SaveExport.zip(
-                    root, java.util.Collections.singletonList("Player/Old"), notDirectory, "error");
+                    root,
+                    java.util.Collections.singletonList("Player/Old"),
+                    notDirectory,
+                    "",
+                    "error");
             throw new AssertionError("invalid destination accepted");
         } catch (IOException expectedError) {
         }
@@ -198,6 +216,7 @@ public final class SaveExportCheck {
                     brokenRoot,
                     java.util.Collections.singletonList("Player/Unreadable"),
                     out,
+                    "",
                     "unreadable");
             throw new AssertionError("unreadable save accepted");
         } catch (IOException expectedError) {

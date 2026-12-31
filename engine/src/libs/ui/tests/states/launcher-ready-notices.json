@@ -4,7 +4,6 @@
  "launcher": {
   "phase": "ready",
   "starting": true,
-  "files": false,
   "hasGame": true,
   "problem": "",
   "exit": {
@@ -14,6 +13,17 @@
   "result": {
    "key": "import_finished",
    "args": []
-  }
+  },
+  "keeps": false,
+  "games": [
+   {
+    "id": "game",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "problem": "",
+    "selected": true
+   }
+  ]
  }
 }

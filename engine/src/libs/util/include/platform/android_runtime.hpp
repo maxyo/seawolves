@@ -4,13 +4,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <stdexcept>
+#include <string>
 #include <SDL2/SDL.h>
 #ifdef __ANDROID__
 #include <SDL2/SDL_system.h>
 #include <android/log.h>
 #include <jni.h>
 #include <optional>
-#include <string>
 #include "app_upcalls.hpp"
 #include "jni_text.hpp"
 #include "apk_assets.hpp"
@@ -64,14 +64,8 @@ class Lifecycle
     bool terminating_ = false;
 };
 
-struct StoragePaths
-{
-    std::filesystem::path game;
-    std::filesystem::path user;
-};
-
-// The player's private data (saves, options, logs): known before any game folder is, so the logs open before the
-// game folder is checked and its failure is logged.
+// The engine's private data that no game owns (the logs, the device's state): known before any game folder is, so the
+// logs open before the game folder is checked and its failure is logged.
 inline std::filesystem::path userDirectory(const char *internal)
 {
     if (!internal || !*internal)
@@ -82,17 +76,13 @@ inline std::filesystem::path userDirectory(const char *internal)
     return privateRoot / "storm";
 }
 
-// The launcher may select an existing shared-storage folder; user data stays private.
-inline StoragePaths storagePaths(const char *internal, const char *external,
-                                 const std::filesystem::path &selectedGame = {})
+// `path` as the activity names it, `what` it is: an absolute folder.
+inline std::filesystem::path activityFolder(const std::string &path, const char *what)
 {
-    const auto user = userDirectory(internal);
-    const std::filesystem::path dataRoot(external && *external ? external : internal);
-    if (!dataRoot.is_absolute())
-        throw std::runtime_error("Android storage roots must be absolute");
-    if (!selectedGame.empty() && !selectedGame.is_absolute())
-        throw std::runtime_error("Selected game directory must be absolute");
-    return {selectedGame.empty() ? dataRoot / "game" : selectedGame, user};
+    auto folder = std::filesystem::u8path(path);
+    if (!folder.is_absolute())
+        throw std::runtime_error(std::string(what) + " is not an absolute path: " + path);
+    return folder;
 }
 
 #ifdef __ANDROID__
@@ -162,31 +152,28 @@ struct ActivityText
     }
 };
 
-inline StoragePaths storagePaths()
+// What a String getter of the activity names, an absolute folder. Throws.
+inline std::filesystem::path activityFolder(const JavaMethod &getter, const char *what)
 {
     ActivityText read;
-    const bool called = CallActivity(upcall::GameActivity::getGameDataDirectory, read);
-    const auto path = read.take(called, "Game folder unavailable. Check file access in the launcher or import a ZIP.",
-                                "Cannot read the selected game directory: ");
-    if (path.empty())
-        throw std::runtime_error("No game directory selected");
-    return storagePaths(SDL_AndroidGetInternalStoragePath(), SDL_AndroidGetExternalStoragePath(),
-                        std::filesystem::u8path(path));
+    const bool called = CallActivity(getter, read);
+    return activityFolder(read.take(called, (std::string(what) + " is unavailable").c_str(),
+                                    (std::string(what) + " cannot be read: ").c_str()),
+                          what);
 }
 
-// The app's one cache root (GameActivity.getCacheRoot: (getExternalCacheDir() ?: getCacheDir())/engine): everything
-// the engine derives and can make again. «Очистить кэш» and low storage delete it at any time, even while the game
-// runs, so each subsystem below it rebuilds what is missing and logs it. Use fs::GetCachePath().
+// The cache of the game's build (GameActivity.getCacheRoot: (getExternalCacheDir() ?: getCacheDir())/engine/<build>):
+// everything the engine derives and can make again. «Очистить кэш» and low storage delete it at any time, even while
+// the game runs, so each subsystem below it rebuilds what is missing and logs it. Use fs::GetCachePath().
 inline std::filesystem::path cacheDirectory()
 {
-    ActivityText read;
-    const bool called = CallActivity(upcall::GameActivity::getCacheRoot, read);
-    const auto result =
-        std::filesystem::u8path(read.take(called, "Android cache root (GameActivity.getCacheRoot) is unavailable",
-                                          "Android cache root (GameActivity.getCacheRoot) cannot be read: "));
-    if (!result.is_absolute())
-        throw std::runtime_error("Android cache root (GameActivity.getCacheRoot) is not an absolute path");
-    return result;
+    return activityFolder(upcall::GameActivity::getCacheRoot, "Android cache root (GameActivity.getCacheRoot)");
+}
+
+inline std::filesystem::path gameDirectory()
+{
+    return activityFolder(upcall::GameActivity::getGameDataDirectory,
+                          "The selected game's folder (GameActivity.getGameDataDirectory)");
 }
 
 // The activity's AssetManager, held by a global reference for the process: the layers and the UI pack read the APK
@@ -211,13 +198,14 @@ inline AAssetManager *assets()
     return manager;
 }
 
-// The selected game, the private user data and the app's cache, with the layers read from the APK's assets.
+// The selected game, the player's own folder of it and its cache, with the layers read from the APK's assets.
 inline storage::Folders folders()
 {
-    const auto paths = storagePaths();
-    return {paths.game,
-            paths.user / "SaveData",
-            paths.user,
+    const auto player =
+        activityFolder(upcall::GameActivity::getUserDirectory, "The player's folder (GameActivity.getUserDirectory)");
+    return {gameDirectory(),
+            player / "SaveData",
+            player,
             {"options"},
             cacheDirectory(),
             {apk::layer(assets(), "mobile-ui"), apk::layer(assets(), "engine-shaders"),
@@ -227,12 +215,10 @@ inline storage::Folders folders()
 
 inline void prepareGameDirectory()
 {
-    const auto paths = storagePaths();
-
-    if (!storage::engineSettingsFile(paths.game))
-        throw std::runtime_error("Place your legally obtained game files, including engine.ini, in " +
-                                 paths.game.string());
-    std::filesystem::current_path(paths.game);
+    const auto game = gameDirectory();
+    if (!storage::engineSettingsFile(game))
+        throw std::runtime_error("Place your legally obtained game files, including engine.ini, in " + game.string());
+    std::filesystem::current_path(game);
 }
 #endif
 } // namespace storm::android

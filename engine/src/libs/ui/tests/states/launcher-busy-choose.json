@@ -4,7 +4,6 @@
  "launcher": {
   "phase": "busy",
   "starting": false,
-  "files": false,
   "hasGame": false,
   "problem": "",
   "import": {

@@ -27,6 +27,11 @@ final class SaveExport {
 
     /** Every profile's saves, newest first; none before the game ever ran (no SaveData yet). */
     static List<Save> list(File root) throws IOException {
+        return list(root, Long.MAX_VALUE);
+    }
+
+    /** Only those written up to {@code until} (milliseconds). */
+    static List<Save> list(File root, long until) throws IOException {
         List<Save> saves = new ArrayList<>();
         if (!root.exists()) return saves;
         for (File profile : children(root)) {
@@ -39,6 +44,7 @@ final class SaveExport {
                     } catch (IOException invalid) {
                         continue;
                     } // hidden and reserved names, links: not saves
+                    if (file.lastModified() > until) continue;
                     saves.add(new Save(key, file.getName(), file.lastModified()));
                 }
         }
@@ -46,8 +52,9 @@ final class SaveExport {
         return saves;
     }
 
-    /** Zips the saves `keys` (from {@link #list}) into `directory`; the archive is returned. */
-    static File zip(File root, List<String> keys, File directory, String stamp) throws IOException {
+    /** Zips the saves `keys` (from {@link #list}) of `game` into `directory`; the archive, named after it, is returned. */
+    static File zip(File root, List<String> keys, File directory, String game, String stamp)
+            throws IOException {
         if (keys.isEmpty()) throw new IOException("No save to export");
         for (String key : keys)
             resolve(root, key); // nothing is allocated for a key that is not a save
@@ -55,7 +62,10 @@ final class SaveExport {
         // is written.
         File archive =
                 File.createTempFile(
-                        (keys.size() == 1 ? "seawolves-save-" : "seawolves-saves-") + stamp + "-",
+                        (keys.size() == 1 ? "seawolves-save-" : "seawolves-saves-")
+                                + plain(game)
+                                + stamp
+                                + "-",
                         ".zip",
                         directory);
         boolean complete = false;
@@ -66,6 +76,12 @@ final class SaveExport {
             if (!complete && !archive.delete()) archive.deleteOnExit();
         }
         return archive;
+    }
+
+    /** The game's title as a part of a file name; "" when it has none. */
+    private static String plain(String title) {
+        String name = title.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
+        return name.isEmpty() ? "" : name.substring(0, Math.min(name.length(), 40)) + "-";
     }
 
     /** The save file of `key`: exactly one profile folder and one save file below the root, nothing else. */

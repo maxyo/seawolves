@@ -415,6 +415,8 @@ STRING_KEY_IN_CODE = re.compile(r"""\b(?:Text|StringKey)\(\s*"([^"]+)"\s*\)""")
 # The engine outside its UI library raises alerts by key (platform/android_ui_sink.hpp ui::alert).
 STRING_KEY_IN_SCRIPT = re.compile(r"""\bUiText\(\s*"([^"]+)"\s*\)""")
 STRING_KEY_IN_ALERT = re.compile(r"""\bui::alert\(\s*"([^"]+)"\s*\)""")
+# The application asks MenuText for whole keys, one or a choice of two; a literal followed by + is only a key's start.
+STRING_KEY_CALL_IN_APP = re.compile(r"""\b(?:get|format)\(\s*(?:[^"();]*\?\s*)?"([a-z]+\.[^"]+)"(?!\s*\+)(?:\s*:\s*"([a-z]+\.[^"]+)"(?!\s*\+))?""")
 
 
 # game-settings/settings.json names a language as the games do.
@@ -424,6 +426,7 @@ SETTINGS_LANGUAGES = {"russian": "ru", "english": "en", "german": "de", "french"
 def load_strings(engine_root, check_engine=True):
     """UI strings: strings/<lang>.json, one flat {key: text} table per shipped language.
     Every language must define exactly the same keys, and every key a template (tr('key'))
+    or the application's Java (MenuText.get("key") / format("key", …))
     or the engine's UI code (Text("key") / StringKey("key") under src/libs/ui/src, ui::alert("key")
     anywhere in the engine) names must exist:
     anything else is a build error, never a missing text at run time. Missing engine sources are an
@@ -450,6 +453,10 @@ def load_strings(engine_root, check_engine=True):
             used.setdefault(key, str(path.relative_to(HERE)))
     for path in sorted(PROGRAM.rglob("*.c")):
         for key in STRING_KEY_IN_SCRIPT.findall(path.read_text(encoding="utf-8")):
+            used.setdefault(key, str(path.relative_to(REPO)))
+    for path in sorted((REPO / "android/game/src").rglob("*.java")):
+        text = path.read_text(encoding="utf-8")
+        for key in (key for call in STRING_KEY_CALL_IN_APP.findall(text) if "MenuText" in text for key in call if key):
             used.setdefault(key, str(path.relative_to(REPO)))
     sources = engine_root / "src/libs/ui/src"
     if not check_engine:

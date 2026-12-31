@@ -185,7 +185,8 @@ final class TreeImporter {
                 String path = item.path.toLowerCase(Locale.ROOT);
                 boolean wanted =
                         path.equals("engine.ini")
-                                || path.equals("program/_lsc_on_off.h")
+                                || (path.startsWith("program/")
+                                        && GameLibrary.titleHeader(path.substring(8)))
                                 || path.equals("resource/ini/texts/language.ini");
                 // An identify file is copied whole, whatever its size: the reader decides what it
                 // can identify.

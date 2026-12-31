@@ -51,8 +51,9 @@ public final class TorrentDownloadService extends Service {
 
     /** The library lives beside the game, on its volume: a finished game moves into place instead of being copied. */
     static GameDownloads catalog(Context context) throws IOException {
-        return new GameDownloads(
-                new File(GameStorage.imported(context).getParentFile(), "game-downloads"));
+        File root = GameStorage.root(context);
+        if (root == null) throw new GameStorage.AwayException();
+        return new GameDownloads(new File(root, "game-downloads"));
     }
 
     static void command(Context context, String action, String id, int[] selection) {
@@ -220,7 +221,7 @@ public final class TorrentDownloadService extends Service {
             return;
         }
         // A game import may be reading a finished set in place: change no files meanwhile.
-        if (!PAUSE.equals(action) && ResourceImporter.importing(GameStorage.imported(this)))
+        if (!PAUSE.equals(action) && GameStorage.changing(this))
             throw new DownloadProblem("import-running", "A game import is running");
         if (DELETE.equals(action)) {
             if (intent.getBooleanExtra("blockedWhileBusy", false))
