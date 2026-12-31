@@ -1572,7 +1572,9 @@ bool Location::LoadGrass(const char *modelName, const char *texture)
 bool Location::LoadWorldPickups(MESSAGE &message)
 {
     ATTRIBUTES *const into = message.AttributePointer();
-    const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
+    const char *id = nullptr;
+    if (AttributesPointer)
+        id = AttributesPointer->GetAttribute("id");
     if (!into || !id)
     {
         spdlog::error("location: LoadWorldPickups needs a location with an id and an object to fill");
