@@ -146,3 +146,29 @@ TEST_CASE("a step of the tree's origin moves no vertex, LOD or height within the
         CHECK(result.max_height_jump < 0.005);
     }
 }
+
+TEST_CASE("a block beside the view is drawn when the waves can move its points into it")
+{
+    SeaBlockTree sea{};
+    sea.dwMaxDim = 65536 * 2;
+    sea.dwMinDim = 128;
+    sea.fMaxSeaHeight = 10.0f;
+    sea.fGridStep = 0.07f;
+    sea.fLodScale = 0.5f;
+    sea.vCamPos = glm::vec3(0.0f, 4.0f, 0.0f);
+    // The view: x at least 5, everything else open.
+    PLANE view[4] = {{1, 0, 0, 5}, {0, 0, 0, -1}, {0, 0, 0, -1}, {0, 0, 0, -1}};
+    sea.pFrustumPlanes = view;
+    sea.PlaceTree();
+    for (const float across : {0.0f, 6.0f})
+    {
+        sea.fSeaAcross = across;
+        sea.aBlocks.clear();
+        sea.BuildTree(0, 0, 0);
+        INFO("moved by " << across);
+        // A point the wave brings from outside the view to its edge, and one that cannot reach it.
+        CHECK(Find(sea, 5.1, 20.0).found);
+        CHECK(Find(sea, -0.9, 20.0).found == (across > 0.0f));
+        CHECK_FALSE(Find(sea, -40.0, 20.0).found);
+    }
+}

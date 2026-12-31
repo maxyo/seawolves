@@ -463,6 +463,7 @@ void SEA::AdvanceField(float dt)
         uploadPending_ = true;
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
+    fSeaAcross = field.Across();
 }
 
 void SEA::UpdateShore()

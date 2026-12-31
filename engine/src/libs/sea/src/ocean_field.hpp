@@ -72,9 +72,11 @@ class Field
         return target_ ? waves_->mean_level + (target_->mean_level - waves_->mean_level) * weight_ : waves_->mean_level;
     }
     // Bounds of the surface's height (metres, the still level included) after the last update: the sums of each
-    // cascade's lowest and highest sample.
+    // cascade's lowest and highest sample, a main cascade's by the weights of its two.
     float Lowest() const;
     float Highest() const;
+    // How far at most the surface moves a still point along x or z (metres).
+    float Across() const;
 
     // A cascade's foam per sample (ocean_foam.hpp), into the fourth channel of its samples' half floats.
     void SetFoam(size_t cascade, const std::vector<float> &foam);
@@ -113,6 +115,8 @@ class Field
     SurfacePoint Point(float x, float z, size_t cascades, Warp &warp) const;
     void Sample(size_t cascade, float x, float z, Warp &warp, Sum &sum) const;
     void SampleMain(float x, float z, Warp &warp, Sum &sum) const;
+    // The cascades' extremes summed; `second` the weight a main cascade's second sample counts with.
+    float Bound(float CascadeSurface::*extreme, float second) const;
     // The bilinear sample of a cascade at sample coordinates (u, v): its displacement and the change per sample.
     Sum Bilinear(size_t cascade, double u, double v) const;
 

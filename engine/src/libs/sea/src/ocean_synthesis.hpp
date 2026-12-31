@@ -38,6 +38,7 @@ struct CascadeSurface
     std::vector<Texel> texels;
     std::vector<uint32_t> slopes;        // every level of the slope texture
     float lowest = 0.0f, highest = 0.0f; // of the samples' heights, 0 included
+    float across = 0.0f;                 // the farthest a sample moves its point along x or z
     bool still = true;                   // no wave in it: all of the above is 0
 };
 

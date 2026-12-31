@@ -318,3 +318,32 @@ TEST_CASE("the height over a point is where four Newton steps on the surface lan
         CHECK(tilted < 40);    // at the edges of the samples' cells, where the slope has two values
     }
 }
+
+TEST_CASE("no point of the surface goes past the field's bounds, up, down or across")
+{
+    for (const bool main : {false, true})
+        for (const SeaInput &input : {Wind(18.0f), Banded(14.0f)})
+        {
+            // A main cascade alone: where its two samples' crests meet it goes past either's highest.
+            const size_t cascades = main ? 1 : 3;
+            Field field = Make(input, static_cast<int>(cascades), 64);
+            if (main)
+                field.SetMainSampling(0, 6.0f, 90.0f);
+            field.Update(41.3);
+            float lowest = field.MeanLevel(), highest = lowest, across = 0.0f;
+            for (int i = 0; i < 160000; i++)
+            {
+                const glm::vec3 d = field.Offset(2.37f * static_cast<float>(i % 400) - 900.0f,
+                                                 3.13f * static_cast<float>(i / 400) + 300.0f, cascades);
+                lowest = std::min(lowest, field.MeanLevel() + d.y);
+                highest = std::max(highest, field.MeanLevel() + d.y);
+                across = std::max({across, std::abs(d.x), std::abs(d.z)});
+            }
+            INFO("main " << main << ": " << lowest << " .. " << highest << ", across " << across << " of "
+                         << field.Across());
+            CHECK(lowest >= field.Lowest());
+            CHECK(highest <= field.Highest());
+            CHECK(across <= field.Across());
+            CHECK(across > 0.3f * field.Across());
+        }
+}

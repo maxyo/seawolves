@@ -146,7 +146,8 @@ void SeaBlockTree::BuildTree(int32_t iTX, int32_t iTY, int32_t iLev)
     const glm::vec3 v1 = vSeaCenterPos + glm::vec3(iTX * fGSize, -fMaxSeaHeight / 2.0f, iTY * fGSize);
     const glm::vec3 v2 = v1 + glm::vec3(fGSize, fMaxSeaHeight, fGSize);
 
-    if (!isVisibleBBox(vSeaCenterPos, v1, v2))
+    const glm::vec3 across(fSeaAcross, 0.0f, fSeaAcross);
+    if (!isVisibleBBox(vSeaCenterPos, v1 - across, v2 + across))
         return;
 
     CalculateLOD(v1, v2, iMaxLOD, iMinLOD);

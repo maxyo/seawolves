@@ -98,20 +98,32 @@ void Field::Update(double time)
     }
 }
 
+float Field::Bound(float CascadeSurface::*extreme, float second) const
+{
+    float sum = 0.0f;
+    for (size_t c = 0; c < surfaces_.size(); c++)
+    {
+        const bool twice = main_sampling_ && main_sampling_->cascade == c;
+        sum += surfaces_[c].*extreme * (twice ? kPrimaryWeight + second : 1.0f);
+    }
+    return sum;
+}
+
 float Field::Lowest() const
 {
-    float sum = MeanLevel();
-    for (const CascadeSurface &surface : surfaces_)
-        sum += surface.lowest;
-    return sum;
+    return MeanLevel() + Bound(&CascadeSurface::lowest, kSecondaryWeight);
 }
 
 float Field::Highest() const
 {
-    float sum = MeanLevel();
-    for (const CascadeSurface &surface : surfaces_)
-        sum += surface.highest;
-    return sum;
+    return MeanLevel() + Bound(&CascadeSurface::highest, kSecondaryWeight);
+}
+
+float Field::Across() const
+{
+    // The second sample's displacement is turned, so both of its axes add to each.
+    return Bound(&CascadeSurface::across,
+                 kSecondaryWeight * static_cast<float>(std::abs(kSecondaryCos) + std::abs(kSecondarySin)));
 }
 
 glm::vec3 SurfacePoint::Normal() const

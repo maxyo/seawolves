@@ -31,7 +31,8 @@ struct SeaBlockTree
     };
 
     uint32_t dwMaxDim, dwMinDim;
-    float fMaxSeaHeight; // the blocks' boxes span y -fMaxSeaHeight / 2 .. fMaxSeaHeight / 2 (the sea's heights)
+    float fMaxSeaHeight;     // the blocks' boxes span y -fMaxSeaHeight / 2 .. fMaxSeaHeight / 2 (the sea's heights)
+    float fSeaAcross = 0.0f; // ... and reach this far past the block's sides (the waves move its points across)
     float fGridStep;
     float fLodScale;
 

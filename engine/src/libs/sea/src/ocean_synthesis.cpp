@@ -252,7 +252,7 @@ void Synthesis::Turn(const Waves &from, const Waves *to, float weight, double ti
 void Synthesis::Sum(CascadeSurface &out)
 {
     const int n = Size(), half = n / 2;
-    float lowest[kLanes] = {}, highest[kLanes] = {};
+    float lowest[kLanes] = {}, highest[kLanes] = {}, across[kLanes] = {};
     for (int x = 0; x < n; x += kLanes)
     {
         const FftRow *sums = fft_.Run(&height_columns_[static_cast<size_t>(x / kLanes) * n]);
@@ -261,11 +261,12 @@ void Synthesis::Sum(CascadeSurface &out)
             const size_t at = static_cast<size_t>(y) * n + x;
             Round<0>(sums[y].im, &halves_[0][at], &planes_[0][at]);
             Round<16>(sums[y].re, &halves_[0][at], &planes_[1][at]);
-            const float *h = &planes_[1][at];
+            const float *h = &planes_[1][at], *dx = &planes_[0][at];
             for (int i = 0; i < kLanes; i++)
             {
                 lowest[i] = std::min(lowest[i], h[i]);
                 highest[i] = std::max(highest[i], h[i]);
+                across[i] = std::max(across[i], std::abs(dx[i]));
             }
         }
     }
@@ -277,10 +278,14 @@ void Synthesis::Sum(CascadeSurface &out)
             const size_t at = static_cast<size_t>(y) * n + x;
             Round<0>(sums[y].re, &halves_[1][at], &planes_[2][at]);
             Round<0>(sums[y].im, &halves_[1][at + half], &planes_[2][at + half]);
+            const float *near = &planes_[2][at], *far = &planes_[2][at + half];
+            for (int i = 0; i < kLanes; i++)
+                across[i] = std::max(across[i], std::max(std::abs(near[i]), std::abs(far[i])));
         }
     }
     out.lowest = *std::ranges::min_element(lowest);
     out.highest = *std::ranges::max_element(highest);
+    out.across = *std::ranges::max_element(across);
 }
 
 void Synthesis::Pack(CascadeSurface &out) const
@@ -347,7 +352,7 @@ void Synthesis::Run(const Waves &from, const Waves *to, float weight, double tim
         std::ranges::fill(out.samples, Displacement{});
         std::ranges::fill(out.texels, Texel{});
         std::ranges::fill(out.slopes, 0u);
-        out.lowest = out.highest = 0.0f;
+        out.lowest = out.highest = out.across = 0.0f;
         return;
     }
     Turn(from, to, weight, time, band);
