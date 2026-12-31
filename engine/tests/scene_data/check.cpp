@@ -1072,6 +1072,11 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
             Report report;
             record("roads", entry.path(), report, int(ParseSplineRoads(read(entry.path()), report).size()));
         }
+        else if (folders.ends_with("ini/pickups/"))
+        {
+            Report report;
+            record("pickups", entry.path(), report, int(ParseWorldPickups(read(entry.path()), report).size()));
+        }
         else if (name.ends_with("_surf.json"))
         {
             Report report;

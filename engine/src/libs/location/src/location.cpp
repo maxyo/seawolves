@@ -27,6 +27,7 @@
 #include "grass.h"
 #include "lights.h"
 #include "prop_lights.hpp"
+#include "world_pickups.hpp"
 #include "storm/effects/lit_effects.hpp"
 
 #include "shared/messages.h"
@@ -1567,11 +1568,40 @@ bool Location::LoadGrass(const char *modelName, const char *texture)
     return false;
 }
 
+// "LoadWorldPickups", <object>: true with the place's points in the object, false where the place has none.
+bool Location::LoadWorldPickups(MESSAGE &message)
+{
+    ATTRIBUTES *const into = message.AttributePointer();
+    const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
+    if (!into || !id)
+    {
+        spdlog::error("location: LoadWorldPickups needs a location with an id and an object to fill");
+        return false;
+    }
+    storm::location::WriteWorldPickups({}, *into);
+    const std::string file = std::string("resource\\ini\\pickups\\") + id + ".json";
+    const std::optional<std::string> json = ReadGameFile(file);
+    if (!json)
+        return false;
+    storm::scene_data::Report report;
+    const auto points = storm::scene_data::ParseWorldPickups(*json, report);
+    for (const std::string &error : report.errors)
+        spdlog::error("location: {}: {}", file, error);
+    for (const std::string &key : report.unknown_keys)
+        spdlog::warn("location: {}: {} is not read", file, key);
+    storm::location::WriteWorldPickups(points, *into);
+    return !points.empty();
+}
+
 bool Location::MessageEx(const char *name, MESSAGE &message)
 {
     if (storm::iEquals(name, "DelAllLights"))
     {
         GetLights()->DelAllLights();
+    }
+    else if (storm::iEquals(name, "LoadWorldPickups"))
+    {
+        return LoadWorldPickups(message);
     }
     else if (storm::iEquals(name, "AddFlys"))
     {

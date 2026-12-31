@@ -192,6 +192,7 @@ class Location : public Entity
     bool LoadJumpPatch(const char *modelName);
     bool LoadGrass(const char *modelName, const char *texture);
     bool MessageEx(const char *name, MESSAGE &message);
+    bool LoadWorldPickups(MESSAGE &message);
     void UpdateLocators();
     void DrawLocators(LocatorArray *la);
     void CreateSphere();

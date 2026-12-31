@@ -1,4 +1,5 @@
 #include "dynamic_objects.hpp"
+#include "placement.hpp"
 
 #include "json_attributes.hpp"
 
@@ -251,27 +252,6 @@ bool IsUuid(std::string_view text)
             return false;
     }
     return true;
-}
-
-// Euler angles in degrees and the scale of a locator matrix (rows: the axes, as the engine's matrices are).
-void Decompose(const glm::mat4 &m, glm::vec3 &rotation, glm::vec3 &scale)
-{
-    const glm::vec3 x(m[0]), y(m[1]), z(m[2]);
-    scale = {glm::length(x), glm::length(y), glm::length(z)};
-    const glm::vec3 nx = x / scale.x, ny = y / scale.y, nz = z / scale.z;
-    rotation = glm::degrees(glm::vec3(std::atan2(-nz.y, std::sqrt(nx.y * nx.y + ny.y * ny.y)), std::atan2(nz.x, nz.z),
-                                      std::atan2(nx.y, ny.y)));
-}
-// The inverse of Decompose: the matrix of a place, Euler angles in degrees (yaw about y, then pitch, then roll about
-// the front) and a scale.
-glm::mat4 Compose(const glm::vec3 &position, const glm::vec3 &rotation, const glm::vec3 &scale)
-{
-    const glm::vec3 radians = glm::radians(rotation);
-    glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
-    m = glm::rotate(m, radians.y, glm::vec3(0.0f, 1.0f, 0.0f));
-    m = glm::rotate(m, radians.x, glm::vec3(1.0f, 0.0f, 0.0f));
-    m = glm::rotate(m, radians.z, glm::vec3(0.0f, 0.0f, 1.0f));
-    return glm::scale(m, scale);
 }
 
 // A vector the scripts give as name.x, name.y, name.z; nullopt unless all three are numbers.
@@ -556,7 +536,7 @@ void DynamicObjects::AddPlacement(std::string_view container, const ObjectInstan
     instance->entity = model;
     instance->transform = placement.transform;
     instance->position = glm::vec3(placement.transform[3]);
-    Decompose(placement.transform, instance->rotation, instance->scale);
+    DecomposePlacement(placement.transform, instance->rotation, instance->scale);
     for (const auto &locator : host_.ModelLocators(model))
         instance->locators.emplace(locator.name, locator.transform);
     instance->floor = host_.ModelFloor(model);
@@ -678,7 +658,7 @@ int32_t DynamicObjects::Create(ATTRIBUTES &data)
     instance->position = place[0];
     instance->rotation = place[1];
     instance->scale = place[2];
-    instance->transform = Compose(place[0], place[1], place[2]);
+    instance->transform = ComposePlacement(place[0], place[1], place[2]);
     const auto entity = host_.CreateModel(prefab, instance->model, instance->transform);
     if (!entity)
     {
@@ -902,7 +882,7 @@ bool DynamicObjects::SeatCandidate(Instance &instance, const std::string &seat, 
     ATTRIBUTES context = data.Copy();
     SetText(context, "seatId", seat);
     glm::vec3 rotation, scale;
-    Decompose(world, rotation, scale);
+    DecomposePlacement(world, rotation, scale);
     SetVector(context, "position", glm::vec3(world[3]));
     SetVector(context, "rotation", rotation);
     const json &config = *SeatConfig(instance);

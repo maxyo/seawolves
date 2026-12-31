@@ -1030,4 +1030,17 @@ struct RoadPath
 // The roads in their order (an earlier one lies on top). A malformed path is an error and left out.
 std::vector<RoadPath> ParseSplineRoads(std::string_view json, Report &report);
 
+// A point of a place where one of its items may lie for the player to take.
+struct WorldPickup
+{
+    std::string id;
+    std::vector<std::string> items;
+    std::array<float, 3> position{};
+    std::array<float, 3> rotation{}; // Euler angles, degrees
+    std::array<float, 3> scale{1.0f, 1.0f, 1.0f};
+    int respawn_hours = 0; // 0: taken once
+};
+// A malformed point is an error and left out.
+std::vector<WorldPickup> ParseWorldPickups(std::string_view json, Report &report);
+
 } // namespace storm::scene_data

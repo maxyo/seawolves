@@ -286,6 +286,10 @@ storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp
              ${storm_json_SOURCE_DIR}/include ${src}/libs/core/include ${src}/libs/shared_headers/include ${src}/libs/renderer_bgfx/include
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} LIBS scene_data CATCH2)
 storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LABELS game)
+# The points where a place's items lie (scene_data world_pickups.cpp, location world_pickups.cpp).
+storm_host_check(world_pickups SOURCES check.cpp ${core_fake_sources} ${src}/libs/location/src/world_pickups.cpp
+    INCLUDES ${core_fake_includes} ${src}/libs/location/src ${src}/libs/math/include ${util_include} ${glm_headers}
+    DEFINES ${core_fake_defines} OPTIONS -g ${asan_strict} LIBS scene_data CATCH2)
 # Caribbean Legend's dynamic objects registry (location/src/dynamic_objects.cpp) over invented prefabs, and the
 # character's interaction sessions.
 storm_host_check(dynamic_objects SOURCES check.cpp character_interaction.cpp ${core_fake_sources}
