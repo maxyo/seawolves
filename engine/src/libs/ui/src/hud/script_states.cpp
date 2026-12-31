@@ -368,8 +368,8 @@ Json SeaOrdersState(const SeaOrders &orders)
             {"items", items}};
 }
 
-// The sea's quick action by the game's name for it (Map, Moor, Board…) with the engine's caption, and Map beside it when the
-// game allows both. Its revision is the runtime's, which a "seaAction" command carries.
+// The sea's quick action by the game's name for it (Map, Moor, Board…) with the engine's caption, and Map beside it
+// when the game allows both. Its revision is the runtime's, which a "seaAction" command carries.
 Json SeaQuickState(const SeaQuick &quick)
 {
     if (!quick.known || !quick.available)

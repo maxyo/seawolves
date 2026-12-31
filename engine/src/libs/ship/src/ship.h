@@ -17,6 +17,7 @@
 #include "ship_physics.hpp"
 #include "storm/render/effects.hpp"
 #include "hull_waterline.h"
+#include "waterline_follow.hpp"
 
 #include <memory>
 #include <optional>
@@ -141,6 +142,7 @@ class SHIP : public SHIP_BASE
     bool bWaterlineLogged = false; // the first waterline of this ship went to the log
     // The hull on the water (AddWaveSource): its waterline is solved at 10 Hz of game time and kept between.
     storm::render::EffectsWaveSource waveSource_;
+    storm::render::EffectsWaveSource solvedWaterline_; // only its waterline: the last one solved
     float fWaterlineAge = 0.0f;
     bool bWaterlineValid = false;
     bool bWaterlineNonFiniteLogged = false;

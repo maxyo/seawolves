@@ -1,13 +1,16 @@
 // The sea's ship wake emitters (src/libs/sea/src/ship_wake.cpp): the speeds in knots, the arms' shapes at the ends of
 // their speed range, the bounds the GPU pass culls by, the square around the player and the nearest-first limit; the
-// ships' foam patches (ship_foam_patches.cpp): laid by distance, none too slow, dying at their lifetime, the budget.
+// ships' foam patches (ship_foam_patches.cpp): laid by distance, none too slow, dying at their lifetime, the budget;
+// the waterline they hang on (ship/src/waterline_follow.hpp).
 #include "ship_foam_patches.hpp"
 #include "ship_wake.hpp"
+#include "waterline_follow.hpp"
 
 #include <catch2/catch.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 using namespace storm;
@@ -248,4 +251,38 @@ TEST_CASE("ship foam patches: the nearest ships share the budget, the farthest h
     CHECK(at(80.0f, 120.0f) > 0); // the player's
     CHECK(at(-20.0f, 20.0f) > 0); // the nearest other
     CHECK(at(30.0f, 70.0f) == 0);
+}
+
+TEST_CASE("the reported waterline follows the solved one without its steps")
+{
+    // Solved every sixth frame at 60 frames a second, the stem going from one section of the scan to the next.
+    constexpr float kFrame = 1.0f / 60.0f, kStep = 0.75f;
+    render::EffectsWaveSource solved, reported;
+    solved.stem = reported.stem = 15.0f;
+    float largest = 0.0f;
+    for (int frame = 0; frame < 600; ++frame)
+    {
+        solved.stem = 15.0f + ((frame / 6) % 2 ? kStep : 0.0f);
+        const float before = reported.stem;
+        ship::FollowWaterline(reported, solved, kFrame);
+        largest = std::max(largest, std::abs(reported.stem - before));
+    }
+    CHECK(largest < 0.06f * kStep);
+    // A waterline that stays is reached, all of it; the first one is taken at once.
+    solved = {.half_length = 14.0f, .half_width = 4.0f, .stern = -13.0f, .stem = 15.0f};
+    solved.station_side.fill(0.2f);
+    solved.station_half.fill(3.0f);
+    const auto same = [&](float within) {
+        return std::abs(reported.stem - solved.stem) <= within && std::abs(reported.stern - solved.stern) <= within &&
+               std::abs(reported.half_length - solved.half_length) <= within &&
+               std::abs(reported.half_width - solved.half_width) <= within &&
+               std::abs(reported.station_side[7] - solved.station_side[7]) <= within &&
+               std::abs(reported.station_half[7] - solved.station_half[7]) <= within;
+    };
+    for (int frame = 0; frame < 180; ++frame)
+        ship::FollowWaterline(reported, solved, kFrame);
+    CHECK(same(0.01f));
+    reported = {};
+    ship::FollowWaterline(reported, solved, std::numeric_limits<float>::infinity());
+    CHECK(same(0.0001f));
 }

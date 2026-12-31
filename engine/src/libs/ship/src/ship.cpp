@@ -6,6 +6,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 #include <fmt/format.h>
@@ -1231,9 +1232,9 @@ void SHIP::AddWaveSource(float fDeltaTime)
     source.identity = GetId();
     source.position = vWorld;
     source.forward = {vForward.x, vForward.y};
-    // The waterline traced from the hull (draft, heel and pitch), solved against the sea at 10 Hz of game time and
-    // kept between: it is relative to the ship (along, to the side), and the heel and the swell under the hull change
-    // it slowly. Without a profile (logged once per model by HullProfile::Get) the hull's bounding box, as an
+    // The waterline traced from the hull (draft, heel and pitch), solved against the sea at 10 Hz of game time; the
+    // reported one follows it every frame (FollowWaterline), the first after none as it is. It is relative to the
+    // ship (along, to the side), and the heel and the swell under the hull change it slowly. Without a profile (logged once per model by HullProfile::Get) the hull's bounding box, as an
     // ellipse around the model's origin.
     MODEL *pModel = GetModel();
     NODE *pNode = pModel ? pModel->GetNode(0) : nullptr;
@@ -1241,8 +1242,12 @@ void SHIP::AddWaveSource(float fDeltaTime)
     if (hullProfile_ && pNode && (fWaterlineAge >= 0.1f || !bWaterlineValid))
     {
         fWaterlineAge = 0.0f;
-        const auto waterline = storm::ship::HullWaterline(*hullProfile_, pNode->glob_mtx, vWorld, vForward, *pSea, source);
+        const bool bFollows = bWaterlineValid;
+        const auto waterline =
+            storm::ship::HullWaterline(*hullProfile_, pNode->glob_mtx, vWorld, vForward, *pSea, solvedWaterline_);
         bWaterlineValid = waterline == storm::ship::Waterline::Found;
+        if (!bFollows)
+            storm::ship::FollowWaterline(source, solvedWaterline_, std::numeric_limits<float>::infinity());
         if (waterline == storm::ship::Waterline::NonFinite && !bWaterlineNonFiniteLogged)
         {
             bWaterlineNonFiniteLogged = true;
@@ -1258,6 +1263,7 @@ void SHIP::AddWaveSource(float fDeltaTime)
     {
         if (!bWaterlineValid)
             return; // out of the water: no waterline, no waves
+        storm::ship::FollowWaterline(source, solvedWaterline_, fDeltaTime);
     }
     else
     {

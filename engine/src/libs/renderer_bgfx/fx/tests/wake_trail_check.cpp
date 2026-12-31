@@ -57,9 +57,6 @@ struct Sailing
     WakeTrails trails;
     double now = 0.0, x = 0.0, z = 0.0;
     float speed = 0.0f, heading = 0.0f, turn = 0.0f; // m/s, radians, radians a second
-    // The waterline as the game reports it: solved every tenth of a second, the stem and the beam moving with the
-    // hull's pitch and heel by up to `pitch` metres.
-    float pitch = 0.0f;
     // One frame of `dt` game seconds.
     void Frame(float dt, bool reported = true)
     {
@@ -69,15 +66,7 @@ struct Sailing
         z += speed * std::cos(heading) * dt;
         std::vector<WaveSource> sources;
         if (reported)
-        {
-            WaveSource hull = Hull(x, z, speed, 7, heading);
-            const float solved = std::floor(static_cast<float>(now) * 10.0f);
-            hull.stem += pitch * std::sin(1.7f * solved);
-            hull.stern -= 0.5f * pitch * std::sin(2.3f * solved);
-            for (float &half : hull.station_half)
-                half += 0.3f * pitch * std::sin(1.1f * solved);
-            sources.push_back(hull);
-        }
+            sources.push_back(Hull(x, z, speed, 7, heading));
         trails.Update(sources, now, false);
     }
     std::vector<WakeVertex> Ribbon(double centre_z) const
@@ -315,15 +304,15 @@ int main()
 
     // The foam's front follows the hull continuously. The foam at points fixed in the water, ahead of the stem,
     // beside the bow and astern of the band, never changes in one frame by more than the hull's movement in that
-    // frame allows (a band that begins at an edge, or whose ends follow the waterline as the game solves it, ten
-    // times a second, makes the foam appear in steps): at any frame time, time scale and speed, and in a turn.
+    // frame allows (a band that begins at an edge makes the foam appear in steps): at any frame time, time scale and
+    // speed, and in a turn.
     for (const float frame : {1.0f / 30.0f, 1.0f / 60.0f, 1.0f / 120.0f})
         for (const float scale : {1.0f, 2.0f, 8.0f})
             for (const float speed : {2.0f, 6.0f})
                 for (const float turn : {0.0f, 0.2f})
                 {
                     Sailing hull;
-                    hull.speed = speed, hull.turn = turn, hull.pitch = 0.6f;
+                    hull.speed = speed, hull.turn = turn;
                     const float dt = frame * scale;
                     for (int i = 0; i < 40; ++i)
                         hull.Frame(dt);

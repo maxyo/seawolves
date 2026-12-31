@@ -315,8 +315,7 @@ are drawn where it cannot be.
 
 No band begins or ends at an edge: each fades in and out over `kRamp` metres along its length and over metres across,
 more than two texels of the target, so its front moves with the hull and not texel by texel. The waterline the bands
-are drawn around follows the reported one within `kSettle` seconds: the game solves it ten times a second, and drawn
-as reported the ends of the bands moved in those steps with the hull's pitch.
+are drawn around is the ship's, which follows the solved one smoothly (`ship/src/waterline_follow.hpp`).
 
 Both go into one RGBA8 target of `kSize` texels over `kExtent` metres around the camera (R foam, G calm), cleared and
 redrawn every frame and blended as the maximum, so crossing wakes do not add up. It exists only once a hull makes a

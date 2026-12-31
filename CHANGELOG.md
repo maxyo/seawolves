@@ -10,6 +10,7 @@
 - Исправлен возможный вылет при смене качества графики в море.
 - Caribbean Legend: в море появилась кнопка сюжетных действий — выйти на палубу, отплыть на Мартинику, покрасить корабль.
   Раньше на телефоне её не было, и пролог дальше не шёл.
+- Caribbean Legend: волны от носа и кормы корабля больше не прыгают вместе с корпусом.
 
 **English**
 
@@ -19,6 +20,7 @@
 - Fixed a possible crash when the graphics quality is changed at sea.
 - Caribbean Legend: the story's own actions at sea have a button — go on deck, sail to Martinique, paint the ship. The
   phone had none, and the prologue could not go on.
+- Caribbean Legend: the waves at a ship's bow and stern no longer jump with the hull.
 
 ## 1.0.0-beta.1 — 2026-12-28
 

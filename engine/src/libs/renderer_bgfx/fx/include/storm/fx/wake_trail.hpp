@@ -37,7 +37,6 @@ class WakeTrails
     static constexpr float kSternInset = 0.12f;      // the trail starts this share of the waterline ahead of the stern
     static constexpr float kUneven = 0.3f;           // a ribbon reaches this share of its band's soft edge farther out
     static constexpr float kRamp = 2.5f;             // metres over which a band's ends fade in: over two target texels
-    static constexpr float kSettle = 0.3f;           // seconds a hull's waterline takes to follow what is reported
     static constexpr float kGone = 0.5f;             // seconds without a report after which a hull is gone
     static constexpr float kJump = 50.0f;            // metres in one update: a teleport, not sailing
     static constexpr double kPatternTile = 1024.0;   // metres: the period of the foam pattern's coordinates
@@ -54,9 +53,7 @@ class WakeTrails
         double time = 0.0;          // game seconds when it was laid
         float tx = 0.0f, tz = 1.0f; // the track's direction there (unit x, z), fixed when it is laid
     };
-    // A hull as its bands are drawn: where it is now, and its waterline, which follows the reported one within
-    // kSettle seconds (the game solves the waterline ten times a second: drawn as reported, the ends of the bands
-    // would move in those steps as the hull pitches).
+    // A hull as its bands are drawn: where it is now, and its waterline.
     struct Hull
     {
         std::array<double, 2> position{};
@@ -69,7 +66,6 @@ class WakeTrails
     {
         uint64_t identity = 0;
         Hull hull;
-        bool settled = false;     // `hull` holds a waterline
         Point head;               // the stern now
         std::deque<Point> points; // laid track, newest first
         double seen = 0.0;        // game seconds of the hull's last report
@@ -114,21 +110,11 @@ class WakeTrails
                 trail->identity = s.identity;
             }
             Hull &hull = trail->hull;
-            // The waterline settles towards the reported one; the first report, or one after the hull was gone, is
-            // taken as it is.
-            const double since = now - trail->seen;
-            const float k =
-                trail->settled && since <= kGone ? 1.0f - std::exp(-static_cast<float>(since) / kSettle) : 1.0f;
-            const auto settle = [k](float &value, float reported) { value += k * (reported - value); };
-            settle(hull.stern, s.stern);
-            settle(hull.stem, s.stem);
-            settle(hull.half_beam, std::max(s.half_width, 0.5f));
-            for (int i = 0; i < WaveSource::kHullStations; ++i)
-            {
-                settle(hull.station_side[i], s.station_side[i]);
-                settle(hull.station_half[i], s.station_half[i]);
-            }
-            trail->settled = true;
+            hull.stern = s.stern;
+            hull.stem = s.stem;
+            hull.half_beam = std::max(s.half_width, 0.5f);
+            hull.station_side = s.station_side;
+            hull.station_half = s.station_half;
             hull.position = s.position;
             hull.forward = s.forward;
             hull.speed = s.speed;
