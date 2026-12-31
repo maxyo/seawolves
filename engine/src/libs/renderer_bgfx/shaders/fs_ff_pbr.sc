@@ -299,23 +299,19 @@ void main()
     if (u_fxPbr[0].z > 0.5)
     {
 #ifdef FX_FF_LAYER
-        vec3 rma = ffLayerBlend(texture2D(s_fxMaterial, uv), ffLayerShares(weight * u_fxLayer[2].xyz),
+        vec4 rma = ffLayerBlend(texture2D(s_fxMaterial, uv), ffLayerShares(weight * u_fxLayer[2].xyz),
                                 texture2DArray(s_fxLayerMaterial, uvR), texture2DArray(s_fxLayerMaterial, uvG),
-                                texture2DArray(s_fxLayerMaterial, uvB)).rgb;
+                                texture2DArray(s_fxLayerMaterial, uvB));
 #else
-        vec3 rma = texture2D(s_fxMaterial, uv).rgb;
+        vec4 rma = texture2D(s_fxMaterial, uv);
+#endif
+#ifdef FF_PLAIN
+        // One read whichever map is bound, its channels chosen by weight: a branch here becomes a select of texels.
+        rma.rgb = mix(rma.rgb, vec3(rma.b, rma.a, packedOcclusion), step(1.5, u_fxPbr[0].z));
 #endif
         roughness = rma.r;
         metal = rma.g;
         occlusion = rma.b;
-#ifdef FF_PLAIN
-        if (u_fxPbr[0].z > 1.5)
-        {
-            roughness = rma.b;
-            metal = texture2D(s_fxMaterial, uv).a;
-            occlusion = packedOcclusion;
-        }
-#endif
     }
     if (u_fxPbr[2].y > 0.5)
         occlusion *= v_texcoord1.x;
