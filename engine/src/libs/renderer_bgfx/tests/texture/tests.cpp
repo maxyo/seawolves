@@ -344,6 +344,8 @@ void test_quality()
         {DxtFormat::Bc1, test::Pattern::Mixed, true, true, GpuFormat::Bc1, 25},
         {DxtFormat::Bc3, test::Pattern::Mixed, false, true, GpuFormat::Bc3, 30},
         {DxtFormat::Bc2, test::Pattern::Mixed, false, true, GpuFormat::Bc2, 28},
+        {DxtFormat::Bc7, test::Pattern::Gradient, false, false, GpuFormat::Etc2Rgba8, 29},
+        {DxtFormat::Bc7, test::Pattern::Gradient, false, true, GpuFormat::Bc3, 29},
     };
     for (const Case &tc : cases)
     {
@@ -374,7 +376,7 @@ void test_quality()
         CHECK(ktx.format == bimg_format(format));
         if (!ktx.ok)
             continue;
-        if (tc.bc) // the BC tier uploads the game's top level as it is
+        if (tc.bc && tc.format != DxtFormat::Bc7) // the BC tier uploads the game's top level as it is
             CHECK(memcmp(blob.data.get() + 64 + 4, payload.data(), dxt_level_size(tc.format, 128, 64)) == 0);
         const bool alpha = format != GpuFormat::Etc2Rgb8 && (format != GpuFormat::Bc1 || tc.punch);
         const auto reference =

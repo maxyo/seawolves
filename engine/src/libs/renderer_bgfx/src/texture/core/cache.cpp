@@ -105,7 +105,7 @@ Blob transcode_to_ktx(const Layout &layout, const uint8_t *payload, GpuFormat fo
     const size_t face_payload = dxt_payload_size(layout) / layout.faces;
     const uint32_t aw0 = blocks_x(layout.width) * 4, ah0 = blocks_x(layout.height) * 4;
     std::vector<uint8_t> blocks(size_t(aw0) * ah0 * 4), top(size_t(layout.width) * layout.height * 4), aligned;
-    const bool bc = !is_etc2(format);
+    const bool kept = same_blocks(layout.format, format);
     for (uint32_t face = 0; face < layout.faces; ++face)
     {
         const uint8_t *source = payload + face * face_payload;
@@ -128,7 +128,7 @@ Blob transcode_to_ktx(const Layout &layout, const uint8_t *payload, GpuFormat fo
             const uint32_t w = out.level_width(level), h = out.level_height(level);
             const size_t face_bytes = gpu_level_size(format, w, h);
             uint8_t *destination = encoded.data() + level_offset[level] + face * face_bytes;
-            if (level == 0 && bc)
+            if (level == 0 && kept)
             {
                 memcpy(destination, source, face_bytes); // the game's own top level
                 continue;

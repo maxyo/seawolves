@@ -155,6 +155,15 @@ void TexStore::unlock(uint32_t face, uint32_t level)
     any_dirty = true;
 }
 
+namespace
+{
+// A block format's texels as they are.
+bgfx::TextureFormat::Enum bc_format(D3DFORMAT format)
+{
+    return static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(format)).format);
+}
+} // namespace
+
 void TexStore::create_gpu()
 {
     const FormatInfo info = format_info(format);
@@ -169,9 +178,7 @@ void TexStore::create_gpu()
     }
     else if (info.block_bytes && !render_target)
     {
-        gpu_format = info.block_bytes == 8                              ? bgfx::TextureFormat::BC1
-                     : (format == D3DFMT_DXT2 || format == D3DFMT_DXT3) ? bgfx::TextureFormat::BC2
-                                                                        : bgfx::TextureFormat::BC3;
+        gpu_format = bc_format(format);
         gpu_compressed = true;
     }
     else if (raw_float(format) && !render_target)
@@ -210,19 +217,13 @@ void TexStore::create_gpu()
 
 namespace
 {
-bgfx::TextureFormat::Enum bc_format(D3DFORMAT format)
-{
-    return format_info(format).block_bytes == 8               ? bgfx::TextureFormat::BC1
-           : (format == D3DFMT_DXT2 || format == D3DFMT_DXT3) ? bgfx::TextureFormat::BC2
-                                                              : bgfx::TextureFormat::BC3;
-}
-
 texture::Layout layout_of(const TexStore &store)
 {
     const bgfx::TextureFormat::Enum bc = bc_format(store.format);
     texture::Layout layout;
     layout.format = bc == bgfx::TextureFormat::BC1   ? texture::DxtFormat::Bc1
                     : bc == bgfx::TextureFormat::BC2 ? texture::DxtFormat::Bc2
+                    : bc == bgfx::TextureFormat::BC7 ? texture::DxtFormat::Bc7
                                                      : texture::DxtFormat::Bc3;
     layout.width = store.width;
     layout.height = store.height;
@@ -613,9 +614,11 @@ bool TexStore::create_transcoded(bool bc)
         const uint32_t internal_format = blob->data[28] | blob->data[29] << 8;
         handle = bgfx::createTexture(
             counted_texture_upload(ref_blob(std::make_shared<const texture::Blob>(std::move(*blob)))));
-        gpu_format = internal_format == 0x9274   ? bgfx::TextureFormat::ETC2
-                     : internal_format == 0x9278 ? bgfx::TextureFormat::ETC2A
-                                                 : bc_format(format); // the BC tier keeps the DXT format
+        gpu_format =
+            internal_format == 0x9274 ? bgfx::TextureFormat::ETC2
+            : internal_format == 0x9278
+                ? bgfx::TextureFormat::ETC2A
+                : bgfx_format(texture::choose_gpu_format(layout_of(*this).format, nullptr, 0, true)); // the BC tier's
         gpu_compressed = true;
         transcoded = bgfx::isValid(handle);
         full_chain = transcoded;

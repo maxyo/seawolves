@@ -1,4 +1,4 @@
-// Synthetic test images and a minimal BC1/BC3 encoder (tests and benchmark only).
+// Synthetic test images and a minimal BC1/BC3/BC7 encoder (tests and benchmark only).
 #pragma once
 
 #include "formats.hpp"
@@ -133,7 +133,45 @@ inline void encode_bc3_alpha(const uint8_t *texels, uint8_t *out)
         out[2 + i] = uint8_t(bits >> (8 * i));
 }
 
-// Encodes one level of an RGBA image (any size; edges replicated) to BC1 or BC3.
+// A BC7 block of mode 6 (one subset, RGBA endpoints of 7 bits and a shared low bit, 4-bit indices): the ends are
+// texels 0 and 15, each texel takes the nearest of the sixteen steps between them.
+inline void encode_bc7_block(const uint8_t *texels, uint8_t *out)
+{
+    memset(out, 0, 16);
+    uint32_t at = 0;
+    const auto put = [&](uint32_t value, uint32_t bits) {
+        for (uint32_t i = 0; i < bits; ++i, ++at)
+            out[at / 8] = uint8_t(out[at / 8] | (value >> i & 1u) << (at % 8));
+    };
+    static constexpr int kWeights[16] = {0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64};
+    const uint8_t *ends[2] = {texels, texels + 60};
+    put(1u << 6, 7);
+    for (int c = 0; c < 4; ++c)
+        for (const uint8_t *end : ends)
+            put(end[c] >> 1, 7);
+    put(1, 1); // the ends' low bits
+    put(1, 1);
+    for (int t = 0; t < 16; ++t)
+    {
+        uint32_t best = 0;
+        int best_error = 1 << 30;
+        for (uint32_t k = 0; k < (t == 0 ? 8u : 16u); ++k) // the first index has no top bit
+        {
+            int error = 0;
+            for (int c = 0; c < 4; ++c)
+            {
+                const int lo = ends[0][c] | 1, hi = ends[1][c] | 1;
+                const int d = ((64 - kWeights[k]) * lo + kWeights[k] * hi + 32) / 64 - texels[t * 4 + c];
+                error += d * d;
+            }
+            if (error < best_error)
+                best_error = error, best = k;
+        }
+        put(best, t == 0 ? 3 : 4);
+    }
+}
+
+// Encodes one level of an RGBA image (any size; edges replicated) to BC1, BC3 or BC7.
 inline std::vector<uint8_t> encode_dxt(DxtFormat format, const uint8_t *rgba, uint32_t w, uint32_t h,
                                        bool punch = false)
 {
@@ -152,6 +190,11 @@ inline std::vector<uint8_t> encode_dxt(DxtFormat format, const uint8_t *rgba, ui
             {
                 encode_bc3_alpha(texels, dst);
                 encode_bc1_block(texels, dst + 8, false);
+                dst += 16;
+            }
+            else if (format == DxtFormat::Bc7)
+            {
+                encode_bc7_block(texels, dst);
                 dst += 16;
             }
             else

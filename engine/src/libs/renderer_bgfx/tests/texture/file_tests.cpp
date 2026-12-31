@@ -2,6 +2,7 @@
 // --corpus: every DDS and TXX file of the installed game in $STORM_GAME_DIR (77, not run, without it); a damaged file
 // fails, a variant the renderer does not read is listed; every texture name resolves to the file the name rule gives.
 #include "texture_file.hpp"
+#include "synthetic.hpp"
 #include "../check.hpp"
 
 #include <algorithm>
@@ -174,6 +175,24 @@ void test_dds_bc4()
         red &= rgba[i * 4] == expected && rgba[i * 4 + 1] == 0 && rgba[i * 4 + 2] == 0 && rgba[i * 4 + 3] == 255;
     }
     CHECK(red);
+}
+
+// BC7 under its DXGI codes (UNORM 98, UNORM_SRGB 99): blocks of 16 bytes with colour and alpha.
+void test_dds_bc7()
+{
+    TextureFile file;
+    CHECK(!ParseDdsTexture(make_dds({.fourcc = "DX10", .dxgi = 99, .block_bytes = 16}), file) &&
+          file.layout.format == DxtFormat::Bc7);
+    std::vector<uint8_t> bytes = make_dds({.width = 4, .height = 4, .fourcc = "DX10", .dxgi = 98, .block_bytes = 16});
+    uint8_t texels[64], rgba[64];
+    for (int i = 0; i < 64; i += 4)
+        texels[i] = 201, texels[i + 1] = 101, texels[i + 2] = 51, texels[i + 3] = 151;
+    test::encode_bc7_block(texels, bytes.data() + 148);
+    const bool parsed = !ParseDdsTexture(bytes, file);
+    CHECK(parsed);
+    CHECK(parsed && file.layout.format == DxtFormat::Bc7 && file.level(0, 0).size() == 16);
+    CHECK(parsed && decode_rgba8(dxt_d3d_format(file.layout.format), file.level(0, 0).data(), 4, 4, rgba));
+    CHECK(parsed && std::memcmp(rgba, texels, sizeof(texels)) == 0);
 }
 
 void test_dds_refused()
@@ -404,6 +423,7 @@ int main(int argc, char **argv)
     test_container();
     test_dds();
     test_dds_bc4();
+    test_dds_bc7();
     test_dds_refused();
     test_txx();
     test_decode();

@@ -4,6 +4,7 @@
 // converts with bimg) into an A8R8G8B8 and an R5G6B5 surface. The picture must be the texels as texture::decode_rgba8
 // reads them: the D3D bytes uploaded natively (or converted by bgfx where the GPU lacks the format), the X formats with
 // alpha 1. Then the texture is locked and rewritten (the shim's update path) and must show the new texels.
+// BC7 is also drawn from its copy in BC3 or ETC2, which every GPU of the tier samples.
 // The float formats (the bone palettes, the sea's field and slopes) are made on the GPU in the format the table names
 // and their texels, values in 0..1, must read back as they are in the channels the format has.
 // --bc4-r8: only BC4, with texture_compression=etc2, where the shim decodes it to R8 as on GPUs without BC4.
@@ -51,6 +52,17 @@ std::vector<uint8_t> pattern(D3DFORMAT format, uint32_t seed)
             if (bytes[block] | bytes[block + 1] << 8 <= (bytes[block + 2] | bytes[block + 3] << 8))
                 std::swap(bytes[block], bytes[block + 2]), std::swap(bytes[block + 1], bytes[block + 3]),
                     bytes[block] |= 1;
+    // One colour a block (mode 6, both ends of 7 bits the same, their low bits 1), which its BC3 or ETC2 copy keeps.
+    if (format == D3DFMT_BC7)
+        for (size_t block = 0; block + 16 <= bytes.size(); block += 16)
+        {
+            uint64_t ends = uint64_t(1) << 6 | uint64_t(1) << 63;
+            for (int c = 0; c < 4; ++c)
+                ends |= uint64_t(bytes[block + c] & 127u) * (1u | 1u << 7) << (7 + 14 * c);
+            const uint64_t rest = 1;
+            std::memcpy(&bytes[block], &ends, 8);
+            std::memcpy(&bytes[block + 8], &rest, 8);
+        }
     return bytes;
 }
 
@@ -165,8 +177,10 @@ bool compare(const char *name, D3DFORMAT format, uint32_t seed, const std::vecto
     // 1/255: a GPU may round an 8-bit value through its float pipeline differently by one step. A hardware block
     // decoder interpolates DXT's two in-between colours its own way (NVIDIA: up to 4/255 from the reference; the
     // software rasterisers of CI decode exactly).
-    const uint32_t tolerance =
-        format == D3DFMT_DXT1 || format == D3DFMT_DXT3 || format == D3DFMT_DXT5 || format == D3DFMT_ATI1 ? 5 : 1;
+    const uint32_t tolerance = format == D3DFMT_DXT1 || format == D3DFMT_DXT3 || format == D3DFMT_DXT5 ||
+                                       format == D3DFMT_ATI1 || format == D3DFMT_BC7
+                                   ? 5
+                                   : 1;
     const bool ok = worst <= tolerance && worst565 == 0;
     std::printf("%s %s: worst channel difference %u/255, R5G6B5 readback %s\n", ok ? "PASS" : "FAIL", name, worst,
                 worst565 ? "differs" : "equal");
@@ -262,7 +276,7 @@ int main(int argc, char **argv)
                 const char *name;
             } formats[] = {{D3DFMT_A8R8G8B8, "A8R8G8B8"}, {D3DFMT_X8R8G8B8, "X8R8G8B8"}, {D3DFMT_R5G6B5, "R5G6B5"},
                            {D3DFMT_A1R5G5B5, "A1R5G5B5"}, {D3DFMT_A4R4G4B4, "A4R4G4B4"}, {D3DFMT_A8B8G8R8, "A8B8G8R8"},
-                           {D3DFMT_DXT1, "DXT1"},         {D3DFMT_ATI1, "BC4"}};
+                           {D3DFMT_DXT1, "DXT1"},         {D3DFMT_ATI1, "BC4"},          {D3DFMT_BC7, "BC7"}};
             for (const auto &f : formats)
             {
                 if (bc4_r8 && f.format != D3DFMT_ATI1)
@@ -280,6 +294,19 @@ int main(int argc, char **argv)
                 {
                     std::printf("FAIL: BC4 with texture_compression=etc2 is not decoded to R8\n");
                     ok = false;
+                }
+                if (f.format == D3DFMT_BC7) // drawn as it is until its copy in the GPU tier's format is made
+                {
+                    shim::store_of(texture)->settle();
+                    harness.draw(texture, bgra, rgb565);
+                    ok &= compare("BC7 transcoded", f.format, 1, bgra, rgb565);
+                    if (const auto made = shim::store_of(texture)->gpu_format;
+                        made != bgfx::TextureFormat::BC3 && made != bgfx::TextureFormat::ETC2A)
+                    {
+                        std::printf("FAIL: BC7 is transcoded to %s, not to BC3 or ETC2\n",
+                                    bimg::getName(bimg::TextureFormat::Enum(made)));
+                        ok = false;
+                    }
                 }
                 // block formats drop their CPU copy once uploaded: a new lock recreates them, not updates
                 if (!bimg::isCompressed(texture::d3d_format(static_cast<uint32_t>(f.format)).format))

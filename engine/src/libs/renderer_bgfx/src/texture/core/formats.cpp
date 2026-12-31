@@ -38,6 +38,8 @@ uint32_t dxt_d3d_format(DxtFormat format)
         return 0x35545844;
     case DxtFormat::Bc4:
         return 0x31495441;
+    case DxtFormat::Bc7:
+        return 0x20374342;
     }
     return 0;
 }
@@ -70,12 +72,15 @@ bool bc1_has_transparency(const uint8_t *data, size_t size)
 void decode_level(DxtFormat format, const uint8_t *src, uint32_t width, uint32_t height, uint8_t *rgba)
 {
     const uint32_t aligned_width = blocks_x(width) * 4, aligned_height = blocks_x(height) * 4;
-    bimg::TextureFormat::Enum source = bimg::TextureFormat::BC1;
-    if (format == DxtFormat::Bc2)
-        source = bimg::TextureFormat::BC2;
-    else if (format == DxtFormat::Bc3)
-        source = bimg::TextureFormat::BC3;
-    bimg::imageDecodeToRgba8(&allocator, rgba, src, aligned_width, aligned_height, aligned_width * 4, source);
+    bimg::imageDecodeToRgba8(&allocator, rgba, src, aligned_width, aligned_height, aligned_width * 4,
+                             d3d_format(dxt_d3d_format(format)).format);
+}
+
+bool same_blocks(DxtFormat source, GpuFormat format)
+{
+    return (source == DxtFormat::Bc1 && format == GpuFormat::Bc1) ||
+           (source == DxtFormat::Bc2 && format == GpuFormat::Bc2) ||
+           (source == DxtFormat::Bc3 && format == GpuFormat::Bc3);
 }
 
 GpuFormat choose_gpu_format(DxtFormat format, const uint8_t *payload, size_t size, bool bc)
@@ -119,6 +124,8 @@ D3dFormat d3d_format(uint32_t d3d)
         return {bimg::TextureFormat::BC3, false};
     case 0x31495441: // 'ATI1'
         return {bimg::TextureFormat::BC4, false};
+    case 0x20374342: // 'BC7 '
+        return {bimg::TextureFormat::BC7, false};
     }
     return {};
 }

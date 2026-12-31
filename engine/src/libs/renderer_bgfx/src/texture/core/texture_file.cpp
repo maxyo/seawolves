@@ -301,9 +301,12 @@ std::optional<TextureFileProblem> ParseDdsTexture(std::vector<uint8_t> bytes, Te
     case bimg::TextureFormat::BC4:
         file.layout.format = DxtFormat::Bc4;
         break;
+    case bimg::TextureFormat::BC7:
+        file.layout.format = DxtFormat::Bc7;
+        break;
     default:
         return TextureFileProblem{
-            std::format("format {}: only BC1, BC2, BC3 and BC4 are read", bimg::getName(image.m_format)), true};
+            std::format("format {}: only BC1, BC2, BC3, BC4 and BC7 are read", bimg::getName(image.m_format)), true};
     }
     file.layout.width = image.m_width;
     file.layout.height = image.m_height;

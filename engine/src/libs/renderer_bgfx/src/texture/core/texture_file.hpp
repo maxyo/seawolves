@@ -1,6 +1,6 @@
 // Texture files beside the game's .tx, told apart by their first bytes: DirectDraw Surface (parsed by bimg) and TXX
 // (a "TXX 1.0 " header and a BC mip chain). Their BC1-3 blocks reach the renderer as D3D DXT1/3/5 levels, the same
-// upload, transcode and cache as .tx textures; BC4 blocks as D3D ATI1 levels.
+// upload, transcode and cache as .tx textures, and so do BC7 blocks (D3DFMT_BC7); BC4 blocks as D3D ATI1 levels.
 #pragma once
 
 #include "formats.hpp"

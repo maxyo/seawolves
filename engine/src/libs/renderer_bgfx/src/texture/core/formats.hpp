@@ -18,19 +18,20 @@ enum class DxtFormat : uint8_t
     Bc2 = 2, // DXT2/DXT3
     Bc3 = 3, // DXT4/DXT5
     Bc4 = 4, // ATI1: one channel, sampled in .r; never transcoded (the shim uploads it as it is or as R8)
+    Bc7 = 5, // BC7: drawn from its chain in Bc3 or ETC2, as OpenGL ES 3.0 has no BC7
 };
-// The D3DFORMAT code of a block format ('DXT1', 'DXT3', 'DXT5', 'ATI1').
+// The D3DFORMAT code of a block format ('DXT1', 'DXT3', 'DXT5', 'ATI1', 'BC7 ').
 uint32_t dxt_d3d_format(DxtFormat format);
 
 // What the transcode workers make of a DXT texture (service.hpp): its mip chain rebuilt from the top level
-// (mips.hpp), encoded for the GPU's tier: ETC2, or the DXT format it came in on GPUs with S3TC.
+// (mips.hpp), encoded for the GPU's tier: ETC2, or on GPUs with S3TC the DXT format it came in (BC7: Bc3).
 enum class GpuFormat : uint8_t
 {
     Etc2Rgb8 = 1,  // ETC2 RGB8
     Etc2Rgba8 = 2, // ETC2 RGBA8 (EAC alpha)
     Bc1 = 3,       // DXT1 (transparent texels, if any: punch-through, cut at kCutoutReference)
     Bc2 = 4,       // DXT3
-    Bc3 = 5,       // DXT5
+    Bc3 = 5,       // DXT5, or BC7 encoded again
 };
 inline bool is_etc2(GpuFormat format)
 {
@@ -95,8 +96,10 @@ bool bc1_has_transparency(const uint8_t *data, size_t size);
 void decode_level(DxtFormat format, const uint8_t *src, uint32_t width, uint32_t height, uint8_t *rgba);
 
 // The format for a DXT payload on the ETC2 tier (`bc` false: punch-through BC1 needs alpha and bimg has no RGB8A1
-// encoder, so such textures go to RGBA8/EAC) or the BC tier (`bc` true: the DXT format it came in).
+// encoder, so such textures go to RGBA8/EAC) or the BC tier (`bc` true: the DXT format it came in, Bc3 for BC7).
 GpuFormat choose_gpu_format(DxtFormat format, const uint8_t *payload, size_t size, bool bc);
+// Whether a level of `source` is already one of `format`, byte for byte.
+bool same_blocks(DxtFormat source, GpuFormat format);
 
 enum class EacFormat : uint8_t
 {
