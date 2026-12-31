@@ -198,6 +198,16 @@ TEST_CASE("another mesh or other weights are refused")
     CHECK_FALSE(PaintMesh(mesh).problem.empty());
 }
 
+TEST_CASE("an object without triangles is painted as nothing")
+{
+    const Ground ground = PaintMesh({}); // Caribbean Legend's Islamona has a stone emptied in its model
+    CHECK(ground.problem == "");
+    CHECK(ground.parts.empty());
+    Mesh broken = Hill(4);
+    broken.triangles[0] = uint16_t(broken.vertices.size());
+    CHECK_FALSE(PaintMesh(broken).problem.empty());
+}
+
 TEST_CASE("a road is cut into the ground without a crack")
 {
     const Mesh mesh = Hill(20);

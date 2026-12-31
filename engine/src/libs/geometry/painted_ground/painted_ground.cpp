@@ -386,10 +386,11 @@ std::string Signature(std::span<const Vertex> vertices, std::span<const uint16_t
 Ground Paint(const Input &input)
 {
     Ground out;
-    if (input.triangles.empty() ||
-        std::ranges::any_of(input.triangles, [&](uint16_t i) { return i >= input.vertices.size(); }))
+    if (input.triangles.empty())
+        return out; // nothing to draw, painted or not
+    if (std::ranges::any_of(input.triangles, [&](uint16_t i) { return i >= input.vertices.size(); }))
     {
-        out.problem = "it has no triangles or one names a vertex it does not have";
+        out.problem = "one of its triangles names a vertex it does not have";
         return out;
     }
     if (Signature(input.vertices, input.triangles) != input.surface->signature)
