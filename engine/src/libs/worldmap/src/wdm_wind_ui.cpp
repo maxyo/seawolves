@@ -434,9 +434,13 @@ void WdmWindUI::LRender(VRenderer *rs)
         data = core.Event("WorldMap_GetRum");
         if (data)
         {
+            const bool first = !rum;
             rum = static_cast<int32_t>(data->GetFloat() + 0.5f);
             if (rum < 0)
                 rum = 0;
+            // The food and the rum share the line: laid out before the scripts answered, the food had it alone.
+            if (first)
+                SetAttributes(wdmObjects->wm->AttributesPointer);
         }
         if (morale < -1.0f)
             morale = -1.0f;
