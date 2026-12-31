@@ -298,6 +298,9 @@ class Service final : public GEOM_SERVICE
     {
         return {};
     }
+    void DeclareOcclusionAlpha(GEOS::ID) override
+    {
+    }
     void DeclareEmissionMap(GEOS::ID) override
     {
     }

@@ -16,8 +16,8 @@ SAMPLER2D(s_clipStage1, 5);            // its stage 1 (second texture coordinate
 // [0] the tiling of the base and of the layers r, g, b over the first texture coordinates (1 for a plain ground)
 // [1] xyz 1 = layer r, g, b has its colour; w 1 = a layered ground
 // [2] the colour's coordinates: uv * xy + zw (an atlas region)
-// [3] x the alpha reference of stage 0 (0: no cut), y the roughness without a map, z 1 = the rma map is bound, w 1 / the
-//     clip's height range
+// [3] x the alpha reference of stage 0 (0: no cut), y the roughness without a map, z 1 = the rma map is bound, 2 = a packed
+//     normal map in its place (fs_ff_pbr.sc u_fxPbr[0].z), w 1 / the clip's height range
 // [4] xyz 1 = layer r, g, b has its rma map (0 without the base's: as the material programs)
 // [5] x 1 = stage 1 is its baked light (FF_STAGE1_FACTOR), y 1 = the second coordinates' u is its occlusion
 uniform vec4 u_fxClip[6];
@@ -31,6 +31,8 @@ void main()
         discard;
     vec3 colour = fxSrgbDecode(texel.rgb);
     vec3 rma = u_fxClip[3].z > 0.5 ? texture2D(s_clipMaterial, uv).rgb : vec3(u_fxClip[3].y, 0.0, 1.0);
+    if (u_fxClip[3].z > 1.5)
+        rma = vec3(texture2D(s_clipMaterial, uv).ba, texel.a);
     if (u_fxClip[1].w > 0.5)
     {
         vec3 weight = texture2D(s_clipMask, v_texcoord0.zw).rgb;

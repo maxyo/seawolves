@@ -151,9 +151,9 @@ bgfx::ProgramHandle TerrainClip::draw_ground(shim::Device &device, const ShadowC
     u[12] = caster.material.cut > 0.0f && caster.material.stage[0] > 0.5f ? caster.material.cut : 0.0f;
     u[13] = surface.roughness;
     u[15] = 1.0f / kRange;
-    shim::TexStore *rma = shim::store_of(surface.rma);
+    shim::TexStore *rma = shim::store_of(surface.packed_normal ? surface.normal : surface.rma);
     const bool has_rma = ready(rma);
-    u[14] = has_rma ? 1.0f : 0.0f;
+    u[14] = !has_rma ? 0.0f : surface.packed_normal ? 2.0f : 1.0f;
     if (has_rma)
         bgfx::setTexture(4, s_material_, rma->handle, device.sampler_flags(0, *rma));
     // The ground's stage 1 and vertex occlusion as the material programs take them (Lighting::prepare_pbr).

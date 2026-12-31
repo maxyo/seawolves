@@ -89,7 +89,10 @@ struct ModelMaterial
     bool shore_wetness = false;      // wetted by the sea where it reaches
     bool characters_wetness = false; // a character's: wet up to where it waded
     std::string rma_texture, normal_texture,
-        emission_texture;       // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
+        emission_texture; // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
+    // "material_packing": "aa_nrm": no rma map; the normal map holds the normal's x, y in R, G, the roughness in B and
+    // the metal in A, the colour texture's alpha the occlusion (the material is opaque).
+    bool packed_normal = false;
     std::string albedo_texture; // in place of the model's own colour texture (an atlas, with uv_region)
     // "uv_region": {"from": [u0, v0, u1, v1], "to": [...]}: the colour texture's coordinates map the rectangle `from`
     // onto `to`, as uv * xy + zw; the normal and rma maps keep the model's coordinates.

@@ -659,6 +659,9 @@ void GEOM::LoadSurfaces(const char *fname)
         srv.DeclareEmissionMap(surface.emission);
         if (!entry.albedo_texture.empty())
             surface.albedo = texture(entry.albedo_texture, false);
+        surface.packed_normal = entry.packed_normal && surface.normal >= 0;
+        if (surface.packed_normal)
+            srv.DeclareOcclusionAlpha(surface.albedo >= 0 ? surface.albedo : m.texture[0]);
         surface.albedo_uv = entry.albedo_uv.value_or(surface.albedo_uv);
         surface.roughness = entry.roughness.value_or(1.0f);
         surface.metallic = entry.metallic.value_or(0.0f);

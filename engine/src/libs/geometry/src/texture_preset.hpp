@@ -22,7 +22,10 @@ inline bool ApplyTexturePreset(const storm::scene_data::PresetMaterial &look, GE
     if (look.albedo_uv)
         surface.albedo_uv = *look.albedo_uv;
     if (look.rma_texture)
+    {
         surface.rma = texture(*look.rma_texture, true);
+        surface.packed_normal = false;
+    }
     if (look.normal_texture)
         surface.normal = texture(*look.normal_texture, true);
     if (!look.ao_texture)

@@ -1210,6 +1210,15 @@ void DeclareEmissionMap(storm::shim::BaseTexture *texture)
         store->emission = effects::texture_level(*store, kLevel);
 }
 
+void DeclareOcclusionAlpha(storm::shim::BaseTexture *texture)
+{
+    if (shim::TexStore *store = shim::store_of(texture))
+    {
+        store->cutout.reset();
+        store->opaque = true;
+    }
+}
+
 bool MeasureHaloSurface(storm::shim::BaseTexture *texture, std::span<const fx::HaloTriangle> triangles,
                         std::optional<fx::HaloSurface> &surface)
 {

@@ -6,7 +6,7 @@
 //   darker; on «Низкая» (no normal maps) the leaning map draws as the flat one; a game's relief of a sail drawn by the
 //   legacy lit program (render::SetEffectsGameRelief) leans its light likewise;
 //   a smooth material under a sun behind the camera shows a highlight a rough one has not; a metal's highlight takes
-//   its colour; the rma map's roughness, metal and occlusion draw as the same constants;
+//   its colour; the rma map's roughness, metal and occlusion draw as the same constants, and so do a packed material's;
 //   the emission map adds its colour by its strength and the scene's emission factor, without any light;
 //   the second texture coordinates' baked light multiplies each channel as light, five times (Caribbean
 //   Legend's ao_factor), only when set, on a layered material too;
@@ -529,6 +529,31 @@ TEST_CASE("roughness and metal shape the highlight; the rma map is read as its c
     CHECK(dielectric.b > metal.b + 10.0f); // a white highlight on the dielectric
     h.albedo = grey;
     h.to_sun = {0.5f, 0.3f, -1.0f};
+}
+
+TEST_CASE("a packed material reads its roughness, metal and occlusion where they are packed, and is opaque")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    h.to_sun = {0.0f, 0.0f, -1.0f};
+    shim::Texture2D *const grey = h.albedo;
+    // Roughness 0.25, metal 0, occlusion 0.5: apart, and packed (B, A of the normal map, the albedo's alpha).
+    const render::EffectsSurfaceMaterial apart{.normal = h.Texture(0xFF8080FFu, true),
+                                               .rma = h.Texture(0xFF400080u, true)};
+    const Mean expected = h.Render(&apart);
+    const render::EffectsSurfaceMaterial packed{.normal = h.Texture(0x00808040u, true), .packed_normal = true};
+    h.albedo = h.Texture(0x80B4B4B4u);
+    render::DeclareOcclusionAlpha(h.albedo);
+    h.blended = true; // over the black behind: an alpha of the occlusion would halve it
+    const Mean drawn = h.Render(&packed);
+    const render::EffectsSurfaceMaterial metal{.normal = h.Texture(0xFF808040u, true), .packed_normal = true};
+    const Mean as_metal = h.Render(&metal);
+    h.blended = false;
+    h.albedo = grey;
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+    INFO("apart " << expected.luma() << ", packed " << drawn.luma() << ", packed metal " << as_metal.luma());
+    CHECK(std::fabs(drawn.luma() - expected.luma()) < 2.0f);
+    CHECK(std::fabs(as_metal.luma() - expected.luma()) > 5.0f);
 }
 
 TEST_CASE("the emission map adds its colour by its strength and the scene's factor")

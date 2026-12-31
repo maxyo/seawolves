@@ -126,8 +126,8 @@ struct TexStore
     // small size, made when the game file is loaded (effects/texture_pixels.hpp); null for textures without holes.
     // Every pass that draws a material's depth or coverage cuts by it (effects/casters.hpp).
     std::shared_ptr<const fx::AlphaMask> cutout;
-    // Every texel of the game file's levels has alpha 255 (effects/texture_pixels.hpp texture_opaque): an alpha test of
-    // it alone cannot fail. A writing lock clears it.
+    // Every texel of the game file's levels has alpha 255 (effects/texture_pixels.hpp texture_opaque), or its alpha is
+    // no coverage (render::DeclareOcclusionAlpha): an alpha test of it alone cannot fail. A writing lock clears it.
     bool opaque = false;
     // Effects: a character atlas's skin colour, read at its skinned draws (effects/lighting.cpp).
     effects::SkinReference skin;

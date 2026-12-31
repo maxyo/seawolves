@@ -650,6 +650,12 @@ void GEOM_SERVICE_R::DeclareEmissionMap(GEOS::ID texture)
         storm::render::DeclareEmissionMap(RenderService->GetTextureFromID(texture));
 }
 
+void GEOM_SERVICE_R::DeclareOcclusionAlpha(GEOS::ID texture)
+{
+    if (RenderService && texture >= 0)
+        storm::render::DeclareOcclusionAlpha(RenderService->GetTextureFromID(texture));
+}
+
 bool GEOM_SERVICE_R::MeasureHaloSurface(GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles,
                                         std::optional<storm::fx::HaloSurface> &surface)
 {
@@ -790,6 +796,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
     const auto texture = [this](GEOS::ID id) { return id >= 0 ? RenderService->GetTextureFromID(id) : nullptr; };
     surface_ = {.normal = texture(surface->normal),
                 .rma = texture(surface->rma),
+                .packed_normal = surface->packed_normal,
                 .emission = texture(surface->emission),
                 .roughness = surface->roughness,
                 .metallic = surface->metallic,

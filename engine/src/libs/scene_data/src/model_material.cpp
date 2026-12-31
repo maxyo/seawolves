@@ -220,6 +220,17 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.String(value, child, material.rma_texture);
         else if (key == "normal_texture")
             reader.String(value, child, material.normal_texture);
+        else if (key == "material_packing")
+        {
+            // "ah_nra" is a name Caribbean Legend's files use and its engine does not know: it draws such a material
+            // as an ordinary one, and so do we.
+            if (std::string packing; reader.String(value, child, packing))
+            {
+                material.packed_normal = packing == "aa_nrm";
+                if (!material.packed_normal && packing != "ah_nra")
+                    reader.Error(child, "is neither \"aa_nrm\" nor \"ah_nra\"");
+            }
+        }
         else if (key == "albedo_texture")
             reader.String(value, child, material.albedo_texture);
         else if (key == "uv_region")
@@ -262,6 +273,11 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
     });
     if (blends)
         material.terrain_blending = blending;
+    if (material.packed_normal && (material.normal_texture.empty() || !material.rma_texture.empty()))
+    {
+        reader.Error(path, "is packed as \"aa_nrm\", which takes a normal_texture and no rma_texture");
+        material.packed_normal = false;
+    }
 }
 } // namespace
 

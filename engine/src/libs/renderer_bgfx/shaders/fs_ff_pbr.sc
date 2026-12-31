@@ -97,7 +97,8 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 #endif
 #endif
 // [0] x roughness, y metal (the material's, without a map), z 1 = the rma map is bound (s_fxMaterial: R roughness,
-//     G metal, B occlusion), w 1 = stage 1 is the baked light (FF_STAGE1_FACTOR)
+//     G metal, B occlusion), 2 = the normal map in its place (B roughness, A metal; the albedo's alpha is the
+//     occlusion, the material opaque), w 1 = stage 1 is the baked light (FF_STAGE1_FACTOR)
 // [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh, w the normal map's y: 1 along the
 //     texture's v, -1 against it
 // [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
@@ -193,6 +194,9 @@ void main()
         albedo = texture2DBias(s_tex0, albedoUv, u_fxPbr[2].w);
     else
         albedo = texture2D(s_tex0, albedoUv);
+    float packedOcclusion = albedo.a;
+    if (u_fxPbr[0].z > 1.5)
+        albedo.a = 1.0;
     albedo.a *= v_color0.a;
     vec4 stage1 = vec4_splat(1.0);
     if (u_fxPbr[0].w > 0.5)
@@ -303,6 +307,14 @@ void main()
         roughness = rma.r;
         metal = rma.g;
         occlusion = rma.b;
+#ifdef FF_PLAIN
+        if (u_fxPbr[0].z > 1.5)
+        {
+            roughness = rma.b;
+            metal = texture2D(s_fxMaterial, uv).a;
+            occlusion = packedOcclusion;
+        }
+#endif
     }
     if (u_fxPbr[2].y > 0.5)
         occlusion *= v_texcoord1.x;

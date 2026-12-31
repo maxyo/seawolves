@@ -303,6 +303,9 @@ once each.
   fade where they are finer than a pixel. The light is the materials' own. Not drawn: the bottom bent by the water, its
   caustics and the foam where the banks touch it (they need the scene's depth behind the surface). The same key on a
   model whose vertices carry no flow (a textured fall, a fountain) changes nothing: it keeps its textures.
+- Packed maps (a material file's `"material_packing": "aa_nrm"`, `EffectsSurfaceMaterial::packed_normal`): no rma map;
+  the normal map holds the normal's x, y in R, G, the roughness in B and the metal in A, the albedo's alpha the
+  occlusion (`render::DeclareOcclusionAlpha`: no pass cuts or tests by it), and the material is opaque.
 - An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
   stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
   the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.

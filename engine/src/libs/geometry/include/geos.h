@@ -171,6 +171,7 @@ class GEOS
     struct SURFACE
     {
         ID normal = -1, rma = -1, emission = -1;
+        bool packed_normal = false; // no rma map: EffectsSurfaceMaterial::packed_normal
         ID albedo = -1; // in place of the material's own colour texture (stage 0); -1: the material's
         ID occlusion = -1; // in place of the material's second texture (stage 1, with occlusion_uv1); -1: the material's
         std::array<float, 4> albedo_uv{1.0f, 1.0f, 0.0f, 0.0f}; // the colour texture's coordinates: uv * xy + zw
@@ -471,6 +472,8 @@ class GEOM_SERVICE
     // An emission map just made: a lamp's shining surface is measured on it (MeasureHaloSurface; false: its colours
     // cannot be read).
     virtual void DeclareEmissionMap(GEOS::ID texture) = 0;
+    // A colour texture whose alpha is the material's occlusion (render::DeclareOcclusionAlpha).
+    virtual void DeclareOcclusionAlpha(GEOS::ID texture) = 0;
     virtual bool MeasureHaloSurface(GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles,
                                     std::optional<storm::fx::HaloSurface> &surface) = 0;
     // The layers of a layered material from the textures a material file names ([kind albedo, rma, normal][layer r, g,

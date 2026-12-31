@@ -5,10 +5,11 @@
 //   * the lamp atlas of the characters: the plate is drawn as a lit, alpha-tested character;
 //   * the sun cascade: the plate is drawn lit and alpha-tested under a slanting sun.
 // In each the floor behind an opaque square is in shadow and the floor behind a hole next to it is lit; with an opaque
-// texture both are in shadow. A blended plate that writes no depth (glass) casts nothing.
-// The lamp atlases keep what they cast from after the report: the plate with a texture the game releases right after
-// reporting it (the location's still geometry; a ship's still geometry under its lantern, the ship reported by a
-// number) still casts with its holes, and nothing reads the released texture (an ASan build reports a use after free).
+// texture, or one whose alpha is declared a material's occlusion, both are in shadow. A blended plate that writes no
+// depth (glass) casts nothing. The lamp atlases keep what they cast from after the report: the plate with a texture the
+// game releases right after reporting it (the location's still geometry; a ship's still geometry under its lantern, the
+// ship reported by a number) still casts with its holes, and nothing reads the released texture (an ASan build reports
+// a use after free).
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "lamps.hpp"
@@ -271,6 +272,10 @@ int main()
             shim::Texture2D *checker = make_texture(*device, true, "cutout_caster_check\\checker.tga");
             shim::Texture2D *opaque = make_texture(*device, false, "cutout_caster_check\\opaque.tga");
 
+            // The same pixels, but a packed material's colour texture: its alpha is the occlusion.
+            shim::Texture2D *occlusion = make_texture(*device, true, "cutout_caster_check\\occlusion.tga");
+            render::DeclareOcclusionAlpha(occlusion);
+
             // The still geometry: the floor slab, and for the first pass the plate with its texture.
             std::vector<glm::vec3> positions = {{-3.0f, 0.0f, -3.0f}, {3.0f, 0.0f, -3.0f},  {3.0f, 0.0f, 3.0f},
                                                 {-3.0f, 0.0f, 3.0f},  {-1.0f, 1.0f, -1.0f}, {1.0f, 1.0f, -1.0f},
@@ -312,6 +317,8 @@ int main()
                  true, true, Plate::None, checker, {-1.125f, -1.125f}, {-1.125f, -0.375f}, 0},
                 {"lamp, still geometry, opaque",
                  true, true, Plate::None, opaque, {-1.125f, -1.125f}, {-1.125f, -0.375f}, 1},
+                {"lamp, still geometry, occlusion in the alpha",
+                 true, true, Plate::None, occlusion, {-1.125f, -1.125f}, {-1.125f, -0.375f}, 1},
                 {"lamp, still geometry, checkerboard released after the report", true, true, Plate::None, nullptr,
                  {-1.125f, -1.125f}, {-1.125f, -0.375f}, 0, false, true},
                 {"lamp, still geometry, replacement inverse checkerboard released after the report",
@@ -453,6 +460,7 @@ int main()
             harness.render({});
             checker->Release();
             opaque->Release();
+            occlusion->Release();
         }
         device->Release();
     }

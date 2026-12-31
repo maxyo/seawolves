@@ -1631,7 +1631,7 @@ void Lighting::prepare_material(DrawPrep &p)
     const std::optional<PaintedMaps> painted = surface.painted ? MapsOf(*surface.painted) : std::nullopt;
     // A surface with an occlusion of its own (its rma map's, the stage-1 map's, the vertex's, a tree's) does not take
     // the baked volume on top of it.
-    const bool own_occlusion = painted || surface.rma || surface.vertex_occlusion ||
+    const bool own_occlusion = painted || surface.rma || surface.packed_normal || surface.vertex_occlusion ||
                                (surface.occlusion_uv1 && p.device.s.textures[1]) ||
                                (surface.foliage && surface.subsurface);
     const bool takes = p.target && p.target == p.picture;
@@ -1681,7 +1681,7 @@ void Lighting::prepare_material(DrawPrep &p)
     const bool puddle = surface.puddle_mask && surface.puddle_normal && !surface.layers;
     const bool foliage = surface.foliage && surface.subsurface;
     draw.pbr_maps = {normal ? surface.normal : nullptr,
-                     surface.rma,
+                     surface.packed_normal ? surface.normal : surface.rma,
                      foliage ? surface.subsurface : surface.emission,
                      nullptr,
                      puddle ? surface.puddle_mask : nullptr,
@@ -1692,7 +1692,9 @@ void Lighting::prepare_material(DrawPrep &p)
     const float emission = environment_set_ ? environment_.emission : 1.0f;
     draw.pbr_uniform = {surface.roughness,
                         surface.metallic,
-                        surface.rma ? 1.0f : 0.0f,
+                        surface.packed_normal ? 2.0f
+                        : surface.rma         ? 1.0f
+                                              : 0.0f,
                         occlusion ? 1.0f : 0.0f,
                         exposure,
                         surface.emission ? surface.emission_strength * emission : 0.0f,

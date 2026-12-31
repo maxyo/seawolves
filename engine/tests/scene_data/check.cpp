@@ -151,6 +151,27 @@ TEST_CASE("model materials: an atlas colour texture and its region")
     }
 }
 
+TEST_CASE("model materials: maps packed into the normal map")
+{
+    Report report;
+    const ModelSidecar sidecar = ParseModelSidecar(
+        R"({"models": {"wall": {"material_packing": "aa_nrm", "normal_texture": "w_NRM.dds"},
+                       "sand": {"material_packing": "ah_nra", "normal_texture": "s.dds"}, "plain": {}}})",
+        report);
+    REQUIRE((report.ok() && report.unknown_keys.empty()));
+    CHECK(sidecar.models.at("wall").packed_normal);
+    CHECK((!sidecar.models.at("sand").packed_normal && !sidecar.models.at("plain").packed_normal));
+    for (const char *wrong : {R"({"models": {"a": {"material_packing": "nrm", "normal_texture": "w.dds"}}})",
+                              R"({"models": {"a": {"material_packing": "aa_nrm"}}})",
+                              R"({"models": {"a": {"material_packing": "aa_nrm", "normal_texture": "w.dds",
+                                                   "rma_texture": "r.dds"}}})"})
+    {
+        Report errors;
+        CHECK(!ParseModelSidecar(wrong, errors).models.at("a").packed_normal);
+        CHECK(errors.errors.size() == 1);
+    }
+}
+
 TEST_CASE("model materials: the world map's sea")
 {
     Report report;

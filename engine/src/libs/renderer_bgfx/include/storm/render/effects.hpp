@@ -224,9 +224,12 @@ struct EffectsTerrainBlending
 
 struct EffectsSurfaceMaterial
 {
-    shim::BaseTexture *normal = nullptr;     // tangent space: x, y in R, G; y along the texture's v
-    bool normal_y_against_v = false;         // y points against v (maps made for v up)
-    shim::BaseTexture *rma = nullptr;        // R roughness, G metal, B occlusion
+    shim::BaseTexture *normal = nullptr; // tangent space: x, y in R, G; y along the texture's v
+    bool normal_y_against_v = false;     // y points against v (maps made for v up)
+    shim::BaseTexture *rma = nullptr;    // R roughness, G metal, B occlusion
+    // No rma map: the normal map also holds the roughness in B and the metal in A, and the albedo's alpha the
+    // occlusion (DeclareOcclusionAlpha); the material is opaque.
+    bool packed_normal = false;
     shim::BaseTexture *emission = nullptr;   // colour, encoded as the albedo
     float roughness = 1.0f, metallic = 0.0f; // without an rma map
     float emission_strength = 0.0f;          // the emission map's, times the environment's emission
@@ -273,6 +276,9 @@ void DeclareMaterialMap(shim::BaseTexture *texture);
 // A texture the game ships as a material's emission: its colours stay readable for MeasureHaloSurface. Before its
 // first draw, which may drop them.
 void DeclareEmissionMap(shim::BaseTexture *texture);
+// A colour texture whose alpha is the material's occlusion (EffectsSurfaceMaterial::packed_normal): no pass cuts or
+// tests by it.
+void DeclareOcclusionAlpha(shim::BaseTexture *texture);
 // What shines of a lamp of these triangles whose material has the declared emission map `texture`
 // (fx::MeasureHaloSurface). False: the map's colours cannot be read.
 bool MeasureHaloSurface(shim::BaseTexture *texture, std::span<const fx::HaloTriangle> triangles,
