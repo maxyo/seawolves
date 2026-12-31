@@ -1000,15 +1000,27 @@ bool TOKEN::StepBack()
     return true;
 }
 
+static const char *SkipBlanksBack(const char *p, const char *base)
+{
+    while (p > base && (p[-1] == ' ' || p[-1] == '\t'))
+        p--;
+    return p;
+}
+
 // the word before start is 'is' (x is int, x !is aref[]): the type keyword names no variable
 static bool FollowsTypeTest(const char *start, const char *base)
 {
-    const char *p = start;
-    while (p > base && (p[-1] == ' ' || p[-1] == '\t'))
-        p--;
+    const char *p = SkipBlanksBack(start, base);
     const auto word_char = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
     return p - base >= 2 && (p[-2] == 'i' || p[-2] == 'I') && (p[-1] == 's' || p[-1] == 'S') &&
            (p - base == 2 || !word_char(p[-3]));
+}
+
+// x$type: the type names a conversion, so what follows is never a declared name (x$aref : y, x$aref is nullptr)
+static bool FollowsConversion(const char *start, const char *base)
+{
+    const char *p = SkipBlanksBack(start, base);
+    return p > base && p[-1] == '$';
 }
 
 S_TOKEN_TYPE TOKEN::ProcessToken(char *&pointer, bool bKeepData)
@@ -1168,9 +1180,10 @@ S_TOKEN_TYPE TOKEN::ProcessToken(char *&pointer, bool bKeepData)
             bTypeCast = true;
             break;
         }
-        if (*pointer == ')' || *pointer == ';' || *pointer == ',' || *pointer == ']')
+        if (*pointer == ')' || *pointer == ';' || *pointer == ',' || *pointer == ']' ||
+            FollowsConversion(start, ProgramBase))
         {
-            // no name follows (typeid(int), x$aref;): the punctuation stays a token of its own
+            // no name follows (typeid(int), x$aref ...): the punctuation stays a token of its own
             DISCARD_DATABUFFER
             break;
         }
