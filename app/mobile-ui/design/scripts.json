@@ -360,6 +360,7 @@
       "binds": [
         {
           "capability": "sail_emblem",
+          "set": "legacy",
           "interface": "sailsgerald",
           "nodes": [
             ["SCROLL_GERALD", "choice", true], ["EXIT_BTN", "button"],
