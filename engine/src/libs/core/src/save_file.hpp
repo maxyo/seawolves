@@ -26,6 +26,8 @@
 // directory entry is durable, and only then the backup is removed.
 
 #include "file_read.hpp"
+#include "platform/durable_file.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <cstdint>
@@ -41,14 +43,6 @@
 
 #include <zlib.h>
 #include <zstd.h>
-
-#include <fcntl.h>
-#if defined(_WIN32)
-#include <io.h>
-#include <sys/stat.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace storm::save
 {
@@ -434,99 +428,6 @@ inline bool checkFile(const fs::path &path, std::string &error)
 
 namespace detail
 {
-inline std::string lastError(const char *what)
-{
-    return std::string(what) + ": " + std::generic_category().message(errno);
-}
-
-#if defined(_WIN32)
-inline int openNew(const fs::path &path)
-{
-    return ::_wopen(path.c_str(), _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY | _O_NOINHERIT, _S_IREAD | _S_IWRITE);
-}
-inline long long writeSome(int fd, const char *data, size_t size)
-{
-    return ::_write(fd, data, static_cast<unsigned>(std::min<size_t>(size, 1u << 30)));
-}
-inline int flushFile(int fd)
-{
-    return ::_commit(fd); // FlushFileBuffers on the file's handle
-}
-inline int closeFile(int fd)
-{
-    return ::_close(fd);
-}
-#else
-inline int openNew(const fs::path &path)
-{
-    return ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-}
-inline long long writeSome(int fd, const char *data, size_t size)
-{
-    return ::write(fd, data, size);
-}
-inline int flushFile(int fd)
-{
-    return ::fsync(fd);
-}
-inline int closeFile(int fd)
-{
-    return ::close(fd);
-}
-#endif
-
-// Write and flush to stable storage. Returns false with `error` set.
-inline bool writeDurable(const fs::path &path, const char *data, size_t size, std::string &error)
-{
-    const int fd = openNew(path);
-    if (fd < 0)
-    {
-        error = lastError("create temporary save");
-        return false;
-    }
-    bool ok = true;
-    size_t written = 0;
-    while (written < size)
-    {
-        const auto n = writeSome(fd, data + written, size - written);
-        if (n < 0)
-        {
-            if (errno == EINTR)
-                continue;
-            ok = false;
-            error = lastError("write temporary save");
-            break;
-        }
-        written += static_cast<size_t>(n);
-    }
-    if (ok && flushFile(fd) != 0)
-    {
-        ok = false;
-        error = lastError("sync temporary save");
-    }
-    if (closeFile(fd) != 0 && ok)
-    {
-        ok = false;
-        error = lastError("close temporary save");
-    }
-    return ok;
-}
-
-// Make a rename durable. Some filesystems refuse directory fsync; that is not
-// a reason to fail a save whose data is already synced. Windows has no directory
-// flush: NTFS journals the rename itself.
-inline void syncDirectory([[maybe_unused]] const fs::path &directory)
-{
-#if !defined(_WIN32)
-    const int fd = ::open(directory.empty() ? "." : directory.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (fd >= 0)
-    {
-        (void)::fsync(fd);
-        ::close(fd);
-    }
-#endif
-}
-
 inline void removeQuietly(const fs::path &path)
 {
     std::error_code ignored;
@@ -549,7 +450,7 @@ inline bool writeAtomic(const fs::path &target, const Bytes &image,
     const auto backup = withSuffix(target, kBackupSuffix);
     const auto stop = [&](const char *step) { return crash && crash(step); };
 
-    if (!detail::writeDurable(temp, image.data(), image.size(), error))
+    if (!durable::write(temp, {image.data(), image.size()}, error))
     {
         detail::removeQuietly(temp);
         return false;
@@ -603,7 +504,7 @@ inline bool writeAtomic(const fs::path &target, const Bytes &image,
             detail::removeQuietly(backup);
         return false;
     }
-    detail::syncDirectory(target.parent_path());
+    durable::syncDirectory(target.parent_path());
     if (stop("renamed"))
         return false;
 
@@ -611,7 +512,7 @@ inline bool writeAtomic(const fs::path &target, const Bytes &image,
     if (hasBackup)
     {
         detail::removeQuietly(backup);
-        detail::syncDirectory(target.parent_path());
+        durable::syncDirectory(target.parent_path());
     }
     return true;
 }
@@ -639,7 +540,7 @@ inline Source loadWithRecovery(const fs::path &target, Bytes &image, Bytes &raw,
         std::error_code ec;
         fs::rename(backup, target, ec);
         if (!ec)
-            detail::syncDirectory(target.parent_path());
+            durable::syncDirectory(target.parent_path());
         error = "primary save unusable (" + primaryError + "); restored previous version";
         return Source::Backup;
     }

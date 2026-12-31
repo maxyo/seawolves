@@ -719,6 +719,7 @@ storm_script_check(build_cache_patches build_cache_patches/run.py INPUTS ${STORM
 # The archive and torrent libraries build their pinned dependencies (sources and builds stay in build/<name>).
 storm_script_check(archive archive/run.py --build-dir ${work}/archive LABELS native TIMEOUT 1800
     INPUTS ${STORM_ROOT}/android/archive ${STORM_ROOT}/tools/android/pinned_sources.py ${src}/libs/core/src/save_file.hpp
+        ${src}/libs/util/include/platform/durable_file.hpp
         ${STORM_ROOT}/tools/android/app_contract.json ${STORM_ROOT}/cmake/StormAppContract.cmake)
 storm_script_check(torrent torrent/run.py --build-dir ${work}/torrent LABELS native TIMEOUT 1800
     INPUTS ${STORM_ROOT}/android/torrent ${STORM_ROOT}/tools/android/build_torrent.py

@@ -461,7 +461,7 @@ final class AboutScreen {
     }
 
     /**
-     * save_file.hpp syncDirectory: makes the rename durable. Like the engine, a filesystem that refuses a directory
+     * durable_file.hpp syncDirectory: makes the rename durable. Like the engine, a filesystem that refuses a directory
      * fsync does not fail a restore whose file is already synced; it is logged.
      */
     private static void syncDirectory(File directory) {

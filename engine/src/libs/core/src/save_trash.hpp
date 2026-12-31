@@ -225,7 +225,7 @@ class Trash
                     {leftover, Done::Kept, "a complete save that cannot take its name: " + renamed.message()});
                 continue;
             }
-            detail::syncDirectory(directory);
+            durable::syncDirectory(directory);
             done.push_back({leftover, Done::Named, {}});
         }
         return done;

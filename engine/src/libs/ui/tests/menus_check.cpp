@@ -1027,7 +1027,7 @@ static void SaveFailure()
     FakeSurface surface;
     Router router(surface);
     router.SetState("saveFailure", Json{{"record", "SAVE\\player\\Ле Франсуа"},
-                                        {"reason", "write temporary save: No space left on device"},
+                                        {"reason", "write temporary file: No space left on device"},
                                         {"space", true},
                                         {"autosave", false}});
     Expect(surface.alerts.size() == 1 && surface.alerts.front() == "<save.save_failed_space>" && surface.errors.empty(),
@@ -1042,7 +1042,7 @@ static void SaveFailure()
            "another failure names the record");
     // The engine says which record is an autosave; the screen does not read it from the name.
     router.SetState("saveFailure", Json{{"record", "SAVE\\player\\Ле Франсуа"},
-                                        {"reason", "write temporary save: No space left on device"},
+                                        {"reason", "write temporary file: No space left on device"},
                                         {"space", true},
                                         {"autosave", true}});
     Expect(surface.alerts.size() == 3 && surface.alerts.back() == "<save.autosave_failed_space>",
