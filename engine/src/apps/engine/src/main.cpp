@@ -508,22 +508,18 @@ storm::desktop::BaseFolders PlayerFolders()
     return storm::desktop::baseFolders([](const char *name) -> const char * { return std::getenv(name); });
 }
 
-// The player's list of games; a damaged one is set aside, said in the log.
-storm::library::Library Games(const storm::desktop::BaseFolders &base)
-{
-    auto loaded = storm::desktop::loadGames(base);
-    if (!loaded.damaged.empty())
-        spdlog::error("The list of games is damaged: {}", loaded.damaged);
-    return std::move(loaded.library);
-}
-
-// The game folder named on the command line, else the one started last, and the player's folders for it. `remember`:
-// the game joins the player's list as the one started last.
-storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember)
+// The game folder named on the command line, else the one started last, and the player's folders for it.
+storm::storage::Folders DesktopFolders(const CommandLine &command)
 {
     const auto base = PlayerFolders();
-    auto games = Games(base);
-    auto game = command.game.empty() ? games.last : command.game;
+    auto game = command.game;
+    if (game.empty())
+    {
+        auto games = storm::desktop::loadGames(base);
+        if (!games.damaged.empty())
+            throw std::runtime_error("The list of games is damaged: " + games.damaged);
+        game = std::move(games.library.last);
+    }
     if (game.empty())
         throw std::runtime_error("No game folder: name one with --game <the folder of your game>");
     game = std::filesystem::canonical(game);
@@ -540,9 +536,22 @@ storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember
 #else
     folders.layers.gameSettings = storm::layers::directory("game-settings", installed / "game-settings");
 #endif
-    if (remember)
-        storm::desktop::rememberGame(base, games, game);
     return folders;
+}
+
+// The game joins the player's list as the one started last. A list that cannot be changed does not keep it from
+// starting.
+void RememberGame(const std::filesystem::path &game)
+{
+    try
+    {
+        storm::desktop::changeGames(PlayerFolders(),
+                                    [&](storm::library::Library &games) { storm::desktop::putLast(games, game); });
+    }
+    catch (const std::exception &error)
+    {
+        spdlog::error("The list of games does not have this start: {}", error.what());
+    }
 }
 
 // --folders: one JSON object on stdout.
@@ -550,14 +559,11 @@ int PrintFolders(const CommandLine &command)
 {
     try
     {
-        const auto folders = DesktopFolders(command, false);
-        const auto text = [](const std::filesystem::path &path) {
-            const auto utf8 = path.u8string();
-            return std::string(utf8.begin(), utf8.end());
-        };
-        const nlohmann::json json{{"game", text(folders.game)},         {"saves", text(folders.saves)},
-                                  {"settings", text(folders.settings)}, {"cache", text(folders.cache)},
-                                  {"logs", text(fs::GetLogsPath())}};
+        const auto folders = DesktopFolders(command);
+        using storm::library::utf8Text;
+        const nlohmann::json json{{"game", utf8Text(folders.game)},         {"saves", utf8Text(folders.saves)},
+                                  {"settings", utf8Text(folders.settings)}, {"cache", utf8Text(folders.cache)},
+                                  {"logs", utf8Text(fs::GetLogsPath())}};
         std::printf("%s\n", json.dump(2).c_str());
         return EXIT_SUCCESS;
     }
@@ -602,16 +608,15 @@ int RunLauncher()
         const auto log = spdlog::basic_logger_mt("launcher", (logs / "launcher.log").string(), true);
         log->flush_on(spdlog::level::info);
         spdlog::set_default_logger(log);
+        const auto write = [](storm::launcher::Level level, const std::string &line) {
+            spdlog::log(level == storm::launcher::Level::Error ? spdlog::level::err : spdlog::level::info, "{}", line);
+        };
         std::filesystem::path game;
         {
             storm::launcher::Launcher launcher(
                 base,
-                storm::launcher::Places([](const char *name) -> const char * { return std::getenv(name); }),
-                [](storm::launcher::Launcher::Level level, const std::string &line) {
-                    spdlog::log(level == storm::launcher::Launcher::Level::Error ? spdlog::level::err
-                                                                                 : spdlog::level::info,
-                                "{}", line);
-                });
+                storm::launcher::Places([](const char *name) -> const char * { return std::getenv(name); }, write),
+                write);
             storm::launcher::Show(launcher, EngineFolder() / "layers" / "ui");
             game = launcher.Started();
         }
@@ -638,7 +643,8 @@ bool PrepareGame([[maybe_unused]] const CommandLine &command)
         storm::android::prepareGameDirectory();
         storm::storage::select(storm::android::folders());
 #else
-        auto folders = DesktopFolders(command, true);
+        auto folders = DesktopFolders(command);
+        RememberGame(folders.game);
         std::filesystem::current_path(folders.game);
         spdlog::info("Game folder {}; saves {}, settings {}, cache {}", folders.game.string(), folders.saves.string(),
                      folders.settings.string(), folders.cache.string());

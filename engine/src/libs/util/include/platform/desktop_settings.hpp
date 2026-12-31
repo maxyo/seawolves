@@ -11,8 +11,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace storm::desktop
@@ -65,8 +67,9 @@ inline fs::path formerGame(const fs::path &settings)
     return storage::utf8Path(game->get<std::string>());
 }
 
-// Makes `game` the one started last in the player's list, adding it when it is not there.
-inline void rememberGame(const BaseFolders &base, library::Library &games, const fs::path &game)
+// Adds `game` as the one started last. A folder that cannot be played now is listed without a title; the launcher shows
+// the entry with the reason.
+inline void putLast(library::Library &games, const fs::path &game)
 {
     library::Description description;
     try
@@ -75,21 +78,48 @@ inline void rememberGame(const BaseFolders &base, library::Library &games, const
     }
     catch (const library::NotPlayable &)
     {
-        // Listed without a title; the launcher shows the entry with the reason.
     }
     library::put(games, game, description);
     games.last = game;
-    library::save(gamesFile(base), games);
 }
 
-// The player's list of games. Its first reading after a version that kept one game puts that game in it, and on disk.
+// The player's list of games as it is on disk; before there is one, the game a version without a list kept. Writes
+// nothing.
 inline library::Loaded loadGames(const BaseFolders &base)
 {
     auto loaded = library::load(gamesFile(base), library::FolderKind::Absolute);
     const auto game = loaded.found ? fs::path() : formerGame(settingsFile(base)).lexically_normal();
     if (library::validFolder(game, library::FolderKind::Absolute))
-        rememberGame(base, loaded.library, game);
+        putLast(loaded.library, game);
     return loaded;
+}
+
+// Changes the list on disk, as another process may have left it since it was read here, and returns it. Throws when it
+// is damaged or cannot be written: it then stays as it is.
+inline library::Library changeGames(const BaseFolders &base, const std::function<void(library::Library &)> &change)
+{
+    const library::Lock lock(gamesFile(base));
+    auto loaded = loadGames(base);
+    if (!loaded.damaged.empty())
+        throw std::runtime_error("The list is damaged and stays until the launcher sets it aside: " + loaded.damaged);
+    change(loaded.library);
+    library::save(gamesFile(base), loaded.library);
+    return std::move(loaded.library);
+}
+
+struct SetAside
+{
+    library::Library library; // the list there is now
+    fs::path kept;            // where the damaged one is; empty: another process has set it aside before
+};
+
+inline SetAside setAsideDamagedGames(const BaseFolders &base)
+{
+    const library::Lock lock(gamesFile(base));
+    auto loaded = loadGames(base);
+    if (loaded.damaged.empty())
+        return {std::move(loaded.library), {}};
+    return {{}, library::setAside(gamesFile(base))};
 }
 
 // The player's name ("player_name", empty when unset) and what he owns of the store ("owned_apps": the app ids of

@@ -23,6 +23,10 @@ c-list-row .lr-title { white-space: nowrap; overflow: hidden; text-overflow: ell
 c-list-row.clamp .lr-title { white-space: normal; text-overflow: clip; line-height: @{spec.titleLine}; }
 c-list-row .lr-meta { font-size: @{spec.font.meta}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textMuted}; }
 c-list-row.meta-clamp .lr-meta { white-space: normal; text-overflow: clip; }
+c-list-row .lr-meta.split { display: flex; flex-direction: row; }
+c-list-row .lr-meta.split > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+c-list-row .lr-begin { flex: 0 1 auto; min-width: 0; }
+c-list-row .lr-end { flex: 0 0 auto; }
 c-list-row .lr-meta.reason { font-style: italic; color: @{color.textReason}; }
 c-list-row .lr-value { flex: 0 0 auto; font-size: @{spec.font.value}dp; white-space: nowrap; color: @{color.text}; }
 c-list-row .lr-meta.tone-gold, c-list-row .lr-value.tone-gold { color: @{color.brass}; }

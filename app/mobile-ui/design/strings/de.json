@@ -583,7 +583,7 @@
   "launcher.result.folder_unreadable": "Der Ordner ist nicht lesbar.\n{1}",
   "launcher.result.folder_not_game": "In diesem Ordner ist kein Spiel.\n{1}",
   "launcher.result.list_damaged": "Die Spieleliste war beschädigt. Füge deine Spiele neu hinzu: Ordner und Spielstände sind unversehrt.",
-  "launcher.result.list_not_saved": "Die Spieleliste wurde nicht gespeichert: Prüfe den freien Speicherplatz.",
+  "launcher.result.list_not_saved": "Die Spieleliste wurde nicht gespeichert: Prüfe den freien Speicherplatz und den Zugriff auf den Einstellungsordner.",
   "launcher.result.import_no_space_need": "Zu wenig Platz: Gib noch {3} GB frei.",
   "launcher.result.import_no_space": "Zu wenig Platz für das Spiel.",
   "launcher.result.import_invalid_game": "Hier ist kein Spiel. Wähle den Ordner, in dem es installiert ist.",

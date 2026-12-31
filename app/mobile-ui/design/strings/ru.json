@@ -583,7 +583,7 @@
   "launcher.result.folder_unreadable": "Папка не читается.\n{1}",
   "launcher.result.folder_not_game": "В этой папке нет игры.\n{1}",
   "launcher.result.list_damaged": "Список игр был повреждён. Добавьте игры заново: их папки и сохранения на месте.",
-  "launcher.result.list_not_saved": "Список игр не записан: проверьте свободное место на диске.",
+  "launcher.result.list_not_saved": "Список игр не записан: проверьте свободное место на диске и доступ к папке настроек.",
   "launcher.result.import_no_space_need": "Не хватает места: освободите ещё {3} ГБ.",
   "launcher.result.import_no_space": "Не хватает места для игры.",
   "launcher.result.import_invalid_game": "Игры здесь нет. Выберите папку, куда она установлена.",

@@ -583,7 +583,7 @@
   "launcher.result.folder_unreadable": "No se puede leer la carpeta.\n{1}",
   "launcher.result.folder_not_game": "En esta carpeta no hay ningún juego.\n{1}",
   "launcher.result.list_damaged": "La lista de juegos estaba dañada. Añade tus juegos de nuevo: sus carpetas y partidas están intactas.",
-  "launcher.result.list_not_saved": "La lista de juegos no se ha guardado: comprueba el espacio libre en el disco.",
+  "launcher.result.list_not_saved": "La lista de juegos no se ha guardado: comprueba el espacio libre en el disco y el acceso a la carpeta de ajustes.",
   "launcher.result.import_no_space_need": "No hay espacio: libera {3} GB más.",
   "launcher.result.import_no_space": "No hay espacio para el juego.",
   "launcher.result.import_invalid_game": "Aquí no hay juego. Elige la carpeta donde está instalado.",

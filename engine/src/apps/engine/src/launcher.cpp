@@ -76,7 +76,15 @@ std::vector<fs::path> FoldersIn(const fs::path &folder, std::error_code &error)
     for (auto at = fs::directory_iterator(folder, error); !error && at != fs::directory_iterator(); at.increment(error))
     {
         std::error_code unknown; // a broken link, a folder of another user
-        const auto name = library::utf8Text(at->path().filename());
+        std::string name;
+        try
+        {
+            name = library::utf8Text(at->path().filename());
+        }
+        catch (const std::system_error &) // Windows: a name with half of a UTF-16 pair
+        {
+            continue;
+        }
         if (at->is_directory(unknown) && jni_text::IsUtf8(name))
             found.emplace_back((name[0] == '.' ? "1" : "0") + AsciiLower(name), at->path());
     }
@@ -88,10 +96,18 @@ std::vector<fs::path> FoldersIn(const fs::path &folder, std::error_code &error)
 }
 
 // The Steam installation in `steam` and the other disks' libraries its libraryfolders.vdf names ("path" "<folder>").
-void AddSteam(std::vector<fs::path> &found, const fs::path &steam)
+void AddSteam(std::vector<fs::path> &found, const fs::path &steam, const Log &log)
 {
     found.push_back(steam / "steamapps" / "common");
-    const auto list = desktop::detail::fileText(steam / "steamapps" / "libraryfolders.vdf");
+    std::string list;
+    try
+    {
+        list = desktop::detail::fileText(steam / "steamapps" / "libraryfolders.vdf");
+    }
+    catch (const fs::filesystem_error &error)
+    {
+        log(Level::Error, std::string("Steam's other libraries are not shown: ") + error.what());
+    }
     for (size_t at = list.find("\"path\""); at != list.npos; at = list.find("\"path\"", at + 1))
     {
         const auto open = list.find('"', at + 6), close = open == list.npos ? open : list.find('"', open + 1);
@@ -139,7 +155,8 @@ std::string Shown(const std::string &title, const fs::path &folder)
 }
 } // namespace
 
-std::vector<Place> Places(const std::function<const char *(const char *)> &environment, const fs::path &root)
+std::vector<Place> Places(const std::function<const char *(const char *)> &environment, const Log &log,
+                          const fs::path &root)
 {
     std::vector<Place> places;
     const auto add = [&](Place::Kind kind, const fs::path &folder) {
@@ -158,11 +175,11 @@ std::vector<Place> Places(const std::function<const char *(const char *)> &envir
 #ifdef _WIN32
     (void)root;
     const auto home = folder("USERPROFILE");
-    AddSteam(steam, folder("ProgramFiles(x86)") / "Steam");
+    AddSteam(steam, folder("ProgramFiles(x86)") / "Steam", log);
 #else
     const auto home = folder("HOME");
     for (const char *below : {".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/data/Steam"})
-        AddSteam(steam, home / below);
+        AddSteam(steam, home / below, log);
 #endif
     if (!home.empty())
         add(Place::Kind::Home, home);
@@ -194,6 +211,17 @@ Launcher::Launcher(desktop::BaseFolders base, std::vector<Place> places, Log log
     {
         log_(Level::Error, "The list of games is damaged: " + loaded.damaged);
         Say("list_damaged");
+        try
+        {
+            auto aside = desktop::setAsideDamagedGames(base_);
+            library_ = std::move(aside.library);
+            if (!aside.kept.empty())
+                log_(Level::Info, "The damaged list is kept as " + aside.kept.string());
+        }
+        catch (const std::exception &error)
+        {
+            log_(Level::Error, std::string("The damaged list stays: ") + error.what());
+        }
     }
     selected_ = Leading();
     Look();
@@ -220,62 +248,73 @@ const library::Game *Launcher::Selected() const
     return nullptr;
 }
 
-// Asks every entry's folder what it is now.
+// Asks the folder of every entry that has not been asked yet what it is.
 void Launcher::Look()
 {
-    seen_.clear();
-    for (auto &game : library_.games)
+    std::erase_if(seen_, [&](const auto &seen) { return !library::find(library_, seen.first); });
+    for (const auto &game : library_.games)
+        if (!seen_.contains(game.folder))
+            See(game.folder);
+}
+
+void Launcher::See(const fs::path &folder)
+{
+    const auto [at, added] = seen_.try_emplace(folder);
+    auto &seen = at->second;
+    if (added)
+        seen.id = next_id_++;
+    seen.refusal.reset();
+    try
     {
-        Seen seen;
-        try
-        {
-            const auto description = library::describe(game.folder);
-            game.title = description.title;
-            game.version = description.version;
-            seen.language = description.language;
-        }
-        catch (const library::NotPlayable &error)
-        {
-            log_(Level::Error, error.what());
-            seen.refusal = error.refusal;
-        }
-        seen_.push_back(std::move(seen));
+        seen.description = library::describe(folder);
+    }
+    catch (const library::NotPlayable &error)
+    {
+        log_(Level::Error, error.what());
+        seen.refusal = error.refusal;
     }
 }
 
+// Its size, and in the list what else the folder says of itself now.
 void Launcher::Count(const fs::path &folder)
 {
     sizes_.Add([this, folder](const std::atomic<bool> &stop) -> Worker::Result {
         std::optional<uint64_t> bytes;
+        std::string failure;
         try
         {
             bytes = library::folderBytes(folder, stop);
+            if (!bytes)
+                return {};
         }
-        catch (const fs::filesystem_error &)
+        catch (const fs::filesystem_error &error)
         {
-            return {}; // its row already says what is wrong with the folder
+            failure = error.what();
         }
-        if (!bytes)
-            return {};
-        return [this, folder, bytes] {
+        return [this, folder, bytes, failure] {
+            const auto seen = seen_.find(folder);
+            if (seen == seen_.end() || seen->second.refusal)
+                return; // disconnected meanwhile, or its row says what is wrong with the folder
+            if (!bytes)
+                return log_(Level::Error, "The size of a game is not known: " + failure);
+            const auto &now = seen->second.description;
             const auto *game = library::find(library_, folder);
-            if (game && game->bytes != bytes)
+            if (game->bytes != bytes || game->title != now.title || game->version != now.version)
                 Change([&](library::Library &library) {
-                    if (auto *entry = library::find(library, folder))
-                        entry->bytes = bytes;
+                    if (library::find(library, folder))
+                        library::put(library, folder, now).bytes = bytes;
                 });
         };
     });
 }
 
-// Changes the list on disk, then here: a list that cannot be written stays as it was, and the player is told.
+// Changes the list on disk and takes it as it is there now: another launcher or a game started without one may have
+// changed it too. A list that cannot be written stays as it was, and the player is told.
 bool Launcher::Change(const std::function<void(library::Library &)> &change)
 {
-    auto changed = library_;
-    change(changed);
     try
     {
-        library::save(desktop::gamesFile(base_), changed);
+        library_ = desktop::changeGames(base_, change);
     }
     catch (const std::exception &error)
     {
@@ -283,8 +322,9 @@ bool Launcher::Change(const std::function<void(library::Library &)> &change)
         Say("list_not_saved");
         return false;
     }
-    library_ = std::move(changed);
     Look();
+    if (!Selected())
+        selected_ = Leading();
     return true;
 }
 
@@ -318,51 +358,67 @@ void Launcher::Add(const fs::path &folder)
 // saves stay.
 void Launcher::Remove(const library::Game &game)
 {
-    const auto identity = [this](const fs::path &folder) {
-        try
-        {
-            return desktop::buildIdentity(folder);
-        }
-        catch (const std::exception &error)
-        {
-            log_(Level::Info, std::string("Its build is not known: ") + error.what());
-            return std::string();
-        }
-    };
     const auto folder = game.folder;
     if (!Change([&](library::Library &library) { library::remove(library, folder); }))
         return;
     log_(Level::Info, "Game disconnected: " + folder.string());
-    if (selected_ == folder)
-        selected_ = Leading();
-    const auto build = identity(folder);
-    if (build.empty() || std::any_of(library_.games.begin(), library_.games.end(),
-                                     [&](const library::Game &other) { return identity(other.folder) == build; }))
-        return;
-    std::error_code error;
-    fs::remove_all(desktop::cacheFolder(base_, build), error);
-    if (error)
-        log_(Level::Error, "Its caches stay: " + error.message());
+    std::vector<fs::path> others;
+    for (const auto &other : library_.games)
+        others.push_back(other.folder);
+    builds_.Add([this, folder, others](const std::atomic<bool> &) -> Worker::Result {
+        try
+        {
+            const auto build = desktop::buildIdentity(folder);
+            for (const auto &other : others)
+            {
+                std::error_code away; // an entry whose disk is away has no build to compare
+                if (fs::exists(other, away) && desktop::buildIdentity(other) == build)
+                    return {};
+            }
+            fs::remove_all(desktop::cacheFolder(base_, build));
+            return {};
+        }
+        catch (const std::exception &error)
+        {
+            return [this, line = std::string("The caches of its build stay: ") + error.what()] {
+                log_(Level::Info, line);
+            };
+        }
+    });
 }
 
+// Checked on a thread: the build's identity reads the whole PROGRAM folder.
 void Launcher::Play()
 {
     const auto *game = Selected();
     if (!game)
         return;
-    Look();
-    if (seen_[static_cast<size_t>(game - library_.games.data())].refusal)
-        return; // its row says why
-    try
-    {
-        desktop::gameFolders(base_, game->folder);
-        started_ = game->folder;
-    }
-    catch (const std::exception &error)
-    {
-        log_(Level::Error, std::string("The game does not start: ") + error.what());
-        Say("start_failed");
-    }
+    starting_ = true;
+    builds_.Add([this, folder = game->folder](const std::atomic<bool> &) -> Worker::Result {
+        std::string failure;
+        try
+        {
+            library::describe(folder);
+            desktop::gameFolders(base_, folder);
+        }
+        catch (const std::exception &error)
+        {
+            failure = error.what();
+        }
+        return [this, folder, failure] {
+            starting_ = false;
+            if (failure.empty())
+            {
+                started_ = folder;
+                return;
+            }
+            See(folder);
+            if (seen_.at(folder).refusal)
+                return; // its row says why
+            log_(Level::Error, "The game does not start: " + failure);
+            Say("start_failed");
+        };
+    });
 }
 
 void Launcher::Open(const fs::path &folder)
@@ -375,7 +431,7 @@ void Launcher::Open(const fs::path &folder)
         std::vector<Folder> found;
         for (const auto &path : FoldersIn(folder, error))
         {
-            if (stop)
+            if (stop || opening != opening_)
                 return {};
             Folder entry{path, {}};
             try
@@ -400,6 +456,8 @@ void Launcher::Open(const fs::path &folder)
 
 void Launcher::Drop(const fs::path &path)
 {
+    if (starting_)
+        return;
     Say({});
     std::error_code error;
     Add(fs::is_regular_file(path, error) ? path.parent_path() : path);
@@ -407,13 +465,22 @@ void Launcher::Drop(const fs::path &path)
 
 void Launcher::Act(const std::string &verb, const std::string &value)
 {
-    // The state names its rows by their place in the lists.
+    if (starting_)
+        return;
+    // The state names the places and the folders by their place in the lists.
     const auto at = [&](const auto &list) {
         for (const auto &entry : list)
             if (std::to_string(&entry - list.data()) == value)
                 return &entry;
         log_(Level::Error, "The screen named no entry of the list: " + verb + " " + value);
         return decltype(list.data())(nullptr);
+    };
+    const auto game = [&]() -> const library::Game * {
+        for (const auto &entry : library_.games)
+            if (std::to_string(seen_.at(entry.folder).id) == value)
+                return &entry;
+        log_(Level::Error, "The screen named no game of the list: " + verb + " " + value);
+        return nullptr;
     };
     Say({});
     if (verb == "play")
@@ -432,13 +499,13 @@ void Launcher::Act(const std::string &verb, const std::string &value)
         return;
     else if (verb == "select")
     {
-        if (const auto *game = at(library_.games))
-            selected_ = game->folder;
+        if (const auto *chosen = game())
+            selected_ = chosen->folder;
     }
     else if (verb == "delete-game")
     {
-        if (const auto *game = at(library_.games))
-            Remove(*game);
+        if (const auto *chosen = game())
+            Remove(*chosen);
     }
     else if (verb == "place")
     {
@@ -461,13 +528,17 @@ void Launcher::Act(const std::string &verb, const std::string &value)
 
 bool Launcher::Update()
 {
-    const bool sizes = sizes_.Apply(), listings = listings_.Apply();
-    return sizes || listings;
+    const bool sizes = sizes_.Apply(), listings = listings_.Apply(), builds = builds_.Apply();
+    return sizes || listings || builds;
 }
 
 std::string Launcher::State(const std::string &system_language) const
 {
-    json state{{"offers", {"folder"}}, {"keeps", true}, {"hasGame", !library_.games.empty()}, {"problem", ""}};
+    json state{{"offers", {"folder"}},
+               {"keeps", true},
+               {"hasGame", !library_.games.empty()},
+               {"problem", ""},
+               {"starting", starting_}};
     std::string language = system_language;
     if (!result_.empty())
     {
@@ -476,20 +547,20 @@ std::string Launcher::State(const std::string &system_language) const
             state["result"]["args"].push_back(result_detail_);
     }
     auto games = json::array();
-    for (size_t i = 0; i < library_.games.size(); ++i)
+    for (const auto &game : library_.games)
     {
-        const auto &game = library_.games[i];
-        json row{{"id", std::to_string(i)},
-                 {"name", Shown(game.title, game.folder)},
-                 {"version", game.version},
+        const auto &seen = seen_.at(game.folder);
+        json row{{"id", std::to_string(seen.id)},
+                 {"name", Shown(seen.refusal ? game.title : seen.description.title, game.folder)},
+                 {"version", seen.refusal ? game.version : seen.description.version},
                  {"place", library::utf8Text(game.folder)},
-                 {"problem", seen_[i].refusal ? RefusalName(*seen_[i].refusal) : ""},
+                 {"problem", seen.refusal ? RefusalName(*seen.refusal) : ""},
                  {"selected", game.folder == selected_}};
         if (game.bytes)
             row["bytes"] = *game.bytes;
         games.push_back(std::move(row));
-        if (game.folder == Leading() && !seen_[i].language.empty())
-            language = seen_[i].language;
+        if (game.folder == Leading() && !seen.description.language.empty())
+            language = seen.description.language;
     }
     state["phase"] = browsing_ ? "browse" : games.empty() ? "setup" : "ready";
     if (!games.empty())

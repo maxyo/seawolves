@@ -40,7 +40,7 @@ c-dialog > .outer > .box > .head > .titles > .subtitle { font-size: @{spec.font.
 /* a figure the question is weighed against (our money beside a bill) */
 c-dialog > .outer > .box > .head > .aside { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; white-space: nowrap; font-size: @{spec.font.body}dp; }
 c-dialog > .outer > .box > .consequence { margin: -4dp 0 0 0; font-size: @{spec.font.body}dp; line-height: 1.4; color: @{color.textSecond}; }
-c-dialog > .outer > .box > .text { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: @{spec.font.body}dp; line-height: 1.45; white-space: pre-line; color: @{color.textSecond}; }
+c-dialog > .outer > .box > .text { flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: @{spec.font.body}dp; line-height: 1.45; white-space: pre-line; word-break: break-word; color: @{color.textSecond}; }
 /* as .text: a body taller than the box shrinks to it and scrolls, the title and the actions stay on the screen
    (RmlUi lets a column flex item shrink below its content only when it is a scroll container) */
 c-dialog > .outer > .box > .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12dp; }

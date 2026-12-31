@@ -4,6 +4,7 @@
 // only names folders; what a folder holds is asked of the folder (describe). engine/README.md, "Where files live".
 
 #include "desktop_folders.hpp"
+#include "durable_file.hpp"
 #include "game_texts.hpp"
 #include "jni_text.hpp"
 #include "storage.hpp"
@@ -140,29 +141,44 @@ inline std::string serialised(const Library &library)
     return json.dump(2) + '\n';
 }
 
-// Written beside the file and renamed: a full disk or a kill leaves the old list whole.
+// Written beside the file and renamed: a full disk, a kill or a power cut leaves the old list whole. A list that
+// several processes change is saved under its Lock.
 inline void save(const fs::path &file, const Library &library)
 {
-    fs::create_directories(file.parent_path());
     auto temporary = file;
     temporary += ".storm-tmp";
-    {
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        out << serialised(library);
-        out.close();
-        if (!out)
-            throw std::runtime_error("Cannot write " + temporary.string());
-    }
+    std::string error;
+    if (!durable::write(temporary, serialised(library), error))
+        throw std::runtime_error(temporary.string() + ": " + error);
     fs::rename(temporary, file);
+    durable::syncDirectory(file.parent_path());
 }
+
+// Held from the reading of a list to its saving, so that no change of another process is lost between the two.
+class Lock
+{
+  public:
+    explicit Lock(const fs::path &file) : lock_(beside(file))
+    {
+    }
+
+  private:
+    static fs::path beside(fs::path file)
+    {
+        fs::create_directories(file.parent_path());
+        return file += ".lock";
+    }
+    durable::FileLock lock_;
+};
 
 struct Loaded
 {
     Library library;
-    bool found = false;  // there was a list
-    std::string damaged; // why the list that was there is not used; it is kept as "<file>.damaged"
+    bool found = false;  // there is a list
+    std::string damaged; // why the list that is there is not used
 };
 
+// Only reads. A damaged list stays where it is until setAside.
 inline Loaded load(const fs::path &file, FolderKind kind)
 {
     if (!fs::exists(file))
@@ -177,11 +193,21 @@ inline Loaded load(const fs::path &file, FolderKind kind)
     }
     catch (const std::runtime_error &error)
     {
-        auto aside = file;
-        aside += ".damaged";
-        fs::rename(file, aside);
-        return {{}, true, file.string() + ": " + error.what() + "; kept as " + aside.string()};
+        return {{}, true, file.string() + ": " + error.what()};
     }
+}
+
+// Keeps the damaged list as "<file>.damaged" ("….damaged-2" and on when there are earlier ones) and puts an empty one
+// in its place. Returns where it is kept.
+inline fs::path setAside(const fs::path &file)
+{
+    auto aside = file;
+    aside += ".damaged";
+    for (int number = 2; fs::exists(aside); ++number)
+        (aside = file) += ".damaged-" + std::to_string(number);
+    fs::copy_file(file, aside);
+    save(file, {});
+    return aside;
 }
 
 // Why a folder cannot be played.

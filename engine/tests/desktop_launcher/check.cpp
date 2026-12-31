@@ -1,6 +1,8 @@
 // The desktop's launcher without its window: what the player does with his games and what of his files it touches.
 #include "launcher.hpp"
 
+#include "storm_ui/sdl_mouse.h"
+
 #include <catch2/catch.hpp>
 #include <nlohmann/json.hpp>
 
@@ -15,6 +17,12 @@ using namespace storm;
 using launcher::Launcher;
 using launcher::Place;
 using nlohmann::json;
+
+// sdl_mouse.h asks it for the wheel; no event here is one.
+extern "C" Uint32 SDLCALL SDL_GetMouseState(int *, int *)
+{
+    return 0;
+}
 
 namespace
 {
@@ -58,7 +66,7 @@ struct Player
     }
     Launcher open() const
     {
-        return Launcher(base, places, [](Launcher::Level, const std::string &) {});
+        return Launcher(base, places, [](launcher::Level, const std::string &) {});
     }
     std::vector<std::string> listed() const
     {
@@ -96,6 +104,21 @@ template <typename Ready> json settled(Launcher &launcher, Ready ready)
 json browsed(Launcher &launcher)
 {
     return settled(launcher, [](const json &now) { return !now["browse"]["loading"].get<bool>(); })["browse"];
+}
+
+json checked(Launcher &launcher)
+{
+    return settled(launcher, [](const json &now) { return !now["starting"].get<bool>(); });
+}
+
+template <typename Ready> bool waited(Launcher &launcher, Ready ready)
+{
+    for (int i = 0; i < 1000 && !ready(); ++i)
+    {
+        launcher.Update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return ready();
 }
 
 std::string row(const json &rows, const std::string &name)
@@ -137,6 +160,8 @@ TEST_CASE("desktop_launcher.add_and_start")
     REQUIRE(player.listed() == std::vector<std::string>{"one"});
     REQUIRE(launcher.Started().empty());
     launcher.Act("play", "");
+    REQUIRE(screen(launcher)["starting"] == true);
+    checked(launcher);
     REQUIRE(launcher.Started() == player.root / "home/games/one");
     REQUIRE(contents(player.root / "home") == before); // the player's folders were only read
 }
@@ -163,6 +188,7 @@ TEST_CASE("desktop_launcher.several")
         launcher.Act("select", "2");
         REQUIRE(screen(launcher)["games"][2]["selected"] == true);
         launcher.Act("play", "");
+        checked(launcher);
         REQUIRE(launcher.Started() == games / "three");
     }
     // Each has saves and settings of its own.
@@ -196,11 +222,13 @@ TEST_CASE("desktop_launcher.disconnect")
 
     launcher.Act("delete-game", "1");
     REQUIRE(player.listed() == std::vector<std::string>{"one"});
+    launcher.Act("play", ""); // the builds are compared before it
+    checked(launcher);
     REQUIRE(fs::exists(folders.cache / "derived")); // the other entry is the same build
     REQUIRE(screen(launcher)["games"][0]["selected"] == true);
     launcher.Act("delete-game", "0");
     REQUIRE((player.listed().empty() && screen(launcher)["phase"] == "setup"));
-    REQUIRE(!fs::exists(folders.cache));
+    REQUIRE(waited(launcher, [&] { return !fs::exists(folders.cache); }));
     REQUIRE(fs::exists(player.base.cache / "seawolves/another/derived"));
     REQUIRE((fs::exists(folders.saves / "first") && fs::exists(folders.settings / "options")));
     REQUIRE(contents(player.root / "home") == before);
@@ -227,11 +255,13 @@ TEST_CASE("desktop_launcher.refused")
     REQUIRE(!screen(launcher).contains("result"));
     fs::rename(games / "one", games / "away");
     launcher.Act("play", "");
+    checked(launcher);
     REQUIRE((launcher.Started().empty() && screen(launcher)["games"][0]["problem"] == "missing"));
     REQUIRE(!screen(launcher).contains("result")); // the row says it
     REQUIRE(screen(launcher)["games"][0]["name"] == "Sea Game");
     fs::rename(games / "away", games / "one");
     launcher.Act("play", "");
+    checked(launcher);
     REQUIRE(launcher.Started() == games / "one");
 
     // The player's folders inside the game folder: the engine would not start there.
@@ -239,9 +269,10 @@ TEST_CASE("desktop_launcher.refused")
     auto base = inside.base;
     base.data = inside.root / "home/games/one/data";
     game(inside.root / "home/games/one", "Sea Game");
-    Launcher refused(base, inside.places, [](Launcher::Level, const std::string &) {});
+    Launcher refused(base, inside.places, [](launcher::Level, const std::string &) {});
     refused.Drop(inside.root / "home/games/one");
     refused.Act("play", "");
+    checked(refused);
     REQUIRE((refused.Started().empty() && screen(refused)["result"]["key"] == "start_failed"));
 }
 
@@ -250,11 +281,23 @@ TEST_CASE("desktop_launcher.list_file")
     const Player player("list");
     const auto file = desktop::gamesFile(player.base);
     game(player.root / "home/games/one", "Sea Game");
+    // The game a version without a list kept: it is not taken again in place of a damaged list.
+    put(desktop::settingsFile(player.base), json{{"game", (player.root / "home/games/one").string()}}.dump());
     put(file, "{");
+    // A game started without the launcher, and --folders, leave the damaged list for the launcher to tell of.
+    REQUIRE(!desktop::loadGames(player.base).damaged.empty());
+    REQUIRE_THROWS(desktop::changeGames(
+        player.base, [&](library::Library &games) { desktop::putLast(games, player.root / "home/games/one"); }));
+    REQUIRE(fs::file_size(file) == 1);
+    {
+        const auto launcher = player.open();
+        REQUIRE(screen(launcher)["result"]["key"] == "list_damaged");
+        REQUIRE(fs::file_size(file.string() + ".damaged") == 1);
+    }
+    REQUIRE(player.listed().empty());
     {
         auto launcher = player.open();
-        REQUIRE(screen(launcher)["result"]["key"] == "list_damaged");
-        REQUIRE(fs::exists(file.string() + ".damaged"));
+        REQUIRE(!screen(launcher).contains("result"));
         // The list cannot be written: nothing is connected, and the player is told.
         fs::create_directories(file.string() + ".storm-tmp");
         launcher.Drop(player.root / "home/games/one");
@@ -264,6 +307,66 @@ TEST_CASE("desktop_launcher.list_file")
         launcher.Drop(player.root / "home/games/one");
     }
     REQUIRE(player.listed() == std::vector<std::string>{"one"});
+}
+
+// Two launchers, and a game started without one: no change of the list is lost, and the screen's rows stay the games
+// they were.
+TEST_CASE("desktop_launcher.two_at_once")
+{
+    const Player player("two");
+    const auto games = player.root / "home/games";
+    for (const char *name : {"one", "two", "three", "four"})
+        game(games / name, name);
+    auto first = player.open();
+    first.Drop(games / "one");
+    first.Drop(games / "two");
+    settled(first, [](const json &s) { return s["games"][0].contains("bytes") && s["games"][1].contains("bytes"); });
+    auto second = player.open();
+    second.Drop(games / "three");
+    second.Act("delete-game", "0");
+    desktop::changeGames(player.base, [&](library::Library &list) { desktop::putLast(list, games / "four"); });
+    // The size the first counted when it was opened, or its own action, writes the list.
+    first.Act("delete-game", "1");
+    REQUIRE(player.listed() == std::vector<std::string>{"three", "four"});
+    REQUIRE(desktop::loadGames(player.base).library.last == games / "four");
+    REQUIRE(screen(first)["games"].size() == 2);
+    REQUIRE(screen(first)["games"][1]["selected"] == true);
+
+    // At the same moment.
+    std::vector<std::thread> writers;
+    for (int i = 0; i < 8; ++i)
+        writers.emplace_back([&player, i] {
+            for (int turn = 0; turn < 10; ++turn)
+                desktop::changeGames(player.base, [&](library::Library &list) {
+                    library::put(list, "/games/" + std::to_string(i) + "-" + std::to_string(turn), {});
+                });
+        });
+    for (auto &writer : writers)
+        writer.join();
+    REQUIRE(player.listed().size() == 82);
+}
+
+// The second click of a double click would answer for what the first one brought under the pointer.
+TEST_CASE("desktop_launcher.double_click")
+{
+    const auto taps = [](storm::ui::DoubleClick double_click) {
+        int downs = 0, ups = 0;
+        for (const Uint8 clicks : {1, 2})
+            for (const Uint32 type : {SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP})
+            {
+                SDL_Event event{};
+                event.type = type;
+                event.button.button = SDL_BUTTON_LEFT;
+                event.button.clicks = clicks;
+                REQUIRE(storm::ui::MouseAsFingers(event, 1.0f, double_click,
+                                                  [&](storm::ui::TouchPhase phase, int, float, float, double) {
+                                                      ++(phase == storm::ui::TouchPhase::Down ? downs : ups);
+                                                  }));
+            }
+        return std::pair(downs, ups);
+    };
+    REQUIRE(taps(storm::ui::DoubleClick::Once) == std::pair(1, 1));
+    REQUIRE(taps(storm::ui::DoubleClick::Twice) == std::pair(2, 2));
 }
 
 TEST_CASE("desktop_launcher.browse")
@@ -326,7 +429,7 @@ TEST_CASE("desktop_launcher.places")
                  const auto found = environment.find(name);
                  return found == environment.end() ? nullptr : found->second.c_str();
              },
-             root))
+             [](launcher::Level, const std::string &) {}, root))
         folders.push_back(place.folder);
     // Steam's folder once, though two paths lead to it.
     REQUIRE(folders == std::vector<fs::path>{root / "home", steam / "common", library / "steamapps/common",

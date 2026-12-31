@@ -75,7 +75,10 @@ TEST_CASE("game_library.file")
         12'000'000'000ull;
     put(library, "/games/two", {});
     library.last = "/games/two";
-    save(file, library);
+    {
+        const Lock lock(file);
+        save(file, library);
+    }
 
     const auto loaded = load(file, FolderKind::Absolute);
     REQUIRE((loaded.found && loaded.damaged.empty()));
@@ -98,6 +101,7 @@ TEST_CASE("game_library.file")
 TEST_CASE("game_library.failed_write")
 {
     const auto file = scratch("write") / "games.json";
+    fs::create_directories(file.parent_path());
     Library library;
     put(library, "/games/one", {});
     save(file, library);
@@ -110,11 +114,18 @@ TEST_CASE("game_library.failed_write")
 TEST_CASE("game_library.damaged")
 {
     const auto file = scratch("damaged") / "games.json";
-    put(file, R"({"format": 1, "games": [)");
+    const auto text = [](const fs::path &path) { return storm::desktop::detail::fileText(path); };
+    put(file, "first {");
+    put(file.string() + ".damaged", "earlier {");
     const auto loaded = load(file, FolderKind::Absolute);
-    REQUIRE((loaded.found && loaded.library.games.empty()));
-    REQUIRE(loaded.damaged.find("games.json.damaged") != std::string::npos);
-    REQUIRE((!fs::exists(file) && fs::file_size(file.string() + ".damaged") == 24));
+    REQUIRE((loaded.found && loaded.library.games.empty() && !loaded.damaged.empty()));
+    REQUIRE(text(file) == "first {"); // reading leaves it
+    // Each damaged list is kept; an empty one takes its place.
+    REQUIRE(setAside(file) == file.string() + ".damaged-2");
+    REQUIRE(text(file.string() + ".damaged") == "earlier {");
+    REQUIRE(text(file.string() + ".damaged-2") == "first {");
+    const auto now = load(file, FolderKind::Absolute);
+    REQUIRE((now.found && now.damaged.empty() && now.library.games.empty()));
 }
 
 TEST_CASE("game_library.untrusted")
@@ -172,6 +183,10 @@ TEST_CASE("game_library.describe")
     fs::permissions(root / "closed", fs::perms::none);
     REQUIRE(refusal(root / "closed") == Refusal::Unreadable);
     fs::permissions(root / "closed", fs::perms::owner_all);
+    // A header that is there and cannot be read is no game without a title.
+    game(root / "header", "Header");
+    fs::permissions(root / "header/Program/_LSC_on_off.h", fs::perms::none);
+    REQUIRE(refusal(root / "header") == Refusal::Unreadable);
 }
 
 TEST_CASE("game_library.bytes")

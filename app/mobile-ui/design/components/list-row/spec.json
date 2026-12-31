@@ -8,6 +8,7 @@
     "meta": {"type": "text", "default": ""},
     "metaTone": {"type": "enum", "options": ["", "ok", "danger", "dim", "gold"], "default": "", "class": false},
     "metaLines": {"type": "int", "default": 0, "doc": "0: the meta is one line cut with an ellipsis; more: it wraps to that many lines"},
+    "metaEnd": {"type": "text", "default": "", "doc": "the end of a one-line meta that stays whole (the last name of a path): the ellipsis comes before it"},
     "showReason": {"type": "bool", "default": false, "class": false},
     "value": {"type": "text", "default": ""},
     "valueTone": {"type": "enum", "options": ["", "ok", "danger", "dim", "gold"], "default": "", "class": false},

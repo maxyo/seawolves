@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace storm::desktop
@@ -91,11 +92,16 @@ inline std::string hex64(uint64_t value)
     return ToHex(bytes);
 }
 
-// Empty when the file is not there.
+// Empty when the file is not there; throws fs::filesystem_error when it is and cannot be read.
 inline std::string fileText(const fs::path &path)
 {
+    if (!fs::exists(path))
+        return {};
     std::ifstream file(path, std::ios::binary);
-    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    if (!file)
+        throw fs::filesystem_error("Cannot read", path, std::make_error_code(std::errc::io_error));
+    return text;
 }
 } // namespace detail
 

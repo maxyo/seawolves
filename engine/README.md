@@ -111,12 +111,15 @@ variables `<name>=DEBUG` here (`platform/debug_switch.hpp`).
 
 The desktop engine started without `--game` opens the launcher: the list of the player's games, each with its size and
 place. A game is added by finding its folder there or dropping it on the window; it stays where it is and is only read.
-Disconnecting a game takes it off the list with its caches; its folder, saves and settings stay. The mouse or the arrows,
+Disconnecting a game takes it off the list with the caches of its build; its folder, saves and settings stay. (The
+caches of a folder that is away, and of builds the game had before an update, stay too.) The mouse or the arrows,
 Tab, Enter and Escape work it. «Play» starts the game as a new process of the same executable with `--game`, which puts
 any game it starts in the list.
 
-The list is `games.json` (`src/libs/util/include/platform/game_library.hpp`, the format and its checks); a list that
-cannot be read is set aside as `games.json.damaged`. What the launcher does is `src/apps/engine/src/launcher.cpp`, its
+The list is `games.json` (`src/libs/util/include/platform/game_library.hpp`, the format and its checks). Every
+change reads it again under a lock (`games.json.lock`), so two launchers and a game keep each other's changes. A damaged
+list is kept by the launcher as `games.json.damaged` and an empty one started; `--game` and `--folders` leave it as it
+is, and the game starts without joining it. What the launcher does is `src/apps/engine/src/launcher.cpp`, its
 window `launcher_window.cpp`, its screen the interface library's (`src/libs/ui/src/screens/launcher.cpp`) drawn from the
 pack the build installs in `layers/ui`. A game is known by its engine settings file, PROGRAM and RESOURCE; its title and
 version come from the headers in `game_texts::kTitleHeaders`. The launcher's log is `launcher.log`.

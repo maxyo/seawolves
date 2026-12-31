@@ -9,6 +9,7 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -40,6 +41,13 @@ class Worker
     std::thread thread_; // last: it uses the others
 };
 
+enum class Level
+{
+    Info,
+    Error
+};
+using Log = std::function<void(Level, const std::string &)>;
+
 // A folder the player's games are usually in or below.
 struct Place
 {
@@ -54,19 +62,12 @@ struct Place
 
 // Those of this computer that are there: the home folder, Steam's libraries, the other disks. `environment` as
 // desktop::baseFolders takes it; `root`: where the system's folders are.
-std::vector<Place> Places(const std::function<const char *(const char *)> &environment,
+std::vector<Place> Places(const std::function<const char *(const char *)> &environment, const Log &log,
                           const std::filesystem::path &root = "/");
 
 class Launcher
 {
   public:
-    enum class Level
-    {
-        Info,
-        Error
-    };
-    using Log = std::function<void(Level, const std::string &)>;
-
     Launcher(desktop::BaseFolders base, std::vector<Place> places, Log log);
 
     // What the player did on the screen (Action{node "APP"}).
@@ -88,8 +89,9 @@ class Launcher
   private:
     struct Seen // what an entry's folder says now
     {
+        unsigned id; // the entry's on the screen: another process's change of the list does not move it to another game
         std::optional<library::Refusal> refusal;
-        std::string language;
+        library::Description description;
     };
     struct Folder
     {
@@ -98,6 +100,7 @@ class Launcher
     };
 
     void Look();
+    void See(const std::filesystem::path &folder);
     void Count(const std::filesystem::path &folder);
     bool Change(const std::function<void(library::Library &)> &change);
     void Add(const std::filesystem::path &folder);
@@ -111,15 +114,17 @@ class Launcher
     std::vector<Place> places_;
     Log log_;
     library::Library library_;
-    std::vector<Seen> seen_; // of library_.games
+    std::map<std::filesystem::path, Seen> seen_; // of library_.games
+    unsigned next_id_ = 0;
     std::filesystem::path selected_, started_;
     std::string result_, result_detail_; // what the last action left to say
 
+    bool starting_ = false; // the chosen game is being checked: nothing else is done
     bool browsing_ = false, loading_ = false, unreadable_ = false;
     std::filesystem::path open_; // the folder shown
     std::vector<Folder> folders_;
-    uint64_t opening_ = 0; // a listing of an earlier folder that comes late is dropped
+    std::atomic<uint64_t> opening_ = 0; // a listing of an earlier folder ends early, and is dropped when it comes late
 
-    Worker sizes_, listings_; // last: their results use the others
+    Worker sizes_, listings_, builds_; // last: their results use the others
 };
 } // namespace storm::launcher

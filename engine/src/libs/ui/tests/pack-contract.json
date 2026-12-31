@@ -213,6 +213,8 @@
     {"name": "launcher-games-missing", "states": ["launcher=states/launcher-games-missing.json"], "covers": ["app:launcher"]},
     {"name": "launcher-games-folder-error", "states": ["launcher=states/launcher-games-folder-error.json"], "covers": ["app:launcher"]},
     {"name": "launcher-games-browse", "states": ["launcher=states/launcher-games-browse.json"], "covers": ["app:launcher"]},
+    {"name": "launcher-games-browse-loading", "states": ["launcher=states/launcher-games-browse-loading.json"], "covers": ["app:launcher"]},
+    {"name": "launcher-games-copies", "states": ["launcher=states/launcher-games-copies.json"], "covers": ["app:launcher"]},
     {"name": "launcher-games-browse-empty", "states": ["launcher=states/launcher-games-browse-empty.json"], "covers": ["app:launcher"]},
     {"name": "launcher-games-three-600", "states": ["launcher=states/launcher-games-three.json"], "size": "600x277", "covers": ["app:launcher"]},
     {"name": "launcher-files-describing", "states": ["launcher=states/launcher-files-describing.json"], "covers": ["app:launcher"]},

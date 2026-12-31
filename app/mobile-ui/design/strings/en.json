@@ -583,7 +583,7 @@
   "launcher.result.folder_unreadable": "The folder can’t be read.\n{1}",
   "launcher.result.folder_not_game": "There is no game in this folder.\n{1}",
   "launcher.result.list_damaged": "The list of games was damaged. Add your games again: their folders and saves are untouched.",
-  "launcher.result.list_not_saved": "The list of games was not saved: check the free disk space.",
+  "launcher.result.list_not_saved": "The list of games was not saved: check the free disk space and access to the settings folder.",
   "launcher.result.import_no_space_need": "Not enough space: free up {3} GB more.",
   "launcher.result.import_no_space": "Not enough space for the game.",
   "launcher.result.import_invalid_game": "No game here. Pick the folder where it’s installed.",

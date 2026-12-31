@@ -1,0 +1,32 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "ready",
+  "offers": [
+   "folder"
+  ],
+  "keeps": true,
+  "problem": "",
+  "games": [
+   {
+    "id": "0",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "place": "/media/player/Большой диск с играми/Библиотека старых игр/Корсары Каждому своё",
+    "problem": "",
+    "selected": true
+   },
+   {
+    "id": "1",
+    "name": "Корсары: Каждому своё",
+    "version": "ver. 1.7.3 (26.11.21) x64",
+    "bytes": 13636426547,
+    "place": "/media/player/Большой диск с играми/Библиотека старых игр/Корсары с модами",
+    "problem": "",
+    "selected": false
+   }
+  ]
+ }
+}

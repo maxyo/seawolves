@@ -1,0 +1,36 @@
+{
+ "screen": "launcher",
+ "language": "russian",
+ "launcher": {
+  "phase": "browse",
+  "offers": [
+   "folder"
+  ],
+  "browse": {
+   "path": "/home/player/Games",
+   "up": true,
+   "places": [
+    {
+     "id": "0",
+     "kind": "home",
+     "name": "",
+     "selected": false
+    },
+    {
+     "id": "1",
+     "kind": "steam",
+     "name": "Steam",
+     "selected": false
+    },
+    {
+     "id": "2",
+     "kind": "disk",
+     "name": "/media/player/Диск",
+     "selected": false
+    }
+   ],
+   "folders": [],
+   "loading": true
+  }
+ }
+}

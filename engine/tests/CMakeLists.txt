@@ -207,7 +207,8 @@ storm_check_test(cpu_admission.exit COMMAND cpu_admission --exit-waiting-bake LA
 storm_host_check(desktop_folders INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict}
     CATCH2)
 storm_host_check(desktop_launcher SOURCES check.cpp ${src}/apps/engine/src/launcher.cpp
-    INCLUDES ${src}/apps/engine/src ${util_include} ${storm_json_SOURCE_DIR}/include
+    INCLUDES ${src}/apps/engine/src ${util_include} ${storm_json_SOURCE_DIR}/include ${STORM_TEST_SDL_INCLUDE}
+             ${sdl}/include
     OPTIONS ${warnings} ${asan_strict} -pthread CATCH2)
 storm_host_check(display_options INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include
     OPTIONS ${warnings} ${asan_strict} CATCH2)

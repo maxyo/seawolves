@@ -108,7 +108,7 @@ int Filter(void *, SDL_Event *event)
         return EditText(*event);
     EngineUi &ui = EngineUi::Get();
     const double now = MonotonicMs();
-    if (storm::ui::MouseAsFingers(*event, SurfaceScale(),
+    if (storm::ui::MouseAsFingers(*event, SurfaceScale(), storm::ui::DoubleClick::Twice,
                                   [&](TouchPhase phase, int pointer, float x, float y, double ago) {
                                       ui.Touch(int(phase), pointer, x, y, now - ago);
                                   }))

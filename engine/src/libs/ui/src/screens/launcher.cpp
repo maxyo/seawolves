@@ -690,8 +690,12 @@ class LauncherScreen final : public Screen
             std::string meta = why;
             if (problem.empty() && Num(bindings, game, "bytes") > 0)
                 meta = Size(bindings, Num(bindings, game, "bytes"));
+            // The folder's own name stays whole: it tells two copies of a game apart.
+            const size_t name = place.find_last_of("/\\");
+            const std::string above = name == place.npos ? std::string() : place.substr(0, name);
+            const std::string below = place.substr(above.size());
             if (!place.empty())
-                meta += (meta.empty() ? "" : " · ") + place;
+                meta += (meta.empty() ? "" : " · ") + above;
             const bool selected = Flag(bindings, game, "selected");
             if (selected)
             {
@@ -704,6 +708,7 @@ class LauncherScreen final : public Screen
             rows.push_back(Json{{"id", "game-" + id},
                                 {"title", RootName(bindings, game)},
                                 {"meta", meta},
+                                {"metaEnd", below},
                                 {"metaTone", problem.empty() ? "" : "danger"},
                                 {"selected", selected}});
             bindings.On("game-" + id, "", [this, send, id, &bindings](const Event &event) {
@@ -771,6 +776,7 @@ class LauncherScreen final : public Screen
                  {"up", Flag(bindings, browse, "up") ? bindings.Text(StringKey("launcher.folder_up")) : std::string()},
                  {"places", std::move(places)},
                  {"folders", std::move(folders)},
+                 {"loading", Flag(bindings, browse, "loading")},
                  {"empty", empty}};
         bindings.On("folder-up", "", [send](const Event &) { send("up"); });
         return view;
@@ -831,7 +837,7 @@ class LauncherScreen final : public Screen
     }
 
     // «Удалить игру?»: which one and how large, and that the saves stay (they are not among the game's files).
-    // `keeps`: the game's folder stays too, only the list forgets it.
+    // `keeps`: the game's folder stays too, only the list forgets it; where it is tells two copies of a game apart.
     Json DeleteQuestion(const Json &installed, bool keeps, Bindings &bindings)
     {
         const auto close = [this, &bindings](const Event &) {
@@ -852,12 +858,14 @@ class LauncherScreen final : public Screen
             if (Num(bindings, installed, "bytes") > 0)
                 game += " · " + Size(bindings, Num(bindings, installed, "bytes"));
         }
+        const std::string place = keeps ? Str(bindings, installed, "place") : std::string();
         return Json{
             {"title",
              bindings.Text(keeps ? StringKey("launcher.disconnect_question") : StringKey("launcher.delete_question"))},
             {"game", game},
             {"text",
-             bindings.Text(keeps ? StringKey("launcher.disconnect_keeps") : StringKey("launcher.delete_keeps"))},
+             (place.empty() ? place : place + '\n') +
+                 bindings.Text(keeps ? StringKey("launcher.disconnect_keeps") : StringKey("launcher.delete_keeps"))},
             {"confirm", bindings.Text(keeps ? StringKey("launcher.disconnect") : StringKey("launcher.delete_game"))}};
     }
 

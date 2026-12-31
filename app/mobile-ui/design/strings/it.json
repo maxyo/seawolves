@@ -583,7 +583,7 @@
   "launcher.result.folder_unreadable": "La cartella non è leggibile.\n{1}",
   "launcher.result.folder_not_game": "In questa cartella non c’è alcun gioco.\n{1}",
   "launcher.result.list_damaged": "L’elenco dei giochi era danneggiato. Aggiungi di nuovo i giochi: cartelle e salvataggi sono intatti.",
-  "launcher.result.list_not_saved": "L’elenco dei giochi non è stato salvato: controlla lo spazio libero su disco.",
+  "launcher.result.list_not_saved": "L’elenco dei giochi non è stato salvato: controlla lo spazio libero su disco e l’accesso alla cartella delle impostazioni.",
   "launcher.result.import_no_space_need": "Spazio insufficiente: libera altri {3} GB.",
   "launcher.result.import_no_space": "Spazio insufficiente per il gioco.",
   "launcher.result.import_invalid_game": "Qui non c’è il gioco. Scegli la cartella in cui è installato.",

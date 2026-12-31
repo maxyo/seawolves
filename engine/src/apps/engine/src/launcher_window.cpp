@@ -145,12 +145,14 @@ class Window
                 do
                     Handle(event);
                 while (SDL_PollEvent(&event));
-            bool changed = launcher_.Update();
+            // The actions are of the state shown: they come before what the threads change in it.
+            bool changed = false;
             for (const auto &action : std::exchange(actions_, {}))
             {
                 launcher_.Act(action.verb, action.value);
                 changed = true;
             }
+            changed |= launcher_.Update();
             if (changed || std::exchange(dropped_, false))
                 Publish();
         }
@@ -164,7 +166,7 @@ class Window
 
     void Handle(const SDL_Event &event)
     {
-        if (storm::ui::MouseAsFingers(event, 1.0f,
+        if (storm::ui::MouseAsFingers(event, 1.0f, storm::ui::DoubleClick::Once,
                                       [this](storm::ui::TouchPhase phase, int pointer, float x, float y, double ago) {
                                           host_->Touch(phase, pointer, x, y, host_->Now() - ago / 1000.0);
                                       }))

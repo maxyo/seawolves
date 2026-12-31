@@ -8,15 +8,22 @@
 
 namespace storm::ui
 {
+enum class DoubleClick
+{
+    Twice, // two taps, as of a finger
+    Once,  // one: the first has answered already, and what is under the pointer now may be something else
+};
+
 // Calls touch(phase, pointer, x, y, ms before now) in physical pixels, `scale` of them to one of the window's points;
 // true for an event of the mouse.
-template <typename Touch> bool MouseAsFingers(const SDL_Event &event, float scale, Touch touch)
+template <typename Touch>
+bool MouseAsFingers(const SDL_Event &event, float scale, DoubleClick double_click, Touch touch)
 {
     switch (event.type)
     {
     case SDL_MOUSEBUTTONDOWN:
     case SDL_MOUSEBUTTONUP:
-        if (event.button.button == SDL_BUTTON_LEFT)
+        if (event.button.button == SDL_BUTTON_LEFT && (double_click == DoubleClick::Twice || event.button.clicks <= 1))
             touch(event.type == SDL_MOUSEBUTTONDOWN ? TouchPhase::Down : TouchPhase::Up, 0,
                   float(event.button.x) * scale, float(event.button.y) * scale, 0.0);
         return true;

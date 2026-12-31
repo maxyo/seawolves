@@ -63,6 +63,10 @@ s-launcher .ln-card .ln-title, s-launcher .ln-card .ln-meta { font-effect: shado
 s-launcher .ln-places { flex: 0 0 240dp; display: flex; }
 s-launcher .ln-path { flex: 0 0 auto; padding: @{space.panelPadV}dp @{space.panelPadH}dp 6dp @{space.panelPadH}dp; color: @{color.textSecond}; word-break: break-word; }
 s-launcher .ln-none { padding: @{space.panelPadV}dp @{space.panelPadH}dp; color: @{color.textSecond}; }
+/* shown only for a folder that takes its time */
+s-launcher .ln-loading { display: flex; justify-content: center; padding: @{space.panelPadV}dp; animation: 0.5s linear-in ln-wait; }
+@keyframes ln-wait { 0% { opacity: 0; } 60% { opacity: 0; } 100% { opacity: 1; } }
+s-launcher .ln-loading .spinner { width: 32dp; height: 32dp; }
 s-launcher .ln-chosen { flex: 0 0 300dp; }
 s-launcher .ln-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
 s-launcher .ln-scroll > * { flex-shrink: 0; }
