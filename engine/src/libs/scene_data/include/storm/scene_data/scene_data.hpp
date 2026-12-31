@@ -645,7 +645,8 @@ struct FftSeaAppearance
     float foam_brightness = 0.0f;
     float foam_roughness = 0.0f;
     float sea_foam_opacity = 0.0f;
-    Rgb deep_color{}, shallow_color{};
+    Rgb deep_color{}, shallow_color{}; // of the light the water gives back: times `scattered_light`
+    float scattered_light = 1.0f;      // half of water_turbid_gain (FftWaterSettings::clear)
     Rgb shore_foam_color{};
     float shore_foam_brightness = 0.0f;
     float water_brightness = 0.0f;
@@ -728,6 +729,20 @@ struct FftShipFoamPatches
     int maximum_patches = 0, maximum_ships = 0;
 };
 
+// The water of a place's shallows (fft_lagoon): clear, each channel dying out over its own way through it.
+struct FftShallowWater
+{
+    float limit = 0.0f;                                         // the depth it ends at (metres)
+    float half_red = 0.0f, half_green = 0.0f, half_blue = 0.0f; // the way through water that halves each (metres)
+    float bend = 0.0f;        // 0: the straight way to the floor, 1: the refracted one, above: clearer still at a slant
+    float scatter = 0.0f;     // how strong the water's own light is there
+    float tint_amount = 0.0f; // how much of the shallow colour `tint` replaces
+    Rgb tint{};
+    // The light on what lies under it: how strong the sun's and the sky's are there, the caustics' share, and how much
+    // of the channels' loss the light takes on its way down.
+    float sun = 0.0f, sky = 0.0f, caustics = 0.0f, down = 0.0f;
+};
+
 // The water's body (fft_deep_opacity .. fft_shore_fade): its opacity from `shallow_opacity` to `deep_opacity` over
 // `depth_opacity` metres of water behind the surface (curve `power_opacity`), its colour from the period's shallow
 // colour to its deep one where the sea floor lies `color_depth` metres down (over the last `color_depth_fade`), the
@@ -737,8 +752,18 @@ struct FftShipFoamPatches
 // `shallow_radius` metres of the location's origin, whatever its floor, blending over the last `shallow_fade` of them.
 // That revision also lights the water's body by the sun and eases the reflection later (`shallow_zone`: the keys are
 // there; src/libs/sea README.md "Water look").
+// A later revision states the light inside the water apart from its colours (`clear`: every period has
+// water_turbid_gain); the water then gives back exactly the share of light that does not come through from behind it.
+// With it a place with a surf map may have shallows of their own clearness (`shallow`), and the waves' slopes bend what
+// is seen through the water (`refraction`, pixels of a screen 1080 high at a slope of 1; fft_refraction_*, 0: not).
+// `near_objects`: the mirror's near objects show at slanting looks more than the sky does (fft_reflection_planar with
+// fft_reflection_enhanced).
 struct FftWaterSettings
 {
+    bool clear = false;
+    std::optional<FftShallowWater> shallow;
+    float refraction = 0.0f;
+    bool near_objects = false;
     float deep_opacity = 0.0f, shallow_opacity = 0.0f, depth_opacity = 0.0f, power_opacity = 0.0f;
     float absorption = 0.0f, shore_fade = 0.0f;
     float color_depth = 0.0f, color_depth_fade = 0.0f;

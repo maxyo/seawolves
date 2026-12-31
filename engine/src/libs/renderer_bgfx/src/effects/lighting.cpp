@@ -2420,7 +2420,7 @@ void Lighting::bind_unit12(const FfBlocks &blocks)
 // Set by the sea this frame or the last: a place without its sea draws none.
 bool Lighting::caustics_set() const
 {
-    return caustics_ && caustics_->pattern != UINT16_MAX &&
+    return caustics_ && (caustics_->pattern != UINT16_MAX || caustics_->bed) &&
            caustics_frame_ + 1 >= shim::Context::instance().submitted_frames();
 }
 
@@ -2429,23 +2429,41 @@ void Lighting::bind_caustics()
     if (!bgfx::isValid(u_caustics_))
     {
         s_caustics_ = bgfx::createUniform("s_fxCaustics", bgfx::UniformType::Sampler);
-        u_caustics_ = bgfx::createUniform("u_fxCaustics", bgfx::UniformType::Vec4, 2);
+        u_caustics_ = bgfx::createUniform("u_fxCaustics", bgfx::UniformType::Vec4, 4);
         const uint8_t off = 0;
         caustics_off_ =
             bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::R8, BGFX_SAMPLER_POINT, bgfx::copy(&off, 1));
     }
     const bool on = caustics_set();
-    float caustics[8]{};
+    float caustics[16]{};
+    bgfx::TextureHandle pattern = caustics_off_;
     if (on)
     {
         const render::EffectsCaustics &c = *caustics_;
-        const float values[8] = {c.intensity,  1.0f / c.world_size, static_cast<float>(c.time * c.speed),
-                                 c.depth_fade, c.water_level,       c.cutoff,
-                                 c.softness,   c.shore_depth};
+        const render::EffectsBedLight bed = c.bed.value_or(render::EffectsBedLight{});
+        const bool patterned = c.pattern != UINT16_MAX;
+        if (patterned)
+            pattern = bgfx::TextureHandle{c.pattern};
+        const float values[16] = {patterned ? c.intensity : 0.0f,
+                                  patterned ? 1.0f / c.world_size : 1.0f,
+                                  static_cast<float>(c.time * c.speed),
+                                  patterned ? c.depth_fade : 1.0f,
+                                  c.water_level,
+                                  c.cutoff,
+                                  c.softness,
+                                  patterned ? c.shore_depth : 1.0f,
+                                  bed.loss.r,
+                                  bed.loss.g,
+                                  bed.loss.b,
+                                  bed.limit,
+                                  bed.sun,
+                                  bed.sky,
+                                  bed.caustics,
+                                  0.0f};
         std::copy(std::begin(values), std::end(values), caustics);
     }
-    bgfx::setUniform(u_caustics_, caustics, 2);
-    bgfx::setTexture(fx::kCausticsStage, s_caustics_, on ? bgfx::TextureHandle{caustics_->pattern} : caustics_off_);
+    bgfx::setUniform(u_caustics_, caustics, 4);
+    bgfx::setTexture(fx::kCausticsStage, s_caustics_, pattern);
 }
 
 void Lighting::bind_ao_volume(const FfDraw &draw)

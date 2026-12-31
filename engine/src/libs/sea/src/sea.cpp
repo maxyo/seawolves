@@ -415,6 +415,12 @@ float SEA::WindSpeed() const
     return speed ? speed->GetAttributeAsFloat() : keys_.wind_speed;
 }
 
+const storm::scene_data::FftShallowWater *SEA::Shallows() const
+{
+    const storm::sea::SceneShore &place = storm::sea::CurrentSceneShore();
+    return settings_.water.shallow && place.location && place.surf ? &*settings_.water.shallow : nullptr;
+}
+
 float SEA::WindDirection() const
 {
     const entid_t weather = core.GetEntityId("weather");
@@ -955,13 +961,19 @@ void SEA::Realize(uint32_t dwDeltaTime)
         waves.dt = fDeltaTime;
         waves.sources = waveSources_;
         // The caustics under a location's water (that engine draws them only there).
-        if (settings_.caustics && storm::sea::CurrentSceneShore().location)
+        const storm::scene_data::FftShallowWater *shallows = Shallows();
+        if ((settings_.caustics || shallows) && storm::sea::CurrentSceneShore().location)
         {
-            const storm::scene_data::FftCaustics &c = *settings_.caustics;
+            const storm::scene_data::FftCaustics c = settings_.caustics.value_or(storm::scene_data::FftCaustics{});
             waves.caustics = storm::render::EffectsCaustics{
                 c.intensity, c.world_size, c.speed, c.depth_fade, c.cutoff, c.softness, c.shore_depth,
                 static_cast<float>(driver_.Current().MeanLevel()), driver_.Current().Time(),
-                storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)};
+                settings_.caustics ? storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)
+                                   : uint16_t{UINT16_MAX}};
+            if (shallows)
+                waves.caustics->bed = storm::render::EffectsBedLight{
+                    shallows->down / glm::vec3(shallows->half_red, shallows->half_green, shallows->half_blue),
+                    shallows->limit, shallows->sun, shallows->sky, shallows->caustics};
         }
         // The shore's wetness in a location (its materials marked shore_wetness).
         if (settings_.shore_wetness && storm::sea::CurrentSceneShore().location)
@@ -1079,7 +1091,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         {
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
             // coordinate of the mesh's origin wrapped in double like the vertex shader's, the water's look.
-            float constants[27][4]{};
+            float constants[30][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
             // The hour's look: the periods' appearance blended by their shares of the hour.
             const storm::scene_data::FftSeaAppearance look =
@@ -1124,6 +1136,25 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 {
                     constants[26][1] = std::max(water.shallow_radius - water.shallow_fade, 0.0f);
                     constants[26][2] = water.shallow_radius;
+                }
+                constants[26][3] = water.clear ? 1.0f : 0.0f;
+                constants[29][0] = water.refraction / 1080.0f;
+                constants[29][1] = water.near_objects ? 1.0f : 0.0f;
+                // The place's shallows: what each channel loses a metre, in halvings, the haze of the shallow opacity
+                // added, and the colour they give back.
+                if (const storm::scene_data::FftShallowWater *shallows = Shallows())
+                {
+                    const storm::scene_data::FftShallowWater &s = *shallows;
+                    const float haze = 0.6f * water.shallow_opacity;
+                    const std::array<float, 3> half{s.half_red, s.half_green, s.half_blue};
+                    for (size_t i = 0; i < 3; i++)
+                    {
+                        constants[27][i] = 1.0f / half[i] + haze;
+                        constants[28][i] =
+                            s.scatter * std::lerp(look.shallow_color[i], s.tint[i] * look.scattered_light, s.tint_amount);
+                    }
+                    constants[27][3] = s.limit;
+                    constants[28][3] = s.bend;
                 }
             }
             // The reflection cube's capture point (EnvMap_Render: the camera mirrored in the still water) below the
@@ -1179,7 +1210,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 };
                 memcpy(constants[17], rows, sizeof(rows));
             }
-            rs->SetPixelShaderConstantF(0, &constants[0][0], 27);
+            rs->SetPixelShaderConstantF(0, &constants[0][0], 30);
 
             // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' and
             // the surf foam front's pattern.

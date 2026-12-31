@@ -272,17 +272,17 @@ void main()
     float ambientShade = aoVolume * cavity;
     if (fxLinear())
         ambientShade *= ambientShade;
-    // Under a place's water the caustics focus the sun's and the ambient's light again, as on the materials.
-    float focus = 1.0;
+    // The water over a place's floor on the sun's and the ambient's light, as on the materials.
+    vec3 underSun = vec3_splat(1.0), underSky = vec3_splat(1.0);
 #ifdef FX_FF_CAUSTICS
     if (u_fxCaustics[1].w > 0.0)
-        focus += ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
-                            mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+        ffBedLight(Pw, Nw, mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz,
+                   mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz, underSun, underSky);
 #endif
     vec4 ffDiffuse = vec4(clamp(fxLit(v_color0.rgb * (aoVolume * cavity), v_matDiffuse.rgb,
-                                 fxSunDiffuse(N, V) * sunShadow * focus +
+                                 fxSunDiffuse(N, V) * sunShadow * underSun +
                                      (ffPointDiffuse + ffLampMoved) * cavityDirect + lampLight,
-                                 v_matAmbient.rgb, ambient * ambientShade * focus), 0.0, 1.0), v_color0.a);
+                                 v_matAmbient.rgb, ambient * ambientShade * underSky), 0.0, 1.0), v_color0.a);
 #else
     vec4 ffDiffuse = v_color0;
 #endif
@@ -387,16 +387,15 @@ void main()
     aoVolume *= mix(1.0, cavity, 0.75);
     // The moving casters' shadows (characters, ships) take the sun's part of the bake, not the lamps' light.
 #ifdef FX_LIGHT_SHADOW
-    float movingShade = fxSunGroundAt(P, Ng);
+    vec3 movingShade = vec3_splat(fxSunGroundAt(P, Ng));
 #else
-    float movingShade = 1.0;
+    vec3 movingShade = vec3_splat(1.0);
 #endif
 #ifdef FX_FF_CAUSTICS
-    // Under a place's water the caustics focus the sun's part of the bake (about half of it, as kUnmeasuredSunShade
-    // takes in src/effects/lighting.cpp), as the moving casters' shadows take it.
+    // The water over a place's floor on the baked colour, as the moving casters' shadows take it.
     if (u_fxCaustics[1].w > 0.0)
-        movingShade *= 1.0 + 0.5 * ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
-                                              mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+        movingShade *= ffBedBaked(Pw, Nw, mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz,
+                                  mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 #endif
 #ifdef FX_FF_LAMPS
     // The place's lamps relight the baked colour b: b * (b + G * lit) / (b + k * G * unshadowed). Where no lamp

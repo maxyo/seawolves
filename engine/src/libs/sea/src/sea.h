@@ -104,6 +104,8 @@ class SEA : public SEA_BASE, private SeaBlockTree
     storm::sea::ocean::SeaInput keys_{};
     // The scripts' first wave came without its scale (reported once).
     bool scaleMissing_ = false;
+    // The settings' shallows where the place has them (a location with a surf map, as that engine asks), or null.
+    const storm::scene_data::FftShallowWater *Shallows() const;
     // The field's main cascade is sampled as the FFT settings' (ocean_driver: the settings give its warp's cell).
     bool MainSampled() const
     {

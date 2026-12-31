@@ -4,8 +4,8 @@
 // chosen only for its setup and with the option on, of the draw's family or indoors of an interior kind within it. The
 // matcher (FindSetup) compares every code of every stage, the stage count and the point sprite; a plain draw takes a
 // specialised program of its entry, fs_ff or fs_ff_dyn, and of no other variant (ChoosePlainProgram). A game's own
-// material takes a program of the pbr entry, which no other draw takes; it and a lit draw get the caustics outside the
-// AO volume. No GPU.
+// material takes a program of the pbr entry, which no other draw takes; it and a lit draw get the light under a
+// place's water. No GPU.
 #include "device.hpp"
 #include "effects/lighting.hpp"
 
@@ -80,10 +80,9 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                 const effects::FfFamilyRow &family = effects::kFfFamilyRows[size_t(choice.program.family)];
                 CHECK(family.pbr);
                 CHECK(holds(family.blocks, needs));
-                // The caustics under a place's water reach every material outdoors, with or without the AO volume
-                // (a harbour's ground is lit by the town's lamps). An interior place draws through the
-                // interior families whatever its options (the game's interior light); the caustics everywhere else.
-                CHECK(family.blocks.caustics == !needs.interior);
+                // The light under a place's water reaches every material: a harbour's ground lit by the town's lamps,
+                // a flooded cave.
+                CHECK(family.blocks.caustics);
                 // An interior has no sun shadow map: its families have no sun shadow variant.
                 if (needs.interior)
                     CHECK((family.blocks.interior && family.blocks.ao == !needs.paint && !family.sun_shadow));
@@ -141,10 +140,9 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         CHECK(holds(family.blocks, needs));
                                         CHECK_FALSE(family.room);
                                         // A lit draw (characters, objects without a material) under a place's water
-                                        // takes the caustics outside an interior, with or without the AO volume
-                                        // (it rides on unit 5), as a material does.
+                                        // takes its light there as a material does.
                                         if (lit)
-                                            CHECK(family.blocks.caustics == !needs.interior);
+                                            CHECK(family.blocks.caustics);
                                         if (needs.interior)
                                             CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
                                         for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)

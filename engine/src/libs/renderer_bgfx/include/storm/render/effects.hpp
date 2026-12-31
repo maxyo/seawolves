@@ -339,7 +339,14 @@ struct EffectsWaveSource
 };
 // Caustics on what lies under a place's water (a game's FFT caustics, in a location): its settings (scene_data
 // FftCaustics), the water's still level (world y), the clock (seconds) and the pattern (bgfx::TextureHandle::idx of the
-// game's Water_Caustics.dds, kept alive by the sea).
+// game's Water_Caustics.dds, kept alive by the sea). `bed`: the place's shallows (scene_data FftShallowWater) colour
+// the light that reaches what lies under them, with or without the pattern.
+struct EffectsBedLight
+{
+    glm::vec3 loss{};   // halvings of each channel per metre of the light's way down
+    float limit = 0.0f; // the depth the shallows end at (metres)
+    float sun = 0.0f, sky = 0.0f, caustics = 0.0f;
+};
 struct EffectsCaustics
 {
     float intensity = 0.0f, world_size = 0.0f, speed = 0.0f, depth_fade = 0.0f, cutoff = 0.0f, softness = 0.0f;
@@ -347,6 +354,7 @@ struct EffectsCaustics
     float water_level = 0.0f;
     double time = 0.0;
     uint16_t pattern = UINT16_MAX;
+    std::optional<EffectsBedLight> bed;
 };
 
 // The sea wetting a place's shore materials (EffectsSurfaceMaterial::shore_wetness; a game's fft_shore_wetness_*,

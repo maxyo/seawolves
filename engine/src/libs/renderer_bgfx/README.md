@@ -406,7 +406,10 @@ once each.
   sea each frame): the game's pattern (`Water_Caustics.dds`) where the sun refracted through a flat surface meets the
   water, two reads drifting apart (the second turned and smaller) over a slow warp, faded by the depth below the still
   level, times the sun's and the
-  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every outdoor lit and pbr family (a
+  ambient's light again (`ff_caustics.sh`). Under a place's
+  shallows (`EffectsCaustics::bed`, with or without the pattern) each channel of the sun's light dies out along its
+  refracted ray and of the ambient's over the depth, and the caustics focus the sun's alone (`ffBedLight`); the lamps'
+  light is left whole. Block CAUSTICS of every lit and pbr family, a flooded cave's too (a
   town's harbour is lit by its lamps: `lit_lamps`, `pbr_lamps`, `pbr_layer_lamps`; a lit draw, a character's legs or
   an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is the
   caustics' pattern alone (a 2D sampler; `Lighting::bind_unit12`, a 1x1 placeholder when off): the AO volume of every

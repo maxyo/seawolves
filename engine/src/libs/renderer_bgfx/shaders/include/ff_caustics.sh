@@ -1,12 +1,14 @@
 // Caustics on what lies under a place's water (a game's fft_caustics_* pattern; FX_FF_CAUSTICS: the
-// outdoor lit, baked and pbr families; unit 12 is theirs alone: src/effects/lighting.cpp bind_unit12).
+// lit, baked and pbr families; unit 12 is theirs alone: src/effects/lighting.cpp bind_unit12).
 // u_fxCaustics: [0] x strength, y 1 / the pattern's size (metres), z the clock times the speed, w the depth (metres) at
 // which they are half as strong; [1] x the water's still level (world y), y the pattern's cutoff, z its softness (0: a
 // step), w the depth (metres) below the still level over which they grow from none at the waterline (0: off, no
 // fetch).
+// [2] the place's shallows: rgb the halvings of each channel per metre of the light's way down, w the depth they end at
+// (0: none); [3] x the sun's and y the sky's strength under them, z the caustics' share.
 #ifdef FX_FF_CAUSTICS
 SAMPLER2D(s_fxCaustics, 12);
-uniform vec4 u_fxCaustics[2];
+uniform vec4 u_fxCaustics[4];
 
 // The pattern at the water-plane coordinate `at` (in the pattern's repeats) and the clock `t`: two copies of the
 // texture, the second turned by 37 degrees and 1.17 times smaller, drifting apart over a slow sine warp; where both
@@ -45,5 +47,32 @@ float ffCaustics(vec3 Pw, vec3 Nw, vec3 Lw, vec3 eye)
     float edge = u_fxCaustics[1].z;
     float cut = edge > 0.0 ? smoothstep(0.0, edge, light - u_fxCaustics[1].y) : step(u_fxCaustics[1].y, light);
     return cut * strength;
+}
+
+// What the water over the point Pw makes of the light on it (ffCaustics' arguments): of the sun's (`sun`) and of the
+// sky's (`sky`), 1 above the water. The caustics focus both; under a place's shallows each channel dies out over the
+// light's own way down, the sun's along its refracted ray and the sky's from all around, and the caustics focus the
+// sun's alone. `towards` the sun, any length: a room has none, and its light then falls from above.
+void ffBedLight(vec3 Pw, vec3 Nw, vec3 towards, vec3 eye, out vec3 sun, out vec3 sky)
+{
+    vec3 Lw = dot(towards, towards) > 1e-6 ? normalize(towards) : vec3(0.0, 1.0, 0.0);
+    float focus = ffCaustics(Pw, Nw, Lw, eye);
+    sun = sky = vec3_splat(1.0 + focus);
+    float below = u_fxCaustics[1].x - Pw.y, limit = u_fxCaustics[2].w;
+    if (below <= 0.0 || below >= limit)
+        return;
+    float down = max(-refract(-Lw, vec3(0.0, 1.0, 0.0), 0.75).y, 0.1);
+    float contact = smoothstep(0.0, 0.22, below), share = 1.0 - smoothstep(0.55 * limit, limit, below);
+    sun = mix(sun, exp2(-u_fxCaustics[2].rgb * (below / down)) * (mix(1.0, u_fxCaustics[3].x, contact) + focus * u_fxCaustics[3].z), share);
+    sky = mix(sky, exp2(-u_fxCaustics[2].rgb * (1.35 * below)) * mix(1.0, u_fxCaustics[3].y, contact), share);
+}
+
+// ffBedLight on a baked colour, which holds the sun and the sky together (about half of each): the factor of the
+// encoded colour.
+vec3 ffBedBaked(vec3 Pw, vec3 Nw, vec3 Lw, vec3 eye)
+{
+    vec3 sun, sky;
+    ffBedLight(Pw, Nw, Lw, eye, sun, sky);
+    return u_fxCaustics[2].w > 0.0 ? sqrt(0.5 * (sun + sky)) : 0.5 + 0.5 * sun;
 }
 #endif

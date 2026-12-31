@@ -525,11 +525,15 @@ void main()
     color += through;
 #endif
 #ifdef FX_FF_CAUSTICS
-    // Under a place's water: the sun's and the ambient's light again where the caustics focus it.
+    // What the water over a place's floor makes of the sun's and the ambient's light.
     if (u_fxCaustics[1].w > 0.0)
-        color += base * (1.0 - metal) * (sun * (max(dot(N, L), 0.0) * sunShadow) + ambient) *
-                 ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(L, 0.0)).xyz),
-                            mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+    {
+        vec3 underSun, underSky;
+        ffBedLight(Pw, Nw, mul(u_fxLampView, vec4(L, 0.0)).xyz, mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz,
+                   underSun, underSky);
+        color += base * (1.0 - metal) * (sun * (max(dot(N, L), 0.0) * sunShadow) * (underSun - vec3_splat(1.0)) +
+                                         ambient * (underSky - vec3_splat(1.0)));
+    }
 #endif
     // Schlick's Fresnel at N.V for every light, F0 0.04 for dielectrics and the albedo for metals.
     vec3 F0 = mix(vec3_splat(0.04), base, metal);

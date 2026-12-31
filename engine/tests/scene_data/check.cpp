@@ -551,6 +551,50 @@ TEST_CASE("fft sea settings")
     CHECK((zone_ok && zone.shallow_zone && zone.shallow_radius == 500.0f && zone.shallow_fade == 300.0f));
     CHECK_FALSE(zoned(R"("fft_shallow_color_radius": 500)").first);
     CHECK_FALSE(zoned(R"("fft_shallow_color_radius": 500, "fft_shallow_color_fade": -1)").first);
+    // The light inside the water apart from its colours: in every period or in none; a place's shallows only with it.
+    const auto cleared = [&](const std::string &gain, const std::string &keys) {
+        Report clear;
+        const FftSeaSettings settings =
+            ParseFftSeaSettings("{" + simulation + ", " + periods(look + gain) + keys + "}", clear);
+        return std::pair{clear.ok(), settings};
+    };
+    const std::string gain = R"(, "water_turbid_gain": 0.8)";
+    const auto lagoon = [](const std::string &enabled, const std::string &red) {
+        return R"(, "fft_lagoon": {"enabled": )" + enabled + R"(, "limit": 12, "red": )" + red +
+               R"(, "green": 9, "blue": 7, "bend": 1, "scatter": 0.5, "tintAmount": 0.25, "tint": [0.1, 0.2, 0.3], "sun": 0.8, "sky": 2,)" +
+               R"( "caustics": 0.7, "down": 0.9})";
+    };
+    CHECK_FALSE(sea.water.clear);
+    const auto [clear_ok, clear] = cleared(gain, lagoon("true", "3"));
+    CHECK((clear_ok && clear.water.clear && clear.water.shallow));
+    CHECK(clear.appearance[kDay].scattered_light == Approx(0.4f));
+    CHECK(clear.appearance[kDay].deep_color[2] == Approx(0.4f * 0.2f));
+    CHECK(clear.appearance[kDay].shallow_color[1] == Approx(0.4f * 0.4f));
+    CHECK((clear.water.shallow->limit == 12.0f && clear.water.shallow->half_red == 3.0f &&
+           clear.water.shallow->half_blue == 7.0f && clear.water.shallow->tint_amount == 0.25f &&
+           clear.water.shallow->tint[2] == 0.3f));
+    CHECK((clear.water.shallow->sun == 0.8f && clear.water.shallow->sky == 2.0f &&
+           clear.water.shallow->caustics == 0.7f && clear.water.shallow->down == 0.9f));
+    // The waves bend what is seen through clear water only; near objects need both of the mirror's switches.
+    const auto bends = [](const std::string &on) {
+        return R"(, "fft_refraction_enabled": )" + on + R"(, "fft_refraction_strength": 200)";
+    };
+    CHECK(cleared(gain, bends("true")).second.water.refraction == 200.0f);
+    CHECK(cleared(gain, bends("false")).second.water.refraction == 0.0f);
+    CHECK(cleared("", bends("true")).second.water.refraction == 0.0f);
+    const std::string planar = R"(, "fft_reflection_planar": true)";
+    CHECK(cleared(gain, planar + R"(, "fft_reflection_enhanced": true)").second.water.near_objects);
+    CHECK_FALSE(cleared(gain, planar).second.water.near_objects);
+    CHECK(BlendFftAppearance(clear.appearance, {0.5f, 0.5f, 0.0f, 0.0f}).scattered_light == Approx(0.4f));
+    const auto [off_ok, off_lagoon] = cleared(gain, lagoon("false", "3"));
+    CHECK((off_ok && off_lagoon.water.clear && !off_lagoon.water.shallow));
+    CHECK_FALSE(cleared("", lagoon("true", "3")).first);
+    CHECK_FALSE(cleared(gain, lagoon("true", "0")).first);
+    Report one_period;
+    std::string one = appearance;
+    one.insert(one.find(R"("day": {)") + 8, R"("water_turbid_gain": 0.8, )");
+    ParseFftSeaSettings("{" + simulation + ", " + one + "}", one_period);
+    CHECK_FALSE(one_period.ok());
     Report no_water;
     ParseFftSeaSettings("{" + waves + ", " + appearance + "}", no_water);
     CHECK_FALSE(no_water.ok());

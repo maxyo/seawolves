@@ -17,6 +17,9 @@
 // Under the loading cover (a scene under preparation, its cover presented, something new needed) the game picture is
 // drawn hidden and the sea's draws discarded: after the first such frame neither pass runs; the first frame after the
 // cover draws them again and the same picture as before it.
+// Clear water (a game's settings that state the light inside the water apart from its colours) over a sandy bed a metre
+// and a half down shows the bed and still reads as water: every near pixel differs from the bare bed, with the shallows
+// a place may have and without them.
 // The whole run again as on a device without D24S8 render targets (no_d24s8.hpp): the backdrop's depth is a copy of
 // the scene's in its format.
 #include "device.hpp"
@@ -91,9 +94,19 @@ std::vector<DWORD> shader_ref(const std::string &key)
     return words;
 }
 
+// What lies under the sea and how the water shows it.
+struct Water
+{
+    bool bed = false;      // sand 1.5 m under the still water
+    bool drawn = true;     // the sea itself
+    bool shallows = false; // the place's own clearness (fs_port_sea2.sc seaShallows)
+};
+
 class Scene
 {
   public:
+    Water water;
+
     explicit Scene(Device &device) : d_(device)
     {
         check(d_.CreateOffscreenPlainSurface(kWidth, kHeight, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &readback_, nullptr),
@@ -186,6 +199,14 @@ class Scene
         d_.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
         check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, coloured, sizeof(PostVertex)), "draw (post)");
 
+        if (water.bed)
+        {
+            const uint32_t sand = 0xFFC8B48C;
+            const PostVertex bed[6] = {{-400, -4.5f, 1, sand},   {400, -4.5f, 1, sand}, {-400, -4.5f, 450, sand},
+                                       {-400, -4.5f, 450, sand}, {400, -4.5f, 1, sand}, {400, -4.5f, 450, sand}};
+            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, bed, sizeof(PostVertex)), "draw (bed)");
+        }
+
         // The sea: the Sea2 technique (src/techniques/weather/sea.fx) with the constants SEA::Realize sets.
         d_.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
         d_.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
@@ -216,19 +237,33 @@ class Scene
                 projection.m[3][r]);
         d_.SetVertexShaderConstantF(0, &c[0][0], PORT_VSC_SEA);
         // No slope textures (flat), no whitecaps; the water look blue and opaque, nothing reflected.
-        float p[17][4] = {};
+        float p[30][4] = {};
         for (int r = 1; r <= 3; ++r)
             p[r][3] = -1.0f;
         p[8][0] = 0.04f, p[8][1] = 0.22f, p[8][2] = 0.39f, p[8][3] = 1.0f;
         p[14][0] = p[14][1] = p[14][2] = p[14][3] = 1.0f;
-        d_.SetPixelShaderConstantF(0, &p[0][0], 17);
+        if (water.bed)
+        {
+            // Clear: opaque over 5 m, a fifth absorbed a metre.
+            p[26][3] = 1.0f;
+            p[14][0] = 0.95f, p[14][1] = 0.0f, p[14][2] = 5.0f;
+            p[15][2] = 0.2f, p[15][3] = 1.0f;
+            p[16][0] = 0.05f, p[16][1] = 0.3f, p[16][2] = 0.3f;
+            if (water.shallows)
+            {
+                p[27][0] = 0.6f, p[27][1] = p[27][2] = 0.17f, p[27][3] = 25.0f;
+                p[28][0] = 0.06f, p[28][1] = 0.4f, p[28][2] = 0.4f, p[28][3] = 8.0f;
+            }
+        }
+        d_.SetPixelShaderConstantF(0, &p[0][0], 30);
         // A calm sea 3 m below the camera, from 1 m ahead to the far plane.
         const float y = gpu_surface ? 0.0f : -3.0f;
         const SeaVertex sea[6] = {{-400, y, 1, 0, 1, 0, 0, 0},   {400, y, 1, 0, 1, 0, 1, 0},
                                   {-400, y, 450, 0, 1, 0, 0, 1}, {-400, y, 450, 0, 1, 0, 0, 1},
                                   {400, y, 1, 0, 1, 0, 1, 0},    {400, y, 450, 0, 1, 0, 1, 1}};
         d_.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
-        check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, sea, sizeof(SeaVertex)), "draw (sea)");
+        if (water.drawn)
+            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, sea, sizeof(SeaVertex)), "draw (sea)");
         d_.SetVertexShader(nullptr);
         d_.SetPixelShader(nullptr);
         d_.SetTexture(3, nullptr);
@@ -404,6 +439,41 @@ bool covered_frames(Scene &scene, const Picture &reference)
     return ok;
 }
 
+// The picture's lower quarter (the bed some metres ahead, 1.5 m of water over it), with and without the water.
+bool shows_over_bed(Scene &scene)
+{
+    bool ok = true;
+    for (const int soft : {1, 0})
+    {
+        scene.water = {.bed = true, .drawn = false};
+        const Picture bare = settled(scene, {{"fx_sea_soft_edges", soft}});
+        for (const bool shallows : {false, true})
+        {
+            scene.water = {.bed = true, .shallows = shallows};
+            const Picture wet = settled(scene, {{"fx_sea_soft_edges", soft}});
+            int least = 255;
+            float red = 0.0f, blue = 0.0f;
+            uint32_t n = 0;
+            for (size_t i = size_t(kWidth) * (kHeight * 3 / 4) * 4; i < wet.size(); i += 4, ++n)
+            {
+                int d = 0;
+                for (int ch = 0; ch < 3; ++ch)
+                    d = std::max(d, std::abs(int(wet[i + ch]) - int(bare[i + ch])));
+                least = std::min(least, d);
+                blue += wet[i];
+                red += wet[i + 2];
+            }
+            std::printf(
+                "     water over a bed (soft edges %d, shallows %d): differs by at least %d, red %.0f blue %.0f\n",
+                soft, shallows, least, red / n, blue / n);
+            ok &= expect(least > 16, "a shallow bed under water is told from the bare bed in every pixel");
+            ok &= expect(red < blue, "the water takes the sand's red first");
+        }
+    }
+    scene.water = {};
+    return ok;
+}
+
 } // namespace
 
 int main()
@@ -462,6 +532,7 @@ int main()
             ok &=
                 expect(gpu_differing == 0, "the sea displaced on the GPU draws the CPU's sea behind the depth capture");
             ok &= covered_frames(scene, gpu);
+            ok &= shows_over_bed(scene);
         }
         device->Release();
     }

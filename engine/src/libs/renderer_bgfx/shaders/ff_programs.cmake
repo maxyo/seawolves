@@ -19,7 +19,8 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT RIVER
 #                (INTERIOR: the response of its lighting volumes and the light baked into them, ff_interior.sh)
 #   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps
 #   pbr_layer_lamps  the layered materials lit by the lamps outdoors
-#   pbr_layer_interior  the layered materials in an interior
+#   pbr_layer_interior  the layered materials in an interior (no rain comes there; without its uniforms they fit in
+#                GLES 3.0's 224 vec4)
 #   pbr_terrain  a game's own plain material that blends into the ground under it (TERRAIN: the ground's clip at unit
 #                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
 #   pbr_paint    a painted ground (PAINT: its slots and roads, ff_painted.sh, drawn with vs_ff_lit_painted; its maps
@@ -29,27 +30,27 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT RIVER
 # An interior place draws its lit draws and materials through the interior families whatever the options. Every
 # other family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
 # at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
-# outdoor lit and pbr families and the baked one without the lamps.
+# lit and pbr families, indoors too (a flooded cave), and the baked one without the lamps.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
 # without the sun shadow, ff_family_axis_shadow_*), so the small blocks
 # (town wall, rain) ride with a family instead of having their own.
 set(ff_families
     "lit|lit|AO,WET,CAUSTICS"
     "lit_lamps|lit|LAMPS,AO,WET,CAUSTICS"
-    "lit_interior|lit|LAMPS,AO,INTERIOR,WET"
+    "lit_interior|lit|LAMPS,AO,INTERIOR,WET,CAUSTICS"
     "baked|baked|AO,TOWN_WALL,WET,CAUSTICS"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
     "pbr|pbr|AO,WET,CAUSTICS"
     "pbr_lamps|pbr|LAMPS,AO,WET,CAUSTICS"
-    "pbr_interior|pbr|LAMPS,AO,INTERIOR,WET"
+    "pbr_interior|pbr|LAMPS,AO,INTERIOR,WET,CAUSTICS"
     "pbr_layer|pbr|AO,LAYER,WET,CAUSTICS"
     "pbr_layer_lamps|pbr|LAMPS,AO,LAYER,WET,CAUSTICS"
-    "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET"
+    "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,CAUSTICS"
     "pbr_terrain|pbr|AO,TERRAIN,WET,CAUSTICS"
     "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS"
     "pbr_paint|pbr|PAINT,WET,CAUSTICS"
     "pbr_paint_lamps|pbr|LAMPS,PAINT,WET,CAUSTICS"
-    "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT"
+    "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT,CAUSTICS"
     "pbr_river|pbr|LAMPS,AO,WET,CAUSTICS,RIVER")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named

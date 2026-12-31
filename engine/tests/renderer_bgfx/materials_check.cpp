@@ -1356,6 +1356,49 @@ TEST_CASE("the sea wets a shore material: at its still level the albedo darkens 
     CHECK(std::fabs(other - dry) < 2.0f);
 }
 
+namespace
+{
+// A place's shallows `level` metres above the world's origin, red dying out the fastest.
+render::EffectsSeaFrame Shallows(float level)
+{
+    render::EffectsSeaFrame frame;
+    frame.caustics = render::EffectsCaustics{
+        .water_level = level,
+        .bed = render::EffectsBedLight{
+            .loss = {0.6f, 0.15f, 0.15f}, .limit = 25.0f, .sun = 0.85f, .sky = 1.0f, .caustics = 1.0f}};
+    return frame;
+}
+} // namespace
+
+TEST_CASE("the shallows colour the light on what lies under them, deeper more, on every preset")
+{
+    Harness &h = harness();
+    const render::EffectsSurfaceMaterial floor{};
+    for (const int preset : {0, 1, 2})
+    {
+        h.Settle(preset);
+        const Mean dry = h.Render(&floor);
+        const auto under = [&](float level, const render::EffectsSurfaceMaterial *material) {
+            render::SetEffectsSeaFrame(Shallows(level));
+            const Mean mean = h.Render(material);
+            render::SetEffectsSeaFrame({});
+            return mean;
+        };
+        const Mean above = under(-10.0f, &floor), shallow = under(3.0f, &floor), deep = under(5.0f, &floor);
+        INFO("preset " << preset << ": dry " << dry.r << " " << dry.b << ", above the water " << above.r
+                       << ", 3 m under " << shallow.r << " " << shallow.b << ", 5 m under " << deep.r << " " << deep.b);
+        CHECK(above.r == Approx(dry.r).margin(1.0f));
+        CHECK(shallow.r < 0.75f * dry.r);
+        CHECK(shallow.r < 0.75f * shallow.b);
+        CHECK(deep.r < 0.8f * shallow.r);
+        CHECK(deep.b < shallow.b);
+        if (preset == 0)
+            continue; // an object without a material is lit per vertex there
+        const Mean object = under(3.0f, nullptr);
+        CHECK(object.r < 0.75f * object.b);
+    }
+}
+
 TEST_CASE("a character is wet up to where it waded, and dries after")
 {
     Harness &h = harness();
@@ -1821,10 +1864,18 @@ TEST_CASE("a closed room is as bright on every preset, and no sun gets into it")
         render::SetEffectsWorldOrigin({0.0f, 0.0f, 0.0f});
     }
     render::SetEffectsWorldOrigin(at);
+    // Flooded, the room's light takes the water's colour, with no sun to give it a direction.
+    h.sun = 0.0f;
+    h.during = [](Device &) { render::SetEffectsSeaFrame(Shallows(3.0f)); };
+    const Mean flooded = settled();
+    h.during = nullptr;
+    render::SetEffectsSeaFrame({});
+    INFO("flooded " << flooded.r << " " << flooded.b);
+    CHECK(flooded.b > 10.0f);
+    CHECK(flooded.r < 0.75f * flooded.b);
     for (fx::InteriorLight::Settings &settings : volume.periods)
         settings.exposure_ev = 0.0f;
     render::SetEffectsLocationGeometry(room);
-    h.sun = 0.0f;
     const Mean plain_exposure = settled();
     h.sun = sun;
     render::SetEffectsLocationGeometry({});

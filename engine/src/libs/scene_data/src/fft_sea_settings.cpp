@@ -64,9 +64,10 @@ constexpr LookKey kShipFoamKeys[] = {
 };
 constexpr size_t kShipFoamKeyCount = std::size(kShipFoamKeys) + 2; // and the fresh and old colours
 
-// Returns how many of the period's water look keys it holds; `ship_keys` counts its ship foam keys.
+// Returns how many of the period's water look keys it holds; `ship_keys` counts its ship foam keys, `gains` its
+// water_turbid_gain.
 size_t ReadAppearance(Reader &reader, const Json &object, const std::string &path, FftSeaAppearance &out,
-                      size_t &ship_keys)
+                      size_t &ship_keys, size_t &gains)
 {
     size_t look_keys = 0;
     reader.Require(object, path, {"foam_color", "foam_brightness", "foam_roughness", "sea_foam_opacity"});
@@ -81,6 +82,12 @@ size_t ReadAppearance(Reader &reader, const Json &object, const std::string &pat
         {
             ship_keys += reader.Color(
                 value, child, key == "ship_foam_fresh_color" ? out.ship_foam_fresh_color : out.ship_foam_old_color);
+            return true;
+        }
+        if (key == "water_turbid_gain")
+        {
+            gains += reader.Float(value, child, out.scattered_light);
+            out.scattered_light *= 0.5f;
             return true;
         }
         for (const LookKey &k : kShipFoamKeys)
@@ -106,7 +113,58 @@ size_t ReadAppearance(Reader &reader, const Json &object, const std::string &pat
                                                    : nullptr;
         return field ? (reader.Float(value, child, *field), true) : false;
     });
+    for (Rgb *color : {&out.deep_color, &out.shallow_color})
+        for (float &channel : *color)
+            channel *= out.scattered_light;
     return look_keys;
+}
+
+// fft_lagoon's keys, by name; the others (the sand's) are reported as not used.
+struct ShallowKey
+{
+    const char *name;
+    float FftShallowWater::*field;
+};
+constexpr ShallowKey kShallowKeys[] = {
+    {"limit", &FftShallowWater::limit},
+    {"red", &FftShallowWater::half_red},
+    {"green", &FftShallowWater::half_green},
+    {"blue", &FftShallowWater::half_blue},
+    {"bend", &FftShallowWater::bend},
+    {"scatter", &FftShallowWater::scatter},
+    {"tintAmount", &FftShallowWater::tint_amount},
+    {"sun", &FftShallowWater::sun},
+    {"sky", &FftShallowWater::sky},
+    {"caustics", &FftShallowWater::caustics},
+    {"down", &FftShallowWater::down},
+};
+
+// The place's shallows (fft_lagoon); none when it is switched off.
+std::optional<FftShallowWater> ReadShallowWater(Reader &reader, const Json &object, const std::string &path)
+{
+    FftShallowWater out;
+    bool enabled = false;
+    reader.Require(object, path,
+                   {"enabled", "limit", "red", "green", "blue", "bend", "scatter", "tintAmount", "tint", "sun", "sky",
+                    "caustics", "down"});
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "enabled")
+            return reader.Bool(value, child, enabled), true;
+        if (key == "tint")
+            return reader.Color(value, child, out.tint), true;
+        for (const ShallowKey &k : kShallowKeys)
+            if (key == k.name)
+                return reader.Float(value, child, out.*k.field), true;
+        return false;
+    });
+    if (!enabled)
+        return std::nullopt;
+    if (!(out.limit > 0.0f && out.half_red > 0.0f && out.half_green > 0.0f && out.half_blue > 0.0f && out.bend >= 0.0f))
+    {
+        reader.Error(path, "its depth limit and half distances must be above 0, its bend not below 0");
+        return std::nullopt;
+    }
+    return out;
 }
 
 // The water's keys at the top level of the file, by name.
@@ -438,7 +496,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     FftWhitecapSettings caps;
     size_t cap_keys = 0;
     FftWaterSettings water;
-    size_t water_keys = 0, zone_keys = 0, look_keys = 0;
+    bool refracts = false, planar = false, enhanced = false;
+    size_t water_keys = 0, zone_keys = 0, look_keys = 0, gains = 0;
     FftShoreFoam shore_foam;
     size_t shore_foam_keys = 0;
     bool caustics_on = false;
@@ -516,6 +575,16 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 island_keys += reader.Float(value, path, island.*k.field);
                 return true;
             }
+        if (key == "fft_lagoon")
+            return water.shallow = ReadShallowWater(reader, value, path), true;
+        if (key == "fft_refraction_enabled")
+            return reader.Bool(value, path, refracts), true;
+        if (key == "fft_reflection_planar")
+            return reader.Bool(value, path, planar), true;
+        if (key == "fft_reflection_enhanced")
+            return reader.Bool(value, path, enhanced), true;
+        if (key == "fft_refraction_strength")
+            return reader.Float(value, path, water.refraction), true;
         if (key == "fft_shallow_color_radius" || key == "fft_shallow_color_fade")
         {
             float &field = key == "fft_shallow_color_radius" ? water.shallow_radius : water.shallow_fade;
@@ -549,7 +618,7 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 for (size_t p = 0; p < kPeriods; p++)
                     if (name == kPeriodNames[p])
                     {
-                        look_keys += ReadAppearance(reader, object, child, out.appearance[p], ship_look_keys);
+                        look_keys += ReadAppearance(reader, object, child, out.appearance[p], ship_look_keys, gains);
                         return true;
                     }
                 return false;
@@ -697,6 +766,12 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     water.shallow_zone = zone_keys == 2;
     if (zone_keys == 1)
         reader.Error("$", "fft_shallow_color_radius and fft_shallow_color_fade need each other");
+    water.clear = gains == kPeriods;
+    water.near_objects = planar && enhanced;
+    if (!water.clear || !refracts)
+        water.refraction = 0.0f;
+    if ((gains > 0 || water.shallow) && !water.clear)
+        reader.Error("$", "water_turbid_gain in every period or in none, and fft_lagoon only with it");
     if (water_keys == std::size(kWaterKeys) && look_keys == kPeriods * kLookKeyCount)
         out.water = water;
     else
@@ -708,6 +783,7 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
                                     const std::array<float, kPeriods> &shares)
 {
     FftSeaAppearance out;
+    float scattered_light = 0.0f;
     for (size_t p = 0; p < kPeriods; p++)
     {
         const FftSeaAppearance &look = appearance[p];
@@ -721,6 +797,7 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
             out.ship_foam_fresh_color[i] += w * look.ship_foam_fresh_color[i];
             out.ship_foam_old_color[i] += w * look.ship_foam_old_color[i];
         }
+        scattered_light += w * look.scattered_light;
         out.foam_brightness += w * look.foam_brightness;
         out.shore_foam_brightness += w * look.shore_foam_brightness;
         out.foam_roughness += w * look.foam_roughness;
@@ -730,6 +807,7 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
         for (const LookKey &k : kShipFoamKeys)
             out.*k.field += w * look.*k.field;
     }
+    out.scattered_light = scattered_light;
     return out;
 }
 std::optional<FftShoreFoam> PlaceShoreFoam(const FftSeaSettings &settings, const SurfProfile &profile,

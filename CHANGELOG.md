@@ -23,6 +23,7 @@
   комнат стало немного темнее.
 - Поддержана новая сборка Caribbean Legend (2.0.5). Исправлены вылет в церквях, пещерах и на рассвете и Шарптаун,
   который не открывался; на месте свет, предметы на улицах, камни пещер и картинки в таблицах.
+- Caribbean Legend 2.0.5: вода у берега прозрачная — видно дно, рябь и отражения причалов.
 - Caribbean Legend: на морском дне у причалов больше нет дыр и пятен цвета неба.
 - Caribbean Legend: дальномер и автоматический фонарь включаются в настройках.
 - Caribbean Legend: урок ускорения времени в прологе проходится кнопкой на экране.
@@ -48,6 +49,8 @@
 - The new build of Caribbean Legend (2.0.5) is supported. Fixed a crash in churches, in caves and at dawn, and
   Sharptown, which did not open; the lights, the items in the streets, the caves' rocks and the tables' pictures are in
   place.
+- Caribbean Legend 2.0.5: the water by the shore is clear: the floor shows through it, with ripples and the piers'
+  reflections.
 - Caribbean Legend: the sea floor at the piers has no more holes and sky-coloured patches.
 - Caribbean Legend: the rangefinder and the automatic lantern can be switched in the settings.
 - Caribbean Legend: the prologue's lesson of time acceleration can be passed with the button on the screen.

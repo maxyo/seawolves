@@ -76,7 +76,12 @@ uniform vec4 u_seaFx[12];
 // (world x, z: the patterns' and noises' place is the world's, as the game hashes them), w 1 (0 where no surf is drawn:
 // the ships' crest foam then reads the whitecaps' pattern).
 // [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps), yz the
-// shallow colour's zone about the world's origin: its inner and outer radius (z 0: none; seaFloorColour).
+// shallow colour's zone about the world's origin: its inner and outer radius (z 0: none; seaFloorColour), w 1: the
+// water gives back what light does not come through it (seaClearWater).
+// The shallows (seaShallows): [27] rgb the halvings of each channel per metre of water, w the depth they end at (0:
+// none); [28] rgb the colour they give back, w the refraction's bend. [29] x how far the waves' slopes bend what is
+// seen through the water (seaRefracted): the share of the picture's height at a slope of 1 (0: not),
+// y 1: near objects are reflected more at a slant than the sky (seaNearObjects).
 
 #define SEA_TWO_PI 6.28318530718
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
@@ -487,6 +492,14 @@ float seaLookReflectionWeight(float cosine, float facing, float grazing)
     return mix(min(facing, grazing), grazing, fresnel);
 }
 
+// The weight of the near objects in it: the same curve over the look's slant (its sine squared to half the power), which
+// shows them well before a grazing look.
+float seaNearObjects(float cosine, float facing, float grazing)
+{
+    float slant = pow(max(1.0 - cosine * cosine, 0.0), 0.5 * max(u_psc[10].w, 0.001));
+    return mix(min(facing, grazing), grazing, slant);
+}
+
 // The sun's or moon's glare: a Phong lobe of the hour's sharpness, normalised to keep its energy ((n + 2) / 2 pi), its
 // sharpness lowered by the slopes the pixel hides (Toksvig, "Mipmapping Normal Maps", 2005), reddened towards the
 // horizon for the sun, its peak capped at the hour's limit.
@@ -711,15 +724,19 @@ float seaFlatShare(float range)
 // The reflections of the near waves (`near`, on the normal n) and of the far flat sea (`flatSea`), each with its reflected objects
 // (seaLookReflection). One loop, so the program holds the reflection's reads once; the still ray, which both share
 // seen from above, is judged once for them and for the haze: `land`, what of the scene the still water reflects here
-// (seaFog; 1 without the reflection's depth). `variance`: the normal's change across the pixel.
+// (seaFog; 1 without the reflection's depth). `variance`: the normal's change across the pixel. `close`: 1 where what the
+// still water reflects stands within 120 m of the mirrored camera, 0 from 240 m (its distance: `reach` over the share
+// of it before the water, seaSurfaceJudged).
 void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, out vec3 near, out vec4 nearScene,
-                    out vec3 flatSea, out vec4 flatScene, out float land)
+                    out vec3 flatSea, out vec4 flatScene, out float land,
+                    out float close)
 {
     near = vec3_splat(0.0);
     nearScene = vec4_splat(0.0);
     flatSea = vec3_splat(0.0);
     flatScene = vec4_splat(0.0);
     land = 1.0;
+    close = 0.0;
     vec3 flatRay = vec3(-e.x, abs(e.y), -e.z);
     bool judges = u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5;
     vec4 straight = vec4_splat(0.0);
@@ -730,7 +747,10 @@ void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, ou
         if (judges && (k == 0 || (shows && e.y < 0.0)))
             straight = seaJudged(stillRay, reach, stillRay);
         if (judges && k == 0)
+        {
             land = straight.z;
+            close = 1.0 - smoothstep(120.0, 240.0, reach / max(1.0 - straight.y, 1.0e-3));
+        }
         if (!shows)
             continue;
         // The bent ray turns by twice the reflecting normal's tilt: its change across the pixel is the normal's
@@ -752,18 +772,69 @@ void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, ou
     }
 }
 
+// Where the water at `uv` shows what lies under it (`gap` metres of view depth behind it): moved by the wave's slope
+// across the look, less in thin water, at a glancing look and far away. Kept only where it lands under the water, the
+// gap then that place's. `toEye` from the water to the eye, `slant` metres of the look per metre of view depth, `dx`
+// and `dy` the look's change per pixel to the right and along gl_FragCoord.y.
+vec2 seaRefracted(vec2 uv, vec3 n, vec3 toEye, vec3 dx, vec3 dy, float slant, inout float gap)
+{
+    float range = length(toEye);
+    vec3 e = toEye / range;
+    if (u_psc[29].x <= 0.0 || gap <= 0.0 || e.y <= 0.0)
+        return uv;
+    float grazing = clamp(0.84 * pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 6.3), 0.0, 1.0);
+    float strength = u_psc[29].x * (1.0 - exp(-gap * slant * e.y)) * (1.0 - smoothstep(121.0, 648.0, range)) *
+                     (1.0 - grazing) * u_viewRect.w;
+    vec3 tilt = n - vec3(0.0, 1.0, 0.0);
+    vec2 moved = strength * vec2(dot(tilt, normalize(-dx)), dot(tilt, normalize(-dy)));
+    vec2 inside = min(uv, vec2_splat(1.0) - uv) * u_viewRect.zw;
+    moved *= smoothstep(0.0, length(moved) + 1.0, min(inside.x, inside.y));
+    vec2 there = uv + moved * u_viewTexel.xy;
+    float behind = dot(texture2D(s_seaDepth, there).rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * u_seaFx[0].w;
+    float depth = range / slant;
+    // The look there, and how far under the water's surface what it meets lies.
+    vec3 look = e + dx * moved.x + dy * moved.y;
+    if (behind * slant * look.y - toEye.y <= 0.0 || behind <= depth || behind > 0.99 * u_seaFx[0].w)
+        return uv;
+    gap = behind - depth;
+    return there;
+}
+
+// The place's shallows, `way` metres of water along the look `e` ahead of a floor: `through`, the light each channel
+// lets through, and the share of the pixel they hold. The way is the refracted one (Snell, water's index 4/3), and a
+// bend above 1 shortens it further at a slant. The share fades with the depth, towards the horizon and where the
+// screen's straight ray lands far beside the water it entered, so its floor is another place's.
+float seaShallows(float way, vec3 e, out vec3 through)
+{
+    through = vec3_splat(0.0);
+    float depth = way * e.y, limit = u_psc[27].w;
+    if (depth >= limit || e.y <= 0.0)
+        return 0.0;
+    vec3 loss = u_psc[27].rgb;
+    float up = e.y * e.y, slant = max(u_psc[28].w, 1.0);
+    float refracted = depth * inversesqrt(1.0 - 0.5625 * (1.0 - up));
+    through = exp2(-loss * (mix(way, refracted, min(u_psc[28].w, 1.0)) / mix(slant, 1.0, up)));
+    float reach = max(16.0, 3.2 / min(loss.r, min(loss.g, loss.b)));
+    float farthest = min(limit * limit * slant, reach * reach);
+    float beside = way * way - depth * depth;
+    return (1.0 - smoothstep(0.012 * farthest, 0.38 * farthest, beside)) *
+           (1.0 - smoothstep(0.55 * limit, limit, depth)) * smoothstep(0.045, 0.28, e.y * slant);
+}
+
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare (widened by `variance`: the normal's change across the pixel, which keeps the highlight's size steady,
 // not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
-// beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
+// beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `slant` metres of
+// the look go with one of the view depth `gap`; `floorDepth`
 // the water's over the sea floor and `at` the place in the world (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
-// colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it). `nearLight`
-// .. `flatScene`: seaReflections.
-vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, vec3 flatLight, vec4 flatScene, float variance, float gap, float range, vec2 floorDepth, vec2 at, float foam,
-             float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body, out vec4 scene)
+// colour, `hue` the share of `behind` each channel comes through with, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it). `nearLight`
+// .. `flatScene`, `close`: seaReflections.
+vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 flatLight, vec4 flatScene, float variance, float gap, float slant, float range, vec2 floorDepth, vec2 at, float foam,
+             float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 hue, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
+    hue = vec3_splat(1.0);
     float exposure = u_seaFx[0].x;
     // The water behind the surface (view depth); none captured: deep. The body's colour goes from the shallow colour
     // to the deep one by the sea floor's depth (a map of the place's seabed models, not the scene's depth, which also
@@ -778,7 +849,27 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, vec3 flatLight, vec
     // share of it shows and the water's brightness does not dim it; otherwise the game's refraction brightness 0.21.
     bool submerged = gap >= 0.0 && e.y > 0.0;
     float sceneWeight = ((submerged ? 1.0 : 0.21) * (1.0 - opacity) + (1.0 - absorbed) * opacity) * (1.0 - opacity);
-    body = colour * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure * mix(1.0, u_seaFx[3].x, u_psc[5].x);
+    float given = opacity + absorbed * opacity * (1.0 - opacity);
+    if (u_psc[26].w > 0.5)
+    {
+        // The clear water: what does not come through is the water's own light, none over a floor right under the
+        // surface.
+        float way = thickness * slant;
+        sceneWeight = submerged ? (1.0 - opacity) * exp(-way * max(u_psc[15].z, 0.0)) : 0.0;
+        vec3 through = vec3_splat(sceneWeight);
+        if (submerged)
+        {
+            vec3 clear;
+            float shallows = seaShallows(way, e, clear);
+            through = mix(through, clear, shallows);
+            colour = mix(colour, u_psc[28].rgb, shallows);
+        }
+        sceneWeight = max(through.r, max(through.g, through.b));
+        hue = through / max(sceneWeight, 1.0e-4);
+        colour *= (1.0 - through) * (submerged ? smoothstep(0.0, 0.3, way) : 1.0);
+        given = 1.0;
+    }
+    body = colour * given * exposure * mix(1.0, u_seaFx[3].x, u_psc[5].x);
 
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
@@ -789,12 +880,17 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, vec3 flatLight, vec
     float intensity = u_psc[9].w;
     if (intensity > 0.0)
     {
-        float weight = seaLookReflectionWeight(dot(seaReflectingNormal(n), e), clamp(u_psc[11].x, 0.0, 1.0) * material,
-                                               clamp(u_psc[11].y, 0.0, 1.0) * material);
-        weight = clamp(weight * intensity * mix(1.0, 0.35, far), 0.0, 1.0);
-        color = mix(color, nearLight, weight);
-        scene = nearScene * weight;
-        behind *= 1.0 - weight;
+        float cosine = clamp(dot(seaReflectingNormal(n), e), 0.0, 1.0);
+        vec2 ends = clamp(u_psc[11].xy, 0.0, 1.0) * material;
+        float gain = intensity * mix(1.0, 0.35, far);
+        float weight = clamp(seaLookReflectionWeight(cosine, ends.x, ends.y) * gain, 0.0, 1.0), objects = weight;
+        if (u_psc[29].y > 0.5)
+            objects = mix(weight, max(weight, clamp(seaNearObjects(cosine, ends.x, ends.y) * gain, 0.0, 1.0)), close);
+        // The sky at the one weight, the objects in front of it (nearScene) at theirs.
+        float taken = mix(weight, objects, clamp(nearScene.a, 0.0, 1.0));
+        scene = nearScene * objects;
+        color = color * (1.0 - taken) + (nearLight - nearScene.rgb) * weight + scene.rgb;
+        behind *= 1.0 - taken;
     }
     if (u_seaFx[0].z > 0.5)
         color += seaLookGlare(n, e, variance) * material;
@@ -869,15 +965,24 @@ void main()
     float variance = 0.5 * (dot(dn, dn) + dot(dm, dm));
     vec3 nearLight, flatLight;
     vec4 nearScene, flatScene;
-    float land;
-    seaReflections(n, e, reach, variance, length(v_texcoord1.xz), nearLight, nearScene, flatLight, flatScene, land);
+    float land, close;
+    seaReflections(n, e, reach, variance, length(v_texcoord1.xz), nearLight, nearScene, flatLight, flatScene, land, close);
     float gap = -1.0;
     if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.5)
     {
         vec3 packed = texture2D(s_seaDepth, gl_FragCoord.xy * u_viewTexel.xy).rgb;
         float behind = dot(packed, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * u_seaFx[0].w;
         gap = behind - v_fog.z;
+        // A floor level with the water: the capture's rounding, not a thing in front.
+        if (gap < 0.0 && gap > -0.02)
+            gap = 0.0;
     }
+    // What shows through the water, bent by its waves, where the look mixes the scene itself; the soft edge keeps the
+    // straight gap.
+    float slant = v_fog.x / max(v_fog.z, 0.001), through = gap;
+    vec2 sceneAt = gl_FragCoord.xy * u_viewTexel.xy;
+    if (u_seaFx[6].x > 0.5)
+        sceneAt = seaRefracted(sceneAt, n, v_texcoord1.xyz, dFdx(e), dFdy(e), slant, through);
     float foamRoughness;
     // No whitecaps in the calm strips (v_texcoord0.w).
     float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), dFdx(still) * u_psc[0].w,
@@ -885,6 +990,7 @@ void main()
     vec4 r0;
     vec3 water;
     vec4 scene; // the reflected objects (seaLook), kept out of r0 until the fog is laid (seaFinish)
+    vec3 hue;   // of the scene behind the water, seen through it
     {
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
         // the whitecaps' does.
@@ -898,8 +1004,8 @@ void main()
             foamRoughness = mix(SEA_WATER_ROUGHNESS, u_psc[4].w, 1.0 - (1.0 - foam) * (1.0 - shore));
         float behind;
         vec3 body;
-        vec3 color = seaLook(n, e, nearLight, nearScene, flatLight, flatScene, variance, gap, length(v_texcoord1.xz), v_texcoord4.xy,
-                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, behind, body, scene);
+        vec3 color = seaLook(n, e, nearLight, nearScene, close, flatLight, flatScene, variance, through, slant, length(v_texcoord1.xz), v_texcoord4.xy,
+                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, behind, hue, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
         // fresh foam colour (unlit by the material). The patches' foam is a pigment instead: from the hour's old
@@ -984,8 +1090,8 @@ void main()
     {
         // The water mixes the scene behind it in linear light, as the game's colours expect: the blend of the encoded
         // picture (destination * alpha) brightens the water's own colour wherever it is not black.
-        vec3 scene = fxSceneExpand(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
-        vec3 mixed = fxSceneExpand(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
+        vec3 scene = fxSceneExpand(fxDecode(texture2D(s_seaScene, sceneAt).rgb));
+        vec3 mixed = fxSceneExpand(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * hue * scene;
         if (u_seaFx[0].y > 0.5)
             mixed = mix(scene, mixed, gap < 0.0 ? 1.0 : clamp(gap * u_seaFx[2].w, 0.0, 1.0));
         gl_FragColor = vec4(fxEncode(fxSceneCompress(mixed)), 0.0);

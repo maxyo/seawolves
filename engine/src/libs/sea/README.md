@@ -261,9 +261,18 @@ across the cube's texels rather than in steps of them.
   fade before it) whatever the floor there, the floor's own depth only making more of it shallow. It lights the body
   by calm water's share and the sun's light on the level water in place of the material brightness, and keeps the
   reflection whole up to three quarters of its limit.
+  The next revision, told by `water_turbid_gain`, states the light inside the water apart from its colours (they are
+  multiplied by half of it): what does not come through the water is its own light. Its `fft_lagoon` gives a location
+  with a surf map (`SEA::Shallows`; elsewhere the common water) shallows of their own clearness, each channel halved over
+  its own way (`seaShallows`), and the light on the floor under them dies out on its way down the same (the renderer's
+  `EffectsBedLight`): most of the shallows' colour is the floor's. The waves' slopes bend what shows through
+  (`fft_refraction_*`, `seaRefracted`; «Высокая»: it needs the scene's colour behind the water), and with
+  `fft_reflection_planar` and `fft_reflection_enhanced` objects within 120 m are reflected at a slant more than the sky
+  is (`seaNearObjects`). A place without a floor under the water shows it as deep. Not drawn: the shallows' noise
+  patches, sand banks and ripples, the light of the crests, its breakers, whitecaps' spray.
   With `water_follows_light` (the engine's settings) the body is lit by the weather's sky light against a clear
   day's, so a storm's water darkens with its sky. The opacity's depth behind the water is captured from «Средняя» up (`fx::Settings::sea_depth`); without it
-  the water is deep. Not drawn: the shallow colour from a baked map of the sea floor, its refraction.
+  the water is deep. Not drawn: the shallow colour from a baked map of the sea floor, that older look's refraction.
 - Before the vertex shader displaces the sea on a device, the sea checks it there (`storm/render/sea_surface_check`
   of the renderer): a fixed field of the same layout through the same shader code, read back and compared with
   `Field::Point`. Until it passed, and for good when it failed (an error in the log), the CPU displaces the
