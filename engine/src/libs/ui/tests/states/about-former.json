@@ -44,7 +44,11 @@
    "Tracy-BSD-3-Clause.txt",
    "ui-RmlUi-MIT.txt"
   ],
-  "game": "Caribbean Legend 2.0.3",
-  "former": true
+  "game": {"name": "Caribbean Legend 2.0.3"},
+  "sources": [
+   {"former": true, "name": "", "saves": 14},
+   {"former": false, "name": "Корсары: Город Потерянных Кораблей", "saves": 3},
+   {"former": false, "name": "", "saves": 1}
+  ]
  }
 }

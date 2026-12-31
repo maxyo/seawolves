@@ -100,8 +100,9 @@ Statuses 4, 6, 7 and 10 to 12 end the call; other container failures during disc
 
 Class `org.stormengine.port.GameLibrary` (`library_jni.cpp`): the application's games by the engine's own rules
 (`platform/app_games.hpp`), in this library because the launcher asks them without loading the engine. An error is an
-`IOException`. `tests/library` builds this part alone for a host JVM, with a library that kills the process at a
-chosen change of the file system or fails that change.
+`IOException`; a list that a full disk does not take is none, it is returned with `saved: false`. `tests/library` builds
+this part alone for a host JVM, with a library that kills the process at a chosen change of the file system, fails that
+change, or fails every one from it on.
 
 ### discover
 

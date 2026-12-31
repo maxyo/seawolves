@@ -48,6 +48,6 @@
    "text": "This software is available as a choice of the following licenses. Choose\nwhichever you prefer.\n\nALTERNATIVE 1 - Public Domain (www.unlicense.org)\n\nALTERNATIVE 2 - MIT No Attribution",
    "truncated": true
   },
-  "game": "Корсары: Каждому своё"
+  "game": {"name": "Корсары: Каждому своё"}
  }
 }

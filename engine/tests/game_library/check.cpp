@@ -250,17 +250,19 @@ TEST_CASE("game_library.app_former_game")
     App app("former");
     game(app.games.root / "game", "First");
     put(app.games.user / "SaveData/player/one", "save");
-    const auto library = refresh(app.games, app.warn);
+    const auto library = refresh(app.games, app.warn).library;
     REQUIRE((library.games.size() == 1 && library.last == "game" && library.games[0].title == "First"));
     const auto first = selected(app.games);
-    REQUIRE((first && first->game == app.games.root / "game" && first->player == app.games.user && !first->former));
+    REQUIRE(
+        (first && first->game == app.games.root / "game" && first->player == app.games.user && first->others.empty()));
     REQUIRE(first->build == buildIdentity(app.games.root / "game"));
 
     const auto name = app.add("Second");
     REQUIRE(isAppGame(name));
     const auto second = selected(app.games);
     REQUIRE((second->game == app.games.root / name && second->player.parent_path() == app.games.user / "games"));
-    REQUIRE((second->former && second->former->first == app.games.user / "SaveData"));
+    REQUIRE((second->others.size() == 1 && second->others[0].saves == app.games.user / "SaveData"));
+    REQUIRE((second->others[0].until && second->others[0].title.empty()));
     select(app.games, "game");
     REQUIRE(selected(app.games)->player == app.games.user);
     REQUIRE_THROWS(select(app.games, "game-0123456789abcdef"));
@@ -282,7 +284,7 @@ TEST_CASE("game_library.app_new")
     const auto first = selected(app.games);
     REQUIRE(first->player == app.games.user); // the folder is the first game's that asks
     app.add("Second");
-    REQUIRE(!selected(app.games)->former); // it had no saves of another game
+    REQUIRE(selected(app.games)->others.empty()); // it had no saves of another game
 }
 
 TEST_CASE("game_library.app_admission")
@@ -302,7 +304,7 @@ TEST_CASE("game_library.app_admission")
     // A folder that is there without an entry is not written over, and a cut short removal leaves the game listed.
     forget(app.games, two);
     REQUIRE(admission(app.games, app.root / "again").name == one + "-4");
-    REQUIRE(refresh(app.games, app.warn).games.size() == 3);
+    REQUIRE(refresh(app.games, app.warn).library.games.size() == 3);
 }
 
 TEST_CASE("game_library.app_removal")
@@ -336,10 +338,10 @@ TEST_CASE("game_library.app_damaged_list")
     REQUIRE_THROWS(select(app.games, "game"));
 
     // Without the storage nothing is written.
-    REQUIRE(refresh({app.games.user, {}}, app.warn).games.empty());
+    REQUIRE(refresh({app.games.user, {}}, app.warn).library.games.empty());
     REQUIRE(app.read("games.json") == "{");
 
-    const auto library = refresh(app.games, app.warn);
+    const auto library = refresh(app.games, app.warn).library;
     REQUIRE((library.games.size() == 2 && library.last == "game"));
     REQUIRE(app.read("games.json.damaged") == "{");
     REQUIRE(selected(app.games)->player == app.games.user);
@@ -353,8 +355,88 @@ TEST_CASE("game_library.app_storage_away")
     game(app.games.root / "game", "First");
     refresh(app.games, app.warn);
     const auto list = app.read("games.json");
-    REQUIRE(refresh({app.games.user, app.root / "nowhere"}, app.warn).games.size() == 1);
+    REQUIRE(refresh({app.games.user, app.root / "nowhere"}, app.warn).library.games.size() == 1);
     REQUIRE(app.read("games.json") == list);
+}
+
+// Nothing can be written: the games are shown all the same, at every try, and nothing on the disk changes. With room
+// again the next look saves what this one could not.
+TEST_CASE("game_library.app_full_disk")
+{
+    App app("full");
+    game(app.games.root / "game", "First");
+    game(app.games.root / "game-0123456789abcdef", "Second");
+    put(app.games.user / "SaveData/player/one", "save");
+    const auto closed = [&](bool on) {
+        fs::permissions(app.games.user, fs::perms::owner_write, on ? fs::perm_options::remove : fs::perm_options::add);
+    };
+    for (int attempt = 0; attempt < 3; ++attempt)
+    {
+        closed(true);
+        const auto now = refresh(app.games, app.warn);
+        closed(false);
+        REQUIRE((now.library.games.size() == 2 && now.library.last == "game" && !now.unsaved.empty()));
+        REQUIRE(now.library.games[0].title == "First");
+        REQUIRE(!fs::exists(app.games.list()));
+        REQUIRE(!fs::exists(keysFile(app.games.user)));
+        // The lock can be taken, the rest not.
+        put(app.games.user / "games.json.lock", "");
+    }
+    // The list alone can be written: it would name a key no folder has.
+    put(app.games.user / "keys.storm-tmp/in the way", "");
+    REQUIRE(!refresh(app.games, app.warn).unsaved.empty());
+    REQUIRE(!fs::exists(app.games.list()));
+    fs::remove_all(app.games.user / "keys.storm-tmp");
+    // An import must not take a list that is not saved for its success.
+    closed(true);
+    REQUIRE_THROWS(refresh(app.games, app.warn, "game"));
+    closed(false);
+    REQUIRE(refresh(app.games, app.warn).unsaved.empty());
+    REQUIRE(selected(app.games)->player == app.games.user);
+}
+
+// One game that cannot be read does not hide the others.
+TEST_CASE("game_library.app_unreadable")
+{
+    App app("unreadable");
+    const std::string bad = "game-0123456789abcdef";
+    game(app.games.root / bad, "Bad");
+    put(app.games.root / bad / "Program/main.c", "void Main() {}");
+    game(app.games.root / "game", "First");
+    fs::permissions(app.games.root / bad / "Program/main.c", fs::perms::none);
+    const auto now = refresh(app.games, app.warn);
+    REQUIRE((now.library.games.size() == 1 && now.library.last == "game" && now.unsaved.empty()));
+    REQUIRE((now.unreadable.size() == 1 && now.unreadable[0].first == bad));
+    fs::permissions(app.games.root / bad / "Program/main.c", fs::perms::owner_all);
+    const auto again = refresh(app.games, app.warn);
+    REQUIRE((again.library.games.size() == 2 && again.unreadable.empty()));
+}
+
+// The saves of a game that came back under a key that does not lead to them, or that is not there any more.
+TEST_CASE("game_library.app_other_saves")
+{
+    App app("other");
+    put(app.games.user / "SaveData/player/one", "save"); // of the versions with one game
+    app.add("First");
+    const auto old = app.add("", "one");
+    const auto player = selected(app.games)->player;
+    const auto former = selected(app.games)->others;
+    REQUIRE((former.size() == 1 && former[0].saves == app.games.user / "SaveData" && former[0].until));
+    const auto updated = app.add("", "two");
+    REQUIRE(selected(app.games)->others.size() == 1); // the other one is still that game's
+    forget(app.games, old);
+    fs::remove_all(app.games.root / old);
+    auto others = selected(app.games)->others;
+    REQUIRE((others.size() == 2 && others[1].saves == player / "SaveData" && !others[1].until));
+    REQUIRE(others[1].title.empty());
+
+    // The first game of all gone: all its saves, whenever they were made, by its title.
+    const auto first = app.games.root / utf8Text(select(app.games, updated).games[0].folder);
+    forget(app.games, utf8Text(first.filename()));
+    fs::remove_all(first);
+    others = selected(app.games)->others;
+    REQUIRE((others.size() == 2 && others[0].saves == app.games.user / "SaveData" && !others[0].until));
+    REQUIRE(others[0].title == "First");
 }
 
 // Scripts that change between two starts: the title that keys the saves too.

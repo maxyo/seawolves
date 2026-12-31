@@ -58,14 +58,26 @@ final class AboutScreen {
     /** The save picker is open: the saves listed when it opened. */
     private List<SaveExport.Save> saves;
 
-    /** The picker lists {@link #former}. */
-    private boolean pickingFormer;
+    /** The other places the restore can take saves from are shown; the one whose saves the picker lists. */
+    private boolean choosingSource;
+
+    private Source source;
 
     /** Whose saves the screen is about, asked when it opens (null: there is no game). */
     private GameLibrary.Selected game;
 
-    /** The saves from before there could be several games: to copy into this one's. */
-    private List<SaveExport.Save> former;
+    /** Saves of the player's that are not this game's by the list: to copy into it. Null until the screen opens. */
+    private List<Source> sources;
+
+    private static final class Source {
+        final GameLibrary.OtherSaves place;
+        final List<SaveExport.Save> saves;
+
+        Source(GameLibrary.OtherSaves place, List<SaveExport.Save> saves) {
+            this.place = place;
+            this.saves = saves;
+        }
+    }
 
     /** «Восстановить сохранение»: a file is being read or written; the plan waiting for the player's answer; the result. */
     private boolean restoring;
@@ -96,7 +108,7 @@ final class AboutScreen {
             if (notices == null) notices = new String[0];
             Arrays.sort(notices, String.CASE_INSENSITIVE_ORDER);
         }
-        if (former == null) readGame();
+        if (sources == null) readGame();
         JSONObject app =
                 new JSONObject()
                         .put("version", info.optString("versionName"))
@@ -108,8 +120,13 @@ final class AboutScreen {
         if (backend != null) app.put("renderBackend", backend[0]);
         app.put("detailedDiagnostics", GraphicsSettings.detailedDiagnostics(context));
         JSONObject state = new JSONObject().put("app", app).put("notices", new JSONArray(notices));
-        if (game != null) state.put("game", game.title);
-        if (!former.isEmpty()) state.put("former", true);
+        if (game != null) state.put("game", new JSONObject().put("name", game.title));
+        if (choosingSource) {
+            JSONArray places = new JSONArray();
+            for (Source place : sources)
+                places.put(sourceState(place).put("saves", place.saves.size()));
+            state.put("sources", places);
+        }
         if (openFile != null)
             state.put(
                     "open",
@@ -126,7 +143,8 @@ final class AboutScreen {
                                 .put("key", save.key)
                                 .put("name", save.name)
                                 .put("date", date.format(new Date(save.written))));
-            state.put("saves", rows).put("pickingFormer", pickingFormer);
+            state.put("saves", rows);
+            if (source != null) state.put("source", sourceState(source));
         }
         if (restoring) state.put("restore", new JSONObject().put("busy", true));
         else if (conflict != null) {
@@ -150,6 +168,10 @@ final class AboutScreen {
                                             .put("key", resultKey)
                                             .put("args", resultArgs)));
         return state;
+    }
+
+    private static JSONObject sourceState(Source source) throws JSONException {
+        return new JSONObject().put("former", source.place.former).put("name", source.place.title);
     }
 
     /** False when the action closes the screen ("back"). */
@@ -180,16 +202,20 @@ final class AboutScreen {
                 break;
             case "save-close":
                 saves = null;
+                source = null;
                 break;
-            case "former-list":
-                saves = former;
-                pickingFormer = true;
+            case "source-close":
+                choosingSource = false;
                 break;
-            case "former-save":
-                copyFormer(Collections.singletonList(value));
+            case "source":
+                source = sources.get(Integer.parseInt(value));
+                saves = source.saves;
                 break;
-            case "former-all":
-                copyFormer(keys(former));
+            case "source-save":
+                copyFrom(source, Collections.singletonList(value));
+                break;
+            case "source-all":
+                copyFrom(source, keys(source.saves));
                 break;
             case "share-save":
                 share(Collections.singletonList(value));
@@ -198,6 +224,11 @@ final class AboutScreen {
                 shareAll();
                 break;
             case "restore-pick":
+                if (sources.isEmpty()) pickRestore();
+                else choosingSource = true;
+                break;
+            case "restore-file":
+                choosingSource = false;
                 pickRestore();
                 break;
             case "restore-replace":
@@ -217,7 +248,9 @@ final class AboutScreen {
                 openFile = null;
                 openText = null;
                 saves = null;
-                former = null; // the next opening asks again
+                source = null;
+                choosingSource = false;
+                sources = null; // the next opening asks again
                 return false;
             default:
                 Log.e(TAG, "Unknown about action " + verb + " " + value);
@@ -227,11 +260,14 @@ final class AboutScreen {
 
     private void readGame() {
         game = null;
-        former = Collections.emptyList();
+        sources = new ArrayList<>();
         try {
             game = GameStorage.library(context).selected();
-            if (game != null && game.formerSaves != null)
-                former = SaveExport.list(game.formerSaves, game.formerUntil);
+            if (game == null) return;
+            for (GameLibrary.OtherSaves place : game.others) {
+                List<SaveExport.Save> found = SaveExport.list(place.root, place.until);
+                if (!found.isEmpty()) sources.add(new Source(place, found));
+            }
         } catch (IOException error) {
             Log.e(TAG, "Cannot tell whose saves these are", error);
         }
@@ -251,7 +287,7 @@ final class AboutScreen {
 
     private void listSaves() {
         saves = null;
-        pickingFormer = false;
+        source = null;
         try {
             saves = SaveExport.list(root());
         } catch (IOException error) {
@@ -304,18 +340,18 @@ final class AboutScreen {
     }
 
     /** What {@link SaveRestore#inspect} reads: an archive or a save file, inside the staging folder. */
-    private static final class Source {
+    private static final class Picked {
         final File file;
         final String name;
 
-        Source(File file, String name) {
+        Picked(File file, String name) {
             this.file = file;
             this.name = name;
         }
     }
 
     private interface Staging {
-        Source fill(File staging) throws IOException;
+        Picked fill(File staging) throws IOException;
     }
 
     /** The picked file, copied into the cache. */
@@ -325,14 +361,16 @@ final class AboutScreen {
                     String[] described = describe(uri);
                     File picked = new File(staging, "picked");
                     copy(uri, picked, described[1] == null ? -1 : Long.parseLong(described[1]));
-                    return new Source(picked, described[0]);
+                    return new Picked(picked, described[0]);
                 });
     }
 
-    /** The former saves stay where they are: an archive of them is restored into this game. */
-    private void copyFormer(List<String> keys) {
+    /** The other saves stay where they are: an archive of them is restored into this game. */
+    private void copyFrom(Source from, List<String> keys) {
         saves = null;
-        final File root = game.formerSaves;
+        source = null;
+        choosingSource = false;
+        final File root = from.place.root;
         final String title = game.title;
         restore(
                 staging -> {
@@ -355,17 +393,17 @@ final class AboutScreen {
                     for (String key : whole) bytes += SaveExport.resolve(root, key).length();
                     SaveRestore.requireSpace(staging, bytes);
                     File archive = SaveExport.zip(root, whole, staging, title, "");
-                    return new Source(archive, archive.getName());
+                    return new Picked(archive, archive.getName());
                 });
     }
 
     /** Read and checked off the main thread; written at once without a conflict. */
-    private void restore(final Staging source) {
+    private void restore(final Staging contents) {
         if (restoring || conflict != null) {
             Log.e(TAG, "A second restore while one is open");
             return;
         }
-        if (former == null) readGame(); // the picker's answer may come to a new activity
+        if (sources == null) readGame(); // the picker's answer may come to a new activity
         if (game == null) {
             Log.e(TAG, "A restore without a game");
             return;
@@ -378,7 +416,7 @@ final class AboutScreen {
                         () -> {
                             try {
                                 clear(staging);
-                                Source filled = source.fill(staging);
+                                Picked filled = contents.fill(staging);
                                 SaveRestore.Plan plan =
                                         SaveRestore.inspect(
                                                 filled.file, filled.name, root, options, staging);

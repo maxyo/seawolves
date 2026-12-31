@@ -211,6 +211,14 @@ public final class GameActivity extends SDLActivity {
         return build.getAbsolutePath();
     }
 
+    /** Bytes still to free before a game starts (GameCache.startShortfall); 0: there is room. */
+    static long storageShortfall(Context context) {
+        File external = context.getExternalCacheDir();
+        return GameCache.startShortfall(
+                context.getFilesDir().getUsableSpace(),
+                (external != null ? external : context.getCacheDir()).getUsableSpace());
+    }
+
     private static native void nativeSurfaceDestroying();
 
     private static native void nativeSurfaceChanged();
@@ -244,20 +252,11 @@ public final class GameActivity extends SDLActivity {
         }
         // A full storage: the engine would fail on its cache root, logs and saves. The launcher
         // says how much to free.
-        File cacheVolume = getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir();
-        long shortfall =
-                GameCache.startShortfall(
-                        getFilesDir().getUsableSpace(), cacheVolume.getUsableSpace());
+        long shortfall = storageShortfall(this);
         if (shortfall > 0) {
             Log.e(
                     "StormCache",
-                    "Not enough free storage to start the game: free "
-                            + shortfall
-                            + " more bytes (files "
-                            + getFilesDir().getUsableSpace()
-                            + ", cache "
-                            + cacheVolume.getUsableSpace()
-                            + " usable)");
+                    "Not enough free storage to start the game: free " + shortfall + " more bytes");
             startActivity(
                     new Intent(this, GameLauncherActivity.class)
                             .putExtra(GameLauncherActivity.EXTRA_START_NO_SPACE, shortfall)

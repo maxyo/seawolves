@@ -5,7 +5,10 @@
 #include <jni.h>
 
 #include <atomic>
-#include <initializer_list>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -39,12 +42,12 @@ jstring javaText(JNIEnv *env, const std::string &text)
 }
 
 // Strings for GameLibrary, a missing one as null; null when Java threw meanwhile.
-jobjectArray javaTexts(JNIEnv *env, std::initializer_list<const std::string *> texts)
+jobjectArray javaTexts(JNIEnv *env, const std::vector<std::optional<std::string>> &texts)
 {
     const auto type = env->FindClass("java/lang/String");
     const auto array = type ? env->NewObjectArray(static_cast<jsize>(texts.size()), type, nullptr) : nullptr;
     jsize at = 0;
-    for (const auto *text : texts)
+    for (const auto &text : texts)
     {
         if (array && text)
             if (const auto value = javaText(env, *text))
@@ -59,9 +62,10 @@ jobjectArray javaTexts(JNIEnv *env, std::initializer_list<const std::string *> t
     return array;
 }
 
-// The rows of the launcher screen's `games` (engine launcher.cpp).
-std::string rows(const library::AppGames &games, const library::Library &list)
+// {games: the rows of the launcher screen's `games`, saved: false when the list on disk is not this one}.
+std::string shown(const library::AppGames &games, const library::Refreshed &now)
 {
+    const auto &list = now.library;
     auto all = nlohmann::json::array();
     for (const auto &game : list.games)
     {
@@ -84,7 +88,19 @@ std::string rows(const library::AppGames &games, const library::Library &list)
             row["bytes"] = *game.bytes;
         all.push_back(std::move(row));
     }
-    return all.dump();
+    for (const auto &[folder, refusal] : now.unreadable)
+        all.push_back({{"id", library::utf8Text(folder)},
+                       {"name", ""},
+                       {"version", ""},
+                       {"build", ""},
+                       {"problem", library::refusalName(refusal)},
+                       {"selected", false}});
+    return nlohmann::json{{"games", std::move(all)}, {"saved", now.unsaved.empty()}}.dump();
+}
+
+std::string shown(const library::AppGames &games, library::Library list)
+{
+    return shown(games, library::Refreshed{std::move(list), {}, {}});
 }
 
 // Runs `call`; what it throws is an IOException in Java.
@@ -102,10 +118,15 @@ template <class Call> auto guarded(JNIEnv *env, Call &&call) -> decltype(call())
 }
 } // namespace
 
-extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_GameLibrary_titleHeader(JNIEnv *env, jclass,
-                                                                                        jstring name)
+extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_GameLibrary_isTitleHeader(JNIEnv *env, jclass,
+                                                                                          jstring name)
 {
-    return storm::game_texts::isTitleHeader(ToUtf8(env, name));
+    return guarded(env, [&]() -> jboolean { return storm::game_texts::isTitleHeader(ToUtf8(env, name)); });
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_GameLibrary_isGame(JNIEnv *env, jclass, jstring name)
+{
+    return guarded(env, [&]() -> jboolean { return library::isAppGame(ToUtf8(env, name)); });
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_refresh(JNIEnv *env, jclass, jstring user,
@@ -113,7 +134,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_refre
 {
     return guarded(env, [&] {
         const auto games = appGames(env, user, root);
-        return javaText(env, rows(games, library::refresh(games, warn, added ? ToUtf8(env, added) : std::string())));
+        return javaText(env, shown(games, library::refresh(games, warn, added ? ToUtf8(env, added) : std::string())));
     });
 }
 
@@ -122,7 +143,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_selec
 {
     return guarded(env, [&] {
         const auto games = appGames(env, user, root);
-        return javaText(env, rows(games, library::select(games, ToUtf8(env, game))));
+        return javaText(env, shown(games, library::select(games, ToUtf8(env, game))));
     });
 }
 
@@ -131,7 +152,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_prepa
 {
     return guarded(env, [&] {
         const auto games = appGames(env, user, root);
-        return javaText(env, rows(games, library::prepare(games, ToUtf8(env, game), warn)));
+        return javaText(env, shown(games, library::prepare(games, ToUtf8(env, game), warn)));
     });
 }
 
@@ -142,16 +163,15 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_measu
         const auto games = appGames(env, user, root);
         const auto name = ToUtf8(env, game);
         const auto bytes = library::folderBytes(games.root / storm::storage::utf8Path(name), std::atomic<bool>(false));
-        return javaText(env, rows(games, library::measured(games, name, *bytes)));
+        return javaText(env, shown(games, library::measured(games, name, *bytes)));
     });
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_GameLibrary_forget(JNIEnv *env, jclass, jstring user,
                                                                                   jstring root, jstring game)
 {
-    return guarded(env, [&] {
-        return javaText(env, library::forget(appGames(env, user, root), ToUtf8(env, game)).build);
-    });
+    return guarded(env,
+                   [&] { return javaText(env, library::forget(appGames(env, user, root), ToUtf8(env, game)).build); });
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_GameLibrary_admission(JNIEnv *env, jclass,
@@ -160,10 +180,13 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_GameLibrary_
 {
     return guarded(env, [&] {
         const auto found = library::admission(appGames(env, user, root), storm::storage::utf8Path(ToUtf8(env, copy)));
-        return javaTexts(env, {found.name.empty() ? nullptr : &found.name, found.same.empty() ? nullptr : &found.same});
+        const auto text = [](const std::string &name) { return name.empty() ? std::nullopt : std::optional(name); };
+        return javaTexts(env, {text(found.name), text(found.same)});
     });
 }
 
+// The game's folder, the player's, the build, the title; then for each of the other saves its folder, until when
+// (null: all) and the title of their game.
 extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_GameLibrary_selected(JNIEnv *env, jclass,
                                                                                          jstring user, jstring root)
 {
@@ -171,10 +194,14 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_GameLibrary_
         const auto found = library::selected(appGames(env, user, root));
         if (!found)
             return nullptr;
-        const auto game = library::utf8Text(found->game), player = library::utf8Text(found->player);
-        const auto former = found->former ? library::utf8Text(found->former->first) : std::string();
-        const auto before = found->former ? std::to_string(found->former->second) : std::string();
-        const auto optional = [&](const std::string &text) { return found->former ? &text : nullptr; };
-        return javaTexts(env, {&game, &player, &found->build, &found->title, optional(former), optional(before)});
+        std::vector<std::optional<std::string>> texts{library::utf8Text(found->game), library::utf8Text(found->player),
+                                                      found->build, found->title};
+        for (const auto &other : found->others)
+        {
+            texts.emplace_back(library::utf8Text(other.saves));
+            texts.push_back(other.until ? std::optional(std::to_string(*other.until)) : std::nullopt);
+            texts.emplace_back(other.title);
+        }
+        return javaTexts(env, texts);
     });
 }

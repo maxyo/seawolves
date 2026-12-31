@@ -53,7 +53,7 @@ public final class TorrentDownloadService extends Service {
     static GameDownloads catalog(Context context) throws IOException {
         File root = GameStorage.root(context);
         if (root == null) throw new GameStorage.AwayException();
-        return new GameDownloads(new File(root, "game-downloads"));
+        return new GameDownloads(new File(root, GameStorage.DOWNLOADS));
     }
 
     static void command(Context context, String action, String id, int[] selection) {

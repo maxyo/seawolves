@@ -562,7 +562,14 @@ int PrintFolders(const CommandLine &command)
     {
         const auto folders = DesktopFolders(command);
         using storm::library::utf8Text;
-        const nlohmann::json json{{"game", utf8Text(folders.game)},         {"saves", utf8Text(folders.saves)},
+        // The saves of games that are not on the list, which a changed title may have left behind.
+        auto others = nlohmann::json::array();
+        const auto base = PlayerFolders();
+        for (const auto &saves : storm::desktop::otherSaves(base, storm::desktop::loadGames(base).library))
+            if (saves != folders.saves)
+                others.push_back(utf8Text(saves));
+        const nlohmann::json json{{"other_saves", std::move(others)},
+                                  {"game", utf8Text(folders.game)},         {"saves", utf8Text(folders.saves)},
                                   {"settings", utf8Text(folders.settings)}, {"cache", utf8Text(folders.cache)},
                                   {"logs", utf8Text(fs::GetLogsPath())}};
         std::printf("%s\n", json.dump(2).c_str());

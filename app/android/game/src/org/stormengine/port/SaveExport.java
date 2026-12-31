@@ -81,7 +81,9 @@ final class SaveExport {
     /** The game's title as a part of a file name; "" when it has none. */
     private static String plain(String title) {
         String name = title.replaceAll("[^\\p{L}\\p{N}]+", "-").replaceAll("^-|-$", "");
-        return name.isEmpty() ? "" : name.substring(0, Math.min(name.length(), 40)) + "-";
+        if (name.isEmpty()) return "";
+        int letters = Math.min(name.codePointCount(0, name.length()), 40);
+        return name.substring(0, name.offsetByCodePoints(0, letters)) + "-";
     }
 
     /** The save file of `key`: exactly one profile folder and one save file below the root, nothing else. */

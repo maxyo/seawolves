@@ -125,8 +125,12 @@ public final class GameLibraryCheck {
     }
 
     private static List<String> games(State state) throws Exception {
+        return names(new org.json.JSONObject(state.library().refresh(null)));
+    }
+
+    private static List<String> names(org.json.JSONObject list) throws Exception {
         List<String> names = new ArrayList<>();
-        org.json.JSONArray rows = new org.json.JSONArray(state.library().refresh(null));
+        org.json.JSONArray rows = list.getJSONArray("games");
         for (int i = 0; i < rows.length(); ++i) names.add(rows.getJSONObject(i).getString("id"));
         return names;
     }
@@ -156,6 +160,26 @@ public final class GameLibraryCheck {
             case "start":
                 library.recover();
                 break;
+            case "look":
+                // As the launcher does at its start (ImportCoordinator).
+                try {
+                    library.recover();
+                } catch (IOException full) {
+                    full.printStackTrace();
+                }
+                for (int time = 0; time < 2; ++time) {
+                    org.json.JSONObject list;
+                    try {
+                        list = new org.json.JSONObject(library.refresh(null));
+                    } catch (IOException failure) {
+                        throw new AssertionError("No list on a full disk", failure);
+                    }
+                    same(Arrays.asList("game"), names(list), "the game is shown");
+                    String title = list.getJSONArray("games").getJSONObject(0).getString("name");
+                    same("First", title, "by its name");
+                    if (list.getBoolean("saved")) return;
+                }
+                throw new IOException("The list is not saved");
             case "import":
                 install(state, SECOND);
                 break;
@@ -295,8 +319,22 @@ public final class GameLibraryCheck {
                             same(Arrays.asList("game"), games(state), "the list");
                             GameLibrary.Selected selected = state.library().selected();
                             same(state.storm, selected.player, "the game keeps its saves");
-                            require(selected.formerSaves == null, "they are its own, not former");
+                            require(selected.others.isEmpty(), "they are its own, not former");
                         });
+        // A disk that is full from some change on and stays so: the game is shown all the same.
+        write(former.working("lock"), "");
+        for (int from = 1; ; ++from) {
+            State state = former.copy("state");
+            int code = run("look", state, "FAIL_FROM", from);
+            same(first, bytes(new File(state.external, "game")), "the game on a full disk");
+            same(saves, saves(state), "the saves on a full disk");
+            if (code == 0) {
+                require(from > 1, "the full disk was not full");
+                break;
+            }
+            same(Arrays.asList("game"), games(state), "the list, with room again");
+            same(state.storm, state.library().selected().player, "and the saves are the game's");
+        }
         // The same over what an interrupted import of such a version left.
         State journal = former.copy("journal");
         require(
@@ -356,7 +394,7 @@ public final class GameLibraryCheck {
                                     "a folder of its own");
                             same(
                                     new File(state.storm, "SaveData"),
-                                    added.formerSaves,
+                                    added.others.get(0).root,
                                     "the former saves are told of");
                             same(saves, saves(state), "the first game's saves");
                         });
@@ -431,6 +469,11 @@ public final class GameLibraryCheck {
                                         "the same saves again");
                             });
         }
+
+        // A document provider may give a name that is no text.
+        require(GameLibrary.titleHeader("_lsc_on_off.h"), "a title header");
+        for (String odd : new String[] {"\ud800.h", "_lsc_on_off.h\0", "\udc00\ud800", ""})
+            require(!GameLibrary.titleHeader(odd), "an odd name is no title header");
 
         refusals(two.copy("state"), name);
         storageAway(two.copy("state"));
@@ -508,5 +551,10 @@ public final class GameLibraryCheck {
         same(state.external, GameStorage.root(state.external, state.files), "games outside win");
         ResourceImporter.deleteTree(state.external);
         same(state.files, GameStorage.root(state.external, state.files), "else the one inside");
+        write(new File(state.external, "game-downloads/catalog.json"), "{}");
+        write(new File(state.external, ".game-import-lock"), "");
+        same(state.files, GameStorage.root(state.external, state.files), "no download is there");
+        write(new File(state.external, "game-downloads/set/part"), "part");
+        same(state.external, GameStorage.root(state.external, state.files), "downloads count");
     }
 }

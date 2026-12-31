@@ -60,7 +60,7 @@
     "date": "16.11.2026 09:15"
    }
   ],
-  "game": "Caribbean Legend 2.0.3",
-  "pickingFormer": true
+  "game": {"name": "Caribbean Legend 2.0.3"},
+  "source": {"former": true, "name": ""}
  }
 }

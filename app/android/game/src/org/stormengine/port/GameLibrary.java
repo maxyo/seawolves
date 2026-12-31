@@ -1,7 +1,11 @@
 package org.stormengine.port;
 
+import android.util.Log;
+
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The games in the application's storage: their list, which one is played, and each one's folder of saves and settings.
@@ -39,19 +43,37 @@ final class GameLibrary {
 
         final String title;
 
-        /** The saves of the versions with a single game while they may be of this one too, else null. */
-        final File formerSaves;
-
-        /** formerSaves: only those changed up to this time, milliseconds. */
-        final long formerUntil;
+        /** Saves that are not this game's by the list, to copy from. */
+        final List<OtherSaves> others = new ArrayList<>();
 
         private Selected(String[] parts) {
             game = new File(parts[0]);
             player = new File(parts[1]);
             build = parts[2];
             title = parts[3];
-            formerSaves = parts[4] == null ? null : new File(parts[4]);
-            formerUntil = parts[5] == null ? 0 : (Long.parseLong(parts[5]) + 1) * 1000 - 1;
+            for (int i = 4; i < parts.length; i += 3)
+                others.add(new OtherSaves(parts[i], parts[i + 1], parts[i + 2]));
+        }
+    }
+
+    /** The saves of the versions with a single game, or of a game that is not on the list (app_games.hpp OtherSaves). */
+    static final class OtherSaves {
+        final File root;
+
+        /** Those of the versions with a single game while one on the list has them: only what is this old. */
+        final boolean former;
+
+        /** Only those changed up to this time, milliseconds. */
+        final long until;
+
+        /** "": it is not known. */
+        final String title;
+
+        private OtherSaves(String root, String until, String title) {
+            this.root = new File(root);
+            former = until != null;
+            this.until = former ? (Long.parseLong(until) + 1) * 1000 - 1 : Long.MAX_VALUE;
+            this.title = title;
         }
     }
 
@@ -62,8 +84,9 @@ final class GameLibrary {
     }
 
     /**
-     * Brings the list in step with the storage and returns it as the launcher screen's `games` (JSON). {@code added}
-     * (null: none): the game becomes the one played.
+     * Brings the list in step with the storage and returns it, as the other methods do: {games: the launcher screen's
+     * rows, saved: false when it could not be written (a full disk) and only this answer has it}. {@code added} (null:
+     * none): the game becomes the one played; a list that cannot be written is then an error.
      */
     String refresh(String added) throws IOException {
         return refresh(user, root, added);
@@ -125,7 +148,19 @@ final class GameLibrary {
     }
 
     /** Whether the game's title and version are read from the file of this lower-case name in its PROGRAM. */
-    static native boolean titleHeader(String name);
+    static boolean titleHeader(String name) {
+        try {
+            return isTitleHeader(name);
+        } catch (IOException noText) { // the name a document provider gives may be any chars
+            Log.w("StormLibrary", "Not a title header: " + noText.getMessage());
+            return false;
+        }
+    }
+
+    private static native boolean isTitleHeader(String name) throws IOException;
+
+    /** Whether a folder of this name in the storage is a game's. */
+    static native boolean isGame(String name) throws IOException;
 
     private static native String refresh(String user, String root, String added) throws IOException;
 

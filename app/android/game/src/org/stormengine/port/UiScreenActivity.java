@@ -84,7 +84,9 @@ abstract class UiScreenActivity extends Activity implements StormUiView.Listener
             GameLibrary.Selected selected = GameStorage.library(this).selected();
             return selected == null ? "" : selected.game.getPath();
         } catch (IOException damaged) {
-            return ""; // the launcher makes a damaged list anew (ImportCoordinator)
+            // The launcher makes a damaged list anew (ImportCoordinator).
+            Log.w("StormLauncher", "The list of games is not read", damaged);
+            return "";
         }
     }
 

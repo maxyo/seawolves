@@ -115,6 +115,15 @@ inline library::PlayerFolders playerFolders(const BaseFolders &base)
     return {base.data / kFolderName, {}, {}};
 }
 
+// The names versions without the files `keys` gave the folder of this very game: its whole title's, a version in it
+// included, and its build's while they knew no title of it.
+inline std::vector<std::string> earlierNames(const library::GameKey &key, const std::string &build)
+{
+    if (key.title.empty())
+        return {build};
+    return {library::detail::hex64(hash::fnv1a(key.title)), build};
+}
+
 // The player's folders for `game`; the layers are the engine's (installed beside it), not the game's. `knownKey`: the
 // key the list has the game under (library::Game::key), empty when it has none.
 inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &game, const std::string &knownKey = {})
@@ -124,12 +133,14 @@ inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &gam
     const auto settingsFile = storage::engineSettingsFile(game);
     if (!settingsFile)
         throw std::runtime_error(game.string() + " is not a game folder: it has no engine.ini or start.ini");
-    const auto saves = library::playerFolder(playerFolders(base), knownKey, library::gameKey(game).key);
+    const auto key = library::gameKey(game);
+    const auto build = library::buildIdentity(game);
+    const auto saves = library::playerFolder(playerFolders(base), knownKey, key.key, earlierNames(key, build));
     storage::Folders folders{game,
                              saves / "saves",
                              base.config / kFolderName / saves.filename(),
                              {"options", *settingsFile},
-                             cacheFolder(base, library::buildIdentity(game)),
+                             cacheFolder(base, build),
                              {},
                              {}};
     for (const auto *root : {&folders.saves, &folders.settings, &folders.cache})
@@ -144,12 +155,26 @@ inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &gam
 inline void rememberStart(const BaseFolders &base, const fs::path &game,
                           const std::function<void(const std::string &)> &warn)
 {
-    const auto key = library::gameKey(game).key;
+    const auto key = library::gameKey(game);
+    const auto earlier = earlierNames(key, library::buildIdentity(game));
     changeGames(base, [&](library::Library &games) {
         putLast(games, game);
         auto &entry = *library::find(games, game);
-        entry.key = library::keepPlayerFolder(playerFolders(base), entry.key, key, warn);
+        entry.key = library::keepPlayerFolder(playerFolders(base), entry.key, key, warn, earlier);
     });
+}
+
+// The saves of games that are not on the list: each folder is as gameFolders names one.
+inline std::vector<fs::path> otherSaves(const BaseFolders &base, const library::Library &games)
+{
+    std::vector<std::string> keys;
+    for (const auto &game : games.games)
+        keys.push_back(game.key);
+    auto folders = library::otherFolders(playerFolders(base), keys);
+    for (auto &folder : folders)
+        folder /= "saves";
+    std::erase_if(folders, [](const fs::path &saves) { return !fs::is_directory(saves); });
+    return folders;
 }
 
 struct SetAside

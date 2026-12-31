@@ -6,7 +6,8 @@
 // with the raw data of that screen; every text the player reads is formatted here from the
 // pack's string table.
 //   launcher:  {phase: setup|ready|busy|browse, starting, hasGame (phase setup: a game is added to those there
-//               are, «Назад» leads back to them), problem: ""|storage_away, result: {key, args}, exit: {reason, when,
+//               are, «Назад» leads back to them), problem: ""|storage_away|list_waits (the list of
+//               games is not on disk yet: it is full), result: {key, args}, exit: {reason, when,
 //               textureQuality (with reason gpu_memory: the stored texture level, 0…2)},
 //               belowMinimum (the phone misses the minimum requirements and the player has not closed the notice),
 //               import: {recovering, cancelling, canCancel, stage, bytes, total, files,
@@ -15,12 +16,13 @@
 //               offers: the ways to add a game and the pages this host has, of folder, archive, library, help, about
 //               (absent: all of them),
 //               games: [{id, name, version, bytes (absent: not counted), place, problem: ""|missing|unreadable|
-//               not_game, selected}] (phase ready), keeps: true (removing a game only takes it off the list),
-//               browse: {path, up, loading, problem (as of a game), places: [{id, kind: home|steam|disk, name,
-//               selected}], folders: [{id, name, game: absent or {name, version}}]} (phase browse)} A copy (a choice)
-//               is identified by the engine's archive reader with the engine's own script patch rule:
-//               identified (its identify files were read), patchSet ({id, version} of the set that identifies it, null
-//               when none does), testedVersions (the versions of its game the APK's sets are for).
+//               not_game, selected, and as a choice below
+//               identified, patchSet, testedVersions once they are read}] (phase ready), keeps: true (removing a game
+//               only takes it off the list), browse: {path, up, loading, problem (as of a game), places: [{id, kind:
+//               home|steam|disk, name, selected}], folders: [{id, name, game: absent or {name, version}}]} (phase
+//               browse)} A copy (a choice) is identified by the engine's archive reader with the engine's own script
+//               patch rule: identified (its identify files were read), patchSet ({id, version} of the set that
+//               identifies it, null when none does), testedVersions (the versions of its game the APK's sets are for).
 //   downloads: {loaded (the library was read once), sets: [{id, kind, name, state, downloaded, wanted, rate, peers,
 //   stalled,
 //               offline (the phone has no network), checked (0…1 of the hash check in state checking),
@@ -30,9 +32,11 @@
 //               defines states, verbs and candidates)
 //   about:     {app: {version, code, commit, source,
 //               renderBackend (after the game's first start)}, notices: [<file>], open: {file, text, truncated},
-//               game (whose saves these are), former: true (there are saves of the versions with a single game),
-//               saves: [{key, name, date}] (the save picker is open; newest first), pickingFormer: true (it lists the
-//               former ones, to copy them into this game's),
+//               game: {name (empty: it names itself nowhere)} (whose saves these are; absent: there is none),
+//               sources: [{former, name, saves (how many)}] (the restore asks where to take the saves from: beside a
+//               file, those of the versions with a single game (former) and those of games that are not on the list),
+//               saves: [{key, name, date}] (the save picker is open; newest first), source: {former, name} (they are
+//               this place's, to copy them into the game's),
 //               restore: {busy} | {conflict: {names, total}} | {result: {key, args}} (app SaveRestore; key: done,
 //               done_many, partial, not_save, damaged, unsafe, no_space, picker_unavailable, failed)}
 // What the player does goes back as Action{node "APP", verb, value} (text fields:
@@ -228,6 +232,7 @@ std::span<const LauncherResult> LauncherResults()
         {StringKey("launcher.result.import_finished_former"), false},
         {StringKey("launcher.result.import_already_there"), false},
         {StringKey("launcher.result.storage_away"), false},
+        {StringKey("launcher.result.list_waits"), false},
         {StringKey("launcher.result.import_cancelled"), false},
         {StringKey("launcher.result.import_no_space"), false},
         {StringKey("launcher.result.import_invalid_game"), false},
@@ -283,7 +288,7 @@ Json ResultNotice(Bindings &bindings, const Json &result, bool has_game)
     else if (key == "import_cancelled" || key == "import_already_there" || key == "picker_unavailable" ||
              key == "exit_game_first")
         notice["tone"] = "info";
-    else if (key == "import_interrupted" || key == "list_damaged")
+    else if (key == "import_interrupted" || key == "list_damaged" || key == "list_waits")
         notice["tone"] = "warn"; // found and cleaned up at this start: said once, with what is left
     else
     {
@@ -606,7 +611,8 @@ class LauncherScreen final : public Screen
         const auto send = Sender(bindings);
         const bool has_game = Flag(bindings, state, "hasGame");
         const Json result = ResultNotice(bindings, Obj(bindings, state, "result"), has_game);
-        if (const std::string problem = Str(bindings, state, "problem"); problem == "storage_away")
+        if (const std::string problem = Str(bindings, state, "problem");
+            problem == "storage_away" || problem == "list_waits")
             view["notices"].push_back(bindings.Notice(ResultNotice(bindings, Json{{"key", problem}}, false)));
         else if (!problem.empty())
             bindings.Error("launcher: unknown storage problem " + problem);
@@ -676,6 +682,8 @@ class LauncherScreen final : public Screen
             std::string meta = why;
             if (problem.empty() && Num(bindings, game, "bytes") > 0)
                 meta = Size(bindings, Num(bindings, game, "bytes"));
+            if (problem.empty() && !UntestedVersions(bindings, game).empty())
+                meta += (meta.empty() ? "" : " · ") + bindings.Text(StringKey("launcher.untested"));
             // The folder's own name stays whole: it tells two copies of a game apart.
             const size_t name = place.find_last_of("/\\");
             const std::string above = name == place.npos ? std::string() : place.substr(0, name);
@@ -1514,25 +1522,36 @@ class AboutScreen final : public Screen
         const Json &open = Obj(bindings, state, "open");
         const Json &saves = state.is_object() && state.contains("saves") ? state["saves"] : Json();
         Json view = Json::object();
-        bindings.On("header-back", "", [this, &bindings, open, picking = saves.is_array()](const Event &) {
-            bindings.Send(command_, open.is_object() ? "license-close" : picking ? "save-close" : "back");
+        const bool choosing = state.is_object() && state.contains("sources");
+        bindings.On("header-back", "", [this, &bindings, open, choosing, picking = saves.is_array()](const Event &) {
+            bindings.Send(command_, open.is_object() ? "license-close"
+                                    : picking        ? "save-close"
+                                    : choosing       ? "source-close"
+                                                     : "back");
         });
         // «Восстановить сохранение» runs on in the host: its question or result shows over whatever part of the
         // screen is open when it arrives.
         const Json &restore = Obj(bindings, state, "restore");
         view["dialog"] = RestoreDialog(restore, bindings);
-        const std::string game = Str(bindings, state, "game");
+        const Json &played = Obj(bindings, state, "game");
+        const std::string game = played.is_object() ? RootName(bindings, played) : std::string();
+        // Where saves of other places come from: they are copied into this game's.
+        const auto place = [&bindings](const Json &source) {
+            return bindings.Text(Flag(bindings, source, "former") ? StringKey("about.former_saves")
+                                                                  : StringKey("about.other_saves"));
+        };
         if (saves.is_array())
         {
-            const bool former = Flag(bindings, state, "pickingFormer");
-            const auto pick = [this, &bindings, former](const std::string &key = {}) {
+            const Json &source = Obj(bindings, state, "source");
+            const bool copying = source.is_object();
+            const auto pick = [this, &bindings, copying](const std::string &key = {}) {
                 bindings.Send(command_,
-                              key.empty() ? (former ? "former-all" : "share-all-saves")
-                                          : (former ? "former-save" : "share-save"),
+                              key.empty() ? (copying ? "source-all" : "share-all-saves")
+                                          : (copying ? "source-save" : "share-save"),
                               key);
             };
             // «Отправить сохранение»: the player's saves, newest first; the host zips the picked
-            // one and offers it to the share sheet (app SaveExport), or copies it from the former saves to
+            // one and offers it to the share sheet (app SaveExport), or copies it from another place to
             // this game's (app SaveRestore). «Все сохранения» heads the list
             // when there is more than one: every save in one archive of the same format (a new phone).
             Json rows = Json::array();
@@ -1553,12 +1572,39 @@ class AboutScreen final : public Screen
                                     {"icon", "save"}});
                 bindings.On(id, "", [pick, key](const Event &) { pick(key); });
             }
-            view["title"] = bindings.Text(former ? StringKey("about.former_saves") : StringKey("about.share_save"));
+            view["title"] = copying ? place(source) : bindings.Text(StringKey("about.share_save"));
             view["license"] = nullptr;
-            view["saves"] = Json{{"hint", former ? Fill(bindings.Text("about.former_saves_hint"), {game})
-                                                 : bindings.Text("about.share_save_hint")},
+            view["saves"] = Json{{"hint", copying ? Fill(bindings.Text("about.copy_saves_hint"), {game})
+                                                  : bindings.Text("about.share_save_hint")},
                                  {"empty", bindings.Text("about.saves_empty")},
                                  {"rows", rows}};
+            return view;
+        }
+        if (choosing)
+        {
+            Json rows = Json::array({Json{{"id", "restore-file"},
+                                          {"title", bindings.Text("about.restore_file")},
+                                          {"meta", ""},
+                                          {"icon", "load"}}});
+            bindings.On("restore-file", "",
+                        [this, &bindings](const Event &) { bindings.Send(command_, "restore-file"); });
+            for (const Json &source : List(bindings, state, "sources"))
+            {
+                const std::string number = std::to_string(rows.size() - 1), id = "source-" + number,
+                                  name = Str(bindings, source, "name"),
+                                  count = std::to_string(static_cast<long long>(Num(bindings, source, "saves")));
+                rows.push_back(Json{
+                    {"id", id},
+                    {"title", place(source)},
+                    {"meta", (name.empty() ? "" : name + " · ") + Fill(bindings.Text("about.saves_count"), {count})},
+                    {"icon", "save"}});
+                bindings.On(id, "",
+                            [this, &bindings, number](const Event &) { bindings.Send(command_, "source", number); });
+            }
+            view["title"] = bindings.Text("about.restore_save");
+            view["license"] = nullptr;
+            view["saves"] =
+                Json{{"hint", Fill(bindings.Text("about.copy_saves_hint"), {game})}, {"empty", ""}, {"rows", rows}};
             return view;
         }
         if (open.is_object())
@@ -1646,18 +1692,15 @@ class AboutScreen final : public Screen
         // or save file (app SaveRestore); its question and result come back as `restore` (RestoreDialog).
         const bool restoring = Flag(bindings, restore, "busy");
         // Without a game there is none to restore into.
-        view["restoreSave"] = game.empty() ? Json()
-                                           : Json{{"id", "save-restore"},
-                                                  {"title", bindings.Text("about.restore_save")},
-                                                  {"meta", restoring ? bindings.Text("about.restore.busy") : game}};
+        view["restoreSave"] = !played.is_object()
+                                  ? Json()
+                                  : Json{{"id", "save-restore"},
+                                         {"title", bindings.Text("about.restore_save")},
+                                         {"meta", restoring ? bindings.Text("about.restore.busy") : game}};
         bindings.On("save-restore", "", [this, &bindings, restoring](const Event &) {
             if (!restoring)
                 bindings.Send(command_, "restore-pick");
         });
-        view["formerSaves"] = Flag(bindings, state, "former")
-                                  ? Json{{"id", "former-list"}, {"title", bindings.Text("about.former_saves")}}
-                                  : Json();
-        bindings.On("former-list", "", [this, &bindings](const Event &) { bindings.Send(command_, "former-list"); });
         view["saves"] = nullptr;
         view["note"] = bindings.Text("about.note");
         view["noticesTitle"] = bindings.Text("about.notices");

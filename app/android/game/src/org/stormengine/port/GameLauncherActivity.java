@@ -178,9 +178,13 @@ public final class GameLauncherActivity extends UiScreenActivity {
         long bytes = intent.getLongExtra(EXTRA_START_NO_SPACE, -1);
         if (bytes < 0) return false;
         intent.removeExtra(EXTRA_START_NO_SPACE);
+        noSpaceToStart(bytes);
+        return true;
+    }
+
+    private void noSpaceToStart(long bytes) {
         messageKey = "start_no_space";
         messageNumber = Math.max(1, (bytes + (1 << 20) - 1) >> 20);
-        return true;
     }
 
     /** The pause menu's exit: the game comes back at its main menu in a fresh process. */
@@ -295,7 +299,11 @@ public final class GameLauncherActivity extends UiScreenActivity {
         state.put("starting", starting);
         state.put("keeps", false);
         state.put("hasGame", games.length() > 0);
-        state.put("problem", busy ? "" : snapshot.away ? "storage_away" : "");
+        state.put(
+                "problem",
+                busy || snapshot.games == null
+                        ? ""
+                        : snapshot.away ? "storage_away" : snapshot.unsaved ? "list_waits" : "");
         state.put("games", games);
         if (belowMinimum) state.put("belowMinimum", true);
         if (exitNotice != null) {
@@ -340,27 +348,37 @@ public final class GameLauncherActivity extends UiScreenActivity {
      * script patch identification the archive reader made (identified, patchSet, testedVersions).
      */
     static JSONObject copyState(ArchiveInstaller.GameRoot root) throws JSONException {
-        ArchiveInstaller.Identification identity = root.identification;
-        return new JSONObject()
-                .put("id", root.id)
-                .put("name", root.name())
-                .put("version", root.version)
-                .put("languages", new JSONArray(root.languages))
-                .put("defaultLanguage", root.defaultLanguage)
-                .put("bytes", root.bytes)
-                .put("files", root.files)
-                .put("patches", new JSONArray(root.patchMarkers))
-                .put("place", root.place())
-                .put("missing", new JSONArray(root.missingVolumes))
-                .put("identified", identity.identified)
-                .put(
-                        "patchSet",
-                        identity.setId.isEmpty()
-                                ? JSONObject.NULL
-                                : new JSONObject()
-                                        .put("id", identity.setId)
-                                        .put("version", identity.setVersion))
-                .put("testedVersions", new JSONArray(identity.testedVersions));
+        return putIdentification(
+                new JSONObject()
+                        .put("id", root.id)
+                        .put("name", root.name())
+                        .put("version", root.version)
+                        .put("languages", new JSONArray(root.languages))
+                        .put("defaultLanguage", root.defaultLanguage)
+                        .put("bytes", root.bytes)
+                        .put("files", root.files)
+                        .put("patches", new JSONArray(root.patchMarkers))
+                        .put("place", root.place())
+                        .put("missing", new JSONArray(root.missingVolumes)),
+                root.identification);
+    }
+
+    /** Adds what the script fixes know of the copy; null: it was not read, and nothing is said. */
+    static JSONObject putIdentification(JSONObject copy, ArchiveInstaller.Identification identity) {
+        if (identity == null) return copy;
+        try {
+            return copy.put("identified", identity.identified)
+                    .put(
+                            "patchSet",
+                            identity.setId.isEmpty()
+                                    ? JSONObject.NULL
+                                    : new JSONObject()
+                                            .put("id", identity.setId)
+                                            .put("version", identity.setVersion))
+                    .put("testedVersions", new JSONArray(identity.testedVersions));
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     private JSONObject importState(ImportCoordinator.Snapshot snapshot) throws JSONException {
@@ -590,13 +608,18 @@ public final class GameLauncherActivity extends UiScreenActivity {
                         () -> {
                             Exception failure = null;
                             try {
+                                GameLibrary library = GameStorage.library(this);
+                                if (snapshot.unsaved) library.refresh(null); // room since then?
                                 GameStorage.ready(this);
                                 removeOldCaches(
-                                        new JSONArray(GameStorage.library(this).prepare(name)));
+                                        new JSONObject(library.prepare(name))
+                                                .getJSONArray("games"));
                             } catch (Exception error) {
                                 failure = error;
                             }
                             final Exception failed = failure;
+                            final long shortfall =
+                                    failed == null ? 0 : GameActivity.storageShortfall(this);
                             runOnUiThread(
                                     () -> {
                                         Log.i(
@@ -621,15 +644,17 @@ public final class GameLauncherActivity extends UiScreenActivity {
                                                 "StormLauncher",
                                                 "Cannot start the imported game",
                                                 failed);
-                                        messageKey =
-                                                failed instanceof GameStorage.AwayException
-                                                        ? "storage_away"
-                                                        : failed
-                                                                        instanceof
-                                                                        ResourceImporter
-                                                                                .RecoveryRequiredException
-                                                                ? "recovery_required"
-                                                                : "start_failed";
+                                        if (shortfall > 0) noSpaceToStart(shortfall);
+                                        else
+                                            messageKey =
+                                                    failed instanceof GameStorage.AwayException
+                                                            ? "storage_away"
+                                                            : failed
+                                                                            instanceof
+                                                                            ResourceImporter
+                                                                                    .RecoveryRequiredException
+                                                                    ? "recovery_required"
+                                                                    : "start_failed";
                                         publish();
                                     });
                         },

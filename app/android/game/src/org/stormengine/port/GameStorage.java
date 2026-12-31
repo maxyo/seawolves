@@ -1,6 +1,7 @@
 package org.stormengine.port;
 
 import android.content.Context;
+import android.util.Log;
 
 import java.io.File;
 import java.io.IOException;
@@ -10,6 +11,9 @@ import java.io.IOException;
  * always remain in internal storage.
  */
 final class GameStorage {
+    /** The download library's folder in it. */
+    static final String DOWNLOADS = "game-downloads";
+
     /** The storage with the games is not there now (a card taken out, a volume not mounted). */
     static final class AwayException extends IOException {
         AwayException() {
@@ -30,21 +34,32 @@ final class GameStorage {
 
     /**
      * External storage; the internal one only for a game an earlier version put there while the external one was away,
-     * unless there are games outside too.
+     * unless something of the player's is outside too.
      */
     static File root(File external, File internal) {
         boolean usable = external != null && external.isDirectory() && external.canRead();
-        if (new File(internal, GameLibrary.SLOT).isDirectory() && !(usable && hasGame(external)))
+        if (new File(internal, GameLibrary.SLOT).isDirectory() && !(usable && used(external)))
             return internal;
         return usable ? external : null;
     }
 
-    private static boolean hasGame(File root) {
-        String[] names = root.list();
-        if (names != null)
-            for (String name : names)
-                if (name.equals(GameLibrary.SLOT) || name.matches("game-[0-9a-f]{16}(-[0-9]+)?"))
-                    return true;
+    /** A game, one an interrupted import set aside, or a download is there. */
+    private static boolean used(File root) {
+        if (ResourceImporter.sibling(new File(root, GameLibrary.SLOT), "backup").exists())
+            return true;
+        File[] files = root.listFiles();
+        if (files != null)
+            for (File file : files)
+                try {
+                    String name = file.getName();
+                    if (GameLibrary.isGame(name)) return true;
+                    if (name.equals(DOWNLOADS)) {
+                        File[] sets = file.listFiles(File::isDirectory);
+                        if (sets != null && sets.length > 0) return true;
+                    }
+                } catch (IOException foreign) {
+                    Log.w("StormStorage", "Not a game: " + foreign.getMessage());
+                }
         return false;
     }
 

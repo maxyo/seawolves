@@ -107,7 +107,7 @@ def run(name, extra=()):
         if 'native' in options:
             subprocess.run(['cmake', '-S', str(APP.parent / 'engine' / options['native']), '-B', str(native),
                             '-DCMAKE_BUILD_TYPE=Release', '-Wno-dev'], check=True, stdout=subprocess.DEVNULL)
-            subprocess.run(['cmake', '--build', str(native), '--parallel'], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(['cmake', '--build', str(native), '-j', '6'], check=True, stdout=subprocess.DEVNULL)
         args = [arg.replace('{work}', str(work)).replace('{native}', str(native)) for arg in options.get('args', ())]
         args += extra
         return subprocess.run(['java', '-ea', '-Djava.io.tmpdir=' + str(work), '-Djava.library.path=' + str(native), '-cp', f'{work}:{classpath}',

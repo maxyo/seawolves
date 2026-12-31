@@ -147,8 +147,12 @@ the saves and two games of the series never share them; whether an old save stil
 title get `<build>` for their saves too, with a warning in the log (`platform/game_identity.hpp`). A game moved
 elsewhere keeps both. A game's title can change under it too (a patch, a game without one that is updated), so its
 folder below `seawolves/` lists in the file `keys` every key it has had, and the list of games keeps the last one: the
-folder found by either stays the game's (`platform/player_folders.hpp`). The XDG variables default to `~/.config`, `~/.local/share`, `~/.cache` and `~/.local/state`.
-`engine --game <folder> --folders` prints the folders and exits.
+folder found by either stays the game's (`platform/player_folders.hpp`). 1.0.0-beta.1 had no such file and named the
+folder by the whole title, a version in it included, or by the build: a game started for the first time since goes to
+the folder that release gave it. When there are two, the title's is played and the other named in the log; nothing is
+merged. The XDG variables default to `~/.config`, `~/.local/share`, `~/.cache` and `~/.local/state`.
+`engine --game <folder> --folders` prints the folders and exits; `other_saves` in it are those of games that are not on
+the list, or were not started since the list has them.
 A layer's `manifest.json` (written by its packager) lists its files: the engine indexes a layer from it and reads a
 file of it only when the file is opened (`platform/layer_files.hpp`), so nothing of a layer lives in the cache.
 

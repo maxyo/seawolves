@@ -3111,8 +3111,18 @@ struct LauncherRun
                                                       {"name", "Legend"},
                                                       {"version", "2.0"},
                                                       {"bytes", 1073741824.0},
-                                                      {"selected", true}}}}}));
+                                                      {"identified", true},
+                                                      {"patchSet", nullptr},
+                                                      {"testedVersions", {"ver. 1.9"}},
+                                                      {"selected", true}}}},
+                                                   {"problem", "list_waits"}}));
         ExpectEqual(surface.props["play"]["sub"].get<std::string>(), "Legend 2.0", "«Играть» names the chosen game");
+        Expect(!surface.props["play"]["disabled"].get<bool>(), "a list that is not on disk stops nothing");
+        ExpectEqual(surface.props["notices"][0]["text"].get<std::string>(), "<launcher.result.list_waits>",
+                    "it is said");
+        const auto meta = [&](int row) { return surface.props["games"]["rows"][row]["meta"].get<std::string>(); };
+        Expect(meta(1).ends_with(" · <launcher.untested>"), "a build the script fixes do not know is marked");
+        Expect(meta(0).find("untested") == std::string::npos, "one that was not read is not");
         router.OnEvent({"game-game", "click", ""});
         ExpectEqual(Verb(), "APP select game", "a tap chooses another");
         router.OnEvent({"files", "click", ""});
@@ -3642,31 +3652,48 @@ struct LauncherRun
     {
         // «Восстановить сохранение»: the row asks the host for the picker; its question and result are dialogs.
         const auto aboutRestoring = [](Json restore) {
-            return Json{
-                {"screen", "about"},
-                {"language", "english"},
-                {"about",
-                 {{"app", Json::object()}, {"game", "Sea Dogs"}, {"notices", Json::array()}, {"restore", restore}}}};
+            return Json{{"screen", "about"},
+                        {"language", "english"},
+                        {"about",
+                         {{"app", Json::object()},
+                          {"game", {{"name", "Sea Dogs"}}},
+                          {"notices", Json::array()},
+                          {"restore", restore}}}};
         };
         const Json none = {{"app", Json::object()}, {"notices", Json::array()}};
         router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", none}});
-        Expect(surface.props["restoreSave"].is_null() && surface.props["formerSaves"].is_null(),
-               "no game to restore into, no saves from before");
-        // The saves of the versions with one game: listed, and copied one by one or all.
+        Expect(surface.props["restoreSave"].is_null(), "no game to restore into");
+        // A game whose scripts name it nowhere is a game all the same.
         Json former = none;
-        former["game"] = "Sea Dogs";
-        former["former"] = true;
+        former["game"] = {{"name", ""}};
         router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", former}});
-        router.OnEvent({"former-list", "click", ""});
-        ExpectEqual(Verb(), "APP former-list ", "the former saves are listed");
-        former["pickingFormer"] = true;
+        ExpectEqual(surface.props["restoreSave"]["meta"].get<std::string>(), "<launcher.root_unnamed>",
+                    "a game without a title has its saves restored too");
+        // Other places than a file: each is a row, its saves are copied one by one or all.
+        former["sources"] = {{{"former", true}, {"name", ""}, {"saves", 2}},
+                             {{"former", false}, {"name", "Legend"}, {"saves", 5}}};
+        router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", former}});
+        ExpectEqual(surface.props["title"].get<std::string>(), "<about.restore_save>", "the restore asks where from");
+        const Json rows = surface.props["saves"]["rows"];
+        ExpectEqual(rows[1]["title"].get<std::string>(), "<about.former_saves>", "those from before the update");
+        ExpectEqual(rows[2]["title"].get<std::string>(), "<about.other_saves>", "those of a game that is not listed");
+        Expect(rows[2]["meta"].get<std::string>().starts_with("Legend"), "by its name");
+        router.OnEvent({rows[0]["id"], "click", ""});
+        ExpectEqual(Verb(), "APP restore-file ", "a file as before");
+        router.OnEvent({rows[2]["id"], "click", ""});
+        ExpectEqual(Verb(), "APP source 1", "the place is opened by its number");
+        router.Back();
+        ExpectEqual(Verb(), "APP source-close ", "back leaves the choice");
+        former["source"] = former["sources"][1];
         former["saves"] = {{{"key", "Player/One"}, {"name", "One"}, {"date", "01.12.2026 10:00"}},
                            {{"key", "Player/Two"}, {"name", "Two"}, {"date", "01.12.2026 09:00"}}};
         router.SetState("launcher", {{"screen", "about"}, {"language", "english"}, {"about", former}});
         router.OnEvent({surface.props["saves"]["rows"][1]["id"], "click", ""});
-        ExpectEqual(Verb(), "APP former-save Player/One", "one is copied");
+        ExpectEqual(Verb(), "APP source-save Player/One", "one is copied");
         router.OnEvent({"save-all", "click", ""});
-        ExpectEqual(Verb(), "APP former-all ", "all are copied");
+        ExpectEqual(Verb(), "APP source-all ", "all are copied");
+        router.Back();
+        ExpectEqual(Verb(), "APP save-close ", "back leaves the list first");
         router.SetState("launcher", aboutRestoring(Json::object()));
         ExpectEqual(surface.props["restoreSave"]["title"].get<std::string>(), "<about.restore_save>",
                     "«Восстановить сохранение» row");

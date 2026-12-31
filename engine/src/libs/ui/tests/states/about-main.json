@@ -44,6 +44,6 @@
    "Tracy-BSD-3-Clause.txt",
    "ui-RmlUi-MIT.txt"
   ],
-  "game": "Корсары: Каждому своё"
+  "game": {"name": "Корсары: Каждому своё"}
  }
 }

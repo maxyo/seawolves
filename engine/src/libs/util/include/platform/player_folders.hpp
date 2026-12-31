@@ -33,6 +33,7 @@ struct Keys
 {
     std::vector<std::string> keys;
     std::optional<int64_t> before; // the former folder: its saves up to this time (seconds) may be of other games too
+    std::string title;             // UTF-8, what the player knows the game by when no list has it; may be empty
 };
 
 inline fs::path keysFile(const fs::path &folder)
@@ -56,6 +57,7 @@ inline std::optional<Keys> readKeys(const fs::path &folder, std::string *damaged
             throw std::runtime_error("a key is not one");
         if (const auto before = json.find("before"); before != json.end())
             keys.before = before->get<int64_t>();
+        keys.title = json.value("title", std::string());
         return keys;
     }
     catch (const std::exception &error)
@@ -71,6 +73,8 @@ inline void writeKeys(const fs::path &folder, const Keys &keys)
     nlohmann::json json{{"keys", keys.keys}};
     if (keys.before)
         json["before"] = *keys.before;
+    if (!keys.title.empty())
+        json["title"] = keys.title;
     fs::create_directories(folder);
     durable::replace(keysFile(folder), json.dump() + '\n');
 }
@@ -82,6 +86,18 @@ inline bool has(const std::optional<Keys> &keys, const std::string &key)
     return keys && std::find(keys->keys.begin(), keys->keys.end(), key) != keys->keys.end();
 }
 
+// The folders of games in `folders.folder`, in the order of their names.
+inline std::vector<fs::path> each(const PlayerFolders &folders)
+{
+    std::vector<fs::path> found;
+    if (fs::is_directory(folders.folder))
+        for (const auto &entry : fs::directory_iterator(folders.folder))
+            if (entry.is_directory() && isIdentity(entry.path().filename().string()))
+                found.push_back(entry.path());
+    std::sort(found.begin(), found.end());
+    return found;
+}
+
 // The folder that is the game's of this key; empty: none. A folder is also its name's key's: those made before `keys`.
 inline fs::path holder(const PlayerFolders &folders, const std::string &key)
 {
@@ -89,27 +105,36 @@ inline fs::path holder(const PlayerFolders &folders, const std::string &key)
         return {};
     if (!folders.former.empty() && has(readKeys(folders.former), key))
         return folders.former;
-    if (!fs::is_directory(folders.folder))
-        return {};
-    std::vector<fs::path> each;
-    for (const auto &entry : fs::directory_iterator(folders.folder))
-        if (entry.is_directory() && isIdentity(entry.path().filename().string()))
-            each.push_back(entry.path());
-    std::sort(each.begin(), each.end());
-    for (const auto &folder : each)
+    const auto all = each(folders);
+    for (const auto &folder : all)
         if (has(readKeys(folder), key))
             return folder;
     const auto named = folders.folder / key;
-    return std::find(each.begin(), each.end(), named) == each.end() ? fs::path() : named;
+    return std::find(all.begin(), all.end(), named) == all.end() ? fs::path() : named;
+}
+
+// Those of the names that are folders of games.
+inline std::vector<fs::path> named(const PlayerFolders &folders, const std::vector<std::string> &names)
+{
+    std::vector<fs::path> found;
+    for (const auto &name : names)
+        if (const auto folder = folders.folder / name; isIdentity(name) && fs::is_directory(folder) &&
+                                                       std::find(found.begin(), found.end(), folder) == found.end())
+            found.push_back(folder);
+    return found;
 }
 } // namespace detail
 
 // The folder of the game with this key now. `known`: the key it had when its folder was last asked for, empty when
-// none. Only looks; keepPlayerFolder makes the answer last.
-inline fs::path playerFolder(const PlayerFolders &folders, const std::string &known, const std::string &key)
+// none. `earlier`: the names versions before `keys` gave the folder of this very game, the likeliest first; its own
+// folder goes before one it would share by its key. Only looks; keepPlayerFolder makes the answer last.
+inline fs::path playerFolder(const PlayerFolders &folders, const std::string &known, const std::string &key,
+                             const std::vector<std::string> &earlier = {})
 {
     if (auto folder = detail::holder(folders, known); !folder.empty())
         return folder;
+    if (const auto own = detail::named(folders, earlier); !own.empty())
+        return own.front();
     if (auto folder = detail::holder(folders, key); !folder.empty())
         return folder;
     if (!folders.former.empty() && !readKeys(folders.former))
@@ -117,12 +142,18 @@ inline fs::path playerFolder(const PlayerFolders &folders, const std::string &kn
     return folders.folder / key;
 }
 
-// The same, and the folder says so from now on. Returns the key the game is known by next time: `known` when its new
-// key is another folder's already (warned of), so that it keeps the one it had.
-inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::string &known, const std::string &key,
-                                    const std::function<void(const std::string &)> &warn)
+// The same, and the folder says so from now on. Returns the key the game is known by next time: the one it had, or its
+// folder's name, when its new key is another folder's already (warned of), so that each game keeps its own.
+inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::string &known, const GameKey &game,
+                                    const std::function<void(const std::string &)> &warn,
+                                    const std::vector<std::string> &earlier = {})
 {
-    const auto folder = playerFolder(folders, known, key);
+    const auto &key = game.key;
+    const auto folder = playerFolder(folders, known, key, earlier);
+    for (const auto &other : detail::named(folders, earlier))
+        if (known.empty() && other != folder)
+            warn("The game keeps its saves in " + folder.string() + "; an earlier version kept saves of it in " +
+                 other.string() + " too, which stay there");
     std::string damaged;
     auto keys = readKeys(folder, &damaged);
     if (detail::has(keys, key))
@@ -133,7 +164,7 @@ inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::str
     {
         warn("The game keeps its saves in " + folder.string() + "; those in " + other.string() +
              " are of a game with its present title");
-        return known;
+        return known.empty() ? folder.filename().string() : known;
     }
     if (!keys)
     {
@@ -147,7 +178,25 @@ inline std::string keepPlayerFolder(const PlayerFolders &folders, const std::str
     }
     if (!detail::has(keys, key))
         keys->keys.push_back(key);
+    if (!game.title.empty())
+        keys->title = game_texts::utf8(game.title);
     writeKeys(folder, *keys);
     return key;
+}
+
+// The folders that are of none of the games with these keys (as keepPlayerFolder returned them): of games that were
+// removed, or came back under a title that does not lead to them.
+inline std::vector<fs::path> otherFolders(const PlayerFolders &folders, const std::vector<std::string> &keys)
+{
+    std::vector<fs::path> owned, others;
+    for (const auto &key : keys)
+        owned.push_back(playerFolder(folders, key, key));
+    auto all = detail::each(folders);
+    if (!folders.former.empty() && readKeys(folders.former))
+        all.insert(all.begin(), folders.former);
+    for (const auto &folder : all)
+        if (std::find(owned.begin(), owned.end(), folder) == owned.end())
+            others.push_back(folder);
+    return others;
 }
 } // namespace storm::library

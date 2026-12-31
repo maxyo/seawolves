@@ -62,9 +62,13 @@ One transaction at a time changes the storage (`ResourceImporter`; its working f
 While the external storage is away the list is only read and nothing is changed. `tests/android_game_library` kills the
 app's code before every change to the files, and fails each of them, in all of these.
 
+On a full disk the list cannot be written: the launcher shows the games it finds and says so, «Играть» says how much to
+free, and the next look writes the list.
+
 The list says which game a save folder belongs to since there can be several. The saves made before that are the first
-game's, but may be another's too: «О программе» → «Сохранения до обновления» copies them into the chosen game; they stay
-where they are.
+game's, but may be another's too; and a game without a title in its scripts comes back from an update as another one.
+So «Восстановить сохранение» takes saves from a file, from before the update, or from the folder of any game that is not
+on the list, and copies them into the chosen game; they stay where they are.
 
 ## Saves (`SaveArchive`, `SaveExport`, `SaveRestore`)
 

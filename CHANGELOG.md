@@ -8,7 +8,8 @@
   и настройки. Видно, сколько места занимает игра. Папки игр только читаются.
 - **На телефоне тоже может быть несколько игр.** Новая игра ставится рядом с прежней, у каждой свои сохранения и настройки;
   любую можно удалить отдельно, сохранения остаются. Прежняя игра и её сохранения остаются на месте. Сохранения, сделанные
-  до обновления, можно скопировать в другую игру: «О программе» → «Сохранения до обновления».
+  до обновления, можно скопировать в другую игру: «О программе» → «Восстановить сохранение». Там же видны
+  сохранения удалённых игр.
 - Значки интерфейса стали проще: те же рисунки, но плоские, без фасок и бликов.
 - «Каждому своё»: за кораблём снова остаётся пенный след на воде; серые полосы, которые тянулись от носа и кормы и дёргались
   вместе с корпусом, убраны.
@@ -27,7 +28,7 @@
   settings. You see how much space a game takes. The games' folders are only read.
 - **The phone holds several games, too.** A new game is added beside the one that is there, each with its own saves and
   settings; each can be deleted on its own, its saves stay. The game you have and its saves stay where they are. Saves made
-  before the update can be copied into another game: About → Saves from before the update.
+  before the update can be copied into another game: About → Restore a save. The saves of deleted games are there, too.
 - The interface icons are plainer: the same drawings, flat, without bevels and highlights.
 - To Each His Own: a ship leaves a trail of foam on the water again; the grey streaks that ran from its bow and stern and
   jerked along with the hull are gone.

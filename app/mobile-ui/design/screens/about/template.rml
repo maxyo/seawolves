@@ -17,7 +17,6 @@
 <c-list-row id="{{shareLog.id}}" icon="letter" title="{{shareLog.title}}" dense="1" chevron="1"/>
 <c-list-row id="{{shareSave.id}}" icon="save" title="{{shareSave.title}}" meta="{{shareSave.meta}}" dense="1" chevron="1"/>
 <t-if test="restoreSave"><c-list-row id="{{restoreSave.id}}" icon="load" title="{{restoreSave.title}}" meta="{{restoreSave.meta}}" dense="1" chevron="1"/></t-if>
-<t-if test="formerSaves"><c-list-row id="{{formerSaves.id}}" icon="save" title="{{formerSaves.title}}" dense="1" chevron="1"/></t-if>
 <t-for each="sources" as="s"><c-list-row id="{{s.id}}" icon="download" title="{{s.title}}" meta="{{s.meta}}" dense="1" chevron="1"/></t-for>
 <div class="ab-grow"></div>
 <p class="ab-note">{{note}}</p>

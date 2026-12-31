@@ -23,9 +23,11 @@ import java.io.InputStream;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,6 +61,9 @@ final class ImportCoordinator {
         /** The storage with the games is away: nothing of it can be changed. */
         final boolean away;
 
+        /** `games` is what the storage has, the list on disk is not: it could not be written. */
+        final boolean unsaved;
+
         Snapshot(ImportCoordinator c) {
             busy = c.busy;
             recovering = c.recovering;
@@ -75,6 +80,7 @@ final class ImportCoordinator {
             resultArgs = c.resultArgs.clone();
             games = c.games;
             away = c.away;
+            unsaved = c.unsaved;
         }
     }
 
@@ -103,7 +109,10 @@ final class ImportCoordinator {
     private boolean passwordRetry;
 
     private JSONArray games;
-    private boolean away;
+    private boolean away, unsaved;
+
+    /** By game and build: whether the script fixes know it (null: that was not read). */
+    private final Map<String, ArchiveInstaller.Identification> identified = new HashMap<>();
 
     /** Reads and changes the list of games in turn; an import and a removal do so on their own threads, busy. */
     private final ExecutorService reader =
@@ -468,10 +477,10 @@ final class ImportCoordinator {
     private static String finishedKey(GameLibrary library) {
         try {
             GameLibrary.Selected added = library.selected();
-            if (added.formerSaves != null
-                    && SaveExport.list(SaveArchive.root(added.player)).isEmpty()
-                    && !SaveExport.list(added.formerSaves, added.formerUntil).isEmpty())
-                return FINISHED_FORMER;
+            if (SaveExport.list(SaveArchive.root(added.player)).isEmpty())
+                for (GameLibrary.OtherSaves others : added.others)
+                    if (others.former && !SaveExport.list(others.root, others.until).isEmpty())
+                        return FINISHED_FORMER;
         } catch (IOException error) {
             Log.e("StormImport", "Cannot look for the saves from before the update", error);
         }
@@ -597,7 +606,7 @@ final class ImportCoordinator {
     }
 
     private interface Reading {
-        /** The rows of the list as it is now. */
+        /** The list as it is now, as GameLibrary returns it. */
         String games(GameLibrary library) throws IOException;
     }
 
@@ -624,19 +633,21 @@ final class ImportCoordinator {
     /** On the reader's thread. */
     private void read(Reading reading) {
         GameLibrary library = GameStorage.library(context);
-        JSONArray rows = null;
+        JSONObject read = null;
         try {
-            rows = new JSONArray(reading.games(library));
+            read = new JSONObject(reading.games(library));
         } catch (IOException | JSONException error) {
-            Log.e("StormImport", "Cannot read the list of games", error);
+            Log.e("StormImport", "Cannot read or change the list of games", error);
         }
-        JSONArray now = rows;
+        JSONObject now = read;
         main.post(
                 () -> {
                     away = library.slot == null;
-                    if (now != null) games = now;
+                    unsaved = now == null || !now.optBoolean("saved");
+                    if (now != null) games = now.optJSONArray("games");
                     else if (games == null) games = new JSONArray();
-                    if (!away) countBytes();
+                    if (!away && !unsaved) countBytes();
+                    if (!away) identify();
                     notifyListeners();
                 });
     }
@@ -652,9 +663,47 @@ final class ImportCoordinator {
                     () -> {
                         try {
                             GameStorage.library(context).measure(game);
-                            change(library -> library.refresh(null));
+                            // An import or a removal reads the list itself when it ends.
+                            main.post(
+                                    () -> {
+                                        if (!busy) change(library -> library.refresh(null));
+                                    });
                         } catch (IOException error) {
                             Log.w("StormImport", "Cannot count the size of " + game, error);
+                        }
+                    });
+        }
+    }
+
+    /** Whether the script fixes know the game's build ({@link #identified}): read once for each. */
+    private void identify() {
+        for (int i = 0; i < games.length(); ++i) {
+            JSONObject row = games.optJSONObject(i);
+            String game = row.optString("id"), build = game + "/" + row.optString("build");
+            if (!row.optString("problem").isEmpty()) continue;
+            if (identified.containsKey(build)) {
+                GameLauncherActivity.putIdentification(row, identified.get(build));
+                continue;
+            }
+            identified.put(build, null);
+            counter.execute(
+                    () -> {
+                        try {
+                            ArchiveInstaller.Identification found =
+                                    ArchiveInstaller.describeInstalled(
+                                                    new File(GameStorage.root(context), game),
+                                                    new File(context.getCacheDir(), "game-scan"),
+                                                    context.getAssets(),
+                                                    ArchiveMemory.bytes(context))
+                                            .identification;
+                            main.post(
+                                    () -> {
+                                        identified.put(build, found);
+                                        identify();
+                                        notifyListeners();
+                                    });
+                        } catch (IOException error) {
+                            Log.w("StormImport", "Cannot tell the build of " + game, error);
                         }
                     });
         }

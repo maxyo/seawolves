@@ -17,6 +17,9 @@ s-launcher.view-ready .ln-head { right: 24dp; max-width: 520dp; }
     s-launcher.view-ready .ln-head { bottom: 124dp; gap: 0; }
     s-launcher.view-ready .ln-name { font-size: 28dp; line-height: 1.1; }
     s-launcher.view-ready .ln-notices { gap: 0; }
+    /* what the notice offers to do is not scrolled for: the application's name and the margins give their place */
+    s-launcher.view-ready.noted .ln-name { display: none; }
+    s-launcher.view-ready.noted .ln-head c-notice.box .ntc-body { padding: 0; }
 }
 s-launcher .ln-head .scroll-fade { decorator: none; }
 s-launcher .ln-name { flex: 0 0 auto; font-family: "@{font.carved}"; font-size: 34dp; line-height: 1.2; font-effect: shadow(0dp 2dp @{color.black/.8}); }

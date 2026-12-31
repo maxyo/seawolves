@@ -307,3 +307,71 @@ TEST_CASE("desktop_folders.key_change")
     REQUIRE(warnings.size() == 1);
     REQUIRE(storm::library::readKeys(other.saves.parent_path())->keys.size() == 1);
 }
+
+// The folders the first release with a desktop made, named by the whole title or the build, without files of keys.
+TEST_CASE("desktop_folders.first_release")
+{
+    const auto root = fs::temp_directory_path() / "desktop-first-release";
+    fs::remove_all(root);
+    const auto folders = base({{"HOME", (root / "home").string()}});
+    std::vector<std::string> warnings;
+    const auto start = [&](const fs::path &game) {
+        auto list = loadGames(folders).library;
+        const auto *entry = storm::library::find(list, game);
+        const auto found = gameFolders(folders, game, entry ? entry->key : "");
+        rememberStart(folders, game, [&](const std::string &line) { warnings.push_back(line); });
+        return found;
+    };
+    const auto name = [](const std::string &title) { return storm::library::detail::hex64(storm::hash::fnv1a(title)); };
+    const auto left = [&](const std::string &folder) { // what that release leaves; returns the saves
+        const auto saves = folders.data / "seawolves" / folder / "saves";
+        put(saves / "Player/One", folder);
+        put(folders.config / "seawolves" / folder / "options", folder);
+        return saves;
+    };
+    const auto one = root / "games/one", two = root / "games/two", third = root / "games/third";
+
+    // A version in the title, two spaces in it: neither is in the key now.
+    for (const std::string title : {"Sea Mod v.1.3.2 ATR", "Sea  Game"})
+    {
+        const auto old = root / "games" / name(title);
+        game(old, title);
+        const auto saves = left(name(title));
+        const auto found = start(old);
+        REQUIRE(found.saves == saves);
+        REQUIRE(found.settings == folders.config / "seawolves" / name(title));
+        REQUIRE(start(old).saves == saves);
+    }
+    // Its update beside it has the same saves.
+    game(root / "games/update", "Sea Mod v.1.3.3 ATR");
+    REQUIRE(start(root / "games/update").saves == folders.data / "seawolves" / name("Sea Mod v.1.3.2 ATR") / "saves");
+
+    // Without a title then, with one now.
+    game(one, "Titled Now");
+    const auto build = left(storm::library::buildIdentity(one));
+    REQUIRE(start(one).saves == build);
+    REQUIRE(warnings.empty());
+
+    // Two games told apart by the version alone: each keeps its own, whichever starts first.
+    game(two, "Twin 1.0");
+    game(third, "Twin 2.0");
+    const auto twin1 = left(name("Twin 1.0")), twin2 = left(name("Twin 2.0"));
+    REQUIRE(start(two).saves == twin1);
+    REQUIRE(start(third).saves == twin2);
+    REQUIRE(warnings.size() == 1);
+    REQUIRE(warnings[0].find(twin1.parent_path().string()) != std::string::npos);
+    REQUIRE(start(two).saves == twin1);
+    REQUIRE(start(third).saves == twin2);
+    REQUIRE(otherSaves(folders, loadGames(folders).library).empty());
+
+    // Two folders of one game: the title's is played, the other is named and stays.
+    warnings.clear();
+    const auto both = root / "games/both";
+    game(both, "Both 3.0");
+    const auto titled = left(name("Both 3.0")), built = left(storm::library::buildIdentity(both));
+    REQUIRE(start(both).saves == titled);
+    REQUIRE(warnings.size() == 1);
+    REQUIRE(warnings[0].find(built.parent_path().string()) != std::string::npos);
+    REQUIRE(otherSaves(folders, loadGames(folders).library) == std::vector{built});
+    REQUIRE(fs::exists(built / "Player/One"));
+}
