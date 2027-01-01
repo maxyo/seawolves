@@ -290,6 +290,12 @@ std::vector<std::pair<TriangleRef, TriangleRef>> ModelDepthTies(std::span<const 
 {
     std::vector<Plane> planes;
     std::vector<TriangleRef> refs;
+    // An island has over a million triangles: growing by doubling takes up to three times their size.
+    size_t count = 0;
+    for (const MeshObject &object : objects)
+        count += object.triangle_count;
+    planes.reserve(count);
+    refs.reserve(count);
     for (uint32_t o = 0; o < objects.size(); ++o)
         for (uint32_t t = 0; t < objects[o].triangle_count; ++t)
         {
