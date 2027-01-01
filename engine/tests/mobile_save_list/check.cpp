@@ -647,6 +647,15 @@ TEST_CASE("a description gives the hero, the location, the game's date and time 
     CHECK(f.gameTime == "13:25");
     CHECK(f.playMinutes == 26 * 60 + 5);
     CHECK(f.hero.empty());
+    // A quest's title filled with names is written with '@' in its value: still one line per attribute.
+    f = ParseSaveDescription("locname=Label\rfaceinfo=*,*\rtimestr=02:47  06.10.1654\rplaytime=2 hours 0 min.\r"
+                             "location=Place\rquestuserdata=@<sName>Name One@<sCity>City@<sA>a@<sB>b@<sC>c\r"
+                             "questclosed=0\rheroname=Name Two");
+    CHECK(f.name == "Label");
+    CHECK(f.location == "Place");
+    CHECK(f.hero == "Name Two");
+    CHECK(f.gameDate == "1654-10-06");
+    CHECK(f.playMinutes == 120);
     CHECK(ParseSaveDescription("locName=Label\r\ntimeStr=x").location == "Label");
     CHECK(ParseSaveDescription("name=value").location.empty());
 }

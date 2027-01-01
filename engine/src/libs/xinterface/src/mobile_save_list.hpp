@@ -123,9 +123,9 @@ inline int SavePlayMinutes(const std::string &text)
 inline void SaveStamp(const std::string &stamp, SaveFacts &facts);
 
 // A description written as one `name=value` line per attribute (Caribbean Legend's SerializeAttributes; lines end in
-// '\r', names in any case): the save's label locName, the place location, the game's timeStr and playtime as above.
-// No hero.
-inline SaveFacts ParseSaveAttributes(const std::string &text)
+// '\r', names in any case): the save's label locName, the place location, the game's timeStr and playtime as above, the
+// hero where the game's version writes heroName. nullopt: no such lines (timeStr is always among them).
+inline std::optional<SaveFacts> ParseSaveAttributes(const std::string &text)
 {
     std::map<std::string, std::string> values;
     size_t start = 0;
@@ -144,9 +144,10 @@ inline SaveFacts ParseSaveAttributes(const std::string &text)
         }
         start = end + 1;
     }
-    SaveFacts facts;
     if (!values.contains("timestr"))
-        return facts;
+        return std::nullopt;
+    SaveFacts facts;
+    facts.hero = values["heroname"];
     facts.name = values["locname"];
     facts.location = !values["location"].empty() ? values["location"] : facts.name;
     SaveStamp(values["timestr"], facts);
@@ -156,10 +157,13 @@ inline SaveFacts ParseSaveAttributes(const std::string &text)
 
 inline SaveFacts ParseSaveDescription(const std::string &text)
 {
+    // First: an attribute's value may hold '@' (the names a quest's title is filled with, "@<sName>...@<sCity>...").
+    if (auto attributes = ParseSaveAttributes(text))
+        return *attributes;
     SaveFacts facts;
     const auto fields = SplitSaveDescription(text);
     if (fields.size() < 5)
-        return ParseSaveAttributes(text);
+        return facts;
     facts.name = fields[0];
     facts.location = fields.size() >= 7 && !fields[6].empty() ? fields[6] : fields[0];
     if (fields.size() >= 7)
