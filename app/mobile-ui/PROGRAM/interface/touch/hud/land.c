@@ -9,7 +9,7 @@
 #event_handler("UiBuild", "TouchHudLand_Build");
 #event_handler("UiTap", "TouchHudLand_Tap");
 
-object TouchHudLand;         // the last build's taps: travel (the travel command), context, picks.<slot>, rows.<id>,
+object TouchHudLand;         // the last build's taps: travel (the travel command), context, time (its control), picks.<slot>, rows.<id>,
                              // dialogues.<id> (a row the game answers with a dialogue), party.<k> (the person of
                              // portrait k)
 object TouchHudLand_PlayState;    // the gameplay
@@ -580,7 +580,7 @@ void TouchHudLand_Build()
 	if (!TouchLib_GameTask(view)) TouchHudLand_Location(view);
 	view.log = true;
 	view.band.after = "party";
-	view.band.row = "actions hero pause";
+	view.band.row = "time actions hero pause";
 	view.band.under = "location task";
 	view.band.beside = true;
 	view.elements.hero.disabled = melee;
@@ -624,6 +624,12 @@ void TouchHudLand_Build()
 	TouchHudLand_Abilities(view, combat, vitals, ready, melee);
 	if (melee) TouchHudLand_Combat(view, combat, vitals, ready);
 	else TouchHudLand_Context(view, combat, ready);
+	// A quest's task stays on the screen until the player puts it away and may reach down to the hint: it stands beside
+	// the button then.
+	if (CheckAttribute(view, "elements.hint")) view.elements.hint.aside = TouchLib_TaskTracked();
+	// The time scale, where the game has one on land: a fight is slowed, a walk hurried.
+	if (CheckAttribute(vitals, "timeScale"))
+		TouchHudLand.time = TouchLib_TimeScale(view, play, vitals.timeScale, melee && CheckAttribute(play, "controls.TimeScaleHalf"));
 	TouchHudLand_Boarding(view, vitals);
 	UiShow(view);
 }
@@ -659,6 +665,7 @@ void TouchHudLand_Tap()
 		case "swap": TouchHudLand_Fight("swap", "tap"); return;
 		case "shot": TouchHudLand_Fight("pistol", "tap"); return;
 		case "dash": TouchHudLand_Fight("dash", "tap"); return;
+		case "time": TouchLib_Command("control", "control", TouchHudLand.time); return;
 		case "sheet-back": TouchHudLand_Step("back", ""); return;
 		case "sheet-close": TouchHudLand_Step("close", ""); return;
 		case "sheet": TouchHudLand_Step("close", ""); return;

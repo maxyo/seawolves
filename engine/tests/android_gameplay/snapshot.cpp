@@ -282,6 +282,25 @@ TEST_CASE("the sprint and the quest tracker are offered where the land group bin
     storm::android::questTracked = false;
 }
 
+TEST_CASE("the time scale is offered on land where the hero has a range of it, slower than x1 where it goes below")
+{
+    Game game;
+    auto &created = game.controls.CreateAttribute("map").CreateAttribute("controls");
+    created.CreateAttribute("TimeScaleFaster");
+    created.CreateAttribute("TimeScaleSlower");
+    CHECK_FALSE(offers(Game::read(), "TimeScaleX1")); // a game without a land range
+    auto &range = game.hero.CreateAttribute("input").CreateAttribute("scale");
+    range.SetAttribute("lower", "0");
+    range.SetAttribute("upper", "0");
+    CHECK_FALSE(offers(Game::read(), "TimeScaleX1")); // the player chose none
+    range.SetAttribute("upper", "2147483647");
+    CHECK(offers(Game::read(), "TimeScaleX8"));
+    CHECK_FALSE(offers(Game::read(), "TimeScaleHalf"));
+    range.SetAttribute("lower", "-4");
+    CHECK(offers(Game::read(), "TimeScaleX1"));
+    CHECK(offers(Game::read(), "TimeScaleHalf"));
+}
+
 TEST_CASE("the input belongs to the hero in this place")
 {
     Game game;

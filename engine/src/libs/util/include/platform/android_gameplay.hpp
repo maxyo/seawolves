@@ -336,9 +336,9 @@ class GameplayState
     bool offer(const storm::ui::hud::GameplayControl &tap)
     {
         static constexpr std::string_view kActivated[] = {
-            "Ship_Fire",      "Sea_CameraSwitch", "hk_charge1",  "hk_charge2",  "hk_charge3",
-            "hk_charge4",     "TimeScaleX1",      "TimeScaleX2", "TimeScaleX4", "TimeScaleX8",
-            "TelescopeIn",    "TelescopeOut",  // the spyglass: raise, lower (main.cpp)
+            "Ship_Fire",      "Sea_CameraSwitch", "hk_charge1",   "hk_charge2",  "hk_charge3",
+            "hk_charge4",     "TimeScaleX1",      "TimeScaleX2",  "TimeScaleX4", "TimeScaleX8",
+            "TimeScaleHalf",  "TelescopeIn",      "TelescopeOut", // the spyglass: raise, lower (main.cpp)
             "FireCamera_Set", "CannonsRange"}; // the aiming camera and the range outlines (Caribbean Legend)
         if (tap.revision != revision_ ||
             (std::find(std::begin(kActivated), std::end(kActivated), tap.control) == std::end(kActivated) &&

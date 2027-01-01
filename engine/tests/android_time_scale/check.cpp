@@ -158,6 +158,19 @@ bool near(float a, float b)
 }
 } // namespace
 
+TEST_CASE("a fight slowed to x0.5 and back, whatever the scripts' counter was left at")
+{
+    for (const int left : {0, 4, -2})
+    {
+        LessonGame game;
+        game.counter = left; // leaving an interface sets x1 and keeps the counter
+        requestTimeScaleStep(game, timeScaleStep("TimeScaleHalf"));
+        CHECK(near(game.timeScale, 0.5f));
+        requestTimeScaleStep(game, timeScaleStep("TimeScaleX1"));
+        CHECK(near(game.timeScale, 1.f));
+    }
+}
+
 TEST_CASE("android_time_scale")
 {
     REQUIRE(

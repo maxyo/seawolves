@@ -87,6 +87,9 @@ c-hud-plate .step .count { flex: 0 0 auto; font-size: @{type.small}dp; line-heig
 c-hud-plate .step.done .what { color: @{color.textMuted}; }
 c-hud-plate .far { position: relative; width: 120dp; height: 5dp; margin-top: 2dp; border-radius: @{radius.sm}dp; background-color: @{color.black/.55}; border: 1dp @{color.text/.3}; }
 c-hud-plate .far .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: @{radius.sm}dp; decorator: linear-gradient(@{color.brassTop}, @{color.barBrassLow}); }
+/* a hint beside its button instead of over it, where a long task reaches down to it */
+c-hud-plate.variant-hint.aside > .box { position: relative; left: -58dp; top: 64dp; }
+c-hud-plate.variant-hint.aside.align-left > .box { left: 58dp; }
 /* the lowest screens have room for what is left to do only */
 @media (max-height: 320dp) {
     c-hud-plate .step.done { display: none; }

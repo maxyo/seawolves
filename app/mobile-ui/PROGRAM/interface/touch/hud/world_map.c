@@ -232,7 +232,7 @@ void TouchHudWorldMap_Build()
 		return;
 	}
 	TouchHudWorldMap.next = "";
-	if (CheckAttribute(map, "timeScale")) TouchHudWorldMap.next = TouchLib_TimeScale(view, play, map.timeScale);
+	if (CheckAttribute(map, "timeScale")) TouchHudWorldMap.next = TouchLib_TimeScale(view, play, map.timeScale, false);
 	TouchHudWorldMap_Fleet(view, map);
 	TouchHudWorldMap_Compass(view, map);
 	// The details the player opened stand where the task does.

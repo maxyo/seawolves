@@ -32,6 +32,8 @@ TEST_CASE("each line of a tracked quest is a step")
 {
     const auto task = ReadTrackedQuest("quest", "see the harbour master.\nor\n\nsee the usurer.\n");
     CHECK(task.title == "quest");
-    CHECK(task.steps == std::vector<Step>{{"see the harbour master.", "", false}, {"or", "", false}, {"see the usurer.", "", false}});
+    CHECK(task.steps ==
+          std::vector<Step>{{"see the harbour master.", "", false}, {"or", "", false}, {"see the usurer.", "", false}});
+    CHECK(task.tracked);
     CHECK(ReadTrackedQuest("quest", "one").steps == std::vector<Step>{{"one", "", false}});
 }

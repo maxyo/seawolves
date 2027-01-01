@@ -85,6 +85,7 @@ struct LandVitals
     std::optional<LandBoarding> boarding;
     std::optional<float> dash;            // 0…1, the backstep's remaining cooldown in fight mode (Character RecoilWait)
     std::vector<BattleAbility> abilities; // the land abilities (land_status.hpp readLandAbilities)
+    double timeScale = 1.0;               // the world's time scale the scripts set (x1 = 1), to hundredths
     bool operator==(const LandVitals &) const = default;
 };
 // The hero's bars and his poison and heal live from his character (location CharacterVitalsOf), for a game whose
@@ -153,6 +154,7 @@ template <class Picture> storm::ui::hud::Vitals landVitalsHud(const LandVitals &
     if (v.dash)
         out.dash = hudReading(std::clamp(*v.dash, 0.f, 1.f));
     out.abilities = hudAbilities(v.abilities);
+    out.time_scale = v.timeScale;
     return out;
 }
 } // namespace storm::android

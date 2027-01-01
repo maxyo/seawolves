@@ -327,6 +327,7 @@ std::string ReadVitals(const Json &state, Vitals &next)
     }
     if (std::string problem = ReadAbilities(state, next.abilities); !problem.empty())
         return problem;
+    next.time_scale = Amount(state, "timeScale");
     if (const auto opponent = state.find("opponent"); opponent != state.end())
     {
         if (!opponent->is_object() || !opponent->contains("name") || !(*opponent)["name"].is_string() ||
@@ -903,6 +904,7 @@ std::string ReadGameTask(const Json &state, GameTask &out)
     if (!state.is_object() || steps == state.end() || !steps->is_array())
         return "expected an object with a list of steps";
     out.title = Text(state, "title").value_or("");
+    out.tracked = Flag(state, "tracked").value_or(false);
     for (const Json &source : *steps)
     {
         const auto text = source.is_object() ? Text(source, "text") : std::nullopt;

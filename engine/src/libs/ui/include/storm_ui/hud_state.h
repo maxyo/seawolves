@@ -118,6 +118,7 @@ struct Vitals
         bool operator==(const Boarding &) const = default;
     };
     std::optional<Boarding> boarding;
+    double time_scale = -1.0; // the world's time scale the scripts set (x1 = 1)
     bool operator==(const Vitals &) const = default;
 };
 
@@ -391,7 +392,8 @@ struct GameTask
     };
     std::string title;
     std::vector<Step> steps;
-    int percent = -1; // 0…100; -1 without a progress bar
+    int percent = -1;     // 0…100; -1 without a progress bar
+    bool tracked = false; // a quest's task the player keeps on the screen, not one the game sets him now
     bool operator==(const GameTask &) const = default;
 };
 

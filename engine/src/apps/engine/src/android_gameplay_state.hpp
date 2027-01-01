@@ -164,11 +164,20 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
         }
         // The time scale controls are global (no key group): offered when the scripts created them.
         auto *created = attributes ? attributes->FindAClass(attributes, "map.controls") : nullptr;
-        // A touch HUD offers four steps of them at sea and on the world map (android_time_scale.hpp).
-        if ((sea || context.worldmap) && created && created->GetAttributeClass("TimeScaleFaster") &&
-            created->GetAttributeClass("TimeScaleSlower"))
-            for (auto name : {"TimeScaleX1", "TimeScaleX2", "TimeScaleX4", "TimeScaleX8"})
-                out.capabilities.emplace_back(name);
+        // A touch HUD offers their steps (android_time_scale.hpp) at sea and on the world map, and on land where the
+        // hero has a range of them (Caribbean Legend's input.scale, the player's choice at a new game), slower than x1
+        // too when it goes below.
+        if (created && created->GetAttributeClass("TimeScaleFaster") && created->GetAttributeClass("TimeScaleSlower"))
+        {
+            auto *range = sea || context.worldmap ? nullptr : character->FindAClass(character, "input.scale");
+            const int lower = range ? static_cast<int>(range->GetAttributeAsFloat("lower", 0.f)) : 0;
+            const float upper = range ? range->GetAttributeAsFloat("upper", 0.f) : 0.f;
+            if (sea || context.worldmap || static_cast<float>(lower) < upper)
+                for (auto name : {"TimeScaleX1", "TimeScaleX2", "TimeScaleX4", "TimeScaleX8"})
+                    out.capabilities.emplace_back(name);
+            if (lower < 0)
+                out.capabilities.emplace_back("TimeScaleHalf");
+        }
         // The battle abilities the scripts' command list knows (launched like its own buttons).
         auto *battleData = static_cast<VDATA *>(core.GetScriptVariable("BattleInterface"));
         auto *battle = sea && !context.worldmap && battleData ? battleData->GetAClass() : nullptr;

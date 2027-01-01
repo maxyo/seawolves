@@ -547,7 +547,7 @@ void TouchHudSea_Build()
 	TouchHudSea_Guns(view, play, ship, spyglass);
 	TouchHudSea_Aim(view, play, ship);
 	TouchHudSea.next = "";
-	if (current && CheckAttribute(ship, "timeScale")) TouchHudSea.next = TouchLib_TimeScale(view, play, ship.timeScale);
+	if (current && CheckAttribute(ship, "timeScale")) TouchHudSea.next = TouchLib_TimeScale(view, play, ship.timeScale, false);
 	if (TouchHudSea.next != "" && TouchAdpTimeLesson_SwitchOff()) TouchHudSea.next = "TimeScaleX1";
 	if (TouchHudSea_Has(play, "TelescopeIn") && TouchHudSea_Has(play, "TelescopeOut"))
 	{

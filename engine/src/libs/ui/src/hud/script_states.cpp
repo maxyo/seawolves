@@ -137,22 +137,25 @@ Json VitalsState(const Vitals &vitals, Hud &hud)
         readings["opponent"] = true;
     if (vitals.boarding)
         readings["boarding"] = true;
-    return {{"known", true},
-            {"hero", vitals.hero},
-            {"name", vitals.name},
-            {"portrait", Portrait(vitals.face, vitals.picture, vitals.name, vitals.hero, hud)},
-            {"effects", effects},
-            {"potions", vitals.potions},
-            {"loaded", vitals.loaded},
-            {"capacity", vitals.capacity},
-            {"officers", officers},
-            {"dash", vitals.dash < 0.0   ? "none"
-                     : vitals.dash > 0.0 ? "cooling"
-                                         : "ready"},
-            {"abilities", abilities},
-            {"opponent", vitals.opponent},
-            {"boarding", vitals.boarding.has_value()},
-            {"readings", readings}};
+    Json out = {{"known", true},
+                {"hero", vitals.hero},
+                {"name", vitals.name},
+                {"portrait", Portrait(vitals.face, vitals.picture, vitals.name, vitals.hero, hud)},
+                {"effects", effects},
+                {"potions", vitals.potions},
+                {"loaded", vitals.loaded},
+                {"capacity", vitals.capacity},
+                {"officers", officers},
+                {"dash", vitals.dash < 0.0   ? "none"
+                         : vitals.dash > 0.0 ? "cooling"
+                                             : "ready"},
+                {"abilities", abilities},
+                {"opponent", vitals.opponent},
+                {"boarding", vitals.boarding.has_value()},
+                {"readings", readings}};
+    if (vitals.time_scale >= 0.0)
+        out["timeScale"] = ScaleFigure(vitals.time_scale);
+    return out;
 }
 
 // The engine's land menu: what it offers, the stage open and its rows by the engine's ids (`cooldown`: the whole
@@ -211,7 +214,7 @@ Json GameTaskState(const GameTask &task)
     Json steps = Json::array();
     for (const GameTask::Step &step : task.steps)
         steps.push_back({{"text", step.text}, {"count", step.count}, {"done", step.done}});
-    return {{"title", task.title}, {"steps", steps}, {"percent", task.percent}};
+    return {{"title", task.title}, {"steps", steps}, {"percent", task.percent}, {"tracked", task.tracked}};
 }
 
 // The world map of the gameplay the HUD shows: `current` = false while the engine shows none (or another gameplay's).

@@ -252,6 +252,16 @@ struct ExploreRun
         talk["interactName"] = "Хуан Перес";
         bench.Set("combat", talk);
         Expect(Hint("", "Хуан Перес", false), "the talk target named: " + mount.shown.elements["hint"].dump());
+        // a quest's task may be long: the hint stands beside the button; under a task the game sets it stays over it
+        const auto aside = [&] { return mount.shown.elements["hint"].value("aside", false); };
+        Expect(!aside(), "no task: the hint over the button");
+        bench.Set("gameTask", Json::parse(R"({"title": "Квест", "tracked": true, "steps": [{"text": "Строка"}]})"));
+        Expect(mount.Has("task") && !mount.shown.elements["task"].contains("tracked") &&
+                   Hint("", "Хуан Перес", false) && aside() && mount.Has("context"),
+               "a quest's task: the hint beside the button");
+        bench.Set("gameTask", Json::parse(R"({"title": "Урок", "steps": [{"text": "Строка"}]})"));
+        Expect(mount.Has("task") && Hint("", "Хуан Перес", false) && !aside(), "a lesson's task: the hint stays");
+        bench.Set("gameTask", Json{{"steps", Json::array()}});
         bench.Set("combat", State("combat-explore"));
         Expect(Hint("", "Хуан Перес", false), "the target lost: the hint holds");
         bench.Frame(0.3);
@@ -432,6 +442,36 @@ static void CheckExplore()
     run.EventLines();
     run.StaleCombat();
     run.Absent();
+}
+
+// The time scale on land: where the game offers it, a walk is hurried and a fight slowed; x1 is the way back.
+static void CheckTime()
+{
+    LandBench bench;
+    FakeMount &mount = bench.mount;
+    bench.Explore();
+    Expect(!mount.Has("time"), "a game without a time scale on land: no button");
+    const auto time = [&](const char *gameplay, bool slows, double scale) {
+        Json state = State(gameplay), vitals = State("vitals");
+        for (const char *step : {"TimeScaleX1", "TimeScaleX2", "TimeScaleX4", "TimeScaleX8"})
+            state["capabilities"].push_back(step);
+        if (slows)
+            state["capabilities"].push_back("TimeScaleHalf");
+        vitals["timeScale"] = scale;
+        bench.Set("gameplay", state);
+        bench.Set("vitals", vitals);
+        bench.Frame(0.3);
+        Expect(mount.Has("time"), "the time button is there");
+        bench.Press("time");
+        const std::string last = mount.Last();
+        return mount.shown.elements["time"]["badge"].get<std::string>() + " " + last.substr(last.find('\t') + 1);
+    };
+    ExpectEqual(time("gameplay-explore", true, 1), "×1 TimeScaleX2", "a walk is hurried");
+    ExpectEqual(time("gameplay-explore", true, 0.5), "×0.5 TimeScaleX1", "a slowed fight is over");
+    ExpectEqual(time("gameplay-melee", true, 1), "×1 TimeScaleHalf", "a fight is slowed");
+    ExpectEqual(time("gameplay-melee", true, 0.5), "×0.5 TimeScaleX1", "and back");
+    ExpectEqual(time("gameplay-melee", true, 2), "×2 TimeScaleX1", "a hurried walk met a fight");
+    ExpectEqual(time("gameplay-melee", false, 1), "×1 TimeScaleX2", "a game that only speeds up");
 }
 
 static void CheckMovement()
@@ -1804,6 +1844,7 @@ int main(int argc, char **argv)
     app_pack = &scripts;
     CheckExplore();
     CheckNarrowBand();
+    CheckTime();
     CheckMovement();
     CheckCombat();
     CheckStatus();
