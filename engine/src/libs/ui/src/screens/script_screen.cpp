@@ -269,8 +269,10 @@ class ScriptScreenImpl final : public Screen, private ScriptCall
         if (command.verb == "open")
             return OpenAppSettings(*bindings_);
         if (command.verb == "keep")
-            return KeepAppSettings(*bindings_);
-        throw std::runtime_error("'" + command.verb + "' is neither open nor keep of the settings");
+            return KeepAppSettingsWhenLeft(*bindings_);
+        if (command.verb == "drop")
+            return DropKeptAppSettings(*bindings_);
+        throw std::runtime_error("'" + command.verb + "' is neither open, keep nor drop of the settings");
     }
     void Run(const SettingCommand &command)
     {

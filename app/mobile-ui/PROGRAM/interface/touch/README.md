@@ -158,7 +158,8 @@ The natives (`core/core.c`):
   action of the application's contract: `app-about`, `app-exit-to-main-menu`, …), `"quick"` {which: `save` | `load`}
   (the engine presses the game's quick key once the menu has resumed), `"title"` {command: `New`, `Load`, `Options`,
   `Credits`, `Exit`, `Continue`}, `"settings"` {verb: `open` (a new draft of the application's settings) | `keep`
-  (the draft to the phone)}, `"setting"` {key, value} (one of the values the engine's table offers for it). A HUD scene's: `"control"` {control} (a
+  (the draft goes to the phone when the game lets the window go) | `drop` (the window stays: nothing goes)},
+  `"setting"` {key, value} (one of the values the engine's table offers for it). A HUD scene's: `"control"` {control} (a
   control the gameplay binds now, `gameplay.controls`), `"map"` {id} (a world map command; answered by the game),
   `"shortcut"` {name} (a game menu: `mainmenu`, `shipscreen`, …), `"menu"` {menu: `land`, verb: `open` (`id`: the root
   command it opens into, "" for the root) | `back` | `close` | `choose` (`id`: a row)}, `"combat"` {action, phase:

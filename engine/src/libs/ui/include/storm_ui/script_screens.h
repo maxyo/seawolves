@@ -132,7 +132,8 @@ struct TitleCommand
     std::string command;
 };
 // The application's settings of the settings screen (screens/app_settings.h): "open" starts the draft of an opening,
-// "keep" hands it to the host; a setting of the draft set to one of the values its option offers.
+// "keep" hands it to the host once the game lets the window go, "drop" keeps it from going; a setting of the draft set
+// to one of the values its option offers.
 struct SettingsCommand
 {
     std::string verb;

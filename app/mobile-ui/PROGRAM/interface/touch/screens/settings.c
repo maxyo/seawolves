@@ -319,7 +319,12 @@ void TouchSettings_Tap()
 		else UiRebuild();
 		return;
 	}
-	if (id == "header-back") { TouchAdpSettings_Leave(ui); return; }
+	if (id == "header-back")
+	{
+		TouchLib_Command("settings", "verb", "drop");
+		TouchAdpSettings_Leave(ui);
+		return;
+	}
 	if (id == "done")
 	{
 		TouchLib_Command("settings", "verb", "keep");
@@ -327,7 +332,12 @@ void TouchSettings_Tap()
 		return;
 	}
 	if (id == "confirm-confirm") { TouchAdpSettings_Answer(ui, true); return; }
-	if (id == "confirm-cancel") { TouchAdpSettings_Answer(ui, false); return; }
+	if (id == "confirm-cancel")
+	{
+		TouchLib_Command("settings", "verb", "drop");
+		TouchAdpSettings_Answer(ui, false);
+		return;
+	}
 	if (id == "app-cache-clear")
 	{
 		if (sti(TouchSettings_App.cache.clear)) TouchLib_Command("host", "action", "app-cache-clear");

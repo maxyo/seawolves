@@ -2,6 +2,7 @@
 #include "screen.h"
 
 #include "../hud/hud.h"
+#include "app_settings.h"
 
 #include <algorithm>
 #include <exception>
@@ -677,6 +678,7 @@ void Router::CloseGameInterface(const std::string &screen)
                      " closed under the " + model_.screen + " screen: that screen stays");
         return;
     }
+    SettingsLeft(bindings_);
     CloseInterface();
     for (const auto &consumer : consumers_)
         Consume(consumer->Channel(), "Resume", [&] { consumer->Resume(*this); });
@@ -684,6 +686,7 @@ void Router::CloseGameInterface(const std::string &screen)
 
 void Router::LeaveInterface()
 {
+    SettingsLeft(bindings_);
     if (!screen_ || left_)
         return;
     left_ = true;

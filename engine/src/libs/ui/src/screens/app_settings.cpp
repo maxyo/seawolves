@@ -436,7 +436,7 @@ Json AppOptions(Bindings &bindings)
 void OpenAppSettings(Bindings &bindings)
 {
     bindings.Shared().settings_draft = Json();
-    bindings.Shared().settings_sent = Json();
+    bindings.Shared().settings_keep = false;
     // The cache grows while the game runs: measured again at each opening, by a host that reports a cache at all.
     if (Stored(bindings).contains(app::host_fact::cache_bytes))
         bindings.SendHost(app::host_action::app_cache_measure, "");
@@ -464,17 +464,29 @@ void SetAppSetting(Bindings &bindings, const std::string &key, int value)
     throw std::runtime_error("no setting " + key + " is offered");
 }
 
-void KeepAppSettings(Bindings &bindings)
+void KeepAppSettingsWhenLeft(Bindings &bindings)
+{
+    bindings.Shared().settings_keep = true;
+}
+
+void DropKeptAppSettings(Bindings &bindings)
+{
+    bindings.Shared().settings_keep = false;
+}
+
+void SettingsLeft(Bindings &bindings)
 {
     SharedState &shared = bindings.Shared();
+    if (!shared.settings_keep)
+        return;
+    shared.settings_keep = false;
     const Json &stored = Stored(bindings);
     if (!shared.settings_draft.is_object() || !stored.is_object())
         return;
     const Json settings = Choices(shared.settings_draft);
-    if (settings == (shared.settings_sent.is_null() ? Choices(stored) : shared.settings_sent))
+    if (settings == Choices(stored))
         return;
     bindings.SendHost(app::host_action::app_settings, settings.dump());
-    shared.settings_sent = settings;
 }
 
 std::unique_ptr<StateConsumer> CreateAppSettingsConsumer()

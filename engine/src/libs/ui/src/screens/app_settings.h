@@ -22,7 +22,12 @@ Json AppOptions(Bindings &bindings);
 void OpenAppSettings(Bindings &bindings);
 // The player sets `key` to `value`: one of the values the option offers now, else an error.
 void SetAppSetting(Bindings &bindings, const std::string &key, int value);
-// «Готово»: the draft goes to the host when it differs from what the host has.
-void KeepAppSettings(Bindings &bindings);
+// «Готово» pressed: the draft goes to the host when the game lets the settings window go (SettingsLeft), not before:
+// the game may ask a question and keep the window.
+void KeepAppSettingsWhenLeft(Bindings &bindings);
+// The window is kept after all (the game's question answered no, the way back): nothing goes to the host.
+void DropKeptAppSettings(Bindings &bindings);
+// The game's interface ended: the draft of a «Готово» goes to the host when it differs from what the host has.
+void SettingsLeft(Bindings &bindings);
 
 } // namespace storm::ui::screens

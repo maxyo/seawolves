@@ -3395,6 +3395,7 @@
    "calls": [
     "settings open",
     "setting pirate_frequency=100",
+    "settings drop",
     "back BTN_CANCEL"
    ],
    "like": 0,

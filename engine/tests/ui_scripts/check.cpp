@@ -1860,7 +1860,7 @@ TEST_CASE("the settings reach the picture preview by one tap; done keeps it, the
     CHECK(answered(widgets(3)).empty());
     CHECK(calls.props["columns"].dump().find("ISLAND_FOLIAGE_DENSITY_SLIDE") != std::string::npos);
     CHECK(tap("done", "click", "") == Sent{"settings keep", "send BTN_GRAPHICS_APPLY press "});
-    CHECK(tap("header-back", "click", "") == Sent{"back BTN_GRAPHICS_CANCEL"});
+    CHECK(tap("header-back", "click", "") == Sent{"settings drop", "back BTN_GRAPHICS_CANCEL"});
     CHECK(tap("tabs", "select", "0") == Sent{"rebuild"});
     calls.widgets = graphics;
     port.Build(screen, calls.Admitted(screen), calls);

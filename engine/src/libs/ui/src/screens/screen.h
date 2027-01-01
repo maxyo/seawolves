@@ -80,8 +80,10 @@ struct SharedState
     // The application's last state of its own screens (channel launcher).
     Json app = Json::object();
     // The application's settings as the player set them on this opening of the settings screen (null: as the host
-    // reported them), and the ones last handed to the host from it (null: none) (app_settings.h).
-    Json settings_draft, settings_sent;
+    // reported them) (app_settings.h).
+    Json settings_draft;
+    // «Готово» was pressed and the game has not yet let the settings window go: the draft goes to the host then.
+    bool settings_keep = false;
 };
 
 // Given to Screen::Build: connects element ids of the view to what happens on their events.

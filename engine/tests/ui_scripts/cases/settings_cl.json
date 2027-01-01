@@ -3441,6 +3441,7 @@
    "calls": [
     "settings open",
     "send CONFIRM_EXIT_YES press ",
+    "settings drop",
     "send CONFIRM_EXIT_NO press "
    ],
    "like": 0,

@@ -539,21 +539,43 @@ struct SettingsRun
         Expect(surface.props["columns"][1]["rows"][0]["hint"] == "",
                "the measured scene height belongs to «Низкая» only");
         router.OnEvent({"done", "click", ""});
+        Expect(surface.commands == std::vector<std::string>{prefix + "BTN_OK\t-1\tpress"},
+               "«Готово» presses the game's «Ок»; the host hears nothing until the game lets the window go: " +
+                   Json(surface.commands).dump());
+        router.LeaveInterface();
         Expect(
             surface.commands.size() == 2 &&
-                surface.commands[0] ==
+                surface.commands[1] ==
                     "host app-settings "
                     "{\"frame_rate\":120,\"fx_preset\":2,\"haptics\":1,\"hud_transparency\":60,"
                     "\"left_handed\":1,\"pirate_frequency\":100,\"sea_reflections\":-1,\"sun_shadows_every_frame\":0,"
                     "\"temporal_anti_"
                     "aliasing\":0,\"texture_height_"
                     "maps\":1,\"texture_normal_maps\":1,\"texture_quality\":2,\"texture_upscale\":0,\"ui_"
-                    "scale\":115}" &&
-                surface.commands[1] == prefix + "BTN_OK\t-1\tpress",
-            "«Готово» hands the app options to the host; fx_preset_auto and fx_auto_render_height stay with it");
+                    "scale\":115}",
+            "the window let go, the app options go to the host; fx_preset_auto and fx_auto_render_height stay with "
+            "it: " +
+                Json(surface.commands).dump());
+        // The next opening of the window.
+        InterfaceModel again = Load(models, "settings.json");
+        again.opening = 60;
+        router.SetInterface(again);
+    }
+
+    // «Готово» twice (the game kept its window the first time): the host hears once, when the window goes.
+    void DoneTwice()
+    {
+        router.OnEvent({"tabs", "select", "2"});
+        router.OnEvent({"app-fx_preset", "change", "2"});
         surface.commands.clear();
         router.OnEvent({"done", "click", ""});
-        Expect(surface.commands.size() == 1, "unchanged app options are not sent again");
+        router.OnEvent({"done", "click", ""});
+        router.LeaveInterface();
+        Expect(surface.commands.size() == 3 && CountHaving(surface.commands, "host app-settings ") == 1,
+               "the app options go to the host once: " + Json(surface.commands).dump());
+        InterfaceModel again = Load(models, "settings.json");
+        again.opening = 61;
+        router.SetInterface(again);
     }
 
     void SmallDisplay()
@@ -656,9 +678,10 @@ struct SettingsRun
             debug.OnEvent({"app-fx_gpu_profile", "change", "1"});
             debug_surface.commands.clear();
             debug.OnEvent({"done", "click", ""});
-            Expect(!debug_surface.commands.empty() &&
-                       debug_surface.commands[0].find("\"fx_render_height\":900") != std::string::npos &&
-                       debug_surface.commands[0].find("\"fx_gpu_profile\":1") != std::string::npos,
+            debug.LeaveInterface();
+            Expect(debug_surface.commands.size() == 2 &&
+                       debug_surface.commands[1].find("\"fx_render_height\":900") != std::string::npos &&
+                       debug_surface.commands[1].find("\"fx_gpu_profile\":1") != std::string::npos,
                    "«Готово» hands the scene height and the GPU timing to the host: " +
                        Json(debug_surface.commands).dump());
         }
@@ -666,11 +689,26 @@ struct SettingsRun
 
     void Leaving()
     {
+        router.OnEvent({"tabs", "select", "2"});
         router.OnEvent({"app-fx_preset", "change", "0"});
         surface.commands.clear();
         router.OnEvent({"header-back", "click", ""});
         Expect(surface.commands.size() == 1 && surface.commands[0] == prefix + "BTN_CANCEL\t-1\tpress",
                "← drops the game's changes and the app's draft: " + Json(surface.commands).dump());
+    }
+
+    // «Готово» pressed, the game keeps its window (a question of its own, answered no): what the player changed is not
+    // handed over, not by the window going later by the way back either.
+    void Kept()
+    {
+        router.OnEvent({"app-fx_preset", "change", "1"});
+        router.OnEvent({"done", "click", ""});
+        surface.commands.clear();
+        router.OnEvent({"header-back", "click", ""});
+        router.LeaveInterface();
+        Expect(surface.commands == std::vector<std::string>{prefix + "BTN_CANCEL\t-1\tpress"},
+               "a window kept after «Готово» and left by the way back hands nothing to the host: " +
+                   Json(surface.commands).dump());
     }
 
     void Rejected()
@@ -694,7 +732,9 @@ static void Settings(const std::string &models)
     run.ControlsPage();
     run.GraphicsPage();
     run.Cache();
+    run.DoneTwice();
     run.Leaving();
+    run.Kept();
     run.Rejected();
     // Last: their routers share the script program, and the debug page it is left on, with the run's router.
     run.SmallDisplay();
