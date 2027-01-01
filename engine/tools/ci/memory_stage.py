@@ -33,15 +33,14 @@ PLACES = (('STORM_GAME_DIR', 'loc:FortFrance_town'), ('STORM_CL_GAME_DIR', 'loc:
 DEVICES = {'8gb': 7500, '12gb': 11100}
 # The part of it a game gets before the system starts to end processes: measured on phones, what the game held in a
 # quiet place and what the system had left, together.
+# Nothing is added for the desktop: with its allocators set as in check(), the engine holds no more in the quiet main
+# menu here than on the phone.
 GAME_SHARE = 0.4
-# What the same engine holds here and not on a phone (the desktop driver's own memory above all): the difference of
-# the two in the main menu, in MB.
-DESKTOP_EXTRA = 1200
 BUDGET = 400  # seconds for one game
 
 
 def limit(device_mb):
-    return round(device_mb * GAME_SHARE + DESKTOP_EXTRA)
+    return round(device_mb * GAME_SHARE)
 
 
 def check(engine, out, game, place, device):
@@ -50,9 +49,17 @@ def check(engine, out, game, place, device):
     report = out / 'report.json'
     report.unlink(missing_ok=True)
     memory = DEVICES[device]
-    # The desktop's allocator (mimalloc; Android has its own) gives freed memory back at once: what is held is measured,
-    # not what it keeps for later.
-    environment = dict(os.environ, MIMALLOC_PURGE_DELAY='0')
+    # What is held is measured, not what the desktop's allocators keep for later. mimalloc (Android has its own) gives
+    # freed memory back at once, and from ordinary pages: what is freed on a large page stays. The C library's, which
+    # serves the third-party code, has a fixed threshold: its own grows with what is freed until whole textures stay in
+    # its heap.
+    environment = dict(
+        os.environ,
+        MIMALLOC_PURGE_DELAY='0',
+        MIMALLOC_ALLOW_LARGE_OS_PAGES='0',
+        MIMALLOC_RESERVE_HUGE_OS_PAGES='0',
+        MALLOC_MMAP_THRESHOLD_='131072',
+    )
     # fmt: off
     command = [
         sys.executable, root / 'tools/scene_sweep/run.py', '--game', game, '--engine', engine, '--out', out,
