@@ -19,6 +19,12 @@ float seconds(float x)
     return std::min(nonnegative(x), 60.0f);
 }
 const ma_uint32 decodeFlags = MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE;
+// -60 dB. A quieter voice is not mixed and takes no place: it passes in time, as one over the budget does. One that
+// sounds goes on down to half of it, so that a level at the boundary does not start and stop it.
+constexpr float kInaudible = 1e-3f;
+// A stream gives its place only to a voice this many times louder: reopening its file costs the worker tens of
+// milliseconds, and the sounds of a broadside would take the place of a ship's loop and return it at every shot.
+constexpr float kStreamKeeps = 4;
 } // namespace
 PcmStream::PcmStream(Backend &backend, ma_sound_group *group, unsigned capacityFrames) : backend(backend)
 {
@@ -575,14 +581,14 @@ void Mixer::finish(unsigned i)
     voices[i].reset();
     ended.push_back(i);
 }
-float Mixer::gain(const Voice &v) const
+float Mixer::gain(const Voice &v, float envelope) const
 {
     int c = v.parameters.category;
-    return v.parameters.volume * v.envelope * (c >= 1 && c <= 3 ? gains[c - 1] : 1.0f);
+    return v.parameters.volume * envelope * (c >= 1 && c <= 3 ? gains[c - 1] : 1.0f);
 }
-float Mixer::audibility(const Voice &v) const
+float Mixer::audibility(const Voice &v, float envelope) const
 {
-    float a = gain(v);
+    float a = gain(v, envelope);
     if (!v.parameters.spatial)
         return a;
     auto p = v.parameters.position;
@@ -598,7 +604,7 @@ void Mixer::apply(Voice &v)
     auto &s = v.physical->sound;
     auto &p = v.parameters;
     ma_sound_set_looping(&s, p.loop);
-    ma_sound_set_volume(&s, gain(v));
+    ma_sound_set_volume(&s, gain(v, v.envelope));
     ma_sound_set_pitch(&s, std::max(0.001f, p.pitch));
     ma_sound_set_attenuation_model(&s, ma_attenuation_model_linear);
     ma_sound_set_min_distance(&s, p.minDistance);
@@ -611,25 +617,36 @@ void Mixer::apply(Voice &v)
 }
 void Mixer::rebalance()
 {
-    std::vector<Voice *> eligible;
+    struct Candidate
+    {
+        Voice *voice;
+        float level;
+    };
+    std::vector<Candidate> ranking;
     for (auto &v : voices)
         if (v && !v->stopped && !v->parameters.paused && v->parameters.pitch > 0 &&
             v->resource->state.load(std::memory_order_acquire) == Resource::Ready)
         {
             if (!std::exchange(v->ranked, true) && v->parameters.stream && v->parameters.start >= 0)
                 v->cursor = std::fmod(double(v->parameters.start) * v->resource->rate, double(v->resource->frames));
-            eligible.push_back(v.get());
+            // A voice fading in counts with the level it is going to.
+            const float level = audibility(*v, std::max(v->envelope, v->fadeTarget));
+            const bool sounding = v->physical || v->stream;
+            if (level < (sounding ? kInaudible / 2 : kInaudible))
+                continue;
+            ranking.push_back({v.get(), v->stream ? level * kStreamKeeps : level});
         }
-    std::sort(eligible.begin(), eligible.end(), [&](const Voice *a, const Voice *b) {
-        if (a->parameters.priority != b->parameters.priority)
-            return a->parameters.priority < b->parameters.priority;
-        float ag = audibility(*a), bg = audibility(*b);
-        if (ag != bg)
-            return ag > bg;
-        return a->order < b->order;
+    std::sort(ranking.begin(), ranking.end(), [](const Candidate &a, const Candidate &b) {
+        if (a.voice->parameters.priority != b.voice->parameters.priority)
+            return a.voice->parameters.priority < b.voice->parameters.priority;
+        if (a.level != b.level)
+            return a.level > b.level;
+        return a.voice->order < b.voice->order;
     });
-    if (eligible.size() > budget)
-        eligible.resize(budget);
+    std::vector<Voice *> eligible;
+    for (const Candidate &c : ranking)
+        if (eligible.size() < budget)
+            eligible.push_back(c.voice);
     for (auto &v : voices)
         if (v && (v->physical || v->stream) && std::find(eligible.begin(), eligible.end(), v.get()) == eligible.end())
         {
@@ -730,7 +747,7 @@ void Mixer::update(bool rebalanceVoices)
         if (v.stopped)
             finish(i);
         else if (!rebalanceVoices && v.physical)
-            ma_sound_set_volume(&v.physical->sound, gain(v));
+            ma_sound_set_volume(&v.physical->sound, gain(v, v.envelope));
     }
     if (rebalanceVoices)
         rebalance();
@@ -769,7 +786,7 @@ void Mixer::volume(uint32_t id, float value)
         {
             v->parameters.volume = value;
             if (v->physical)
-                ma_sound_set_volume(&v->physical->sound, gain(*v));
+                ma_sound_set_volume(&v->physical->sound, gain(*v, v->envelope));
         }
     // Scripts can adjust every voice in a frame. Keep gain changes immediate,
     // but rank the final values together in update(), rather than sorting and
@@ -781,7 +798,7 @@ void Mixer::categories(float a, float b, float c)
              std::clamp(nonnegative(c), 0.f, 1.f)};
     for (auto &v : voices)
         if (v && v->physical)
-            ma_sound_set_volume(&v->physical->sound, gain(*v));
+            ma_sound_set_volume(&v->physical->sound, gain(*v, v->envelope));
 }
 void Mixer::pitch(float p)
 {

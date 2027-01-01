@@ -12,6 +12,7 @@
 - Caribbean Legend: выстрелы пушек и пистолетов больше не останавливают игру на мгновение.
 - Звуки, эффекты и текстуры, которые место обычно требует посреди игры, готовятся на экране загрузки. Игра запоминает,
   что понадобилось, и в следующий раз готовит это заранее.
+- Морской бой: телефон больше не открывает заново звуки далёких кораблей, которых не слышно, с каждым выстрелом.
 - Отчёт диагностики называет причину долгих кадров.
 - На телефонах солнце больше не светит сквозь крышу: пол в тавернах, магазинах и церквях не белый и без чёрной полосы.
 - Caribbean Legend 2.0.5: ночь на суше снова светлее, как с прежними сборками игры.
@@ -84,6 +85,7 @@
 - Caribbean Legend: shots of cannon and pistols no longer stall the game for a moment.
 - The sounds, effects and textures a place usually asks for in the middle of play are prepared on the loading screen. The
   game remembers what was needed and prepares it ahead the next time.
+- Sea battles: the sounds of distant ships, too quiet to hear, are no longer opened again with every shot.
 - The diagnostics report names what made frames long.
 - On phones the sun no longer shines through a roof: the floors of taverns, stores and churches are not white and have no
   black band.

@@ -46,6 +46,13 @@ Prerequisites: C++17 compiler, Python 3, ffmpeg with libmp3lame, libvorbis, wmav
 no game assets are used. `audio-probe <fixture-directory> --device` (`tests/audio/probe.cpp`) opens the real audio
 output; on Android deploy the ARM64 binary, fixtures and matching `libc++_shared.so` and set `LD_LIBRARY_PATH`.
 
+## Which voices sound
+
+Of all the voices played, at most 64 are mixed: by priority, then by loudness at the listener. The rest pass in time
+and sound from there when they come in. A voice under -60 dB is never one of the 64, and a streamed one gives its place
+only to a voice four times louder, as reopening its file is work. In a sea battle the loops of distant ships are
+otherwise closed and opened again with each shot.
+
 ## engine.ini `[sound]`
 
 - `cache_mb` (4..512, default 48): LRU budget of decoded samples (16-bit, at 48 kHz); samples in use are never evicted.

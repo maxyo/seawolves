@@ -500,6 +500,44 @@ try
         if (i % 2)
             render(racing, 256);
     }
+    { // Who sounds: an inaudible voice takes no place, a stream does not change places with every shot near its level.
+        Limits streaming;
+        streaming.streamBytes = 100000;
+        Mixer mixer(true, 2, streaming);
+        Play loop;
+        loop.loop = true;
+        loop.volume = .0005f;
+        const auto distant = mixer.play(dir + "/tone.ogg", loop);
+        render(mixer, 4800);
+        require(mixer.physicalCount() == 0 && !mixer.find(distant)->stream && mixer.find(distant)->cursor >= 4500,
+                "an inaudible voice passes in time without its file");
+        loop.volume = .02f;
+        const auto near = mixer.play(dir + "/tone.ogg", loop), other = mixer.play(dir + "/tone.ogg", loop);
+        const auto sounding = mixer.find(near)->stream;
+        require(sounding && mixer.find(other)->stream, "audible loops are open");
+        Play shot;
+        shot.volume = .05f;
+        mixer.play(dir + "/tone.wav", shot);
+        render(mixer, 512);
+        require(mixer.find(near)->stream == sounding && mixer.find(other)->physical,
+                "a shot near a stream's level waits");
+        shot.volume = 1;
+        const auto loud = mixer.play(dir + "/tone.wav", shot);
+        require(mixer.find(loud)->physical && mixer.physicalCount() == 2, "a much louder one takes the place");
+        mixer.stop(0);
+        mixer.update();
+        const auto leaving = mixer.play(dir + "/tone.ogg", loop);
+        mixer.volume(leaving, .0014f); // halved by the category
+        mixer.update();
+        require(mixer.find(leaving)->physical != nullptr, "a voice at the boundary goes on");
+        mixer.volume(leaving, .0008f);
+        mixer.update();
+        require(!mixer.find(leaving)->physical, "a voice gone silent leaves its place");
+        Play music;
+        music.stream = true;
+        music.fade = 1;
+        require(mixer.find(mixer.play(dir + "/tone.mp3", music))->stream != nullptr, "music opens as its fade begins");
+    }
     { // PCM stream (video soundtracks): played-frame clock, underrun silence, pause, stop(0) immunity.
         Mixer mixer(true, 2);
         auto stream = mixer.stream(4800);
@@ -539,6 +577,7 @@ try
         render(mixer, 512);
         require(render(mixer, 512) == 0, "stream volume");
     }
+    std::cout << "service: inaudible voices/streams keep their places PASS\n";
     std::cout << "service: PCM stream clock/underrun/pause/background PASS\n";
     std::cout << "service: LRU cache/streamed long samples/background decode/ducking PASS\n";
     std::cout << "service: batched voice/category gains and immediate stop/resume PASS\n";

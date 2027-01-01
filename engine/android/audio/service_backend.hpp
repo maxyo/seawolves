@@ -277,8 +277,8 @@ class Mixer
     void finish(unsigned);
     void apply(Voice &);
     void rebalance();
-    float gain(const Voice &) const;
-    float audibility(const Voice &) const;
+    float gain(const Voice &, float envelope) const;
+    float audibility(const Voice &, float envelope) const;
     void fade(Voice &, float, float, bool);
 };
 } // namespace storm_audio
