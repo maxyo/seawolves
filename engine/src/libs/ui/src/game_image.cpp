@@ -14,6 +14,9 @@
 // texture="portrait:7" is the game's portrait of face 7 in the largest size its files have: the lists name the
 // 128-pixel one (FACE128_7), the larger ones lie beside it in folders named by their size.
 // fit="contain|cover" keeps the picture's proportions (see OnRender).
+// Its `border-radius` rounds the picture itself and `picture-grey` (0...1, inherited) takes its colours away, both in the
+// one draw of the picture: a rounded clip (overflow) costs a stencil pass and a filter an offscreen layer, each for
+// every picture of a list in every frame that moves it.
 #include "elements.h"
 #include "../../core/include/game_profile.hpp"
 #include "picture_atlas.h"
@@ -22,8 +25,11 @@
 #include "shadow_element.h"
 #include "file_read.hpp"
 
+#include <RmlUi/Core/PropertyDefinition.h>
 #include <RmlUi/Core/StringUtilities.h>
+#include <RmlUi/Core/StyleSheetSpecification.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -40,6 +46,8 @@ namespace storm::ui
 
 namespace
 {
+
+Rml::PropertyId g_grey = Rml::PropertyId::Invalid; // picture-grey
 
 constexpr std::string_view kAtlas = "atlas:"; // a picture of the game's lists: atlas:<group>/<picture>
 
@@ -402,7 +410,9 @@ class GameImageElement final : public ShadowedElement
             renderer_texture_ = manager->LoadTexture(
                 GamePictureSource(atlas_.texture.empty() ? GetAttribute<Rml::String>("texture", "") : atlas_.texture));
         const float opacity = GetComputedValues().opacity();
-        if (size != built_size_ || opacity != built_opacity_)
+        const Rml::CornerSizes radii = GetComputedValues().border_radius();
+        const float grey = std::clamp(GetProperty(g_grey)->Get<float>(), 0.0f, 1.0f);
+        if (size != built_size_ || opacity != built_opacity_ || radii != built_radii_ || grey != built_grey_)
         {
             float uv[4];
             if (!atlas_.texture.empty())
@@ -437,10 +447,27 @@ class GameImageElement final : public ShadowedElement
             Rml::MeshUtilities::GenerateQuad(mesh, origin, extent,
                                              Rml::Colourb(255, 255, 255, 255).ToPremultiplied(opacity), uv0, uv1);
             geometry_ = manager->MakeGeometry(std::move(mesh));
+            shader_ = {};
+            if (grey > 0.0f || std::ranges::any_of(radii, [](float radius) { return radius > 0.0f; }))
+            {
+                // The element's pixel of a texture coordinate; the corners are those of the picture drawn.
+                const Rml::Vector2f scale = extent / (uv1 - uv0), offset = origin - uv0 * scale;
+                const Rml::Vector2f half = extent * 0.5f, centre = origin + half;
+                const float most = std::min(half.x, half.y);
+                shader_ = manager->CompileShader(
+                    "ui-picture",
+                    Rml::Dictionary{{"map", Rml::Variant(Rml::Vector4f(scale.x, scale.y, offset.x, offset.y))},
+                                    {"box", Rml::Variant(Rml::Vector4f(centre.x, centre.y, half.x, half.y))},
+                                    {"radii", Rml::Variant(Rml::Vector4f(std::min(radii[0], most), std::min(radii[1], most),
+                                                                         std::min(radii[2], most), std::min(radii[3], most)))},
+                                    {"grey", Rml::Variant(Rml::Vector4f(grey, 0.0f, 0.0f, 0.0f))}});
+            }
             built_size_ = size;
             built_opacity_ = opacity;
+            built_radii_ = radii;
+            built_grey_ = grey;
         }
-        geometry_.Render(GetAbsoluteOffset(Rml::BoxArea::Content), renderer_texture_);
+        geometry_.Render(GetAbsoluteOffset(Rml::BoxArea::Content), renderer_texture_, shader_);
     }
 
   private:
@@ -449,8 +476,11 @@ class GameImageElement final : public ShadowedElement
     std::string atlas_reason_; // why the reference could not be resolved
     Rml::Texture renderer_texture_;
     Rml::Geometry geometry_;
+    Rml::CompiledShader shader_; // none: drawn square and in its colours
     Rml::Vector2f built_size_ = {-1, -1};
     float built_opacity_ = -1.0f;
+    Rml::CornerSizes built_radii_{};
+    float built_grey_ = 0.0f;
     bool shown_ = false;
     bool logged_ = false;
 };
@@ -477,6 +507,9 @@ bool AtlasCell(int cell, int grid, float uv[4])
 
 void RegisterGameImageElement()
 {
+    g_grey = Rml::StyleSheetSpecification::RegisterProperty("picture-grey", "0", true, false)
+                 .AddParser("number")
+                 .GetId();
     static Rml::ElementInstancerGeneric<GameImageElement> instancer;
     Rml::Factory::RegisterElementInstancer("ui-game-image", &instancer);
 }

@@ -2582,6 +2582,11 @@ void TextureFileReader::close()
     file_ = {};
 }
 
+int32_t Renderer::SkippedByQuality(const char *file) const
+{
+    return storm::texture::IsScreenPicture(file) ? 0 : nTextureDegradation;
+}
+
 bool Renderer::TextureLoad(int32_t t)
 {
     using namespace std::literals;
@@ -2670,7 +2675,7 @@ bool Renderer::TextureLoad(int32_t t)
     // Skipping mips
     uint32_t seekposition = 0;
     const uint32_t unseen = storm::foliage::UnseenLevels(head.width, head.height, 1.0f, float(Textures[t].pixels));
-    for (int32_t nTD = std::max(nTextureDegradation, int32_t(unseen)); nTD > 0; nTD--)
+    for (int32_t nTD = std::max(SkippedByQuality(fn), int32_t(unseen)); nTD > 0; nTD--)
     {
         if (head.nmips <= 1 || head.width <= 32 || head.height <= 32)
         {
@@ -3054,7 +3059,7 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
                                                                      float(Textures[t].pixels)));
     // Skipping mips, with the .tx textures' limit
     uint32_t first = 0;
-    for (uint32_t skips = std::max(static_cast<uint32_t>(nTextureDegradation), skip_levels); skips > 0; skips--)
+    for (uint32_t skips = std::max(static_cast<uint32_t>(SkippedByQuality(fn)), skip_levels); skips > 0; skips--)
     {
         if (file.layout.levels - first <= 1 || file.layout.level_width(first) <= 32 ||
             file.layout.level_height(first) <= 32)

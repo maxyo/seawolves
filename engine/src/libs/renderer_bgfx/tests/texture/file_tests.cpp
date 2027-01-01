@@ -261,6 +261,14 @@ void test_decode()
 
 void test_names()
 {
+    // The texture quality leaves the pictures drawn flat on the screen whole.
+    CHECK(IsScreenPicture("INTERFACES\\LE\\PERKS_ENABLE.DDS"));
+    CHECK(IsScreenPicture("interfaces/../BATTLE_INTERFACE/land_icon.tga"));
+    CHECK(IsScreenPicture("resource\\textures\\Loading\\sea.tga.tx"));
+    CHECK(IsScreenPicture("\\FONTS\\font.tga"));
+    CHECK(!IsScreenPicture("ships\\interfaces\\deck.tga"));
+    CHECK(!IsScreenPicture("resource\\skins\\ships\\sails\\x.dds"));
+    CHECK(!IsScreenPicture("wall.tga"));
     CHECK(TextureFilePath("LOCATIONS\\WALL.TGA") == "resource\\textures\\LOCATIONS\\WALL.TGA.tx");
     CHECK(TextureFilePath("weather/sun/flare.tga.tx") == "resource\\textures\\weather/sun/flare.tga.tx");
     CHECK(TextureFilePath("Resource\\Textures\\\\Props//Box.dds") == "Resource\\Textures\\Props/Box.dds");

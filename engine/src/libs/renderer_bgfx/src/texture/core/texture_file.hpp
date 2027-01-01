@@ -31,6 +31,10 @@ TextureContainer DetectTextureContainer(std::span<const uint8_t> head);
 // with "resource\" says (a game's scripts name the sails' skins so); without doubled separators, with ".tx" appended
 // unless the name already names a texture file (.tx, .dds, .txx).
 std::string TextureFilePath(std::string_view name);
+// Whether a texture name is a picture drawn flat on the screen (the game's interface, HUD, font and loading folders), at
+// one size whatever the camera does: the texture quality, which skips top levels of what the scene shows at a distance,
+// leaves it whole.
+bool IsScreenPicture(std::string_view name);
 // The file of a texture name among the files that exist (`exists`: a path as TextureFilePath gives it): the named file,
 // else the same base name (without its .png, .tga, .bmp, .jpg, .dds, .txx, .tx) as .dds, .tga.tx, .tx or .txx, the
 // first that exists: a game's models may name x.png or x.tga where it ships x.tga.tx or x.dds; then the same in each

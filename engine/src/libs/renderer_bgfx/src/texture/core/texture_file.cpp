@@ -10,6 +10,7 @@
 #include <format>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstring>
 
@@ -101,6 +102,18 @@ std::optional<std::string> ResolveInFolder(std::string_view name,
     return std::nullopt;
 }
 } // namespace
+
+bool IsScreenPicture(std::string_view name)
+{
+    std::string path = Lower(TextureFilePath(name));
+    std::ranges::replace(path, '/', '\\');
+    constexpr std::string_view kTextures = "resource\\textures\\";
+    if (!path.starts_with(kTextures))
+        return false;
+    const std::string_view inside = std::string_view(path).substr(kTextures.size());
+    return std::ranges::any_of(std::array<std::string_view, 4>{"interfaces\\", "battle_interface\\", "fonts\\", "loading\\"},
+                               [inside](std::string_view folder) { return inside.starts_with(folder); });
+}
 
 std::optional<std::string> ResolveTextureFile(std::string_view name,
                                               const std::function<bool(const std::string &)> &exists)

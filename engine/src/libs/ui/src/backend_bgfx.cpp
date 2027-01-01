@@ -215,6 +215,7 @@ enum class ProgramId
     TextureStraight,
     TextureCoverage,
     TextureMask,
+    Picture,
     IconShadow,
     Shadow,
     Gradient,
@@ -256,8 +257,9 @@ enum class GradientFunction
 
 struct Shader
 {
-    ProgramId program = ProgramId::Gradient; // or IconShadow ("ui-icon-shadow", icons.cpp), Shadow ("ui-shadow")
-    float parameters[5 * 4] = {};            // u_ui_icon or u_ui_shadow
+    // or IconShadow ("ui-icon-shadow", icons.cpp), Shadow ("ui-shadow"), Picture ("ui-picture", game_image.cpp)
+    ProgramId program = ProgramId::Gradient;
+    float parameters[5 * 4] = {}; // u_ui_icon, u_ui_shadow or u_ui_picture
     GradientFunction function = GradientFunction::Linear;
     Rml::Vector2f p;
     Rml::Vector2f v;
@@ -327,7 +329,7 @@ using Commands = std::vector<Command>;
 struct Uniforms
 {
     bgfx::UniformHandle transform, translate, clip, gradient, gradient_pv, stop_colors, stop_positions, factor,
-        color_matrix, blur_weights, texel_offset, region, shadow_color, icon, shadow, tex;
+        color_matrix, blur_weights, texel_offset, region, shadow_color, icon, shadow, picture, tex;
 };
 
 struct FrameBuffer
@@ -1199,6 +1201,7 @@ bool BgfxBackendImpl::CreateGpu()
     STORM_UI_LINK(ProgramId::TextureStraight, vs, vs_ui, fs_ui_texture_straight);
     STORM_UI_LINK(ProgramId::TextureCoverage, vs, vs_ui, fs_ui_texture_coverage);
     STORM_UI_LINK(ProgramId::TextureMask, vs, vs_ui, fs_ui_texture_mask);
+    STORM_UI_LINK(ProgramId::Picture, vs, vs_ui, fs_ui_picture);
     STORM_UI_LINK(ProgramId::IconShadow, vs, vs_ui, fs_ui_icon_shadow);
     STORM_UI_LINK(ProgramId::Shadow, vs, vs_ui, fs_ui_shadow);
     STORM_UI_LINK(ProgramId::Gradient, vs, vs_ui, fs_ui_gradient);
@@ -1229,6 +1232,7 @@ bool BgfxBackendImpl::CreateGpu()
     uniforms_.shadow_color = bgfx::createUniform("u_ui_shadow_color", T::Vec4);
     uniforms_.icon = bgfx::createUniform("u_ui_icon", T::Vec4, 5);
     uniforms_.shadow = bgfx::createUniform("u_ui_shadow", T::Vec4, 5);
+    uniforms_.picture = bgfx::createUniform("u_ui_picture", T::Vec4, 4);
     uniforms_.tex = bgfx::createUniform("s_ui_tex", T::Sampler);
 
     const bgfx::Caps *caps = bgfx::getCaps();
@@ -1261,7 +1265,7 @@ void BgfxBackendImpl::DestroyGpu()
          {&uniforms_.transform, &uniforms_.translate, &uniforms_.clip, &uniforms_.gradient, &uniforms_.gradient_pv,
           &uniforms_.stop_colors, &uniforms_.stop_positions, &uniforms_.factor, &uniforms_.color_matrix,
           &uniforms_.blur_weights, &uniforms_.texel_offset, &uniforms_.region, &uniforms_.shadow_color, &uniforms_.icon,
-          &uniforms_.shadow, &uniforms_.tex})
+          &uniforms_.shadow, &uniforms_.picture, &uniforms_.tex})
         DestroyIfCurrent(*uniform, g_epoch);
 }
 
@@ -1518,6 +1522,11 @@ Rml::CompiledShaderHandle BgfxBackendImpl::CompileShader(const Rml::String &name
     {
         shader.program = ProgramId::Shadow;
         return vectors({"shape", "shape_radii", "cut", "cut_radii", "blur"});
+    }
+    if (name == "ui-picture")
+    {
+        shader.program = ProgramId::Picture;
+        return vectors({"map", "box", "radii", "grey"});
     }
     const bool repeating = Rml::Get(parameters, "repeating", false);
     if (name == "linear-gradient")
@@ -2213,6 +2222,8 @@ void Executor::Run(const Command &command, bool degraded)
             bgfx::setUniform(b_->uniforms_.icon, command.shader->parameters, 5);
         else if (command.shader && command.shader->program == ProgramId::Shadow)
             bgfx::setUniform(b_->uniforms_.shadow, command.shader->parameters, 5);
+        else if (command.shader && command.shader->program == ProgramId::Picture)
+            bgfx::setUniform(b_->uniforms_.picture, command.shader->parameters, 4);
         else if (command.shader)
         {
             const Shader &shader = *command.shader;

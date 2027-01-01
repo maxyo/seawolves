@@ -543,6 +543,8 @@ private:
     VideoTextureEntity *pVTL;
 
     int32_t nTextureDegradation;
+    // The top levels the texture quality skips of a texture file: none of a picture drawn flat on the screen.
+    int32_t SkippedByQuality(const char *file) const;
     float aspectRatio;
     float m_fHeightDeformator;
 

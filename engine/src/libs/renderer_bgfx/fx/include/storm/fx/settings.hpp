@@ -333,7 +333,8 @@ BackgroundProducts BackgroundProductsFor(const Settings &settings);
 
 // «Качество текстур», the textures' resolution: 0 Низкое, 1 Среднее, 2 Высокое (the game's textures from their second
 // mip, their first, their full size), applied at the next start (the textures are loaded at it). Высокое is the
-// default.
+// default. The pictures drawn flat on the screen (the interface, the loading screens) are always whole
+// (texture::IsScreenPicture).
 enum class TextureQuality : int
 {
     Low = 0,

@@ -4,15 +4,19 @@
    cannot be had). No game picture is ever stored. */
 c-game-image { display: inline-block; flex: 0 0 auto; line-height: 0; vertical-align: middle; }
 c-game-image .gi-box {
-    position: relative; box-sizing: border-box; overflow: hidden; border-radius: 2dp;
+    position: relative; box-sizing: border-box; border-radius: 2dp; overflow: hidden;
     border: 1dp @{color.brassLine/.55};
     decorator: linear-gradient(160deg, @{color.slotTop}, @{color.slotLow});
     shadow: @{color.black/.35} 0 1dp 3dp 0;
 }
+c-game-image .gi-box.has-image { overflow: visible; } /* the picture rounds itself: no clip mask per slot */
 c-game-image .gi-hatch { position: absolute; left: 0; top: 0; right: 0; bottom: 0;
     decorator: repeating-linear-gradient(135deg, @{color.white/.035} 0dp, @{color.white/.035} 6dp, @{color.white/0} 6dp, @{color.white/0} 12dp);
     shadow: @{color.black/.35} 0 0 0 1dp inset; }
-c-game-image .gi-sil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+c-game-image .gi-box ui-game-image { border-radius: 1dp; }
+c-game-image.kind-emblem .gi-box ui-game-image { border-radius: 0; }
+/* shown only until the picture is there, so its clip costs nothing afterwards */
+c-game-image .gi-sil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
 c-game-image .gi-sil .gi-head, c-game-image .gi-sil .gi-bust { position: absolute; background-color: @{color.brassLine/.2}; }
 c-game-image .gi-box.has-image .gi-sil, c-game-image .gi-box.has-image .gi-hatch, c-game-image .gi-box.has-image .gi-inline { display: none; }
 /* the picture could not be had (logged with texture, cell and reason): red frame and
@@ -32,7 +36,7 @@ c-game-image .gi-sil.item { display: flex; align-items: center; justify-content:
 c-game-image .gi-sil.item ui-icon { color: @{color.ink|gray}; }
 
 /* emblem: sail cloth with a slightly curved bottom edge */
-c-game-image.kind-emblem .gi-box { overflow: visible; border-width: 0; border-radius: 0; decorator: none; shadow: none; }
+c-game-image.kind-emblem .gi-box, c-game-image.kind-emblem .gi-box.has-image { overflow: visible; border-width: 0; border-radius: 0; decorator: none; shadow: none; }
 c-game-image .gi-cloth { position: absolute; left: 0; top: 0; right: 0; bottom: 12%; box-sizing: border-box;
     border-left: 1dp @{color.brassLine/.55}; border-right: 1dp @{color.brassLine/.55}; border-top: 1dp @{color.brassLine/.55};
     border-top-left-radius: 3dp; border-top-right-radius: 3dp;
@@ -46,7 +50,14 @@ c-game-image .gi-sil .gi-dot { position: absolute; background-color: @{color.sai
 c-game-image.selected .gi-box { border: 2dp @{color.brass}; }
 c-game-image.kind-emblem.selected .gi-box { border-width: 0; }
 c-game-image.selected .gi-cloth { border-left: 2dp @{color.brass}; border-right: 2dp @{color.brass}; border-top: 2dp @{color.brass}; }
-c-game-image.disabled { opacity: 0.45; filter: grayscale(0.7); }
+/* not to be had: the picture draws itself greyer, its slot is grey (a filter would be an offscreen layer per slot,
+   made again in every frame of a scroll) */
+c-game-image.disabled { opacity: 0.45; picture-grey: 0.7; }
+c-game-image.disabled .gi-box { border-color: @{color.brassLine|gray}; decorator: linear-gradient(160deg, @{color.slotTop|gray}, @{color.slotLow|gray}); }
+c-game-image.disabled.surface-parchment .gi-box { border-color: @{color.inkMuted|gray}; decorator: linear-gradient(160deg, @{color.slotPaperTop|gray}, @{color.slotPaperLow|gray}); }
+c-game-image.disabled.kind-item .gi-box { decorator: linear-gradient(160deg, @{color.atlasTop|gray}, @{color.atlasLow|gray}); }
+c-game-image.disabled.kind-item.surface-parchment .gi-box { decorator: linear-gradient(160deg, @{color.atlasPaperTop|gray}, @{color.atlasPaperLow|gray}); }
+c-game-image.disabled.kind-emblem .gi-box { decorator: none; }
 c-game-image.selected .gi-hem { decorator: radial-gradient(ellipse 50% 100% at 50% 0%, @{color.sailcloth} 0%, @{color.sailclothHem} 84%, @{color.brass} 84%, @{color.brass} 100%, @{color.brass/0} 100%); }
 c-game-image .gi-box.image-missing .gi-cloth { border-left-color: @{color.dangerFill}; border-right-color: @{color.dangerFill}; border-top-color: @{color.dangerFill}; }
 c-game-image .gi-box.image-missing .gi-sil .gi-mark { border-color: @{color.dangerFill/.6}; }
