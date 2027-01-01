@@ -9,7 +9,6 @@ namespace
 {
 
 constexpr float kKnotsPerMetrePerSecond = 1.9438446f;
-constexpr float kMaxStep = 0.25f;         // seconds: a longer frame advances the patches by this much
 constexpr uint32_t kMaxLaidPerFrame = 32; // per source
 
 // A uniform number in [0, 1) from an integer (a 32-bit integer mixer, 24 bits of it), so a hull's patches are the
@@ -63,7 +62,7 @@ size_t ShipFoamPatches::Count() const
 void ShipFoamPatches::Update(const scene_data::FftShipFoamPatches &settings, std::span<const ShipFoamHull> hulls,
                              glm::dvec3 camera, float dt)
 {
-    dt = std::isfinite(dt) ? std::clamp(dt, 0.0f, kMaxStep) : 0.0f;
+    dt = std::isfinite(dt) ? std::max(dt, 0.0f) : 0.0f;
     if (settings.strength <= 0.0f || settings.maximum_ships <= 0 || settings.maximum_patches <= 0)
         return tracks_.clear();
 
@@ -138,8 +137,9 @@ void ShipFoamPatches::Advance(const scene_data::FftShipFoamPatches &s, const Shi
         track.point = point;
     }
     // A hull farther than it could have sailed since the last frame was moved (a new scene, a jump): its trail starts
-    // again.
-    const float jump = std::min(dt * hull.speed * 4.0f + 2.0f, 20.0f);
+    // again. A hull is drawn a frame behind its motion, so its way may be that of the frame before.
+    const float jump = std::max(dt, track.step) * hull.speed * 4.0f + 2.0f;
+    track.step = dt;
     if (Distance(hull.middle, track.middle) > jump)
     {
         track.patches.clear();

@@ -9,6 +9,7 @@
 #include <catch2/catch.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <numbers>
@@ -227,6 +228,41 @@ TEST_CASE("ship foam patches die at their lifetime and a moved hull starts its t
     hull.front().middle.y = 500.0; // a jump: the old trail is dropped
     patches.Update(s, hull, {0.0, 30.0, 500.0}, 1.0f / 60.0f);
     CHECK(patches.Count() == 0);
+}
+
+TEST_CASE("ship foam patches are the same whatever the length of the frames")
+{
+    // 13 knots for 40 s in even short frames, in long ones (time sped up eight times) and in a mix of both, the hull
+    // placed by the motion of the frame before, as the ship draws it.
+    const scene_data::FftShipFoamPatches s = FoamPatches();
+    constexpr float kSpeed = 6.7f, kSeconds = 40.0f;
+    const auto sail = [&](const std::vector<float> &frames) {
+        sea::ShipFoamPatches patches;
+        std::vector<sea::ShipFoamHull> hull{FoamHull(1, 0.0, 0.0, kSpeed)};
+        float time = 0.0f;
+        for (size_t i = 0; time < kSeconds; ++i)
+        {
+            const float dt = frames[i % frames.size()];
+            patches.Update(s, hull, {0.0, 30.0, hull.front().middle.y}, dt);
+            hull.front().middle.y += kSpeed * dt;
+            time += dt;
+        }
+        std::vector<render::EffectsShipFoamPatch> drawn;
+        patches.Patches(s, hull.front().middle, {0.0, 30.0, hull.front().middle.y}, drawn);
+        float age = 0.0f, end = 0.0f;
+        for (const auto &p : drawn)
+            age = std::max(age, p.state.y), end = std::min(end, p.place.y);
+        return std::array<float, 3>{static_cast<float>(drawn.size()), age, end};
+    };
+    const auto even = sail({1.0f / 60.0f});
+    REQUIRE(even[0] > 30.0f);
+    for (const auto &frames : {std::vector<float>{0.68f}, {0.8f, 0.016f}, {0.128f, 0.264f, 0.56f, 0.68f}})
+    {
+        const auto other = sail(frames);
+        CHECK_THAT(other[0], WithinAbs(even[0], 0.1f * even[0]));
+        CHECK_THAT(other[1], WithinAbs(even[1], 1.0f));          // seconds of the oldest
+        CHECK_THAT(other[2], WithinAbs(even[2], 1.5f * kSpeed)); // where the trail ends astern
+    }
 }
 
 TEST_CASE("ship foam patches: the nearest ships share the budget, the farthest have none")

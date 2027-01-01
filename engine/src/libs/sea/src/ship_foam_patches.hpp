@@ -74,6 +74,7 @@ class ShipFoamPatches
         std::array<glm::dvec2, 3> point{};
         std::array<float, 3> to_next{}; // metres still to travel before the source lays its next patch
         uint32_t laid = 0;
+        float step = 0.0f; // seconds of its last frame
         std::vector<Patch> patches;
     };
     void Advance(const scene_data::FftShipFoamPatches &settings, const ShipFoamHull &hull, Track &track, bool fresh,

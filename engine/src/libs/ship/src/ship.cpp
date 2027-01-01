@@ -915,8 +915,6 @@ void SHIP::Execute(uint32_t DeltaTime)
     if (!bDead && bKeelContour)
         CheckShip2Strand(fDeltaTime);
 
-    AddWaveSource(fDeltaTime);
-
     RecalculateWorldOffset();
     if (bMainCharacter)
     {
@@ -929,6 +927,7 @@ void SHIP::Execute(uint32_t DeltaTime)
     MoveBoundSounds();
 
     auto matrix = UpdateModelMatrix();
+    AddWaveSource(DELTA_TIME(DeltaTime));
 
     // activate mast tracer
     if (dtMastTrace.Update(fDeltaTime))
@@ -1207,13 +1206,15 @@ void SHIP::RestoreLightAndFog()
     }
 }
 
-// The hull on the water for its wake (SEA_BASE::AddWaveSource): its speed from its motion.
+// The hull on the water for its wake (SEA_BASE::AddWaveSource), where this frame draws it: Execute places the model
+// before the frame's motion (vPos, vAng), so State is a frame's way ahead of it. Its speed is from that motion, over the
+// whole frame (`fDeltaTime` is not Execute's, which stops at 0.1 s).
 void SHIP::AddWaveSource(float fDeltaTime)
 {
     if (!pSea || !bVisible || fDeltaTime <= 0.0f)
         return;
     const glm::vec3 vWorld(State.vPos.x + fXOffset, State.vPos.y, State.vPos.z + fZOffset);
-    const glm::vec2 vForward(sinf(State.vAng.y), cosf(State.vAng.y));
+    const glm::vec2 vHeading(sinf(State.vAng.y), cosf(State.vAng.y));
     if (!bWaveLastPos)
     {
         vWaveLastPos = vWorld;
@@ -1226,11 +1227,13 @@ void SHIP::AddWaveSource(float fDeltaTime)
     if (glm::length(glm::vec2(vDelta.x, vDelta.z)) > 50.0f * fDeltaTime + 5.0f)
         return;
     // Smoothed over about half a second: frame times jitter.
-    const float k = Min(1.0f, fDeltaTime * 2.0f);
-    fWaveSpeed += k * ((vDelta.x * vForward.x + vDelta.z * vForward.y) / fDeltaTime - fWaveSpeed);
+    const float k = 1.0f - std::exp(-fDeltaTime * 2.0f);
+    fWaveSpeed += k * ((vDelta.x * vHeading.x + vDelta.z * vHeading.y) / fDeltaTime - fWaveSpeed);
+    const glm::vec3 vDrawn(vPos.x + fXOffset, vPos.y, vPos.z + fZOffset);
+    const glm::vec2 vForward(sinf(vAng.y), cosf(vAng.y));
     storm::render::EffectsWaveSource &source = waveSource_;
     source.identity = GetId();
-    source.position = vWorld;
+    source.position = vDrawn;
     source.forward = {vForward.x, vForward.y};
     // The waterline traced from the hull (draft, heel and pitch), solved against the sea at 10 Hz of game time; the
     // reported one follows it every frame (FollowWaterline), the first after none as it is. It is relative to the
@@ -1244,7 +1247,7 @@ void SHIP::AddWaveSource(float fDeltaTime)
         fWaterlineAge = 0.0f;
         const bool bFollows = bWaterlineValid;
         const auto waterline =
-            storm::ship::HullWaterline(*hullProfile_, pNode->glob_mtx, vWorld, vForward, *pSea, solvedWaterline_);
+            storm::ship::HullWaterline(*hullProfile_, pNode->glob_mtx, vDrawn, vForward, *pSea, solvedWaterline_);
         bWaterlineValid = waterline == storm::ship::Waterline::Found;
         if (!bFollows)
             storm::ship::FollowWaterline(source, solvedWaterline_, std::numeric_limits<float>::infinity());
