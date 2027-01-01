@@ -21,6 +21,11 @@
 - Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
 - Caribbean Legend: урок ускорения времени в прологе подходит к одной кнопке экрана: одно нажатие выключает ускорение,
   когда урок этого просит. Задание, за которым вы следите, теперь показывается справа вверху, а не поверх джойстика.
+- «Быстрая загрузка» после перезапуска игры загружает самую свежую быструю запись. Раньше кнопка бывала серой или
+  брала старую запись.
+- Caribbean Legend: после разговора камера возвращается за спину героя, а не показывает его лицо.
+- Caribbean Legend: если при начале игры разрешено менять ход времени на суше, там появляется кнопка ⌛: в бою она
+  замедляет время, вне боя ускоряет.
 - У кнопки «Дальность орудий» новый значок: корабль и секторы обстрела по бортам.
 - Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
   «Качестве текстур».
@@ -29,6 +34,8 @@
   лицензия стоят под таблицей, у угрозы — флаги тех, кто за вами охотится.
 - Caribbean Legend: в списке сохранений у некоторых записей вместо имени, места и даты был служебный текст. Сами
   сохранения были целы.
+- После перехода в другое место растения и другие предметы больше не могут стать чёрными или пропасть, когда текстуры
+  не помещаются в память телефона.
 - На компьютере: игра больше не вылетает, если ввести сразу несколько символов, например иероглифы или составное эмодзи.
 
 **English**
@@ -51,6 +58,10 @@
 - Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
 - Caribbean Legend: the prologue's lesson of the time acceleration fits the screen's one button: one tap switches the
   acceleration off when the lesson asks for it. The quest you follow is shown at the top right, not over the stick.
+- Quick load after the game was restarted takes the newest quick save. Before, its button could be grey or took an old one.
+- Caribbean Legend: after a talk the camera returns behind the hero instead of showing his face.
+- Caribbean Legend: where the time scale on land was allowed at the start of the game, a button ⌛ appears there: it slows
+  a fight and hurries a walk.
 - The button of the guns' range has a new icon: a ship and its broadsides' fields of fire.
 - Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
   quality.
@@ -59,6 +70,8 @@
   threat and the trade licence stand under the table, the threat with the flags of those who hunt you.
 - Caribbean Legend: some entries of the saves list showed internal text instead of the name, the place and the date. The
   saves themselves were whole.
+- After moving to another place plants and other things can no longer turn black or vanish where the textures do not fit
+  in the phone's memory.
 - Desktop: the game no longer crashes when several characters are typed at once, such as an input method's word or a
   compound emoji.
 
