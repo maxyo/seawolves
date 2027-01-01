@@ -400,15 +400,25 @@ vec4 seaJudged(vec3 dir, float reach, vec3 toward)
     return judged;
 }
 
+// A texel of what the reflection is read from, the mirror or the cube (radians up, about the view's middle).
+float seaReflectionTexel()
+{
+    return u_seaFx[11].x > 0.5
+               ? 2.0 / (float(textureSize(s_seaMirror, 0).y) * max(length(u_seaFx[8].xyz), 0.01))
+               : 2.0 / float(textureSize(s_cube3, 0).x);
+}
+
 // The reflection with its depth (seaJudged): the waves bend the ray of the still reflection (`stillRay` -> `dir`) only
 // by how far behind the water what it shows stands, a bent ray that meets a surface in front of the water keeps the
 // still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength. `reach`: how far
 // from the mirrored camera along `stillRay` the still water lies that the camera's ray meets. `spread`: how much the
 // bent ray changes from this pixel to the next (radians, before the share the depth allows): the bent ray is read at
-// three points over that range (towards the zenith, where a grazing view's rays change most), as the eye averages
-// neighbouring pixels. Read along one ray, each pixel chose between the reflected land and the sky by its own slope,
-// and over the far water, where the whole image of a coast spans less than the waves' bend, that choice was a
-// scatter of single pixels that changed every frame.
+// two points over that range (towards the zenith, where a grazing view's rays change most), as the eye averages
+// neighbouring pixels: as far apart as spreads the light like the three points -range, 0, range weighted 1 2 1. Within
+// half a texel of the reflection (seaReflectionTexel), where both would read the same texels, one read does. Read along
+// one ray, each pixel chose between the reflected land and the sky by its own slope, and over the far water, where the
+// whole image of a coast spans less than the waves' bend, that choice was a scatter of single pixels that changed every
+// frame.
 // `straight`: what the still ray itself meets (seaJudged of it).
 vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float blur, float spread,
                             out vec4 scene)
@@ -423,16 +433,13 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach,
     bool stillRead = false;
     vec3 light = vec3_splat(0.0);
     scene = vec4_splat(0.0);
-    for (int i = 0; i < 3; i++)
+    bool apart = range > 0.5 * seaReflectionTexel();
+    float share = apart ? 0.5 : 1.0;
+    for (int i = 0; i < 2; i++)
     {
-        float offset = float(i - 1) * range;
-        float share = i == 1 ? 0.5 : 0.25;
-        if (range <= 1.0e-5)
-        {
-            if (i != 1)
-                continue;
-            share = 1.0;
-        }
+        if (i == 1 && !apart)
+            break;
+        float offset = apart ? (i == 0 ? -0.7071 : 0.7071) * range : 0.0;
         vec3 tap = normalize(ray + up * offset);
         tap.y = max(tap.y, 0.0);
         vec4 bent = seaJudged(tap, reach, toward);
@@ -742,7 +749,9 @@ void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, ou
     vec4 straight = vec4_splat(0.0);
     for (int k = 0; k < 2; k++)
     {
-        bool shows = u_psc[9].w > 0.0 && (k == 0 || seaFlatShare(range) > 0.0);
+        // Of the two looks only the ones the water here takes: the near waves' up to where the flat sea's is all of it.
+        float horizon = seaFlatShare(range);
+        bool shows = u_psc[9].w > 0.0 && (k == 0 ? horizon < 1.0 : horizon > 0.0);
         vec3 stillRay = k == 0 ? vec3(-e.x, e.y, -e.z) : flatRay;
         if (judges && (k == 0 || (shows && e.y < 0.0)))
             straight = seaJudged(stillRay, reach, stillRay);
