@@ -9,6 +9,7 @@
 #include "xi_scroller.h"
 #include "../rich_text.hpp"
 
+#include <algorithm>
 #include <cstdio>
 
 CXI_FORMATEDTEXT::STRING_DESCRIBER::STRING_DESCRIBER(char *ls) : color(0)
@@ -627,6 +628,28 @@ void CXI_FORMATEDTEXT::ReleaseStringes()
     m_nAllTextStrings = 0;
 }
 
+// whether the text is made of <color...> and </color> tags alone
+static bool OnlyColorTags(const char *text, size_t length)
+{
+    size_t i = 0;
+    while (i < length)
+    {
+        if (text[i] != '<')
+            return false;
+        if (storm::iEquals(&text[i], "<color", 6))
+        {
+            while (i < length && text[i] != '>')
+                i++;
+            i++;
+        }
+        else if (storm::iEquals(&text[i], "</color>", 8))
+            i += 8;
+        else
+            return false;
+    }
+    return true;
+}
+
 bool CXI_FORMATEDTEXT::GetLineNext(int fontNum, const char *&pInStr, char *buf, int bufSize) const
 {
     if (pInStr == nullptr || buf == nullptr)
@@ -677,7 +700,8 @@ bool CXI_FORMATEDTEXT::GetLineNext(int fontNum, const char *&pInStr, char *buf, 
         // if the string is large, then cut it
         while (m_rs->StringWidth(buf, fontNum, m_fFontScale) > m_nCompareWidth)
         {
-            if (auto *rspace = strrchr(buf, ' '); rspace != nullptr)
+            // a space that opens the line is not a place to break: the line would be left empty and not move on
+            if (auto *rspace = strrchr(buf, ' '); rspace != nullptr && rspace != buf)
             {
                 *rspace = '\0';
             }
@@ -706,6 +730,13 @@ bool CXI_FORMATEDTEXT::GetLineNext(int fontNum, const char *&pInStr, char *buf, 
             }
             j++;
         }
+        // Tags that close the line's text go with it, and a line of nothing but tags is taken whole: left in the
+        // input they would make the next line empty, and the reader would stand in place forever.
+        const size_t room = bufSize - 1;
+        if (q == 0)
+            i = static_cast<int32_t>(std::min<size_t>(lineSize, room));
+        else if (i < lineSize && lineSize <= room && OnlyColorTags(pStart + i, lineSize - i))
+            i = static_cast<int32_t>(lineSize);
         strncpy_s(buf, bufSize, pStart, i);
         buf[i] = 0;
         pInStr = &pStart[i];
