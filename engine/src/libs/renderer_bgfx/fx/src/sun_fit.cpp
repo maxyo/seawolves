@@ -57,7 +57,9 @@ struct Occluders::Tree
         thread_local bvh::v2::GrowingStack<bvh::v2::Bvh<Node>::Index> stack;
         stack.elems.clear();
         bool found = false;
-        bvh.intersect<Any, false>(ray, bvh.get_root().index, stack, [&](size_t begin, size_t end) {
+        // The library's robust box test: its fast one takes a ray lying in a coordinate plane (a direction component of
+        // 0) past every box where it multiplies and adds in one step (ARM64), and the sky shone into closed rooms.
+        bvh.intersect<Any, true>(ray, bvh.get_root().index, stack, [&](size_t begin, size_t end) {
             bool hit_here = false;
             for (size_t i = begin; i < end; ++i)
             {

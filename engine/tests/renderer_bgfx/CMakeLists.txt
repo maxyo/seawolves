@@ -260,7 +260,7 @@ set_tests_properties(storm_texture_tests storm_eac_encoder_tests storm_texture_f
     DIRECTORY "${src}/libs/renderer_bgfx" PROPERTIES LABELS "host" TIMEOUT 300 SKIP_RETURN_CODE 77)
 set_tests_properties(storm_texture_file_tests.corpus DIRECTORY "${src}/libs/renderer_bgfx"
     PROPERTIES LABELS "host;game" TIMEOUT 600 SKIP_RETURN_CODE 77)
-set_tests_properties(fx_core fx_aggregate fx_wake_trail fx_sea_wakes_math fx_ff_skin_share
+set_tests_properties(fx_core fx_aggregate fx_sealed_room fx_wake_trail fx_sea_wakes_math fx_ff_skin_share
     DIRECTORY "${src}/libs/renderer_bgfx/fx" PROPERTIES LABELS "host" TIMEOUT 300 SKIP_RETURN_CODE 77)
 # The shaders as built: the vertex inputs of the SPIR-V programs, BuiltIn PointSize exported and stored, no texel of a
 # fragment program taken through OpSelect, no stage uniform read by a specialised program.

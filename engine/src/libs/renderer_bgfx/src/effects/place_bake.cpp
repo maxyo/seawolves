@@ -254,6 +254,8 @@ void PlaceBake::start()
                           job->probes.cpu_ms / 1000.0,
                           job->probes.cpu_ms * 1000.0 / static_cast<double>(std::max<uint64_t>(1, job->probes.rays)));
             job->how = how;
+            if (!probes.walk.empty())
+                job->how += job->probes.sealed ? "; no sky gets in" : "; open to the sky";
             if (!job->probes.ao.Empty())
             {
                 char lift[80];

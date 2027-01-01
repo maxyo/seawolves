@@ -17,7 +17,7 @@ namespace storm::fx
 {
 
 // Bump on any change of the probes that changes their output, or of the file's layout.
-inline constexpr uint32_t kPlaceBakeVersion = 6;
+inline constexpr uint32_t kPlaceBakeVersion = 7;
 inline constexpr int kProbeRays = 32; // over the sphere: the occlusion lobes
 inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted: the visibility
 // The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
