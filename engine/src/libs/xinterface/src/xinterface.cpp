@@ -2259,6 +2259,12 @@ void XINTERFACE::DeleteNode(const char *pcNodeName)
             m_pGlowCursorNode = nullptr;
         if (m_pTriggerNode == pNod)
             m_pTriggerNode = nullptr;
+        if (m_pMouseNode == pNod)
+            m_pMouseNode = nullptr;
+        if (m_pCurToolTipNode == pNod)
+            m_pCurToolTipNode = nullptr;
+        for (auto &locks : m_aLocksArray)
+            std::erase(locks.aNode, pNod);
         // remove the found node from the list
         if (pPrevNod)
             pPrevNod->m_next = pNod->m_next;
@@ -3768,6 +3774,8 @@ void XINTERFACE::ReleaseOld()
     m_pContHelp = nullptr;
     m_pGlowCursorNode = nullptr;
     m_pTriggerNode = nullptr;
+    m_pCurToolTipNode = nullptr;
+    m_aLocksArray.clear();
 
     while (m_imgLists != nullptr)
     {
