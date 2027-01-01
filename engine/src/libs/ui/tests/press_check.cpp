@@ -320,6 +320,12 @@ static void AddSliders(const fs::path &pack, Json &components)
           " .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; display: none; } .scroll-below > "
           ".scroll-fade { display: block; }"
           "</style></head><body><c-open-list id=\"opener\"/></body></rml>");
+    // A row of tabs that scrolls sideways (C-TradeList's filters).
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-side-row", "behaviors": ["reveal"], "props": {"chosen": {"type": "int", "default": 0}},
+        "template": "<div id=\"side\" style=\"display: flex; flex-direction: row; width: 400dp; height: 48dp; overflow-x: auto; overflow-y: hidden;\"><t-for each=\"range(10)\" as=\"r\"><div data-reveal?=\"{{ r == chosen ? str(r) : '' }}\" style=\"flex: 0 0 auto; width: 100dp; height: 40dp;\">{{r}}</div></t-for></div>"})"));
+    Write(pack / "side-row.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
+                                 "height: 400dp; }</style></head><body><c-side-row id=\"sider\"/></body></rml>");
     // Text on a painted sheet.
     Write(pack / "sheet.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; height: 400dp; }"
@@ -1808,6 +1814,28 @@ struct PressRun
         }
     }
 
+    // The chosen one of a row that scrolls sideways comes to its middle, the first and the last as far as the row goes.
+    void ScrollSideways()
+    {
+        Expect(host->LoadDocument("side-row.rml"), "the side-row document loads");
+        Frames(0.1);
+        Rml::Element *row = nullptr;
+        if (Rml::Context *context = Rml::GetContext("storm-ui"))
+            for (int i = 0; i < context->GetNumDocuments() && !row; ++i)
+                row = context->GetDocument(i)->GetElementById("side");
+        Expect(row != nullptr, "the row is there");
+        if (!row)
+            return;
+        for (const auto &[chosen, want] : {std::pair{4, 250.0f}, {9, 600.0f}, {0, 0.0f}})
+        {
+            Expect(storm::ui::tools::SetProps(*host, "sider", Json{{"chosen", chosen}}.dump()), "one is chosen");
+            Frames(1.0);
+            Expect(std::fabs(row->GetScrollLeft() - want) < 1.0f,
+                   "the chosen one is in view: " + std::to_string(row->GetScrollLeft()) + ", want " +
+                       std::to_string(want));
+        }
+    }
+
     // Text scrolling on a painted sheet fades out into that sheet at each edge that hides some of it.
     void SheetEdges()
     {
@@ -2132,6 +2160,7 @@ int main(int argc, char **argv)
     run.ScrollDirection();
     run.FrameSamples();
     run.ScrollIntoView();
+    run.ScrollSideways();
     run.PreservedWhiteSpace();
     run.Ideographs();
     run.SystemFaces();

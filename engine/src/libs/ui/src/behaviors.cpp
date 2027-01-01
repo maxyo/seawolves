@@ -1648,7 +1648,8 @@ class FitBehavior final : public Behavior
 // Tick sees its final box). The scroll is the least move that shows the whole part (its top when
 // it is taller than the box), clear of the bottom edge's fade (.scroll-fade) while more content
 // follows. A key that stays open never scrolls again: the amount changing under the finger or
-// the player's own scroll away from the row are left alone.
+// the player's own scroll away from the row are left alone. In a box that scrolls sideways (a row of tabs) the part
+// goes to the middle, where its neighbours show on both sides.
 class RevealBehavior final : public Behavior
 {
   public:
@@ -1676,21 +1677,48 @@ class RevealBehavior final : public Behavior
         AllWith(&self, "data-reveal", parts);
         for (Rml::Element *part : parts)
             if (pending_.erase(Attr(part, "data-reveal")))
+            {
                 Reveal(part);
+                RevealSideways(part);
+            }
         pending_.clear();
         self.RequestTicks(*this, false);
     }
 
   private:
+    // The closest box around the part that scrolls along an axis.
+    template <class Axis> static Rml::Element *Scrolling(Rml::Element *part, Axis &&axis)
+    {
+        for (Rml::Element *box = part->GetParentNode(); box; box = box->GetParentNode())
+            if (const auto overflow = axis(box->GetComputedValues());
+                overflow == Rml::Style::Overflow::Auto || overflow == Rml::Style::Overflow::Scroll)
+                return box;
+        return nullptr;
+    }
+
+    static Rml::ScrollBehavior Motion(Rml::Element *part)
+    {
+        return part->HasAttribute("data-reveal-snap") ? Rml::ScrollBehavior::Instant : Rml::ScrollBehavior::Smooth;
+    }
+
+    static void RevealSideways(Rml::Element *part)
+    {
+        Rml::Element *box = Scrolling(part, [](const auto &style) { return style.overflow_x(); });
+        const float range = box ? box->GetScrollWidth() - box->GetClientWidth() : 0.0f;
+        if (range <= 0.5f)
+            return;
+        const float scroll = box->GetScrollLeft();
+        const float middle = part->GetAbsoluteOffset(Rml::BoxArea::Border).x -
+                             box->GetAbsoluteOffset(Rml::BoxArea::Padding).x + scroll +
+                             part->GetBox().GetSize(Rml::BoxArea::Border).x / 2.0f;
+        const float target = std::clamp(middle - box->GetClientWidth() / 2.0f, 0.0f, range);
+        if (std::fabs(target - scroll) >= 0.5f)
+            box->ScrollTo({target, box->GetScrollTop()}, Motion(part));
+    }
+
     static void Reveal(Rml::Element *part)
     {
-        Rml::Element *box = part->GetParentNode();
-        for (; box; box = box->GetParentNode())
-        {
-            const auto overflow = box->GetComputedValues().overflow_y();
-            if (overflow == Rml::Style::Overflow::Auto || overflow == Rml::Style::Overflow::Scroll)
-                break;
-        }
+        Rml::Element *box = Scrolling(part, [](const auto &style) { return style.overflow_y(); });
         if (!box)
             return; // not in a scrolling box: always in view
         const float view = box->GetClientHeight();
@@ -1714,9 +1742,7 @@ class RevealBehavior final : public Behavior
             target = std::min(top, bottom + below - view);
         target = std::clamp(target, 0.0f, range);
         if (std::fabs(target - scroll) >= 0.5f)
-            box->ScrollTo({box->GetScrollLeft(), target}, part->HasAttribute("data-reveal-snap")
-                                                              ? Rml::ScrollBehavior::Instant
-                                                              : Rml::ScrollBehavior::Smooth);
+            box->ScrollTo({box->GetScrollLeft(), target}, Motion(part));
     }
 
     std::set<std::string> shown_, pending_;
