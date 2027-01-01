@@ -206,6 +206,13 @@ int TouchLegCharacter_Added(string id)
 	return sti(TouchLegCharacter.added.(person).(id));
 }
 
+// Whether the game offers its arrow `node` (B_SKILLUP, B_SKILLDOWN) over the row it holds: it hides the arrow, and the
+// model has no such node, where the row can go no further.
+bool TouchLegCharacter_ArrowOn(aref model, string node)
+{
+	return CheckAttribute(model, node) && UiOffers(node, "press");
+}
+
 void TouchLegCharacter_Table(aref ui, string table, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -225,6 +232,12 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 		entry.icon = "";
 		if (!special) entry.icon = TouchAdpSkillIcon_Of(id);
 		entry.added = TouchLegCharacter_Added(id);
+		// The game takes its arrows away where the row can go no further (no free point, the limit of the skill); they
+		// are the answer for the row it holds.
+		bool held = row.value == "1";
+		entry.held = held;
+		entry.up = held && TouchLegCharacter_ArrowOn(model, "B_SKILLUP");
+		entry.down = held && TouchLegCharacter_ArrowOn(model, "B_SKILLDOWN");
 		if (special)
 		{
 			entry.experience = "";
@@ -493,7 +506,7 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 		if (!TouchLegCharacter_Selected(model, node, key)) return false;
 		bool up = sti(TouchLegCharacter.step.up);
 		TouchLegCharacter_Step("", "", "");
-		return TouchLegCharacter_Arrow(what, up);
+		return TouchLegCharacter_Arrow(model, what, up);
 	}
 	if (kind == "post")
 	{
@@ -550,11 +563,11 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 }
 
 // The game's arrow of the selected skill row pressed; false where it offers none (the limit is the game's).
-bool TouchLegCharacter_Arrow(string id, bool up)
+bool TouchLegCharacter_Arrow(aref model, string id, bool up)
 {
 	string node = "B_SKILLDOWN";
 	if (up) node = "B_SKILLUP";
-	if (!UiOffers(node, "press")) return false;
+	if (!TouchLegCharacter_ArrowOn(model, node)) return false;
 	UiSend(node, "press", "");
 	int added = TouchLegCharacter_Added(id);
 	if (up) added++;
@@ -615,7 +628,7 @@ void TouchAdpCharacter_Skill(aref ui, string table, int k, bool up)
 	aref row = TouchLib_Item(model, node + ".rows", k);
 	if (row.value == "1")
 	{
-		TouchLegCharacter_Arrow(row.id, up);
+		TouchLegCharacter_Arrow(model, row.id, up);
 		return;
 	}
 	TouchLegCharacter_Step("skill", row.id, "");

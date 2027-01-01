@@ -1620,8 +1620,9 @@ TEST_CASE("an officer is appointed only once the game holds them")
     CHECK(tap() == Sent{"send ACCEPT_ADD_OFFICER press ", "hold"});
 }
 
-// The points put into a skill are those of the person who took them, whoever the window shows next.
-TEST_CASE("skill points: a person's own")
+// The points put into a skill are those of the person who took them, whoever the window shows next; the arrows of the
+// row the game holds are the game's own (it takes them away, and the model has no such node, at the last free point).
+TEST_CASE("skill points: a person's own, and the arrows the game offers")
 {
     Vm vm;
     vm.Start();
@@ -1632,10 +1633,10 @@ TEST_CASE("skill points: a person's own")
     const auto spec = PackScreen("hero");
     const auto &screen = Screen(vm, "character");
     Calls calls(*spec);
-    // The game shows `person` with `free` points and holds the Rapiers row.
-    const auto show = [&](const char *person, const char *free) {
-        calls.widgets = parsed.widgets;
-        for (auto &widget : calls.widgets)
+    // The game shows `person` with `free` points, holds the Rapiers row and offers the arrows named.
+    const auto show = [&](const char *person, const char *free, bool up, bool down) {
+        calls.widgets.clear();
+        for (auto widget : parsed.widgets)
         {
             if (widget.node == "HERO_NAME")
                 widget.label = person;
@@ -1643,6 +1644,18 @@ TEST_CASE("skill points: a person's own")
                 widget.label = free;
             if (widget.node == "TABLE_SKILL_1")
                 widget.value = widget.row_id == "FencingL" ? "1" : "0";
+            if (widget.node == "B_SKILLUP")
+            {
+                if (down)
+                {
+                    auto arrow = widget;
+                    arrow.node = "B_SKILLDOWN";
+                    calls.widgets.push_back(arrow);
+                }
+                if (!up)
+                    continue;
+            }
+            calls.widgets.push_back(widget);
         }
         calls.calls.clear();
         port.Build(screen, calls.Admitted(screen), calls);
@@ -1656,19 +1669,31 @@ TEST_CASE("skill points: a person's own")
         FAIL("the Rapiers are not shown");
         return std::string();
     };
-    show("Anne Bonny", "2");
+    using Sent = std::vector<std::string>;
+    show("Anne Bonny", "2", true, false);
+    CHECK(calls.props.at("spend").at("up") == true);
+    CHECK(calls.props.at("spend").at("down") == false);
     port.Event(screen, "skills", "row", "personal:FencingL", calls);
     calls.calls.clear();
     port.Event(screen, "skill-points", "inc", "", calls);
-    CHECK(calls.calls == std::vector<std::string>{"send B_SKILLUP press ", "hold"});
-    show("Anne Bonny", "1");
+    CHECK(calls.calls == Sent{"send B_SKILLUP press ", "hold"});
+    show("Anne Bonny", "1", true, true);
     CHECK(added() == "+1");
+    CHECK(calls.props.at("spend").at("down") == true);
     // Another person's card has none of them; going back, the first person's are still there.
-    show("Jack Rackham", "3");
+    show("Jack Rackham", "3", true, false);
     CHECK(added().empty());
     CHECK(calls.props.at("spend").at("down") == false);
-    show("Anne Bonny", "1");
+    show("Anne Bonny", "1", true, true);
     CHECK(added() == "+1");
+    // The last free point put in: the game offers no arrow, so the screen offers none and a tap sends nothing.
+    show("Anne Bonny", "0", false, false);
+    CHECK(added() == "+1");
+    CHECK(calls.props.at("spend").at("up") == false);
+    CHECK(calls.props.at("spend").at("down") == false);
+    calls.calls.clear();
+    port.Event(screen, "skill-points", "dec", "", calls);
+    CHECK(calls.calls == Sent{"hold"});
 }
 
 TEST_CASE("the trade book's script gives the pack screen the props and actions of the recorded models")

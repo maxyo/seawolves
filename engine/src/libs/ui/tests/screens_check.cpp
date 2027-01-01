@@ -2352,6 +2352,12 @@ static void Hero(const std::string &models)
     ExpectEqual(surface.Last(), "widget:lscchar_all\tB_SKILLUP\t-1\tpress", "then presses the game's arrow");
     AnswerAll(router, surface, true);
     model.revision += 1;
+    // The game shows its take-back arrow once a point is in.
+    Widget down;
+    down.node = "B_SKILLDOWN";
+    down.type = "button";
+    down.actions = {"press"};
+    model.widgets.push_back(down);
     router.SetInterface(model);
     Expect(surface.props["spend"]["down"] == true, "a point put in during this visit may be taken back");
 

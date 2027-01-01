@@ -243,6 +243,12 @@ void TouchCharacter_Spend(aref game, aref view)
 	spend.bonusTone = TouchCharacter_BonusTone(sti(row.bonus));
 	spend.up = free > 0;
 	spend.down = sti(row.added) > 0 || (table == "special" && TouchLib_Count(game, "actions") > 0);
+	// The row the game holds shows the arrows it offers: it takes them away at the last free point and at a limit.
+	if (sti(row.held))
+	{
+		spend.up = sti(row.up);
+		spend.down = sti(spend.down) && sti(row.down);
+	}
 	UiOn("skill-about", "");
 	UiOn("skill-points", "inc");
 	UiOn("skill-points", "dec");
