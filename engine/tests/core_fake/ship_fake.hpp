@@ -29,6 +29,8 @@ class FakeShip final : public SHIP_BASE
     bool dead = false;
     glm::mat4 matrix{1.0f};
     std::vector<glm::vec3> shots; // Fire's points
+    MODEL *model = nullptr;       // the check's, with modelId
+    entid_t modelId = invalid_entity;
 
     FakeShip(entid_t id, ATTRIBUTES *character, ATTRIBUTES *ship)
     {
@@ -100,11 +102,15 @@ class FakeShip final : public SHIP_BASE
     }
     MODEL *GetModel() const override
     {
-        unmodelled("GetModel");
+        if (!model)
+            unmodelled("GetModel");
+        return model;
     }
     entid_t GetModelEID() const override
     {
-        unmodelled("GetModelEID");
+        if (!model)
+            unmodelled("GetModelEID");
+        return modelId;
     }
     void Save(CSaveLoad *) override
     {

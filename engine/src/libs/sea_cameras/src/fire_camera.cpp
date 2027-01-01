@@ -29,7 +29,7 @@ uint64_t FIRE_CAMERA::ProcessMessage(MESSAGE &message)
     case MSG_FIRE_CAMERA_GET_CAMERA_POS_AND_ANG: {
         auto *pos = reinterpret_cast<glm::vec3 *>(message.Pointer());
         auto *ang = reinterpret_cast<glm::vec3 *>(message.Pointer());
-        if (!pos || !ang || !placed_ || !GetAIObj())
+        if (!pos || !ang || !placed_ || !FindShip())
             return 0;
         const glm::mat4 &ship = *GetAIObj()->GetMatrix();
         *pos = storm::math::transformPoint(ship, eye_);
@@ -70,8 +70,6 @@ void FIRE_CAMERA::SetPlace(const std::string &locator, float shipAy, ATTRIBUTES 
 // The locator's place on the ship.
 bool FIRE_CAMERA::Place()
 {
-    if (!GetAIObj() && !FindShip())
-        return false;
     MODEL *model = GetAIObj()->GetModel();
     for (uint32_t n = 0; NODE *node = model->GetNode(n); n++)
     {
@@ -112,7 +110,15 @@ bool FIRE_CAMERA::LocalAngles(const glm::vec3 &world, float &ay, float &ax) cons
 
 void FIRE_CAMERA::Execute(uint32_t delta)
 {
-    if (!isOn() || !isActive() || locator_.empty() || (!placed_ && !Place()))
+    if (!isOn() || !isActive() || locator_.empty())
+        return;
+    // The character may have gone over to another ship, which has the locator at a place of its own.
+    const entid_t model = GetEID();
+    if (!FindShip())
+        return;
+    if (GetEID() != model)
+        placed_ = false;
+    if (!placed_ && !Place())
         return;
 
     ATTRIBUTES *a = AttributesPointer;

@@ -29,7 +29,7 @@ class FIRE_CAMERA : public COMMON_CAMERA
 
   private:
     void Execute(uint32_t delta);
-    bool Place();
+    bool Place(); // on the ship FindShip found
     // The aim point in the locator's frame: its azimuth from the bow and its elevation (ax, positive down).
     bool LocalAngles(const glm::vec3 &world, float &ay, float &ax) const;
 
