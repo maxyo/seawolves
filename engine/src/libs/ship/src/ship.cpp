@@ -1474,7 +1474,12 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
         const std::string &str2 = message.String();
         const auto fRunTime = message.Float();
         const auto iBallCharacterIndex = message.Long();
-        Assert(dwFPIndex != INVALID_ARRAY_INDEX && dwFPIndex < aFirePlaces.size());
+        if (dwFPIndex >= aFirePlaces.size())
+        {
+            spdlog::error("fire place {} of the ship '{}' that has {}", static_cast<int32_t>(dwFPIndex), cShipIniName,
+                          aFirePlaces.size());
+            break;
+        }
         aFirePlaces[dwFPIndex].Run(str.c_str(), str1.c_str(), iBallCharacterIndex, str2.c_str(), fRunTime);
     }
     break;
@@ -1536,8 +1541,9 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
     }
     break;
     case MSG_SHIP_SAFE_DELETE:
-        // all system which have particles - must be deleted here
-        aFirePlaces.clear();
+        // the particles and sounds end here; the places stay, the scripts may still light one until the ship is gone
+        for (auto &firePlace : aFirePlaces)
+            firePlace.Stop();
         break;
     case MSG_SHIP_FLAG_REFRESH:
         core.Send_Message(flag_id, "li", MSG_FLAG_DEL_GROUP, GetModelEID());

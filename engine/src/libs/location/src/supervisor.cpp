@@ -40,6 +40,8 @@ void Supervisor::AddCharacter(Character *ch)
 // Remove character from location
 void Supervisor::DelCharacter(Character *ch)
 {
+    if (player == ch)
+        player = nullptr;
     for (size_t i = 0; i < character.size(); i++)
         if (character[i].c == ch)
         {
@@ -61,6 +63,8 @@ void Supervisor::Update(float dltTime)
         character[i].c->Move(dltTime);
         character[i].c->colMove = glm::vec3(0.0f);
         character[i].c->isCollision = false;
+        // those skipped below (dead, leaving) have no neighbours: last frame's may be deleted already
+        character[i].c->numColCharacter = 0;
     }
     // calculate the distances, and determine the interacting characters
     constexpr float push_ang_step = PI / 64.0f;
@@ -142,7 +146,6 @@ void Supervisor::Update(float dltTime)
         }
         character[i].c->numColCharacter = chr - character[i].c->startColCharacter;
     }
-    character[i].c->numColCharacter = 0;
     for (i = 0; i < character.size(); i++)
         character[i].c->Calculate(dltTime);
     // Collision of characters and setting new coordinates
