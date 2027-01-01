@@ -366,11 +366,12 @@ struct BufferBase
 struct VertexBuffer final : Object, BufferBase
 {
     DWORD fvf = 0;
-    // Bounding spheres of vertex ranges drawn from this buffer (Device::draw_bounds), valid for `bounds_serial`.
+    // Bounds of vertex ranges drawn from this buffer (Device::draw_bounds), valid for `bounds_serial`: the box's centre
+    // and half sizes, and the radius round that centre.
     struct RangeBounds
     {
         uint32_t first, count, stride, offset;
-        glm::vec3 center;
+        glm::vec3 center, half;
         float radius;
     };
     std::vector<RangeBounds> bounds;

@@ -12,7 +12,7 @@ $input v_uv
 #include "fx_common.sh"
 
 SAMPLER2D(s_fxScene, 0);    // the world, gamma encoded
-SAMPLER2D(s_fxShaftSky, 1); // the sky with nothing before it, at this pass's size; PostChain::PrepareShaftSky
+SAMPLER2D(s_fxShaftSky, 1); // the sky with nothing before it, at this pass's size; PostChain::PrepareSmallSky
 uniform vec4 u_fxShaftLight;    // xyz: towards the light, view space; w: the source radius (radians)
 // x: 1 / projection[0][0], y: 1 / projection[1][1]; the scene's rows run top-down on every backend (D3D's order);
 // zw: a quarter of a mask texel in the scene's uv

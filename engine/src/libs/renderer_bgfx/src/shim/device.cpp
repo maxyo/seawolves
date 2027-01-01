@@ -1185,6 +1185,8 @@ HRESULT Device::Clear(DWORD count, const D3DRECT *, DWORD flags, D3DCOLOR color,
     schedule.set_clear(view, {bits, rgba, z, static_cast<uint8_t>(stencil)});
     view_clear_set = bits;
     view_clear_rgba = rgba;
+    if ((flags & D3DCLEAR_TARGET) && lane_of(*view_color) == ViewSchedule::Lane::Scene)
+        scene_clear_rgba = rgba;
     view_clear_z = z;
     view_clear_stencil = static_cast<uint8_t>(stencil);
     bgfx::touch(view);

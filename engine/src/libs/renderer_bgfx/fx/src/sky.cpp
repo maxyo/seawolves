@@ -482,9 +482,8 @@ bool Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
                              ? old_cubes_[i]
                              : bgfx::TextureHandle{clouds.base.positive},
                          kClampLinear);
-    return SubmitScreenTriangle(view, program_,
-                                BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL, flip_y,
-                                &corners);
+    return SubmitScreenTriangle(
+        view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL, flip_y, &corners);
 }
 
 void Sky::BindAerial(const std::array<float, 16> &view)

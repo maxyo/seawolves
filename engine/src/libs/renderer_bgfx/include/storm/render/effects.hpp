@@ -441,6 +441,11 @@ struct EffectsSeaFrame
     std::optional<EffectsShipWake> ship_wake;                   // none: the sea's settings have no ship wake
     std::optional<EffectsSwash> swash;                          // none: no swash this frame
     std::optional<EffectsSeaMirror> mirror;                     // none: the reflection cube alone
+    // The plane no point of the surface in view rises above (absolute world; xyz its unit normal, w; the side under it
+    // positive), from `camera` along `look`. None: the camera is among the waves.
+    std::optional<glm::vec4> lid;
+    static constexpr float kLidTurn = 0.2f; // the camera may turn this far (radians) from `look` under the same lid
+    glm::vec3 look{};                       // the camera's (unit length)
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 // A face (0..5, D3D order) of the sea's reflection cube was just drawn into the current target with its depth (near and
@@ -693,6 +698,7 @@ struct EffectsSea
     int cascades = 2;
     int size = 64;
     fx::SeaReflections reflections = fx::SeaReflections::Cube;
+    bool scene_behind = false; // the look mixes the scene behind the water: EffectsSeaFrame::lid is wanted
 };
 EffectsSea CurrentEffectsSea();
 // The sea's mirror of the whole scene (fx::SeaReflections::Full; renderer_bgfx README, "Scene mirror"), asked for by

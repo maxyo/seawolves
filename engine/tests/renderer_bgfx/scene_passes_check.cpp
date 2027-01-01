@@ -402,7 +402,7 @@ int main()
                     return std::strcmp(pass.name, name) == 0;
                 });
             };
-            ok &= expect(effects::Host::instance().settings().sun_shafts && named("fx shaft sky") == 1,
+            ok &= expect(effects::Host::instance().settings().sun_shafts && named("fx small sky") == 1,
                          "the sun shafts' sky is drawn in a pass of its own");
             ok &= expect(scene.size() == 1 && scene[0]->loaded[0] == 0 && scene[0]->stored[0] == 0,
                          "the scene with the sky and the sun shafts is one render pass that loads nothing (" +

@@ -48,6 +48,8 @@ storm_fx_add_shader(fx_shaders fs_fx_copy_depth "${fx_sc}/fs_fx_copy.sc" DEFINES
 
 
 storm_fx_add_shader(fx_shaders fs_fx_sea_depth "${fx_sc}/fs_fx_sea_depth.sc")
+storm_fx_add_shader(fx_shaders vs_fx_near "${fx_sc}/vs_fx_near.sc")
+storm_fx_add_shader(fx_shaders fs_fx_sea_cover "${fx_sc}/fs_fx_sea_cover.sc")
 # Arm ASR's passes (include/fx_asr.sh, temporal_upscale.hpp): images and compute, OpenGL ES 3.2.
 foreach(pass reconstruct depth_clip accumulate)
     storm_fx_add_shader(fx_shaders fs_fx_asr_${pass} "${fx_sc}/fs_fx_asr_${pass}.sc" GLES 320_es)

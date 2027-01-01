@@ -1114,7 +1114,7 @@ bool Device::draw_vertices(const DrawCall &call, const LayoutInfo &layout, uint3
 }
 
 bool Device::draw_bounds(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, glm::vec3 &center,
-                         float &radius)
+                         float &radius, glm::vec3 *half)
 {
     const bgfx::VertexLayout &vl = layout.layout[0];
     if (layout.rhw || !vl.has(bgfx::Attrib::Position))
@@ -1155,6 +1155,8 @@ bool Device::draw_bounds(const DrawCall &call, const LayoutInfo &layout, uint32_
             {
                 center = b.center;
                 radius = b.radius;
+                if (half)
+                    *half = b.half;
                 return true;
             }
     }
@@ -1183,6 +1185,9 @@ bool Device::draw_bounds(const DrawCall &call, const LayoutInfo &layout, uint32_
     }
     float r2 = 0.0f;
     center = 0.5f * (lo + hi);
+    const glm::vec3 extent = 0.5f * (hi - lo);
+    if (half)
+        *half = extent;
     for (uint32_t i = 0; i < count; ++i)
     {
         const glm::vec3 d = read(i) - center;
@@ -1190,7 +1195,7 @@ bool Device::draw_bounds(const DrawCall &call, const LayoutInfo &layout, uint32_
     }
     radius = std::sqrt(r2);
     if (vb && vb->bounds.size() < 256) // static models draw a handful of subsets; dynamic buffers are rewritten
-        vb->bounds.push_back({first, count, stride, s.stream_offset[0], center, radius});
+        vb->bounds.push_back({first, count, stride, s.stream_offset[0], center, extent, radius});
     return true;
 }
 
@@ -1345,9 +1350,9 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     if (!choose_program(call, layout, element_count, fx_lighting, fx_draw, program))
         return false;
     const bool vs_port = program.vs_port, ps_port = program.ps_port;
-    // The copy in the mirror runs in a view of its own: it takes this draw's uniforms only when all are sent with it.
-    const bool mirrored = mirror_takes(call, layout, element_count, program);
-    if (mirrored)
+    // A scene copy runs in a view of its own: it takes this draw's uniforms only when all are sent with it.
+    const SceneCopies copied = scene_copies(call, layout, element_count, program);
+    if (copied.mirror || copied.underlay)
         invalidate_uniforms();
 
     // Effects: the Sea2 ports' improvements; the soft edges and the waves may capture the scene depth in a view of
@@ -1386,7 +1391,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     const bgfx::ProgramHandle velocity = velocity_program(call, layout, program, state.bits);
     const auto start = std::chrono::steady_clock::now();
     const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after, velocity,
-                                       fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr, mirrored);
+                                       fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr, copied);
     pair_see_through |= submitted && see_through;
     if (submitted && program.specialised)
         ++perf().specialised_draws;
@@ -2053,7 +2058,8 @@ Device::DrawStateBits Device::set_draw_state(const LayoutInfo &layout, D3DPRIMIT
 // The submit (or the hidden game picture's discard), the scene's reveal and cover reports and the frame's counters.
 bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                          const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                         bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway, bool mirrored)
+                         bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway,
+                         SceneCopies scene_copies)
 {
     const uint64_t bits = state.bits;
     // Keep discovery, material sync, lighting preparation and caster uniforms above intact.
@@ -2078,9 +2084,19 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     const bool glows = !instances && !layout.skinned && !vs_port &&
                        effects_host.lighting().place_surface_halo(*this, uniforms[U_PROJ].last.data());
     const bool copies = backdrop || pre || moved || glows;
-    bgfx::submit(view_id, handle, 0, copies || mirrored ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
-    if (mirrored)
-        submit_mirror(handle, copies, layout.skinned);
+    bgfx::submit(view_id, handle, 0,
+                 copies || scene_copies.mirror || scene_copies.underlay ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    if (scene_copies.mirror)
+    {
+        submit_scene_copy(effects_host.scene_mirror().copy(), handle, copies || scene_copies.underlay);
+        ++perf().mirror_draws;
+        perf().mirror_skinned += layout.skinned ? 1 : 0;
+    }
+    if (scene_copies.underlay)
+    {
+        submit_scene_copy(effects_host.sea_underlay().copy(), handle, copies);
+        ++perf().underlay_draws;
+    }
     if (pre)
         submit_prepass(prepass, state, backdrop || moved || glows, sway);
     if (moved)
@@ -2770,56 +2786,68 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
 }
 
 // What the camera draws of the scene near the water, shaded as in the picture: the fixed-function draws (a shader
-// port's matrices are the game's own constants), triangles, no user clip plane or stencil (the mirror has its own clip
-// and none), nothing sampled from a target (it may be drawn later in the frame than the mirror's view runs).
-bool Device::mirror_takes(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
-                          const DrawProgram &program)
+// port's matrices are the game's own constants), triangles, no user clip plane or stencil (the copies have their own
+// clip and no stencil), nothing sampled from a target (it may be drawn later in the frame than the copies' views run).
+Device::SceneCopies Device::scene_copies(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
+                                         const DrawProgram &program)
 {
     if (rt != back_color || scene_done || layout.rhw || s.proj.m[2][3] == 0.0f || program.vs_port || program.ps_port ||
         s.rs[D3DRS_CLIPPLANEENABLE] != 0 || s.rs[D3DRS_STENCILENABLE] != 0)
-        return false;
+        return {};
     if (call.type != D3DPT_TRIANGLELIST && call.type != D3DPT_TRIANGLESTRIP && call.type != D3DPT_TRIANGLEFAN)
-        return false;
+        return {};
     for (uint32_t stage = 0; stage < kFfStages && s.tss[stage][D3DTSS_COLOROP] != D3DTOP_DISABLE; ++stage)
         if (const TexStore *store = store_of(s.textures[stage]); store && store->render_target)
-            return false;
-    effects::SceneMirror &mirror = effects::Host::instance().scene_mirror();
-    if (!mirror.ready(*this))
-        return false;
+            return {};
+    effects::Host &host = effects::Host::instance();
+    SceneCopies copies{host.scene_mirror().ready(*this), host.sea_underlay_ready(*this)};
+    if (!copies.mirror && !copies.underlay)
+        return {};
     // Near the water: the lowest point of the model node being drawn (absolute world), else of the draw's vertices;
-    // a draw without bounds (instanced, or its vertices unread) is taken.
-    if (const glm::vec4 &node = effects::Host::instance().lighting().shadow_casters().bounds(); node.w >= 0.0f)
-        return node.y - node.w <= mirror.level() + effects::SceneMirror::kReach;
-    glm::vec3 center, world;
+    // a draw without bounds (instanced, or its vertices unread) is taken. Under the lid by the box of its vertices,
+    // which a node's sphere (a whole deck, a street) reaches far beyond; skinned ones have none in their pose.
+    const effects::SceneMirror &mirror = host.scene_mirror();
+    const effects::SeaUnderlay &underlay = host.sea_underlay();
+    const glm::vec4 &node = host.lighting().shadow_casters().bounds();
+    if (node.w >= 0.0f)
+    {
+        copies.mirror &= node.y - node.w <= mirror.level() + effects::SceneMirror::kReach;
+        copies.underlay &= underlay.under(glm::vec3(node), node.w);
+        if (!copies.underlay || layout.skinned)
+            return copies;
+    }
+    glm::vec3 center, half, world;
     float radius = 0.0f;
-    if (instances || !draw_bounds(call, layout, element_count, center, radius))
-        return true;
-    radius = world_sphere(s.world, center, radius, world);
-    return world.y - radius <= mirror.device_level() + effects::SceneMirror::kReach;
+    if (instances || !draw_bounds(call, layout, element_count, center, radius, &half))
+        return copies;
+    copies.underlay &= underlay.device_under(s.world, center, half);
+    if (node.w < 0.0f)
+    {
+        radius = world_sphere(s.world, center, radius, world);
+        copies.mirror &= world.y - radius <= mirror.device_level() + effects::SceneMirror::kReach;
+    }
+    return copies;
 }
 
-void Device::submit_mirror(bgfx::ProgramHandle handle, bool keep, bool skinned)
+void Device::submit_scene_copy(const effects::SceneCopy &copy, bgfx::ProgramHandle handle, bool keep)
 {
-    const effects::SceneMirror &mirror = effects::Host::instance().scene_mirror();
-    // The draw keeps its transform (world * view): from its view space through the mirrored camera.
+    // The draw keeps its transform (world * view): from its view space through the copy's camera.
     glm::dmat4 view;
     for (int i = 0; i < 16; ++i)
         view[i / 4][i % 4] = s.view.m[i / 4][i % 4];
     const fx::RowMatrix fix =
-        fx::ClipFixup(mirror.width(), mirror.height(), Context::instance().flip_y(),
-                      Context::instance().caps()->homogeneousDepth, as_float(s.rs[D3DRS_DEPTHBIAS]), {0.0f, 0.0f});
+        fx::ClipFixup(copy.width(), copy.height(), Context::instance().flip_y(),
+                      Context::instance().caps()->homogeneousDepth, as_float(s.rs[D3DRS_DEPTHBIAS]), copy.jitter());
     glm::dmat4 fixup;
     for (int i = 0; i < 16; ++i)
         fixup[i / 4][i % 4] = fix[i];
-    const glm::mat4 proj(fixup * mirror.to_clip() * glm::inverse(view));
+    const glm::mat4 proj(fixup * copy.to_clip() * glm::inverse(view));
     const Uniform &projection = uniforms[U_PROJ];
     bgfx::setScissor(UINT16_MAX);
     bgfx::setUniform(projection.handle, &proj[0][0], 1);
-    bgfx::submit(mirror.view(), handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    bgfx::submit(copy.view(), handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (keep)
         bgfx::setUniform(projection.handle, projection.last.data(), 1); // the next copy's is the colour draw's
-    ++perf().mirror_draws;
-    perf().mirror_skinned += skinned ? 1 : 0;
 }
 
 } // namespace storm::shim

@@ -20,7 +20,6 @@ bool SeaDepth::Prepare(int &budget)
     if (budget <= 0)
         return false;
     program_ = LoadProgram("vs_fx_screen", "fs_fx_sea_depth");
-    copy_program_ = LoadProgram("vs_fx_screen", "fs_fx_copy");
     --budget;
     return true;
 }
@@ -55,35 +54,39 @@ bool SeaDepth::Capture(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint1
     return SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
 }
 
+bool SeaDepth::Cover(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint16_t width, uint16_t height,
+                     const glm::mat4 &clip, const glm::vec4 &plane)
+{
+    if (!bgfx::isValid(cover_program_))
+        cover_program_ = LoadProgram("vs_fx_near", "fs_fx_sea_cover");
+    if (!bgfx::isValid(s_depth_))
+        s_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
+    if (!bgfx::isValid(u_cover_))
+        u_cover_ = bgfx::createUniform("u_fxCover", bgfx::UniformType::Vec4, 2);
+    if (!bgfx::isValid(cover_program_) || !bgfx::isValid(s_depth_) || !bgfx::isValid(u_cover_))
+        return false;
+    // The plane over (u, v, depth, 1) of the depth texture: its sign there is the sign at the surface, which is before
+    // the camera (w > 0).
+    const bgfx::Caps &caps = *bgfx::getCaps();
+    glm::mat4 from_texture(1.0f);
+    from_texture[0][0] = 2.0f, from_texture[3][0] = -1.0f;
+    from_texture[1][1] = caps.originBottomLeft ? 2.0f : -2.0f, from_texture[3][1] = -from_texture[1][1] * 0.5f;
+    if (caps.homogeneousDepth)
+        from_texture[2][2] = 2.0f, from_texture[3][2] = -1.0f;
+    const glm::dmat4 to_world = glm::inverse(glm::dmat4(clip)) * glm::dmat4(from_texture);
+    const glm::vec4 at(glm::dvec4(plane) * to_world);
+    const std::array<glm::vec4, 2> cover{
+        at, glm::vec4(1.5f / static_cast<float>(width), 1.5f / static_cast<float>(height), 0.0f, 0.0f)};
+    bgfx::setUniform(u_cover_, cover.data(), 2);
+    bgfx::setTexture(1, s_depth_, scene_depth, kClampPoint);
+    return SubmitScreenTriangle(view, cover_program_, BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_ALWAYS);
+}
+
 bgfx::TextureHandle SeaDepth::Texture() const
 {
     if (!bgfx::isValid(target_))
         return BGFX_INVALID_HANDLE;
     return bgfx::getTexture(target_);
-}
-
-bool SeaDepth::CaptureColour(bgfx::ViewId view, bgfx::TextureHandle scene_colour, uint16_t width, uint16_t height)
-{
-    if (!bgfx::isValid(scene_colour) || width == 0 || height == 0)
-        return false;
-    // Per pixel of the scene, as the depth: the floor's pebbles seen through the edge are a few pixels each.
-    if (!bgfx::isValid(colour_target_) || colour_width_ != width || colour_height_ != height)
-    {
-        Destroy(colour_target_);
-        colour_target_ =
-            bgfx::createFrameBuffer(width, height, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT | kClampPoint);
-        colour_width_ = width;
-        colour_height_ = height;
-    }
-    if (!bgfx::isValid(copy_program_))
-        copy_program_ = LoadProgram("vs_fx_screen", "fs_fx_copy");
-    if (!bgfx::isValid(s_scene_))
-        s_scene_ = bgfx::createUniform("s_fxScene", bgfx::UniformType::Sampler);
-    if (!bgfx::isValid(colour_target_) || !bgfx::isValid(copy_program_) || !bgfx::isValid(s_scene_))
-        return false;
-    SetupView(view, "fx sea scene", colour_target_, width, height, true);
-    bgfx::setTexture(0, s_scene_, scene_colour, kClampPoint);
-    return SubmitScreenTriangle(view, copy_program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
 }
 
 bool SeaDepth::PrepareReflection(uint16_t side)
@@ -146,24 +149,15 @@ void SeaDepth::DestroyReflection()
     reflection_side_ = 0;
 }
 
-bgfx::TextureHandle SeaDepth::Colour() const
-{
-    if (!bgfx::isValid(colour_target_))
-        return BGFX_INVALID_HANDLE;
-    return bgfx::getTexture(colour_target_);
-}
-
 void SeaDepth::Shutdown()
 {
     DestroyReflection();
-    Destroy(colour_target_);
-    Destroy(copy_program_);
-    Destroy(s_scene_);
-    colour_width_ = colour_height_ = 0;
     Destroy(target_);
     Destroy(program_);
     Destroy(s_depth_);
     Destroy(u_capture_);
+    Destroy(cover_program_);
+    Destroy(u_cover_);
     width_ = height_ = 0;
 }
 

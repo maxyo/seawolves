@@ -470,6 +470,7 @@ storm_host_check(sea_ocean_field
             ${src}/libs/sea/src/ocean_waves.cpp ${src}/libs/sea/src/ocean_synthesis.cpp
             ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_driver.cpp ${src}/libs/sea/src/ocean_worker.cpp
             ${src}/libs/sea/src/ocean_foam.cpp ${src}/libs/sea/src/ocean_shore.cpp ${src}/libs/sea/src/sea_patterns.cpp
+            ${src}/libs/sea/src/sea_lid.cpp
     INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/scene_data/include ${util_include}
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings} CATCH2)
 storm_host_check(sea_ship_wake SOURCES check.cpp ${src}/libs/sea/src/ship_wake.cpp ${src}/libs/sea/src/ship_foam_patches.cpp

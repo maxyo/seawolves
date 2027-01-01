@@ -24,26 +24,31 @@ class PostChain
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
     static constexpr uint16_t kMaxViews = 29 + TemporalUpscale::kMaxViews;
 
-    // The sun shafts' sky: a target at the shafts' size for a scene of `width` x `height`, which the caller draws the
+    // The sky alone, small: a target at the shafts' size for a scene of `width` x `height`, which the caller draws the
     // sky into as it draws it into the scene (gamma encoded, the clouds' share in the alpha), and says so
-    // (ShaftSkyDrawn). The next Submit's shafts take a pixel as open sky by how little the world darkened it
-    // (CaptureWorld).
-    struct ShaftSky
+    // (SmallSkyDrawn). The next Submit's shafts take a pixel as open sky by how little the world darkened it
+    // (CaptureWorld); the water look sees it where nothing lies under the sea (effects/sea_underlay.hpp).
+    struct SmallSkyTarget
     {
         bgfx::FrameBufferHandle target = BGFX_INVALID_HANDLE;
-        bgfx::TextureHandle colour = BGFX_INVALID_HANDLE;
         uint16_t width = 0, height = 0;
     };
-    ShaftSky PrepareShaftSky(const Settings &settings, uint16_t width, uint16_t height);
-    void ShaftSkyDrawn()
+    SmallSkyTarget PrepareSmallSky(const Settings &settings, uint16_t width, uint16_t height);
+    void SmallSkyDrawn()
     {
-        shaft_sky_submit_ = submits_ + 1; // drawn while the game draws the frame, Submit comes after it
+        small_sky_submit_ = submits_ + 1; // drawn while the game draws the frame, Submit comes after it
     }
-    // The next Submit has the sky its shafts need.
-    bool HasShaftSky() const
+    // It was drawn for the next Submit.
+    bool HasSmallSky() const
     {
-        return shaft_sky_submit_ == submits_ + 1;
+        return small_sky_submit_ == submits_ + 1 && bgfx::isValid(small_sky_.fb);
     }
+    bgfx::TextureHandle SmallSky() const
+    {
+        return bgfx::getTexture(small_sky_.fb);
+    }
+    // `from` over the whole of `view`, filtered where their sizes differ. False: nothing was submitted.
+    bool Copy(bgfx::ViewId view, bgfx::TextureHandle from);
     // The world as the next Submit's shafts see it: the scene target copied in `view` where the world ends before the
     // chain runs (an interface drawn into the scene first), so that what the interface draws over the sky throws no
     // ray. Without it the shafts read the scene the chain is given. Returns the copy's texture.
@@ -89,8 +94,8 @@ class PostChain
             float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
         };
         std::optional<GameBloom> game_bloom;
-        // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth and the sky of PrepareShaftSky): the
-        // light in view space (D3D's, +z ahead), the world's up, the scene's projection terms and the hour's
+        // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth and the sky of PrepareSmallSky):
+        // the light in view space (D3D's, +z ahead), the world's up, the scene's projection terms and the hour's
         // settings (README «Sun shafts»).
         struct Shafts
         {
@@ -219,9 +224,9 @@ class PostChain
     bgfx::TextureHandle smaa_area_ = BGFX_INVALID_HANDLE; // the reference's precomputed tables (RG8, R8)
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
     Target wobbled_{}; // the wobbled scene when more passes follow
-    // The shafts (Settings::sun_shaft_divisor): the sky alone (PrepareShaftSky), the source with the open share of each
+    // The shafts (Settings::sun_shaft_divisor): the sky alone (PrepareSmallSky), the source with the open share of each
     // texel and the source's shape, the smeared light (R8).
-    Target shaft_sky_{}, shaft_mask_{}, shafts_{};
+    Target small_sky_{}, shaft_mask_{}, shafts_{};
     // The shown share of the source: the grid's column sums (kShaftShareColumns x 1), then the share (1 x 1).
     static constexpr uint16_t kShaftShareColumns = 128;
     Target shaft_columns_{}, shaft_share_{};
@@ -229,7 +234,7 @@ class PostChain
     bool glows_drawn_ = false;                        // this frame's composite lays glows_ over its picture
     Target shaft_world_{};                            // CaptureWorld, the scene's size
     uint32_t shaft_world_submit_ = UINT32_MAX;        // submits_ when CaptureWorld last wrote shaft_world_
-    uint32_t shaft_sky_submit_ = UINT32_MAX;          // the Submit the sky in shaft_sky_ was drawn for
+    uint32_t small_sky_submit_ = UINT32_MAX;          // the Submit the sky in small_sky_ was drawn for
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts, or the glows, of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
     bool reported_depth_ = false, reported_sky_ = false, reported_glow_depth_ = false;

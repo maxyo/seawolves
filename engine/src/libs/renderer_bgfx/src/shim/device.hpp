@@ -24,6 +24,7 @@ namespace storm::effects
 {
 struct FfDraw;
 class Lighting;
+class SceneCopy;
 class Upscales;
 } // namespace storm::effects
 
@@ -601,15 +602,22 @@ struct Device final : Object
                             effects::FfDraw &fx_draw);
     void bind_town_ratio(const TownRatioBind &town, bool ps_port, effects::Lighting &fx_lighting);
     DrawStateBits set_draw_state(const LayoutInfo &layout, D3DPRIMITIVETYPE effective, uint64_t fx_state);
+    // The second pictures of the scene (effects/scene_copy.hpp) the colour draw about to be made is copied into: the
+    // sea's mirror and what lies under the sea.
+    struct SceneCopies
+    {
+        bool mirror = false, underlay = false;
+    };
     // `sway`: the lit draw's u_fxSway (Lighting::bind_sway), which its depth pre-pass copy needs as well.
     bool submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                      const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                     bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway, bool mirrored);
-    // The sea's mirror of the whole scene (effects/scene_mirror.hpp): whether the colour draw about to be made is
-    // copied into it, and the copy, submitted right after the colour draw (`keep`: its bindings stay for another).
-    bool mirror_takes(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
-                      const DrawProgram &program);
-    void submit_mirror(bgfx::ProgramHandle handle, bool keep, bool skinned);
+                     bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway,
+                     SceneCopies scene_copies);
+    // The pictures that take the draw, and its copy in one, submitted right after the colour draw (`keep`: its bindings
+    // stay for another).
+    SceneCopies scene_copies(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
+                             const DrawProgram &program);
+    void submit_scene_copy(const effects::SceneCopy &copy, bgfx::ProgramHandle handle, bool keep);
     // Temporal anti-aliasing (effects/temporal.hpp): the program of a moving draw's velocity copy, invalid when the
     // draw has none, and its submission into the motion vectors' copy view.
     bgfx::ProgramHandle velocity_program(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
@@ -668,9 +676,10 @@ struct Device final : Object
     bool alpha_is_one(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count);
     // The smallest vertex colour alpha (COLOR0, 0..255) of the vertices the draw reaches; -1 when it cannot be read.
     int vertex_alpha(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count);
-    // Object-space bounding sphere of the vertices a draw reaches (stream 0 positions); false when unknown.
+    // Object-space bounding sphere of the vertices a draw reaches (stream 0 positions), and the half sizes of their box
+    // round the same centre; false when unknown.
     bool draw_bounds(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, glm::vec3 &center,
-                     float &radius);
+                     float &radius, glm::vec3 *half = nullptr);
     void skip_draw(const char *reason);
     // sync() of a texture a draw samples; a 3D scene draw's (`scene`) under the in-play realize budget
     // (realize_budget.hpp). False: it has no GPU copy and its making waits for a later frame; the caller leaves the
@@ -814,6 +823,7 @@ struct Device final : Object
     // The current view's clear as last set (new_view, Clear): scene_complete adds discard flags without changing it.
     uint16_t view_clear_set = 0;
     uint32_t view_clear_rgba = 0;
+    uint32_t scene_clear_rgba = 0; // the colour the game last cleared the scene to
     float view_clear_z = 1.0f;
     uint8_t view_clear_stencil = 0;
     TexStore *view_color = nullptr;                        // the current view's colour target

@@ -4,6 +4,7 @@
 #include "ocean_height_field.hpp"
 #include "ocean_shore.hpp"
 #include "scene_shore.hpp"
+#include "sea_lid.hpp"
 #include "sea_surface_gpu.hpp"
 #include "storm/render/sea_surface_check.hpp"
 
@@ -960,6 +961,14 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 {vCamPos.x + flat.x, 0.0f, vCamPos.z + flat.z}, waveSources_, fDeltaTime);
         }
         waves.dt = fDeltaTime;
+        if (storm::render::CurrentEffectsSea().scene_behind)
+        {
+            glm::mat4 projection;
+            rs->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(projection));
+            waves.look = storm::math::normalizeOrZero(glm::vec3(mIView[2]));
+            waves.lid = storm::sea::SeaLid(driver_.Current(), vCamPos, waves.look,
+                                           std::atan(1.0f / projection[0][0]) + storm::render::EffectsSeaFrame::kLidTurn);
+        }
         waves.sources = waveSources_;
         // The caustics under a location's water (that engine draws them only there).
         const storm::scene_data::FftShallowWater *shallows = Shallows();

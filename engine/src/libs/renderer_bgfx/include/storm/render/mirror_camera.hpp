@@ -64,13 +64,12 @@ inline MirrorCamera MirrorOf(const glm::vec3 &camera, const glm::vec3 &forward, 
     return m;
 }
 
-// `projection` with its near plane on the still water at `level` (Lengyel 2005, "Oblique View Frustum Depth Projection
-// and Clipping"): a draw that is not clipped otherwise loses everything under the water. The renderer's conventions:
-// row vectors as stored (glm column-vector product), depth 0..1. The mirrored eye lies under the water.
-inline glm::mat4 WaterNear(const MirrorCamera &m, const glm::mat4 &projection, float level)
+// `projection` with its near plane on `world_plane` (Lengyel 2005, "Oblique View Frustum Depth Projection and
+// Clipping"): a draw that is not clipped otherwise loses everything on the plane's negative side, where the eye of
+// `view` must lie. The renderer's conventions: row vectors as stored (glm column-vector product), depth 0..1.
+inline glm::mat4 ObliqueNear(const glm::mat4 &view, const glm::mat4 &projection, const glm::vec4 &world_plane)
 {
-    // The water in the mirror's view space, the side above it positive.
-    const glm::vec4 plane = glm::vec4(0.0f, 1.0f, 0.0f, -level) * glm::inverse(m.view);
+    const glm::vec4 plane = world_plane * glm::inverse(view); // in the view's space
     // The view-space corner of the far plane opposite the plane, which keeps its depth 1.
     const glm::vec4 corner((std::copysign(1.0f, plane.x) - projection[2][0]) / projection[0][0],
                            (std::copysign(1.0f, plane.y) - projection[2][1]) / projection[1][1], 1.0f,
@@ -80,5 +79,12 @@ inline glm::mat4 WaterNear(const MirrorCamera &m, const glm::mat4 &projection, f
     for (int row = 0; row < 4; ++row)
         oblique[row][2] = depth[row];
     return oblique;
+}
+
+// `projection` with its near plane on the still water at `level`: nothing under the water is drawn. The mirrored eye
+// lies under it.
+inline glm::mat4 WaterNear(const MirrorCamera &m, const glm::mat4 &projection, float level)
+{
+    return ObliqueNear(m.view, projection, glm::vec4(0.0f, 1.0f, 0.0f, -level));
 }
 } // namespace storm::render

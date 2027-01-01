@@ -560,7 +560,7 @@ particles) casts nothing; a blended material that writes depth (sails) casts lik
 (`vs_ff_caster*`, `fs_ff_caster*`, `fs_ff_lamp_caster*`) live there too; none writes its depth, so early depth testing
 stays on.
 
-### Scene mirror (`scene_mirror.hpp`, `Device::mirror_takes`)
+### Scene mirror (`scene_mirror.hpp`, `Device::scene_copies`)
 
 The sea's mirror of the whole scene (`fx::SeaReflections::Full`; the sea's README, "Reflection"). The sea asks for it
 each frame it is drawn (`render::SceneMirror`, with the still level); from the first draw of the picture after that,
@@ -584,6 +584,30 @@ the scene's pass is not cut), and the camera mirrored in the water from the scen
   blended draws such as sails and flags are drawn over what is behind them as in the picture.
 - Cost: the copied draws a second time at a quarter of the pixels; `mirror_draws` and `mirror_skinned` in the frame
   work line count them.
+
+### Under the sea (`sea_underlay.hpp`, `Device::scene_copies`)
+
+What the water look mixes with the water's own colour (`fx_sea_scene_colour`): the scene behind the sea. Read from the
+scene's own target it would cut the scene's render pass at the first sea draw, and a tile GPU would store and load
+every sample of it once more. So it is drawn ahead of the scene, in a side view of the scene's size without
+multisampling, from the scene's draws copied as the mirror's are (`SceneCopy`), and the scene stays one pass on every
+GPU and backend.
+
+- What is cut off: the sea gives each frame a lid (`EffectsSeaFrame::lid`), a plane no water in view rises above. The
+  copies' near plane lies on it, so what stands over the water is not in the way of what lies under it: a hull, a pier,
+  a shore are seen from the waterline down. Only draws whose vertices' box (a skinned one's node) reaches under the lid
+  are copied; of the picture's draws the same are left out as from the mirror.
+- What is behind it: the small sky of the sun shafts (`PostChain::PrepareSmallSky`), drawn for the sea too, else the
+  colour the scene was cleared to.
+- What is hidden: where the nearest surface before the sea (the sea's backdrop) is over the lid, neither water nor
+  anything under it is seen. `SeaDepth::Cover` lays the near plane there first, so a deck over a hull or a street over
+  the town's ground costs no shading.
+- Without a lid (the camera among the waves), when the camera turned or moved away from where it was laid (a cut), or
+  with no view left, the scene's colour is copied from its target as it is at the first sea draw (`fx sea scene`): that
+  frame's scene is cut in two.
+- It is finished at the first sea draw into the scene, as the copy is taken there: what is drawn later lies over the
+  water.
+- Cost: `underlay_draws` in the frame work line; the "scene under the sea off" row of the bench.
 
 ### Town light (`town_light.hpp`, `fx/town_light.hpp`, `fx/sun_relight.hpp`)
 

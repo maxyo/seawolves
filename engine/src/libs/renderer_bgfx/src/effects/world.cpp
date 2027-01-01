@@ -9,6 +9,8 @@
 
 #include <bx/math.h>
 
+#include <glm/gtc/type_ptr.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -69,7 +71,8 @@ std::array<float, 16> BackendProjection(const shim::Device &device, const D3DMAT
 
 render::EffectsSea Host::sea() const
 {
-    return {settings_.sea_cascades, settings_.sea_cascade_size, settings_.sea_reflections};
+    return {settings_.sea_cascades, settings_.sea_cascade_size, settings_.sea_reflections,
+            device_ready_ && settings_.sea_scene_colour};
 }
 
 render::EffectsWorld Host::world() const
@@ -111,29 +114,34 @@ void Host::draw_sky()
     const bgfx::ViewId view = device->effects_view(false);
     const std::array<float, 4> out = device->scene_out();
     sky_.Draw(view, corners, flip_y, out);
-    // The sun shafts compare the finished scene with the sky alone: drawn again into their own small target, ahead of
-    // the scene, so nothing reads the scene while it is drawn. The sky drawn into a reflection is not the scene's.
+    // The sky alone, small, ahead of the scene, so nothing reads the scene while it is drawn: the sun shafts compare
+    // the finished scene with it, the water look sees it under the sea. The sky drawn into a reflection is not the
+    // scene's.
+    if (!device->view_color || device->lane_of(*device->view_color) != shim::ViewSchedule::Lane::Scene)
+        return;
     std::array<float, 16> projection;
     std::memcpy(projection.data(), &p.m[0][0], sizeof(projection));
-    if (!settings_.sun_shafts || !device->view_color ||
-        device->lane_of(*device->view_color) != shim::ViewSchedule::Lane::Scene || !shafts(projection))
+    shafts_shown_ = settings_.sun_shafts && shafts(projection);
+    if (!shafts_shown_ && !(settings_.sea_scene_colour && sea_underlay_.wanted()))
         return;
     const shim::TexStore &color = *device->view_color;
-    const fx::PostChain::ShaftSky sky =
-        post_.PrepareShaftSky(settings_, static_cast<uint16_t>(color.width), static_cast<uint16_t>(color.height));
-    const bgfx::ViewId small = device->side_view("fx shaft sky", sky.colour.idx);
+    const fx::PostChain::SmallSkyTarget sky =
+        post_.PrepareSmallSky(settings_, static_cast<uint16_t>(color.width), static_cast<uint16_t>(color.height));
+    if (!bgfx::isValid(sky.target))
+        return;
+    const bgfx::ViewId small = device->side_view("fx small sky", bgfx::getTexture(sky.target).idx);
     if (small == UINT16_MAX)
         return; // the view budget is spent: side_view said so
     bgfx::setViewFrameBuffer(small, sky.target);
     bgfx::setViewRect(small, 0, 0, sky.width, sky.height);
     bgfx::setViewClear(small, BGFX_CLEAR_COLOR, 0x00000000); // a tile GPU does not load the last frame's
     if (sky_.Draw(small, corners, flip_y, out))
-        post_.ShaftSkyDrawn();
+        post_.SmallSkyDrawn();
 }
 
 bool Host::capture_world(shim::Device &device)
 {
-    if (!post_.HasShaftSky() || !device.rt || !device.view_color ||
+    if (!shafts_shown_ || !post_.HasSmallSky() || !device.rt || !device.view_color ||
         device.lane_of(*device.view_color) != shim::ViewSchedule::Lane::Scene)
         return false;
     shim::TexStore *color = device.rt->store.get();
@@ -244,11 +252,7 @@ void Host::prepare_sea(shim::Device &device)
         if (sea_backdrop_frame_ != frame && sea_backdrop_armed(device))
         {
             // Nothing drew depth before the sea: the backdrop is the cleared depth, as the scene's is.
-            std::array<float, 32> transform{};
-            memcpy(transform.data(), &device.s.view.m[0][0], sizeof(float) * 16);
-            const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
-            std::copy(projection.begin(), projection.end(), transform.begin() + 16);
-            if (open_sea_backdrop_view(device, transform))
+            if (open_sea_backdrop_view(device, sea_backdrop_transform(device)))
                 bgfx::touch(sea_backdrop_view_);
         }
         if (sea_backdrop_frame_ == frame &&
@@ -296,24 +300,20 @@ void Host::prepare_sea(shim::Device &device)
     }
     soft_edges &= depth_ready;
     behind &= depth_ready;
-    // The scene's colour behind the water, copied once a frame at the first sea draw into a target: the scene's view
-    // ends there (a store and a reload of the target on a tile GPU) and the sea goes on in a new view on it.
+    // The scene's colour behind the water: the underlay of this frame, else copied once a frame at the first sea draw
+    // into a target, which ends the scene's view there; the sea then goes on in a new view on it.
     bool scene_colour = false;
     if (depth_ready && settings_.sea_scene_colour && device.rt)
     {
-        device.ensure_view();
-        shim::TexStore *color = device.rt->store.get();
-        if (!sea_scene_held_.holds(frame, device.rt, color))
+        scene_colour = into_scene && sea_underlay_.finish(device, post_, sea_underlay_cover(device));
+        if (!scene_colour)
         {
-            color->sync();
-            const bgfx::ViewId copy = device.effects_target_view("fx sea scene", {}, {color->handle.idx});
-            const bool copied = sea_depth_.CaptureColour(copy, color->handle, static_cast<uint16_t>(color->width),
-                                                         static_cast<uint16_t>(color->height));
-            if (bgfx::isValid(sea_depth_.Colour()))
-                device.schedule.write(copy, sea_depth_.Colour().idx);
-            sea_scene_held_.captured(copied, frame, device.rt, color);
+            device.ensure_view();
+            const shim::TexStore *color = device.rt->store.get();
+            if (!sea_scene_held_.holds(frame, device.rt, color))
+                sea_scene_held_.captured(sea_underlay_.capture(device, post_), frame, device.rt, color);
+            scene_colour = sea_scene_held_.holds(frame, device.rt, color);
         }
-        scene_colour = sea_scene_held_.holds(frame, device.rt, color);
     }
     if (into_scene) // the next frames draw the backdrop (sea_backdrop)
     {
@@ -445,9 +445,9 @@ void Host::prepare_sea(shim::Device &device)
         device.note_read(sea_depth_.Reflection());
     if (scene_colour)
     {
-        bgfx::setTexture(kSeaSceneStage, s_sea_scene_, sea_depth_.Colour(),
+        bgfx::setTexture(kSeaSceneStage, s_sea_scene_, sea_underlay_.copy().colour(),
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
-        device.note_read(sea_depth_.Colour());
+        device.note_read(sea_underlay_.copy().colour());
     }
 }
 
@@ -502,6 +502,8 @@ void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
         }
     }
     sea_frame_set_ = shim::Context::instance().submitted_frames();
+    if (shim::Device::current && sea_backdrop_target(*shim::Device::current))
+        sea_underlay_.request(frame);
     lighting_.set_caustics(frame.caustics, sea_frame_set_);
     lighting_.set_shore_wetness(frame.shore_wetness, sea_frame_set_);
     lighting_.set_characters_wetness(frame.characters_wetness, frame.dt, sea_frame_set_);
@@ -710,6 +712,35 @@ bool Host::sea_backdrop_armed(const shim::Device &device) const
            sea_backdrop_target(device);
 }
 
+std::array<float, 32> Host::sea_backdrop_transform(const shim::Device &device) const
+{
+    std::array<float, 32> transform;
+    memcpy(transform.data(), &device.s.view.m[0][0], sizeof(float) * 16);
+    const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
+    std::copy(projection.begin(), projection.end(), transform.begin() + 16);
+    return transform;
+}
+
+// The backdrop is the nearest surface of every pixel before the scene is drawn: one over the lid hides all that lies
+// under it, water and floor alike, so the underlay needs nothing there.
+SeaUnderlay::Cover Host::sea_underlay_cover(shim::Device &device)
+{
+    return {.open =
+                [this, &device] {
+                    if (!sea_backdrop_armed(device) || !open_sea_backdrop_view(device, sea_backdrop_transform(device)))
+                        return false;
+                    bgfx::touch(sea_backdrop_view_); // cleared also when nothing draws into it
+                    return true;
+                },
+            .lay =
+                [this, &device](bgfx::ViewId view, const glm::vec4 &lid) {
+                    device.schedule.read(view, sea_backdrop_depth_.idx);
+                    const float *const camera = sea_backdrop_transform_.data();
+                    sea_depth_.Cover(view, sea_backdrop_depth_, sea_backdrop_width_, sea_backdrop_height_,
+                                     glm::make_mat4(camera + 16) * glm::make_mat4(camera), lid);
+                }};
+}
+
 bool Host::open_sea_backdrop_view(shim::Device &device, const std::array<float, 32> &transform)
 {
     const uint32_t frame = shim::Context::instance().submitted_frames();
@@ -779,12 +810,8 @@ bool Host::sea_backdrop(shim::Device &device, const shim::LayoutInfo &layout, bo
     sea_backdrop_material_ = caster_material(device, layout);
     if (!sea_backdrop_material_.casts)
         return false;
-    const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
-    std::array<float, 32> transform;
-    memcpy(transform.data(), &device.s.view.m[0][0], sizeof(float) * 16);
-    std::copy(projection.begin(), projection.end(), transform.begin() + 16);
     // No bgfx::touch in a new view: the draw being set up would lose its bindings; the copy that follows draws in it.
-    return open_sea_backdrop_view(device, transform);
+    return open_sea_backdrop_view(device, sea_backdrop_transform(device));
 }
 
 void Host::submit_sea_backdrop(shim::Device &device, bool skinned, uint64_t cull, bool keep)

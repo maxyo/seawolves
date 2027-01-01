@@ -137,9 +137,20 @@ period's shallow colour to its deep one over the last `fft_color_depth_fade` met
 where no floor is mapped. The scene's own depth behind the water stays the opacity's (it also holds hulls and fish):
 where the scene behind lies under the water (its floor, seen from above), all of the clear water's share of it shows,
 not the refraction brightness's, and the water's brightness does not dim it. The scene behind is added to the
-water's own colour in linear light, as the game's colours expect: the renderer copies the scene's colour before the sea
-draws (`fx_sea_scene_colour`, «Высокая»), since a blend of the display-encoded picture brightens the water's colour
+water's own colour in linear light, as the game's colours expect: the water look reads the scene's colour behind it
+(`fx_sea_scene_colour`, «Высокая»), since a blend of the display-encoded picture brightens the water's colour
 wherever it is not black and dims the floor seen through the edge.
+
+### The scene behind the water
+
+The renderer draws it on its own ahead of the scene, cut off over a plane the sea gives it each frame (`SeaLid`,
+`render::EffectsSeaFrame::lid`; the renderer's README, "Under the sea"). No water in view may rise above that plane, or
+it would show a hole, and the lower it lies the less of the land and the ships is drawn twice. The highest a wave can be
+is metres over what the waves in view are, above a camera near the water in a swell, so the plane is fitted: the long
+waves are read on arcs round the eye out to 600 m, the second cascade's too within 30 m, the other cascades' highest and
+a margin for the frame's motion are added, and the plane that passes over all of it and lies lowest 20 m ahead is taken;
+it may rise away from the eye,
+never across the view. An eye among the waves has none.
 
 ## The sea over time (`src/ocean_driver`, `src/ocean_worker`)
 

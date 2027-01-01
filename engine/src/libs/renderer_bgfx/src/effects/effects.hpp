@@ -18,6 +18,7 @@
 #include "effects/shore_wetness.hpp"
 #include "effects/swash_chart.hpp"
 #include "effects/scene_mirror.hpp"
+#include "effects/sea_underlay.hpp"
 #include "effects/ship_wake.hpp"
 #include "effects/temporal.hpp"
 #include "storm/render/effects.hpp"
@@ -149,6 +150,15 @@ class Host
     SceneMirror &scene_mirror()
     {
         return scene_mirror_;
+    }
+    // Whether this frame's scene draws go under the sea too (effects/sea_underlay.hpp), and where.
+    bool sea_underlay_ready(shim::Device &device)
+    {
+        return sea_underlay_.ready(device, post_, sea_underlay_cover(device));
+    }
+    const SeaUnderlay &sea_underlay() const
+    {
+        return sea_underlay_;
     }
     Lighting &lighting()
     {
@@ -377,8 +387,8 @@ class Host
     bgfx::UniformHandle s_sea_depth_ = BGFX_INVALID_HANDLE;
     // The capture of this frame: the target it was taken of and the view the sea continues in after it.
     SeaDepthHeld sea_depth_held_;
-    // The scene's colour behind the sea (fx::SeaDepth::CaptureColour) of this frame, and its sampler; the sea's foam
-    // lace's (render::EffectsSeaFrame::foam_lace).
+    // The scene's colour behind the sea where it is copied in this frame (SeaUnderlay::capture), and its sampler; the
+    // sea's foam lace's (render::EffectsSeaFrame::foam_lace).
     SeaDepthHeld sea_scene_held_;
     bgfx::UniformHandle s_sea_scene_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_lace_ = BGFX_INVALID_HANDLE;
@@ -413,7 +423,10 @@ class Host
     void release_sea_backdrop();
     bool sea_backdrop_target(const shim::Device &device) const;
     bool sea_backdrop_armed(const shim::Device &device) const;
+    // The view and the projection (the backend's) of the device's camera; the backdrop's view for them.
+    std::array<float, 32> sea_backdrop_transform(const shim::Device &device) const;
     bool open_sea_backdrop_view(shim::Device &device, const std::array<float, 32> &transform);
+    SeaUnderlay::Cover sea_underlay_cover(shim::Device &device);
     // The hulls' wakes: the sea's frame (set_sea_frame) and their target.
     void advance_sea_wakes(shim::Device &device);
     void set_sea_wakes_uniforms(shim::Device &device);
@@ -421,6 +434,8 @@ class Host
     SeaHeight sea_height_;
     ShipWake ship_wake_;
     SceneMirror scene_mirror_;
+    SeaUnderlay sea_underlay_;
+    bool shafts_shown_ = false;    // the last sky drawn into the scene has the sun shafts over it
     bool ship_wake_ready_ = false; // this frame's ship wake target is drawn
     std::vector<render::EffectsShipWakeEmitter> ship_wake_emitters_;
     std::vector<render::EffectsShipFoamPatch> ship_foam_patches_;

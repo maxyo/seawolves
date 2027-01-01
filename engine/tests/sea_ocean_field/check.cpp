@@ -6,6 +6,7 @@
 #include "ocean_height_field.hpp"
 #include "ocean_shore.hpp"
 #include "scene_shore.hpp"
+#include "sea_lid.hpp"
 #include "sea_patterns.hpp"
 #include "test_sea.hpp"
 
@@ -769,4 +770,44 @@ TEST_CASE("the shore's ground holds the highest triangle over each texel, none w
     const Shore without(nullptr, nullptr, nullptr, 0.0f, std::nullopt);
     CHECK_FALSE(without.HasGround());
     CHECK_FALSE(without.GroundWithin({2.0, 5.0}, 100.0f, -9.0f, 9.0f));
+}
+
+// The renderer cuts the picture behind the water off at the lid: water over it would show a hole.
+TEST_CASE("no water in view rises over the lid, which lies near the water under a camera over it")
+{
+    for (const float wind : {3.0f, 9.0f, 15.0f})
+    {
+        Field field = Make(Wind(wind), 3, 64);
+        field.Update(20.0);
+        for (const float height : {2.0f, 7.0f, 30.0f})
+            for (const float yaw : {0.0f, 2.1f, -1.3f})
+                for (const float pitch : {0.0f, -0.4f, -1.4f})
+                {
+                    const glm::vec3 eye(31.0f, field.Highest() + field.MeanLevel() + height, -12.0f);
+                    const glm::vec3 look(std::cos(pitch) * std::cos(yaw), std::sin(pitch),
+                                         std::cos(pitch) * std::sin(yaw));
+                    constexpr float kHalfWidth = 0.9f;
+                    const std::optional<glm::vec4> lid = storm::sea::SeaLid(field, eye, look, kHalfWidth);
+                    CAPTURE(wind, height, yaw, pitch);
+                    REQUIRE(lid);
+                    CHECK(glm::length(glm::vec3(*lid)) == Approx(1.0f));
+                    CHECK(glm::dot(*lid, glm::vec4(eye, 1.0f)) < 0.0f);
+                    float over = 0.0f; // the water's greatest height over the lid
+                    for (float r = 1.0f; r < 590.0f; r *= 1.03f)
+                        for (float a = -kHalfWidth; a <= kHalfWidth; a += 0.03f)
+                        {
+                            const float x = eye.x + r * std::cos(yaw + a), z = eye.z + r * std::sin(yaw + a);
+                            const glm::vec3 offset = field.Offset(x, z, field.Layout().size());
+                            const glm::vec3 water(x + offset.x, field.MeanLevel() + offset.y, z + offset.z);
+                            over = std::max(over, -glm::dot(*lid, glm::vec4(water, 1.0f)));
+                        }
+                    CHECK(over <= 0.0f);
+                    // Under it only what stands near the water: at the camera's side no higher than the waves reach.
+                    const float at = (-lid->w - lid->x * eye.x - lid->z * eye.z) / lid->y;
+                    CHECK(at < eye.y);
+                }
+        // A camera among the waves has none.
+        CHECK_FALSE(
+            storm::sea::SeaLid(field, glm::vec3(0.0f, field.MeanLevel() - 1.0f, 0.0f), glm::vec3(1, 0, 0), 0.9f));
+    }
 }

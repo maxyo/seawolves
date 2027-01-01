@@ -98,10 +98,10 @@ void Field::Update(double time)
     }
 }
 
-float Field::Bound(float CascadeSurface::*extreme, float second) const
+float Field::Bound(float CascadeSurface::*extreme, float second, size_t first) const
 {
     float sum = 0.0f;
-    for (size_t c = 0; c < surfaces_.size(); c++)
+    for (size_t c = first; c < surfaces_.size(); c++)
     {
         const bool twice = main_sampling_ && main_sampling_->cascade == c;
         sum += surfaces_[c].*extreme * (twice ? kPrimaryWeight + second : 1.0f);
@@ -117,6 +117,11 @@ float Field::Lowest() const
 float Field::Highest() const
 {
     return MeanLevel() + Bound(&CascadeSurface::highest, kSecondaryWeight);
+}
+
+float Field::HighestFrom(size_t first) const
+{
+    return Bound(&CascadeSurface::highest, kSecondaryWeight, first);
 }
 
 float Field::Across() const

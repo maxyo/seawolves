@@ -389,7 +389,7 @@ On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post ch
 One technique for every game: the rays of the sun or the moon through the gaps in palms and rigging.
 
 - **The sky as drawn.** The sky is drawn a second time, into a target of the shafts' size (`PostChain::
-  PrepareShaftSky`, a view ahead of the scene's: the scene's pass is not cut for it), in the frames whose light is on
+  PrepareSmallSky`, a view ahead of the scene's: the scene's pass is not cut for it), in the frames whose light is on
   the screen. Its colour is the reference for what is still open sky later. Its alpha (`fs_fx_sky`: the share of the
   sky behind the clouds left in the picture, 1 clear, 0 under a solid cloud) is not used.
 - **The source** (`fs_fx_shaft_mask`, the scene's size over `sun_shaft_divisor`): the light's own, not how bright a

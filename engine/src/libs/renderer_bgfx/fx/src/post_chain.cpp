@@ -290,7 +290,7 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     };
     for (Target &target : bloom_)
         release(target);
-    for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_sky_,
+    for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &small_sky_,
                            &shaft_mask_, &shafts_, &shaft_world_, &shaft_columns_, &shaft_share_, &glows_})
         release(*target);
     return released;
@@ -582,7 +582,7 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     if (g.intensity <= 0.0f)
         return false;
     // Without the sky as it was drawn nothing says what covers it.
-    if (shaft_sky_submit_ != submits_ || !bgfx::isValid(shaft_sky_.fb))
+    if (small_sky_submit_ != submits_ || !bgfx::isValid(small_sky_.fb))
     {
         if (render::Once(reported_sky_))
             render::Log().warn("fx: the sun shafts need the sky drawn into their own target, which this frame did not "
@@ -609,7 +609,7 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setUniform(u_shaft_up_, up);
     const bool world = shaft_world_submit_ == submits_ && bgfx::isValid(shaft_world_.fb);
     bgfx::setTexture(0, s_scene_, world ? bgfx::getTexture(shaft_world_.fb) : frame.scene_color, kClampLinear);
-    bgfx::setTexture(1, s_shaft_sky_, bgfx::getTexture(shaft_sky_.fb), kClampLinear);
+    bgfx::setTexture(1, s_shaft_sky_, bgfx::getTexture(small_sky_.fb), kClampLinear);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 
     // The shown share of the source in this frame, from the mask as just drawn: a square grid over the source's box
@@ -653,11 +653,18 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     return true;
 }
 
-PostChain::ShaftSky PostChain::PrepareShaftSky(const Settings &settings, uint16_t width, uint16_t height)
+PostChain::SmallSkyTarget PostChain::PrepareSmallSky(const Settings &settings, uint16_t width, uint16_t height)
 {
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
-    EnsureTarget(shaft_sky_, width / divisor, height / divisor);
-    return {shaft_sky_.fb, bgfx::getTexture(shaft_sky_.fb), shaft_sky_.width, shaft_sky_.height};
+    EnsureTarget(small_sky_, width / divisor, height / divisor);
+    return {small_sky_.fb, small_sky_.width, small_sky_.height};
+}
+
+bool PostChain::Copy(bgfx::ViewId view, bgfx::TextureHandle from)
+{
+    EnsureUniforms();
+    bgfx::setTexture(0, s_scene_, from, kClampLinear);
+    return SubmitScreenTriangle(view, Program(kCopy), kWriteColor);
 }
 
 bgfx::TextureHandle PostChain::CaptureWorld(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,

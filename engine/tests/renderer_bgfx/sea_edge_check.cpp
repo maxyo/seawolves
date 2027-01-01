@@ -20,12 +20,15 @@
 // Clear water (a game's settings that state the light inside the water apart from its colours) over a sandy bed a metre
 // and a half down shows the bed and still reads as water: every near pixel differs from the bare bed, with the shallows
 // a place may have and without them.
-// The whole run again as on a device without D24S8 render targets (no_d24s8.hpp): the backdrop's depth is a copy of
-// the scene's in its format.
+// What lies behind the water, drawn on its own ahead of the scene (effects/sea_underlay.hpp: the sea's frame has a lid)
+// is what a copy of the scene gives (no lid): the same picture, over a bed and with a pile that stands in the water,
+// and on Vulkan the scene is one render pass where the copy cuts it in two. The whole run again as on a device without
+// D24S8 render targets (no_d24s8.hpp): the backdrop's depth is a copy of the scene's in its format.
 #include "device.hpp"
 #include "ports.hpp"
 #include "effects/scene_reveal.hpp"
 #include "check_backend.hpp"
+#include "gpu_passes.hpp"
 #include "no_d24s8.hpp"
 #include "../../shaders/include/port_registers.sh"
 #include "sea_surface_gpu.hpp"
@@ -38,6 +41,7 @@
 #include "storm/render/pipelines.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -100,6 +104,8 @@ struct Water
     bool bed = false;      // sand 1.5 m under the still water
     bool drawn = true;     // the sea itself
     bool shallows = false; // the place's own clearness (fs_port_sea2.sc seaShallows)
+    bool pile = false;     // the post goes down into the bed
+    bool lid = false;      // the sea's frame has a lid just over the still water
 };
 
 class Scene
@@ -170,6 +176,10 @@ class Scene
         check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFFFF00FF, 1.0f, 0), "Clear");
         D3DMATRIX identity{};
         identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
+        render::EffectsSeaFrame sea_frame;
+        sea_frame.look = glm::vec3(0.0f, 0.0f, 1.0f);
+        if (water.lid)
+            sea_frame.lid = glm::vec4(0.0f, -1.0f, 0.0f, -2.9f);
         // D3D left-handed perspective, 90 degrees vertically, near 0.5, far 500.
         D3DMATRIX projection{};
         const float n = 0.5f, f = 500.0f;
@@ -181,6 +191,8 @@ class Scene
         d_.SetTransform(D3DTS_WORLD, &identity);
         d_.SetTransform(D3DTS_VIEW, &identity);
         d_.SetTransform(D3DTS_PROJECTION, &projection);
+        render::SetEffectsCameraView(glm::mat4(1.0f), glm::vec3(0.0f));
+        render::SetEffectsSeaFrame(sea_frame);
         d_.SetRenderState(D3DRS_ZENABLE, TRUE);
         d_.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
         d_.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -191,8 +203,9 @@ class Scene
         d_.SetTexture(0, nullptr);
         // A post 6 m ahead, 0.6 m wide, from 0.5 m above the water up out of the picture: thin dark edges over the sea.
         const uint32_t grey = 0xFF404040;
-        const PostVertex post[6] = {{-0.3f, -2.5f, 6}, {0.3f, -2.5f, 6}, {-0.3f, 20, 6},
-                                    {-0.3f, 20, 6},    {0.3f, -2.5f, 6}, {0.3f, 20, 6}};
+        const float foot = water.pile ? -4.5f : -2.5f;
+        const PostVertex post[6] = {{-0.3f, foot, 6}, {0.3f, foot, 6}, {-0.3f, 20, 6},
+                                    {-0.3f, 20, 6},   {0.3f, foot, 6}, {0.3f, 20, 6}};
         PostVertex coloured[6];
         for (int i = 0; i < 6; ++i)
             coloured[i] = {post[i].x, post[i].y, post[i].z, grey};
@@ -474,6 +487,50 @@ bool shows_over_bed(Scene &scene)
     return ok;
 }
 
+bool behind_the_water(Scene &scene)
+{
+    bool ok = true;
+    for (const bool pile : {false, true})
+    {
+        std::array<Picture, 2> pictures;
+        for (const bool lid : {false, true})
+        {
+            scene.water = {.bed = true, .pile = pile, .lid = lid};
+            pictures[lid] = settled(scene, {{"fx_sea_scene_colour", 1}});
+            const uint64_t drawn = scene.scene_work().underlay_draws;
+            std::printf("     %s, %s: %llu draws behind the water\n", pile ? "a pile in the water" : "a bed",
+                        lid ? "a lid" : "no lid", static_cast<unsigned long long>(drawn));
+            // The bed, and the pile when it reaches the water; nothing that stands over it.
+            ok &= expect(drawn == (lid ? 1u + pile : 0u), "the draws that reach under the lid go behind the water");
+            if (bgfx::getRendererType() == bgfx::RendererType::Vulkan)
+            {
+                const std::vector<bgfx::VkPassTraffic> passes = traffic([&] { scene.render(false, false); });
+                const auto place = [&](const char *name) {
+                    return std::find_if(passes.begin(), passes.end(), [&](const bgfx::VkPassTraffic &pass) {
+                        return std::strcmp(pass.name, name) == 0;
+                    });
+                };
+                // The underlay leaves out what the backdrop hides: this frame's, not the last one's.
+                if (lid)
+                    ok &= expect(place("fx sea backdrop") < place("fx sea underlay"), "  after this frame's backdrop");
+                const auto scene_passes =
+                    std::count_if(passes.begin(), passes.end(),
+                                  [](const bgfx::VkPassTraffic &pass) { return shim::PassTraffic::IsScene(pass); });
+                ok &= expect(has_pass(passes, lid ? "fx sea underlay" : "fx sea scene"), "  in the pass meant for it");
+                ok &= expect(scene_passes == (lid ? 1 : 2),
+                             lid ? "  the scene is one render pass" : "  the copy cuts the scene in two");
+            }
+        }
+        uint32_t worst = 0;
+        const uint32_t differing = differing_pixels(pictures[0], pictures[1], worst);
+        std::printf("     drawn on its own / copied from the scene: %u pixels differ by more than 2 (worst %u)\n",
+                    differing, worst);
+        ok &= expect(differing == 0, "what lies behind the water is the scene's picture");
+    }
+    scene.water = {};
+    return ok;
+}
+
 } // namespace
 
 int main()
@@ -533,6 +590,7 @@ int main()
                 expect(gpu_differing == 0, "the sea displaced on the GPU draws the CPU's sea behind the depth capture");
             ok &= covered_frames(scene, gpu);
             ok &= shows_over_bed(scene);
+            ok &= behind_the_water(scene);
         }
         device->Release();
     }

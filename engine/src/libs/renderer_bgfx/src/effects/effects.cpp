@@ -313,6 +313,7 @@ void Host::shutdown()
             *uniform = BGFX_INVALID_HANDLE;
         }
     scene_mirror_.shutdown();
+    sea_underlay_.shutdown();
     if (bgfx::isValid(sea_no_mirror_))
     {
         bgfx::destroy(sea_no_mirror_);
@@ -756,7 +757,9 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.sun_glare = sun_glare_;
         frame.sun_ghosts = sun_ghosts_;
     }
-    if (weather && settings_.sun_shafts)
+    // A light that came into view after the sky was drawn (Host::draw_sky) has its shafts from the next frame on: they
+    // begin at nothing at the picture's edge.
+    if (weather && settings_.sun_shafts && post_.HasSmallSky())
         frame.shafts = shafts(targets.projection);
     // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
     if (env_.grade)
