@@ -5,6 +5,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -44,7 +45,7 @@ struct Limits
     uint64_t streamBytes = 4ull * 1024 * 1024;
     // Metadata-only entries (streams) are tiny; this only bounds the map.
     unsigned maxEntries = 2048;
-    // Decode new samples on a worker thread instead of inside play().
+    // Open and decode new files on a worker thread instead of inside play().
     // -1: on for a real device, off for the offline (test/PCM pump) mixer.
     int asyncDecode = -1;
 };
@@ -83,9 +84,14 @@ class PcmStream
     ma_sound sound{};
     std::atomic<uint64_t> consumed{0};
 };
+// Writes a file that play() names and that does not exist yet; runs on the worker. Throws when it cannot.
+using Make = std::function<void()>;
 // Game-thread owned. The only other threads touching miniaudio are its mixer,
-// its resource-manager job thread and this class's decoder thread, which only
+// its resource-manager job thread and this class's worker, which only
 // calls the thread-safe resource manager and never creates sounds or nodes.
+// Nothing of the game's file system is waited for on the game thread: a file is
+// made, read, decoded, opened as a stream and closed on the worker, and a voice
+// stands at its start until then.
 // 0 means all; slots 1 and 2 retain the game's fixed music IDs.
 class Mixer
 {
@@ -100,29 +106,52 @@ class Mixer
             Failed
         };
         std::string path;
+        // From here on the worker's while the state is Pending.
         ma_uint64 frames = 0;
         unsigned rate = 0, channels = 0;
         bool streamed = false;  // physical voices stream instead of sharing decoded PCM
+        std::string failure;    // why the state is Failed
         bool accounted = false; // decoded PCM is pinned in the resource manager and counted in cachedBytes()
         uint64_t bytes = 0;     // decoded size when not streamed
         uint64_t lastUse = 0;
         std::atomic<int> state{Ready};
+    };
+    // A streamed voice's own reading of its file, from frame `from`: opening one waits for miniaudio's job thread to
+    // read the file and decode its first two seconds, closing one for that thread to let go of it.
+    struct Stream
+    {
+        enum State : int
+        {
+            Opening,
+            Open,
+            Failed
+        };
+        ma_uint64 from = 0;
+        ma_resource_manager_data_source source{};
+        std::atomic<int> state{Opening};
+        Stream() = default;
+        ~Stream();
+        Stream(const Stream &) = delete;
+        Stream &operator=(const Stream &) = delete;
     };
     struct Voice
     {
         uint32_t id = 0;
         uint64_t order = 0, physicalAtFrame = 0;
         std::shared_ptr<Resource> resource;
+        std::shared_ptr<Stream> stream; // of a streamed voice chosen to sound
         std::unique_ptr<Sound> physical;
         Play parameters;
         double cursor = 0;
         float envelope = 1, fadeStart = 1, fadeTarget = 1;
         uint64_t fadeBegin = 0, fadeFrames = 0;
         bool stopped = false, stopAfterFade = false;
+        bool ranked = false; // rebalance() has seen it with its resource ready: its clock runs
     };
     explicit Mixer(bool offline = false, unsigned budget = 64, Limits limits = {});
     ~Mixer();
-    uint32_t play(const std::string &, const Play &);
+    // `make`: writes the file first if it does not exist; without it a missing file throws MissingFile.
+    uint32_t play(const std::string &, const Play &, const Make &make = {});
     // A PCM input for decoded media (video soundtracks); started immediately.
     std::unique_ptr<PcmStream> stream(unsigned capacityFrames = 48000);
     void stop(uint32_t, float fade = 0);
@@ -170,12 +199,17 @@ class Mixer
     {
         return unsigned(cache.size());
     }
+    // Files of play() the worker has not finished with.
     unsigned pendingDecodes() const
     {
         return unsigned(decoding.size());
     }
-    // Paths whose background decode failed since the last call; their voices have ended.
-    std::vector<std::string> takeFailures();
+    // Files the worker could not make, read or open since the last call; their voices have ended.
+    struct Failure
+    {
+        std::string path, reason;
+    };
+    std::vector<Failure> takeFailures();
 
   private:
     Backend backend;
@@ -195,14 +229,19 @@ class Mixer
     bool asyncDecode = false;
     uint64_t cacheBytes = 0, useClock = 0;
     std::vector<std::shared_ptr<Resource>> decoding; // queued or being decoded; game thread only
-    std::vector<std::string> failures;
-    std::thread decoder;
-    std::mutex decodeMutex;
-    std::condition_variable decodeWake;
-    std::deque<std::shared_ptr<Resource>> decodeQueue; // guarded by decodeMutex
-    bool decodeQuit = false;                           // guarded by decodeMutex
-    std::shared_ptr<Resource> load(const std::string &, bool);
-    void decodeLoop();
+    std::vector<Failure> failures;
+    std::thread worker;
+    std::mutex workMutex;
+    std::condition_variable workWake;
+    std::deque<std::function<void()>> work; // guarded by workMutex
+    bool workQuit = false;                  // guarded by workMutex
+    std::shared_ptr<Resource> load(const std::string &, bool, const Make &);
+    void prepare(Resource &, bool stream, const Make &);
+    void account(Resource &);
+    void workLoop();
+    void post(std::function<void()> job, bool first = false);
+    void open(Voice &);
+    void silence(Voice &);
     void collectDecodes();
     void evict(uint64_t targetBytes);
     void release(Resource &);

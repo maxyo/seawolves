@@ -32,6 +32,7 @@ class SoundService : public VSoundService
     std::unique_ptr<MixerVoices> eventVoices;
     std::unique_ptr<storm::sound::SoundEvents> events;
     std::vector<std::filesystem::path> bankFiles;
+    std::vector<std::filesystem::path> bankFolders; // of each bank's samples under the cache root
     // Where each bank sample lies in its bank file ([bank][image][sample]), read at start; a sample is read and
     // converted into the cache when it first plays.
     struct BankSample
@@ -40,10 +41,9 @@ class SoundService : public VSoundService
         uint64_t offset = 0, size = 0;
     };
     std::vector<std::vector<std::vector<BankSample>>> bankSamples;
-    double slowestConversion = 0;
     std::chrono::steady_clock::time_point lastEventUpdate{};
     void LoadSoundBanks();
-    std::string BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform);
+    storm::sound::SoundEvents::Sample BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform);
     // Files reported missing once; later plays of them are not retried.
     std::unordered_set<std::string> missingFiles;
   public:

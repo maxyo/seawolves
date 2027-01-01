@@ -152,7 +152,9 @@ void SoundEvents::start(Instance &inst, size_t placement, storm_audio::Vec3 list
     VoiceRequest request;
     try
     {
-        request.file = sampleFile_(inst.event.bank, sound.waveform);
+        Sample sample = sampleFile_(inst.event.bank, sound.waveform);
+        request.file = std::move(sample.file);
+        request.make = std::move(sample.make);
     }
     catch (const std::exception &e)
     {

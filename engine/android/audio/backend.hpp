@@ -120,6 +120,12 @@ class Sound
                                           (spatial ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION),
                                       group, nullptr, &sound));
     }
+    // Over a source opened already, which outlives the sound.
+    Sound(Backend &b, ma_data_source *source, bool spatial, ma_sound_group *group)
+    {
+        check(ma_sound_init_from_data_source(&b.engine, source, spatial ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION, group,
+                                             &sound));
+    }
     ~Sound()
     {
         ma_sound_uninit(&sound);

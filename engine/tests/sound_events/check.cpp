@@ -122,9 +122,9 @@ std::vector<StringEntry> names()
     return {{"event:/Test/Shot", g(1)}, {"bus:/SFX", g(99)}};
 }
 
-std::string file(size_t bank, const BankWaveform &w)
+SoundEvents::Sample file(size_t bank, const BankWaveform &w)
 {
-    return std::to_string(bank) + ":" + std::to_string(w.image) + ":" + std::to_string(w.sample);
+    return {std::to_string(bank) + ":" + std::to_string(w.image) + ":" + std::to_string(w.sample), {}};
 }
 
 float db(float gain)

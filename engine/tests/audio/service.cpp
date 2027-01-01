@@ -1,4 +1,6 @@
 #include "service_backend.hpp"
+#include <atomic>
+#include <filesystem>
 #include <iostream>
 #include <cmath>
 #include <chrono>
@@ -343,10 +345,83 @@ try
         double full = render(bg, 2400);
         require(ducked > 0 && ducked < full * .5, "ducking attenuates the master group");
     }
+    { // A stream is opened by the worker: play() returns before, the voice stands at its place and sounds from there.
+        Limits async;
+        async.asyncDecode = 1;
+        async.streamBytes = 100000;
+        Mixer bg(true, 8, async);
+        const auto sounds = [&](uint32_t id) {
+            while (bg.playing(id) && !bg.find(id)->physical)
+            {
+                require(bg.find(id)->cursor < 1 || bg.find(id)->stream, "the cursor waits for the stream");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                render(bg, 480); // the mixer's clock runs meanwhile
+            }
+            require(bg.playing(id), "the stream opens");
+        };
+        Play fx;
+        const auto id = bg.play(dir + "/tone.wav", fx);
+        require(bg.playing(id) && !bg.find(id)->physical, "play() does not wait for the file");
+        sounds(id);
+        require(bg.find(id)->resource->streamed && bg.find(id)->cursor <= 480, "a streamed sample starts at its start");
+        bg.stop(id);
+        // Its file known by now, the stream alone is waited for.
+        const auto again = bg.play(dir + "/tone.wav", fx);
+        require(bg.playing(again) && !bg.find(again)->physical, "play() does not wait for the stream of a known file");
+        sounds(again);
+        Play music;
+        music.stream = true;
+        music.start = 0.5f;
+        const auto track = bg.play(dir + "/tone.ogg", music);
+        require(bg.playing(track) && !bg.find(track)->physical, "play() does not wait for the music");
+        sounds(track);
+        require(std::abs(bg.positionSeconds(track) - 0.5f) <= 0.01f, "music starts where it is asked to");
+        // Dropped before it opens, and destroyed while it does.
+        bg.stop(bg.play(dir + "/tone.wav", fx));
+        bg.play(dir + "/tone.mp3", music);
+        require(bg.takeFailures().empty(), "no failures");
+    }
+    { // A file play() names is made by the worker; one it cannot make ends the voice and says why.
+        Limits async;
+        async.asyncDecode = 1;
+        Mixer bg(true, 8, async);
+        std::atomic<bool> released{false};
+        const auto caller = std::this_thread::get_id();
+        std::atomic<bool> elsewhere{false};
+        const std::string made = dir + "/made.wav";
+        std::filesystem::remove(made);
+        const auto id = bg.play(made, Play{}, [&] {
+            elsewhere = std::this_thread::get_id() != caller;
+            while (!released)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            std::filesystem::copy_file(dir + "/tone.wav", made);
+        });
+        bg.update();
+        require(bg.playing(id) && bg.pendingDecodes() == 1, "play() does not wait for the file to be made");
+        released = true;
+        while (bg.pendingDecodes())
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            bg.update();
+        }
+        require(elsewhere && bg.playing(id) && render(bg, 2400) > 0, "the made file plays");
+        const auto broken = bg.play(dir + "/never.wav", Play{}, [] { throw std::runtime_error("no such sample"); });
+        while (bg.pendingDecodes())
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            bg.update();
+        }
+        const auto failures = bg.takeFailures();
+        require(!bg.playing(broken) && failures.size() == 1 && failures[0].reason == "no such sample",
+                "a file that cannot be made is reported");
+        std::filesystem::remove(made);
+    }
     for (int i = 0; i < 50; ++i)
     { // Destroy with decodes queued or running.
         Limits async;
         async.asyncDecode = 1;
+        if (i % 3)
+            async.streamBytes = 100000;
         Mixer racing(true, 4, async);
         Play fx;
         for (const char *f : {"tone.wav", "tone.mp3", "tone.ogg", "tone441.wav"})

@@ -2,8 +2,10 @@
 #include <algorithm>
 #include <cmath>
 #include <chrono>
+#include <filesystem>
 #include <thread>
 #include <limits>
+#include <utility>
 namespace storm_audio
 {
 namespace
@@ -122,7 +124,7 @@ Mixer::Mixer(bool off, unsigned limit, Limits policy)
     {
         try
         {
-            decoder = std::thread([this] { decodeLoop(); });
+            worker = std::thread([this] { workLoop(); });
         }
         catch (...)
         {
@@ -133,42 +135,82 @@ Mixer::Mixer(bool off, unsigned limit, Limits policy)
 }
 Mixer::~Mixer()
 {
-    if (decoder.joinable())
+    if (worker.joinable())
     {
         {
-            std::lock_guard<std::mutex> lock(decodeMutex);
-            decodeQuit = true;
+            std::lock_guard<std::mutex> lock(workMutex);
+            workQuit = true;
         }
-        decodeWake.notify_all();
-        decoder.join();
+        workWake.notify_all();
+        worker.join();
+        work.clear();
     }
     for (auto &voice : voices)
-        voice.reset();
+        if (voice)
+        {
+            silence(*voice);
+            voice.reset();
+        }
     for (auto &entry : cache)
         release(*entry.second);
     cache.clear();
     ma_sound_group_uninit(&master);
 }
-// Worker: fully decode one file at a time into the resource manager. The game
-// thread does not create a sound for the file until state leaves Pending, so
-// nobody observes the half-decoded buffer.
-void Mixer::decodeLoop()
+Mixer::Stream::~Stream()
 {
-    auto *manager = ma_engine_get_resource_manager(&backend.engine);
+    if (state.load(std::memory_order_acquire) == Open)
+        ma_resource_manager_data_source_uninit(&source);
+}
+// Worker: one job at a time, each destroyed here with what it holds.
+void Mixer::workLoop()
+{
     for (;;)
     {
-        std::shared_ptr<Resource> r;
+        std::function<void()> job;
         {
-            std::unique_lock<std::mutex> lock(decodeMutex);
-            decodeWake.wait(lock, [this] { return decodeQuit || !decodeQueue.empty(); });
-            if (decodeQuit)
+            std::unique_lock<std::mutex> lock(workMutex);
+            workWake.wait(lock, [this] { return workQuit || !work.empty(); });
+            if (workQuit)
                 return;
-            r = std::move(decodeQueue.front());
-            decodeQueue.pop_front();
+            job = std::move(work.front());
+            work.pop_front();
         }
-        auto result = ma_resource_manager_register_file(manager, r->path.c_str(), decodeFlags);
-        r->state.store(result == MA_SUCCESS ? Resource::Ready : Resource::Failed, std::memory_order_release);
+        job();
     }
+}
+// The job on the worker, at once without one.
+void Mixer::post(std::function<void()> job, bool first)
+{
+    if (!worker.joinable())
+        return job();
+    {
+        std::lock_guard<std::mutex> lock(workMutex);
+        first ? work.push_front(std::move(job)) : work.push_back(std::move(job));
+    }
+    workWake.notify_one();
+}
+// A stream goes ahead of the samples waiting to be decoded: its voice sounds as soon as it is open.
+void Mixer::open(Voice &v)
+{
+    v.stream = std::make_shared<Stream>();
+    v.stream->from = ma_uint64(v.cursor);
+    post(
+        [stream = v.stream, path = v.resource->path, manager = ma_engine_get_resource_manager(&backend.engine)] {
+            auto config = ma_resource_manager_data_source_config_init();
+            config.pFilePath = path.c_str();
+            config.initialSeekPointInPCMFrames = stream->from;
+            config.flags = MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_STREAM | MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_WAIT_INIT;
+            const ma_result r = ma_resource_manager_data_source_init_ex(manager, &config, &stream->source);
+            stream->state.store(r == MA_SUCCESS ? Stream::Open : Stream::Failed, std::memory_order_release);
+        },
+        true);
+}
+// The voice no longer sounds; its stream closes on the worker, after the job that opens it.
+void Mixer::silence(Voice &v)
+{
+    v.physical.reset();
+    if (v.stream)
+        post([stream = std::move(v.stream)] {});
 }
 // Game thread: account finished decodes, drop failed ones.
 void Mixer::collectDecodes()
@@ -183,13 +225,10 @@ void Mixer::collectDecodes()
             continue;
         }
         if (state == Resource::Ready)
-        {
-            r->accounted = true;
-            cacheBytes += r->bytes;
-        }
+            account(*r);
         else
         {
-            failures.push_back(r->path);
+            failures.push_back({r->path, r->failure});
             // Forget the entry so a later play() retries (and reports) the file.
             for (auto it = cache.begin(); it != cache.end(); ++it)
                 if (it->second == r)
@@ -240,7 +279,7 @@ uint64_t Mixer::trim(uint64_t targetBytes)
     evict(targetBytes);
     return before - cacheBytes;
 }
-std::vector<std::string> Mixer::takeFailures()
+std::vector<Mixer::Failure> Mixer::takeFailures()
 {
     auto result = std::move(failures);
     failures.clear();
@@ -251,7 +290,50 @@ void Mixer::duck(float gain)
     // Group volume is separate from the fade envelope used by active().
     ma_sound_group_set_volume(&master, std::clamp(nonnegative(gain), 0.0f, 1.0f));
 }
-std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool stream)
+// What the mixer needs of a file before a voice of it sounds: on the worker, inside play() without one.
+void Mixer::prepare(Resource &r, bool stream, const Make &make)
+{
+    if (make && !std::filesystem::exists(r.path))
+        make();
+    // Header-only probe: fails here for missing or unsupported files. The built-in decoders try the file first, then
+    // FFmpeg (the same backend the resource manager has).
+    ma_decoder decoder{};
+    FfmpegRefusal refusal;
+    ma_decoding_backend_vtable *custom[] = {ffmpegDecodingBackend()};
+    auto config = ma_decoder_config_init(ma_format_f32, 0, 48000);
+    config.ppCustomBackendVTables = custom;
+    config.customBackendCount = 1;
+    config.pCustomBackendUserData = &refusal;
+    const ma_result opened = ma_decoder_init_file(r.path.c_str(), &config, &decoder);
+    if (opened == MA_DOES_NOT_EXIST)
+        throw MissingFile(ma_result_description(opened));
+    if (opened != MA_SUCCESS && !refusal.reason.empty())
+        throw std::runtime_error("no decoder opens the file (miniaudio: " + std::string(ma_result_description(opened)) +
+                                 "; " + refusal.reason + ")");
+    check(opened);
+    r.rate = decoder.outputSampleRate;
+    r.channels = decoder.outputChannels;
+    // A file opened by path decodes Vorbis in stb's pull mode, which knows the length.
+    const ma_result length = ma_decoder_get_length_in_pcm_frames(&decoder, &r.frames);
+    ma_decoder_uninit(&decoder);
+    if (length != MA_SUCCESS || !r.frames || !r.rate)
+        throw std::runtime_error("audio resource has no seekable duration: " + r.path);
+    r.bytes = r.frames * std::max(1u, r.channels) * sizeof(float);
+    r.streamed = stream || r.bytes > limits.streamBytes;
+    if (r.streamed)
+        r.bytes = 0;
+    else
+        check(ma_resource_manager_register_file(ma_engine_get_resource_manager(&backend.engine), r.path.c_str(),
+                                                decodeFlags));
+}
+void Mixer::account(Resource &r)
+{
+    if (r.streamed)
+        return;
+    r.accounted = true;
+    cacheBytes += r.bytes;
+}
+std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool stream, const Make &make)
 {
     auto key = path + (stream ? "\nstream" : "\nsample");
     auto it = cache.find(key);
@@ -263,49 +345,30 @@ std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool strea
     auto r = std::make_shared<Resource>();
     r->path = path;
     r->lastUse = ++useClock;
-    // Header-only probe: fails here, synchronously, for missing or unsupported files. The built-in decoders try the
-    // file first, then FFmpeg (the same backend the resource manager has).
-    ma_decoder decoder{};
-    FfmpegRefusal refusal;
-    ma_decoding_backend_vtable *custom[] = {ffmpegDecodingBackend()};
-    auto config = ma_decoder_config_init(ma_format_f32, 0, 48000);
-    config.ppCustomBackendVTables = custom;
-    config.customBackendCount = 1;
-    config.pCustomBackendUserData = &refusal;
-    const ma_result opened = ma_decoder_init_file(path.c_str(), &config, &decoder);
-    if (opened == MA_DOES_NOT_EXIST)
-        throw MissingFile(ma_result_description(opened));
-    if (opened != MA_SUCCESS && !refusal.reason.empty())
-        throw std::runtime_error("no decoder opens the file (miniaudio: " + std::string(ma_result_description(opened)) +
-                                 "; " + refusal.reason + ")");
-    check(opened);
-    r->rate = decoder.outputSampleRate;
-    r->channels = decoder.outputChannels;
-    // A file opened by path decodes Vorbis in stb's pull mode, which knows the length.
-    const ma_result length = ma_decoder_get_length_in_pcm_frames(&decoder, &r->frames);
-    ma_decoder_uninit(&decoder);
-    if (length != MA_SUCCESS || !r->frames || !r->rate)
-        throw std::runtime_error("audio resource has no seekable duration: " + path);
-    r->bytes = r->frames * std::max(1u, r->channels) * sizeof(float);
-    r->streamed = stream || r->bytes > limits.streamBytes;
-    if (r->streamed)
-        r->bytes = 0;
-    else if (asyncDecode)
+    std::error_code ec;
+    if (!make && !std::filesystem::exists(path, ec))
+        throw MissingFile(ma_result_description(MA_DOES_NOT_EXIST));
+    if (asyncDecode)
     {
         r->state.store(Resource::Pending, std::memory_order_release);
         decoding.push_back(r);
-        {
-            std::lock_guard<std::mutex> lock(decodeMutex);
-            decodeQueue.push_back(r);
-        }
-        decodeWake.notify_one();
+        post([this, r, stream, make] {
+            try
+            {
+                prepare(*r, stream, make);
+                r->state.store(Resource::Ready, std::memory_order_release);
+            }
+            catch (const std::exception &e)
+            {
+                r->failure = e.what();
+                r->state.store(Resource::Failed, std::memory_order_release);
+            }
+        });
     }
     else
     {
-        check(ma_resource_manager_register_file(ma_engine_get_resource_manager(&backend.engine), path.c_str(),
-                                                decodeFlags));
-        r->accounted = true;
-        cacheBytes += r->bytes;
+        prepare(*r, stream, make);
+        account(*r);
     }
     cache.emplace(key, r);
     evict(limits.cacheBytes);
@@ -330,7 +393,7 @@ bool Mixer::playing(uint32_t id) const
 float Mixer::positionSeconds(uint32_t id) const
 {
     auto v = find(id);
-    return v ? float(v->cursor / v->resource->rate) : 0;
+    return v && v->ranked ? float(v->cursor / v->resource->rate) : 0;
 }
 void Mixer::fade(Voice &v, float target, float duration, bool stopAfter)
 {
@@ -346,10 +409,10 @@ void Mixer::fade(Voice &v, float target, float duration, bool stopAfter)
             v.stopped = true;
     }
 }
-uint32_t Mixer::play(const std::string &path, const Play &input)
+uint32_t Mixer::play(const std::string &path, const Play &input, const Make &make)
 {
     update(false);
-    auto resource = load(path, input.stream); // Fail before replacing an existing music slot.
+    auto resource = load(path, input.stream, make); // A missing file fails before replacing an existing music slot.
     unsigned index = capacity;
     if (input.stream)
         index = nextMusic;
@@ -375,8 +438,8 @@ uint32_t Mixer::play(const std::string &path, const Play &input)
     {
         v->id = index + 1;
         v->parameters.priority = 0;
-        v->cursor = input.start < 0 ? musicPosition[path]
-                                    : std::fmod(double(input.start) * resource->rate, double(resource->frames));
+        if (input.start < 0)
+            v->cursor = musicPosition[path];
     }
     else
     {
@@ -416,8 +479,9 @@ void Mixer::finish(unsigned i)
     if (!voices[i])
         return;
     auto &v = *voices[i];
-    if (v.parameters.stream)
+    if (v.parameters.stream && v.ranked)
         musicPosition[v.resource->path] = std::fmod(v.cursor, double(v.resource->frames));
+    silence(v);
     voices[i].reset();
     ended.push_back(i);
 }
@@ -461,7 +525,11 @@ void Mixer::rebalance()
     for (auto &v : voices)
         if (v && !v->stopped && !v->parameters.paused && v->parameters.pitch > 0 &&
             v->resource->state.load(std::memory_order_acquire) == Resource::Ready)
+        {
+            if (!std::exchange(v->ranked, true) && v->parameters.stream && v->parameters.start >= 0)
+                v->cursor = std::fmod(double(v->parameters.start) * v->resource->rate, double(v->resource->frames));
             eligible.push_back(v.get());
+        }
     std::sort(eligible.begin(), eligible.end(), [&](const Voice *a, const Voice *b) {
         if (a->parameters.priority != b->parameters.priority)
             return a->parameters.priority < b->parameters.priority;
@@ -473,21 +541,32 @@ void Mixer::rebalance()
     if (eligible.size() > budget)
         eligible.resize(budget);
     for (auto &v : voices)
-        if (v && v->physical && std::find(eligible.begin(), eligible.end(), v.get()) == eligible.end())
+        if (v && (v->physical || v->stream) && std::find(eligible.begin(), eligible.end(), v.get()) == eligible.end())
         {
-            if (ma_engine_get_time_in_pcm_frames(&backend.engine) > v->physicalAtFrame)
+            if (v->physical && ma_engine_get_time_in_pcm_frames(&backend.engine) > v->physicalAtFrame)
                 v->cursor = v->physical->cursor();
             if (v->parameters.loop)
                 v->cursor = std::fmod(v->cursor, double(v->resource->frames));
-            v->physical.reset();
+            silence(*v);
         }
     for (auto *v : eligible)
     {
         if (!v->physical)
         {
-            v->physical = std::make_unique<Sound>(backend, v->resource->path.c_str(), v->resource->streamed,
-                                                  v->parameters.spatial, &master);
-            v->physical->seek(uint64_t(v->cursor));
+            if (v->resource->streamed)
+            {
+                if (!v->stream)
+                    open(*v);
+                if (v->stream->state.load(std::memory_order_acquire) != Stream::Open)
+                    continue; // still opening, or failed: update() ends the voice
+                v->physical = std::make_unique<Sound>(backend, &v->stream->source, v->parameters.spatial, &master);
+            }
+            else
+            {
+                v->physical =
+                    std::make_unique<Sound>(backend, v->resource->path.c_str(), false, v->parameters.spatial, &master);
+                v->physical->seek(uint64_t(v->cursor));
+            }
             v->physicalAtFrame = ma_engine_get_time_in_pcm_frames(&backend.engine);
         }
         apply(*v);
@@ -510,9 +589,16 @@ void Mixer::update(bool rebalanceVoices)
             finish(i);
             continue;
         }
-        if (state == Resource::Pending)
+        const bool opening = v.stream && !v.physical; // until rebalance() finds the stream open
+        if (opening && v.stream->state.load(std::memory_order_acquire) == Stream::Failed)
         {
-            // Still decoding: hold the cursor at the start so the sound is delayed, not clipped.
+            failures.push_back({v.resource->path, "the stream does not open"});
+            finish(i);
+            continue;
+        }
+        if (state == Resource::Pending || !v.ranked || opening)
+        {
+            // Still decoding, or opening: hold the cursor at the start so the sound is delayed, not clipped.
             // Fades are restarted so a fade-in is heard in full once playback begins.
             // A voice stopped before it ever played simply ends.
             if (v.stopped || v.stopAfterFade)

@@ -1,9 +1,11 @@
 #include "sound_service.h"
 #include "core.h"
+#include "platform/frame_work.hpp"
 #include "storm_glm.h"
 #include "v_file_service.h"
 #include "fs.h"
 #include "file_read.hpp"
+#include <atomic>
 #include <format>
 #include <fstream>
 #include <thread>
@@ -28,9 +30,10 @@ class SoundService::MixerVoices final : public storm::sound::VoiceSink
         p.minDistance = r.minDistance;
         p.maxDistance = r.maxDistance;
         p.position = r.position;
+        const storm::platform::frame_work::SyncScope sync(storm::platform::frame_work::Sync::SoundStart);
         try
         {
-            return service_.audio->play(r.file, p);
+            return service_.audio->play(r.file, p, r.make);
         }
         catch (const storm_audio::MissingFile &e)
         {
@@ -145,8 +148,8 @@ void SoundService::RunStart()
         audio->update(false); // RunEnd ranks the frame's final gains once.
         for (unsigned slot : audio->takeEnded())
             core.Event("SoundEnded", "l", slot + 2); // Preserve legacy event payload.
-        for (const auto &path : audio->takeFailures())
-            core.Trace("Audio decode failed '%s'", path.c_str());
+        for (const auto &failure : audio->takeFailures())
+            core.Trace("Audio decode failed '%s': %s", failure.path.c_str(), failure.reason.c_str());
         ProcessSoundSchemes();
     }
     catch (const std::exception &e)
@@ -210,6 +213,7 @@ TSD_ID SoundService::SoundPlay(const char *name, eSoundType type, eVolumeType ca
     p.maxDistance = maxDistance > p.minDistance ? maxDistance : 10000.f;
     if (pos)
         p.position = {pos->x, pos->y, pos->z};
+    const storm::platform::frame_work::SyncScope sync(storm::platform::frame_work::Sync::SoundStart);
     try
     {
         return TSD_ID(audio->play(file, p));
@@ -303,6 +307,10 @@ void SoundService::LoadSoundBanks()
             }
             loaded.push_back(std::move(data));
             bankFiles.push_back(entry.path());
+            // Named by the bank's size and time, so a changed bank converts again.
+            bankFolders.push_back(fs::GetCachePath() / "Sounds" /
+                                  std::format("{}-{}-{}", entry.path().stem().string(), entry.file_size(),
+                                              entry.last_write_time().time_since_epoch().count()));
             bankSamples.push_back(std::move(images));
         }
         catch (const std::exception &e)
@@ -332,40 +340,45 @@ void SoundService::LoadSoundBanks()
                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
 }
 
-// The Ogg file of a bank sample under the cache root, made from the sample's bytes in the bank when it first plays
-// (a few milliseconds). The folder is named by the bank's size and time, so a changed bank converts again.
-std::string SoundService::BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform)
+namespace
+{
+// The sample's bytes in the bank as an Ogg file: a few milliseconds, on the mixer's worker.
+void ConvertBankSample(const std::filesystem::path &bank, uint64_t offset, uint64_t size,
+                       storm::audio_import::Fsb5Sample sample, const std::filesystem::path &ogg)
 {
     namespace ai = storm::audio_import;
-    const auto &file = bankFiles.at(bank);
-    const auto stamp = std::filesystem::last_write_time(file).time_since_epoch().count();
-    const auto dir = fs::GetCachePath() / "Sounds" /
-                     std::format("{}-{}-{}", file.stem().string(), std::filesystem::file_size(file), stamp);
-    const auto ogg = dir / std::format("{}-{}.ogg", waveform.image, waveform.sample);
-    if (std::filesystem::exists(ogg))
-        return ogg.string();
-    const BankSample &entry = bankSamples.at(bank).at(waveform.image).at(waveform.sample);
     const auto started = std::chrono::steady_clock::now();
-    ai::Bytes data(entry.size);
-    std::ifstream in(file, std::ios::binary);
-    in.seekg(static_cast<std::streamoff>(entry.offset));
+    ai::Bytes data(size);
+    std::ifstream in(bank, std::ios::binary);
+    in.seekg(static_cast<std::streamoff>(offset));
     if (!in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(data.size())))
-        throw ai::ImportError("cannot read the sample from " + file.string());
-    ai::Fsb5Sample sample = entry.sample;
+        throw ai::ImportError("cannot read the sample from " + bank.string());
     sample.data = data;
     const ai::Bytes bytes = ai::remuxFsb5Vorbis(sample, ai::VorbisSetupTable::builtIn());
-    std::filesystem::create_directories(dir);
+    std::filesystem::create_directories(ogg.parent_path());
     const auto part = std::filesystem::path(ogg).concat(".part");
     std::ofstream(part, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     std::filesystem::rename(part, ogg);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-    if (ms > slowestConversion)
+    static std::atomic<double> slowest{0};
+    if (ms > slowest)
     {
-        slowestConversion = ms; // each new slowest one, to see the cost of a first play
-        core.Trace("Sound sample '%s' of '%s' converted into the cache in %.1f ms (%zu KB)", entry.sample.name.c_str(),
-                   file.filename().string().c_str(), ms, bytes.size() / 1024);
+        slowest = ms; // each new slowest one, to see the cost of a first play
+        spdlog::info("Sound sample '{}' of '{}' converted into the cache in {:.1f} ms ({} KB)", sample.name,
+                     bank.filename().string(), ms, bytes.size() / 1024);
     }
-    return ogg.string();
+}
+} // namespace
+
+// The Ogg file of a bank sample under the cache root, made from the sample's bytes in the bank when it first plays.
+storm::sound::SoundEvents::Sample SoundService::BankSampleFile(size_t bank,
+                                                               const storm::audio_import::BankWaveform &waveform)
+{
+    const BankSample &entry = bankSamples.at(bank).at(waveform.image).at(waveform.sample);
+    const auto ogg = bankFolders.at(bank) / std::format("{}-{}.ogg", waveform.image, waveform.sample);
+    return {ogg.string(), [file = bankFiles.at(bank), entry, ogg] {
+                ConvertBankSample(file, entry.offset, entry.size, entry.sample, ogg);
+            }};
 }
 
 uint32_t SoundService::EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume)

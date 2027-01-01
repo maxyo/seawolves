@@ -19,6 +19,7 @@ namespace storm::sound
 struct VoiceRequest
 {
     std::string file;
+    storm_audio::Make make; // writes the file, if it does not exist yet
     bool loop = false, spatial = false;
     float gain = 1, pitch = 1, fade = 0; // fade: seconds of fade-in
     float minDistance = 1, maxDistance = 10000;
@@ -41,8 +42,13 @@ class VoiceSink
 class SoundEvents
 {
   public:
+    struct Sample
+    {
+        std::string file;
+        storm_audio::Make make; // writes the file, if it does not exist yet
+    };
     // The file of sample `waveform` of bank `bank` (an index of addBank's order).
-    using SampleFile = std::function<std::string(size_t bank, const audio_import::BankWaveform &)>;
+    using SampleFile = std::function<Sample(size_t bank, const audio_import::BankWaveform &)>;
 
     SoundEvents(VoiceSink &sink, SampleFile sampleFile, uint32_t seed);
 
