@@ -5,6 +5,7 @@
 #include "character.h"
 #include "entity.h"
 #include "math_inlines.h"
+#include "push_apart.hpp"
 #include "shared/messages.h"
 #include "shared/sea_ai/script_defines.h"
 
@@ -595,7 +596,8 @@ BOOL TOUCH::FakeTouch()
                         auto fOurWeight = pOur->State.fWeight;
                         auto fEnemyWeight = pEnemy->State.fWeight;
                         const auto k = 0.5f + (fEnemyWeight - fOurWeight) / (2 * MAX(fOurWeight, fEnemyWeight));
-                        const auto vDV = storm::math::normalizeOrZero(glm::vec3(pEnemy->State.vPos - pOur->State.vPos));
+                        const auto vDV =
+                            storm::touch::PushDirection(pOur->State.vPos, pEnemy->State.vPos, pOur->State.vAng.y);
                         const auto fMul = 0.02f;
 
                         pOur->State.vPos.x -= (k * vDV.x * fMul);
@@ -619,7 +621,7 @@ BOOL TOUCH::FakeTouch()
                         pOur->State.vPos.x -= (vDV.x * fMul);
                         pOur->State.vPos.z -= (vDV.z * fMul);
                     }
-                    // the ships' branch moves nothing when they sit on one point, so both count
+                    // whatever holds them together, the frame goes on
                     if (++iCycleIndex == 1024)
                         break;
                 }

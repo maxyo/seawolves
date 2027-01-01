@@ -247,6 +247,8 @@ foreach(program strings desktop android_queue)
                  ${src}/libs/core/src ${util_include} ${src}/libs/renderer_bgfx/include
         DEFINES ${defines} OPTIONS ${options} LIBS ${libs} LABELS display CATCH2)
 endforeach()
+storm_host_check(ship_push_apart INCLUDES ${glm_headers} ${src}/libs/math/include ${src}/libs/touch/src
+    OPTIONS -O1 -g ${warnings} ${asan_strict} CATCH2)
 storm_host_check(island_impact INCLUDES ${src}/libs/touch/src
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
 storm_host_check(ini_sections SOURCES check.cpp ${src}/libs/core/src/ifs.cpp ${core_fake_sources}
