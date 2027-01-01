@@ -172,6 +172,37 @@ static void CheckScene()
            "a mod's command in the corner with a plain icon: " + shown["context"].dump());
 }
 
+// Caribbean Legend offers the change of shells (Charge) beside every command of the map: the corner stays the way off
+// the map.
+static void CheckShellsBesideCommands()
+{
+    MapBench bench;
+    FakeMount &mount = bench.mount;
+    bench.Feed("gameplay", "gameplay-worldmap");
+    const Json charge{{"id", "Charge"}, {"label", "Reload"}};
+    int revision = 41;
+    const auto offer = [&](Json commands) {
+        Json state = State("world-map");
+        state["revision"] = ++revision;
+        state["commands"] = std::move(commands);
+        bench.Set("worldMap", state);
+        bench.Frame();
+    };
+    for (const char *id : {"EnterToIsland", "EnterToSea"})
+    {
+        offer(Json::array({Json{{"id", id}, {"label", "To sea"}}, charge}));
+        bench.Press("context");
+        Expect(mount.Last() == "worldmap:" + std::to_string(revision) + "\tactivate\t" + id,
+               std::string(id) + " beside the shells: " + mount.Last());
+        bench.Answer(false);
+    }
+    offer(Json::array({Json{{"id", "EnterToAttack"}, {"label", "Attack"}}, charge}));
+    Expect(mount.Has("attack") && !mount.Has("context"), "no button for the shells alone");
+    offer(Json::array(
+        {Json{{"id", "EnterToSea"}, {"label", "To sea"}}, Json{{"id", "EnterToMoon"}, {"label", "Fly to the moon"}}}));
+    Expect(mount.shown.elements["context"]["icon"] == "sea-exit", "a mod's command does not take the way to sea");
+}
+
 // The sky over the compass: the sun and the moon cross the dome by the game's day (6…21) and
 // night, the weather is the storm zone, and a missing value draws nothing and says so.
 static void CheckSky()
@@ -305,6 +336,7 @@ int main(int argc, char **argv)
     pack = &app;
     CheckConsumer();
     CheckScene();
+    CheckShellsBesideCommands();
     CheckSky();
     CheckTime();
     CheckSeaControls();

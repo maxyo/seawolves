@@ -16,12 +16,14 @@ string TouchHudWorldMap_Flags[5] = {"holland", "england", "france", "spain", "pi
 
 // Where each of the engine's map commands sits, as `out` {element, icon, variant}: going on (to sea, a port, a ship)
 // in the corner, the fight beside it, the storm further in; a command the HUD has no picture for (a mod's) takes the
-// corner with a plain icon.
+// corner with a plain icon, unless one of these has it. Charge sits nowhere: it opens the choice of shells, which the
+// map's HUD does not draw (they are changed at sea), and a tap on it alone would do nothing.
 void TouchHudWorldMap_Slot(string id, aref out)
 {
 	out.element = "context";
 	out.variant = "primary";
 	out.icon = "actions";
+	if (id == "Charge") out.element = "";
 	if (id == "EnterToAttack" || id == "EnterToEnemy") { out.element = "attack"; out.icon = "swords"; out.variant = "combat"; }
 	if (id == "EnterToStorm") { out.element = "storm"; out.icon = "wind"; out.variant = "normal"; }
 	if (id == "EnterToIsland") out.icon = "port";
@@ -164,6 +166,8 @@ void TouchHudWorldMap_Commands(aref view, aref map)
 	{
 		command = TouchLib_Item(map, "commands", i);
 		TouchHudWorldMap_Slot(command.id, &slot);
+		if (slot.element == "") continue;
+		if (slot.icon == "actions" && CheckAttribute(&TouchHudWorldMap, "slot.context")) continue;
 		makearef(button, view.elements.(slot.element));
 		button.icon = slot.icon;
 		button.label = command.label;
