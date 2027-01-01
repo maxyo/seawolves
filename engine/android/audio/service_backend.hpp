@@ -3,11 +3,13 @@
 #include "backend.hpp"
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <stdexcept>
 #include <thread>
@@ -62,12 +64,10 @@ class PcmStream
     PcmStream &operator=(const PcmStream &) = delete;
     // Producer thread. Frames accepted; fewer than offered when the buffer is full.
     unsigned write(const float *pcm, unsigned frames);
-    // Frames handed to the mixer so far (any thread). Buffer underruns play silence and are
-    // not counted, so this is a clock of the stream's own audio.
-    uint64_t played() const
-    {
-        return consumed.load(std::memory_order_acquire);
-    }
+    // Game thread, every frame: frames handed to the mixer so far. Buffer underruns play silence and
+    // are not counted, so this is a clock of the stream's own audio. While the device is stopped (the
+    // audio focus is another application's) they pass unheard in real time, so the picture goes on.
+    uint64_t played();
     void pause(bool paused);
     void volume(float gain);
 
@@ -79,6 +79,10 @@ class PcmStream
     };
     static ma_result read(ma_data_source *, void *, ma_uint64, ma_uint64 *);
     static ma_result format(ma_data_source *, ma_format *, ma_uint32 *, ma_uint32 *, ma_channel *, size_t);
+    void skip(uint64_t frames);
+    Backend &backend;
+    bool paused = false;
+    std::optional<std::chrono::steady_clock::time_point> unheardSince;
     Source source{};
     ma_pcm_rb ring{};
     ma_sound sound{};

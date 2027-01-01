@@ -20,7 +20,7 @@ float seconds(float x)
 }
 const ma_uint32 decodeFlags = MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE;
 } // namespace
-PcmStream::PcmStream(Backend &backend, ma_sound_group *group, unsigned capacityFrames)
+PcmStream::PcmStream(Backend &backend, ma_sound_group *group, unsigned capacityFrames) : backend(backend)
 {
     check(ma_pcm_rb_init(ma_format_f32, 2, std::max(capacityFrames, 1024u), nullptr, nullptr, &ring));
     // onRead, onSeek, onGetDataFormat, onGetCursor, onGetLength, onSetLooping, flags
@@ -100,9 +100,40 @@ ma_result PcmStream::format(ma_data_source *, ma_format *format, ma_uint32 *chan
         ma_channel_map_init_standard(ma_standard_channel_map_default, map, mapCapacity, 2);
     return MA_SUCCESS;
 }
-void PcmStream::pause(bool paused)
+uint64_t PcmStream::played()
 {
-    check(paused ? ma_sound_stop(&sound) : ma_sound_start(&sound));
+    if (paused || !backend.stopped())
+        unheardSince.reset();
+    else
+    {
+        const auto now = std::chrono::steady_clock::now();
+        const auto since = unheardSince.value_or(now);
+        const auto frames = uint64_t(std::chrono::duration<double>(now - since).count() * 48000);
+        // The stopped device reads nothing: this thread is the ring's only reader.
+        skip(frames);
+        unheardSince = since + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                   std::chrono::duration<double>(double(frames) / 48000));
+    }
+    return consumed.load(std::memory_order_acquire);
+}
+void PcmStream::skip(uint64_t frames)
+{
+    while (frames)
+    {
+        ma_uint32 count = ma_uint32(std::min<uint64_t>(frames, 0xFFFFFFFFu));
+        void *data = nullptr;
+        if (ma_pcm_rb_acquire_read(&ring, &count, &data) != MA_SUCCESS || !count)
+            break;
+        check(ma_pcm_rb_commit_read(&ring, count));
+        consumed.fetch_add(count, std::memory_order_release);
+        frames -= count;
+    }
+}
+void PcmStream::pause(bool pause)
+{
+    check(pause ? ma_sound_stop(&sound) : ma_sound_start(&sound));
+    paused = pause;
+    unheardSince.reset();
 }
 void PcmStream::volume(float gain)
 {

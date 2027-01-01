@@ -2,6 +2,9 @@ package org.stormengine.port;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -129,6 +132,8 @@ final class ImportCoordinator {
 
     private ImportCoordinator(Context context) {
         this.context = context;
+        // What an import that ended with its process kept.
+        releaseAccess();
         new Thread(
                         () -> {
                             String result = "";
@@ -197,6 +202,11 @@ final class ImportCoordinator {
         return busy;
     }
 
+    /** Whether an import can be started now, or after the recovery. */
+    boolean accepts() {
+        return !busy || recovering && pendingUris == null && pendingDirectory == null;
+    }
+
     boolean canCancel() {
         return busy && !recovering && !cancelled && !committing;
     }
@@ -245,15 +255,14 @@ final class ImportCoordinator {
     }
 
     private boolean start(List<Uri> uris, boolean tree, File directory, Runnable used) {
+        if (!accepts()) return false;
+        keepAccess(uris);
         if (busy) {
-            if (recovering && pendingUris == null && pendingDirectory == null) {
-                pendingUris = uris;
-                pendingTree = tree;
-                pendingDirectory = directory;
-                pendingConsumed = used;
-                return true;
-            }
-            return false;
+            pendingUris = uris;
+            pendingTree = tree;
+            pendingDirectory = directory;
+            pendingConsumed = used;
+            return true;
         }
         consumed = used;
         busy = true;
@@ -754,7 +763,58 @@ final class ImportCoordinator {
                 && recovered
                 && !result.equals("import_recovery_failed"))
             start(queued, pendingTree, queuedDirectory, queuedConsumed);
-        else notifyListeners();
+        else {
+            releaseAccess();
+            notifyListeners();
+        }
+    }
+
+    /** The picked URIs whose lasting read access the import holds (string set), until it ends. */
+    private static final String ACCESS = "access";
+
+    private SharedPreferences heldAccess() {
+        return context.getSharedPreferences("import", Context.MODE_PRIVATE);
+    }
+
+    /**
+     * The picker's grant lives as long as the screen that asked: the import goes on without it, and opens each file of
+     * a folder anew. What is held already (the download library's own) stays its holder's.
+     */
+    private void keepAccess(List<Uri> uris) {
+        ContentResolver resolver = context.getContentResolver();
+        Set<String> held = new HashSet<>(heldAccess().getStringSet(ACCESS, Collections.emptySet()));
+        Set<Uri> lasting = new HashSet<>();
+        for (UriPermission permission : resolver.getPersistedUriPermissions())
+            if (permission.isReadPermission()) lasting.add(permission.getUri());
+        for (Uri uri : uris) {
+            if (lasting.contains(uri)) continue;
+            try {
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                held.add(uri.toString());
+            } catch (SecurityException unavailable) {
+                Log.w(
+                        "StormImport",
+                        "No lasting read access to "
+                                + uri
+                                + ": the import fails if its screen is closed",
+                        unavailable);
+            }
+        }
+        heldAccess().edit().putStringSet(ACCESS, held).apply();
+    }
+
+    private void releaseAccess() {
+        Set<String> held = heldAccess().getStringSet(ACCESS, Collections.emptySet());
+        if (held.isEmpty()) return;
+        for (String uri : held)
+            try {
+                context.getContentResolver()
+                        .releasePersistableUriPermission(
+                                Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException gone) {
+                Log.w("StormImport", "The read access to " + uri + " is gone already", gone);
+            }
+        heldAccess().edit().remove(ACCESS).apply();
     }
 
     private void notifyListeners() {

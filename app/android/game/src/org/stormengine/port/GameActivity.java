@@ -411,7 +411,7 @@ public final class GameActivity extends SDLActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        nativeLifecycle(false);
+        if (!mBrokenLibraries) nativeLifecycle(false);
         publishPresentation();
         if (audioFocus != null) audioFocus.acquire();
     }
@@ -656,9 +656,9 @@ public final class GameActivity extends SDLActivity {
             message.deliver(ENGINE);
     }
 
-    /** The system editor of a UI text field goes with the screen, the pause and the activity. */
+    /** The system editor of a UI text field goes with the screen, the pause and the activity (none: refused at once). */
     private void closeUiEditor() {
-        uiEditor.close(false);
+        if (uiEditor != null) uiEditor.close(false);
     }
 
     /** What the portable UI asks of Android (engine thread): pause, the shortcuts mailbox, the HUD presence. */

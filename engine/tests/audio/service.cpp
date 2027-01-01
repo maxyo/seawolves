@@ -450,6 +450,19 @@ try
         require(render(mixer, 1024) > 0 && stream->played() == 5824, "resumed stream continues");
         mixer.active(false, 0);
         require(render(mixer, 512) == 0 && stream->played() == 5824, "background suspends the stream");
+        // Without the device (another application has the audio focus) the stream passes unheard in real time.
+        stream->write(tone.data(), 2400);
+        const auto from = std::chrono::steady_clock::now();
+        const uint64_t before = stream->played();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        const uint64_t unheard = stream->played() - before;
+        const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
+        require(unheard >= 900 && double(unheard) <= waited * 48000 + 1, "a stopped device does not hold the clock");
+        stream->pause(true);
+        const uint64_t held = stream->played();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        require(stream->played() == held, "a paused stream holds its clock without the device");
+        stream->pause(false);
         mixer.active(true, 0);
         stream->volume(0);
         render(mixer, 512);

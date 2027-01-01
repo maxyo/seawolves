@@ -500,7 +500,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (id == null) return;
         intent.removeExtra(EXTRA_IMPORT_DOWNLOAD);
         clearMessages();
-        if (canChangeSource()) {
+        if (canImport()) {
             try {
                 File source = TorrentDownloadService.catalog(this).importSource(id);
                 adding = true;
@@ -673,7 +673,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
 
     private void pick(boolean folder) {
         clearMessages();
-        if (!canChangeSource()) return;
+        if (!canImport()) return;
         // Multiple selection: archives, installers with their .bin volumes, multi-volume parts, in
         // any mix.
         Intent intent = folder ? new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE) : openDocument(true);
@@ -695,7 +695,19 @@ public final class GameLauncherActivity extends UiScreenActivity {
     }
 
     private boolean canChangeSource() {
-        if (imports.busy()) return false;
+        return !imports.busy() && gameClosed();
+    }
+
+    /** Also while the start's recovery runs, as after the system ended the process under its picker: the import waits for it. */
+    private boolean canImport() {
+        if (!imports.accepts()) {
+            Log.w("StormLauncher", "An import is not started: another operation on the games runs");
+            return false;
+        }
+        return gameClosed();
+    }
+
+    private boolean gameClosed() {
         if (GameActivity.isEngineAlive(this)) {
             messageKey = "exit_game_first";
             return false;
@@ -722,7 +734,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
                 if (uri != null && !uris.contains(uri)) uris.add(uri);
             }
         if (uris.isEmpty() && data.getData() != null) uris.add(data.getData());
-        if (uris.isEmpty() || !canChangeSource()) {
+        if (uris.isEmpty() || !canImport()) {
             publish();
             return;
         }

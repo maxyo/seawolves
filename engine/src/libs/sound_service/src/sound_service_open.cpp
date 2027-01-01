@@ -357,7 +357,16 @@ void ConvertBankSample(const std::filesystem::path &bank, uint64_t offset, uint6
     const ai::Bytes bytes = ai::remuxFsb5Vorbis(sample, ai::VorbisSetupTable::builtIn());
     std::filesystem::create_directories(ogg.parent_path());
     const auto part = std::filesystem::path(ogg).concat(".part");
-    std::ofstream(part, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    std::ofstream out(part, std::ios::binary);
+    out.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    out.close();
+    if (!out)
+    {
+        // A full storage: no cut file is left to be taken for the sample later.
+        std::error_code ignored;
+        std::filesystem::remove(part, ignored);
+        throw ai::ImportError("cannot write the sample to " + part.string());
+    }
     std::filesystem::rename(part, ogg);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
     static std::atomic<double> slowest{0};

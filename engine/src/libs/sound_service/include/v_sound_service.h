@@ -68,7 +68,8 @@ class VSoundStream
     virtual ~VSoundStream() = default;
     // Any single producer thread. Frames accepted; fewer when the buffer (one second) is full.
     virtual uint32_t Write(const float *pcm, uint32_t frames) = 0;
-    // Frames played so far; the media player's clock. Any thread.
+    // Frames played so far; the media player's clock. Game thread. While the output is stopped they pass unheard in
+    // real time.
     virtual uint64_t PlayedFrames() = 0;
     virtual void SetPaused(bool paused) = 0;
     virtual void SetVolume(float volume) = 0;

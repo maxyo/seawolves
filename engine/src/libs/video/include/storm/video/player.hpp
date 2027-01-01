@@ -45,7 +45,7 @@ std::unique_ptr<Source> openFile(const std::filesystem::path &path);
 std::vector<std::string> missingDecoders();
 
 // Audio output. The player writes interleaved stereo float PCM at kAudioRate from its demux
-// thread; playedFrames() is the master clock and may be read from any thread.
+// thread; playedFrames() is the master clock, read on the thread of Player::update().
 constexpr uint32_t kAudioRate = 48000;
 constexpr uint32_t kAudioChannels = 2;
 class AudioSink

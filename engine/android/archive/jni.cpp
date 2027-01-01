@@ -212,20 +212,40 @@ extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_re
         return result(env, code, error);
     });
 }
+namespace
+{
+// A name's check by the reader's rule; text that no file name holds (U+0000, a lone surrogate) is refused with its
+// reason.
+template <typename Rule> jstring unsafe_text(JNIEnv *env, jstring text, Rule rule)
+{
+    std::string why;
+    try
+    {
+        const char *reason = text ? rule(ToUtf8(env, text)) : "no name";
+        if (!reason)
+            return nullptr;
+        why = reason;
+    }
+    catch (const std::invalid_argument &error)
+    {
+        why = error.what();
+    }
+    return java_string(env, why.c_str());
+}
+} // namespace
 // null when `relativePath` (components separated by '/') is safe by the reader's one rule (safe_names.hpp), else why
 // not.
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_unsafePath(JNIEnv *env, jclass,
                                                                                          jstring relativePath)
 {
-    const char *why = relativePath ? storm_archive::unsafe_relative_path(ToUtf8(env, relativePath)) : "no name";
-    return why ? java_string(env, why) : nullptr;
+    return unsafe_text(env, relativePath,
+                       [](const std::string &path) { return storm_archive::unsafe_relative_path(path); });
 }
 // null when `name` is one safe component by the same rule, else why not.
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_unsafeName(JNIEnv *env, jclass,
                                                                                          jstring name)
 {
-    const char *why = name ? storm_archive::unsafe_component(ToUtf8(env, name)) : "no name";
-    return why ? java_string(env, why) : nullptr;
+    return unsafe_text(env, name, [](const std::string &text) { return storm_archive::unsafe_component(text); });
 }
 // The engine's rules for the names in a save folder (save_trash.hpp), as the app's save export and restore ask them.
 extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_NativeArchives_carriedSaveName(JNIEnv *env, jclass,

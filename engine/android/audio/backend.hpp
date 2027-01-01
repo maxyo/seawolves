@@ -98,6 +98,11 @@ class Backend
             suspended = false;
         return r;
     }
+    // The device is stopped: nothing reads the sounds.
+    bool stopped() const
+    {
+        return suspended;
+    }
     // Game/control thread only. Device rendering remains owned by miniaudio.
     void read(float *pcm, ma_uint64 frames)
     {
