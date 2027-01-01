@@ -2080,6 +2080,9 @@ void Character::Dead()
         i = rand() % num;
     }
     Assert(i < num);
+    // the death action takes the clip of a raised gun over: its aim would stay, and its view with it
+    if (aim.step() != storm::location::AimStep::none)
+        ResetAim();
     // put the action
     deadName = dead[i].name;
     core.Event("Event_ChrSnd_Dead", "i", GetId());
