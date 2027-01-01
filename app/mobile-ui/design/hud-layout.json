@@ -35,7 +35,7 @@
         {"id": "fire", "component": "c-hud-button", "anchor": "right-bottom", "right": 16, "bottom": 16, "width": 76, "height": 76, "props": {"icon": "cannon", "size": 76, "label": "Огонь из орудий", "variant": "primary"}},
         {"id": "aim", "component": "c-hud-button", "anchor": "left-bottom", "left": 76, "bottom": 99, "width": 56, "height": 56, "props": {"icon": "accuracy", "size": 56, "label": "Прицелиться"}},
         {"id": "target", "component": "c-hud-button", "replaces": ["context", "map"], "anchor": "right-bottom", "right": 100, "bottom": 114, "width": 56, "height": 56, "props": {"icon": "chevron-right", "size": 56, "label": "Следующая цель"}, "behavior": "hold"},
-        {"id": "range", "component": "c-hud-button", "anchor": "right-bottom", "right": 328, "bottom": 16, "width": 48, "height": 48, "props": {"icon": "caliber", "size": 48, "label": "Дальность орудий"}}
+        {"id": "range", "component": "c-hud-button", "anchor": "right-bottom", "right": 328, "bottom": 16, "width": 48, "height": 48, "props": {"icon": "range", "size": 48, "label": "Дальность орудий"}}
       ]},
     "sea-battle": {"backdrop": "battle", "elements": [
         {"id": "walk", "component": "c-stick", "anchor": "stretch-bottom", "left": 0, "right": 328, "bottom": 0, "height": 224, "maxHeight": "60%", "props": {"kind": "move", "size": 112, "floating": true, "restLeft": 140, "restBottom": 99}, "gallery": false},
@@ -65,7 +65,7 @@
         {"id": "fire", "component": "c-hud-button", "anchor": "right-bottom", "right": 16, "bottom": 16, "width": 76, "height": 76, "props": {"icon": "cannon", "size": 76, "label": "Огонь из орудий", "variant": "primary"}, "sample": {"fillTone": "reload", "fill": 65}},
         {"id": "aim", "component": "c-hud-button", "anchor": "left-bottom", "left": 76, "bottom": 99, "width": 56, "height": 56, "props": {"icon": "accuracy", "size": 56, "label": "Прицелиться"}},
         {"id": "target", "component": "c-hud-button", "replaces": ["context", "map"], "anchor": "right-bottom", "right": 100, "bottom": 114, "width": 56, "height": 56, "props": {"icon": "chevron-right", "size": 56, "label": "Следующая цель"}, "behavior": "hold"},
-        {"id": "range", "component": "c-hud-button", "anchor": "right-bottom", "right": 328, "bottom": 16, "width": 48, "height": 48, "props": {"icon": "caliber", "size": 48, "label": "Дальность орудий"}}
+        {"id": "range", "component": "c-hud-button", "anchor": "right-bottom", "right": 328, "bottom": 16, "width": 48, "height": 48, "props": {"icon": "range", "size": 48, "label": "Дальность орудий"}}
       ]},
     "land": {"backdrop": "land", "elements": [
         {"id": "move", "component": "c-stick", "anchor": "left-bottom", "left": 0, "bottom": 0, "width": "42%", "height": 224, "maxHeight": "58%", "props": {"kind": "move", "size": 112, "floating": true, "restLeft": 40, "restBottom": 27}},
