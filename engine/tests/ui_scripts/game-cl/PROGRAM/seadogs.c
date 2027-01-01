@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[34];
+object Interfaces[36];
 
 // Names of the interface's elements the game writes its own way, before the interface's scripts are compiled: the VM
 // keeps a name as it first met it (in small letters where the program names it in its text) and takes it in any case.
@@ -86,6 +86,8 @@ void Main()
 	Interfaces[31].IniFile = "RESOURCE\INI\INTERFACES\boal_dice.ini";
 	Interfaces[32].IniFile = "RESOURCE\INI\INTERFACES\abilities.ini";
 	Interfaces[33].IniFile = "RESOURCE\INI\INTERFACES\about.ini";
+	Interfaces[34].IniFile = "RESOURCE\INI\INTERFACES\game_menu.ini";
+	Interfaces[35].IniFile = "RESOURCE\INI\INTERFACES\quick_save.ini";
 	TestJournal(&Characters[1], "MonthGen_");
 	TestGoal.tracked = "q_cargo";
 	TestItems();
