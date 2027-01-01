@@ -43,6 +43,7 @@
 #include "platform/host_hooks.hpp"
 #include "platform/layer_files.hpp"
 #include "platform/script_patches.hpp"
+#include "preload.hpp"
 #include "profiler.hpp"
 #include "script_program.hpp"
 #ifdef STORM_TRACY
@@ -355,6 +356,7 @@ void SubscribeEngineToAppEvents()
         case storm::AppEventType::LowMemory:
             if (ready)
             {
+                storm::preload::Release(); // the sounds it made go with the cache below
                 uint64_t released = 0;
                 if (auto *soundService = static_cast<VSoundService *>(core.GetService("SoundService")))
                     released = soundService->TrimCaches();

@@ -222,6 +222,9 @@ storm_host_check(frame_work INCLUDES ${util_include} OPTIONS ${warnings} ${asan_
 storm_host_check(frame_timer INCLUDES ${src}/libs/core/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(generation_priority INCLUDES ${glm_headers} ${src}/libs/renderer_bgfx/src/effects
     OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(preload SOURCES check.cpp ${src}/libs/core/src/preload_list.cpp
+    INCLUDES ${src}/libs/core/src ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict}
+    LIBS nlohmann_json::nlohmann_json CATCH2)
 storm_host_check(grass_pack INCLUDES ${src}/libs/location/src ${STORM_ROOT}/tools/game_checks/grass_pack
     OPTIONS -O2 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(grass_quality INCLUDES ${src}/libs/location/src OPTIONS ${warnings} ${asan_strict} CATCH2)

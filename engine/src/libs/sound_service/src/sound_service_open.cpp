@@ -5,11 +5,32 @@
 #include "v_file_service.h"
 #include "fs.h"
 #include "file_read.hpp"
+#include "preload.hpp"
 #include <atomic>
 #include <format>
 #include <fstream>
 #include <thread>
 #include <spdlog/spdlog.h>
+
+namespace
+{
+// A sound in the preloading's list: its file, and a bank's sample from the cache's folder of them on, as the list
+// outlives where the cache is.
+constexpr std::string_view kBankSample = "bank:";
+std::string BankSamples()
+{
+    return (fs::GetCachePath() / "Sounds" / "").string();
+}
+std::string ListedSound(const std::string &file)
+{
+    const std::string samples = BankSamples();
+    return file.starts_with(samples) ? std::string(kBankSample) + file.substr(samples.size()) : file;
+}
+std::string SoundOfList(const std::string &name)
+{
+    return name.starts_with(kBankSample) ? BankSamples() + name.substr(kBankSample.size()) : name;
+}
+} // namespace
 
 // The mixer as the sound events' voice sink: event voices are ordinary FX voices.
 class SoundService::MixerVoices final : public storm::sound::VoiceSink
@@ -33,7 +54,9 @@ class SoundService::MixerVoices final : public storm::sound::VoiceSink
         const storm::platform::frame_work::SyncScope sync(storm::platform::frame_work::Sync::SoundStart);
         try
         {
-            return service_.audio->play(r.file, p, r.make);
+            const uint32_t voice = service_.audio->play(r.file, p, r.make);
+            storm::preload::Used(storm::preload::Kind::Sound, ListedSound(r.file));
+            return voice;
         }
         catch (const storm_audio::MissingFile &e)
         {
@@ -65,6 +88,68 @@ class SoundService::MixerVoices final : public storm::sound::VoiceSink
 
   private:
     SoundService &service_;
+};
+
+namespace
+{
+std::string SoundFile(const std::string &name)
+{
+    return fio->ConvertPathResource(("resource\\sounds\\" + name).c_str());
+}
+} // namespace
+
+class SoundService::Ahead final : public storm::preload::Provider
+{
+  public:
+    Ahead(SoundService &service, uint64_t stream_bytes) : service_(service), stream_bytes_(stream_bytes)
+    {
+        storm::preload::Register(storm::preload::Kind::Sound, this);
+    }
+    ~Ahead() override
+    {
+        storm::preload::Register(storm::preload::Kind::Sound, nullptr);
+    }
+    // The files of the aliases; a bank's events have no rules, they are learnt.
+    std::vector<Found> Find(std::string_view prefix) override
+    {
+        std::vector<Found> found;
+        for (const tAlias &alias : service_.Aliases)
+            if (alias.Name.starts_with(prefix))
+                for (const std::string &file : alias.soundFiles.values())
+                {
+                    std::string path = SoundFile(file);
+                    std::error_code ec;
+                    // A wave file's size is about what the mixer holds of it; a long one it streams.
+                    if (const auto size = std::filesystem::file_size(path, ec); !ec && size <= stream_bytes_)
+                        found.push_back({std::move(path), {size, 2 + 4e-6f * static_cast<float>(size)}});
+                }
+        return found;
+    }
+    bool Prepare(const std::string &name) override
+    {
+        try
+        {
+            const std::string file = SoundOfList(name);
+            service_.audio->prepareAhead(file, service_.BankSampleMake(file));
+            return true;
+        }
+        catch (const storm_audio::MissingFile &)
+        {
+            return false;
+        }
+    }
+    void Cancel() override
+    {
+        service_.audio->dropAhead();
+    }
+    bool InBackground() const override
+    {
+        return true;
+    }
+
+  private:
+    SoundService &service_;
+    uint64_t stream_bytes_;
 };
 
 SoundService::SoundService()
@@ -115,6 +200,7 @@ bool SoundService::Init()
         InitAliases();
         LoadSoundBanks();
         CreateEntityIfNeed();
+        ahead = std::make_unique<Ahead>(*this, limits.streamBytes);
         initialized = true;
         return true;
     }
@@ -150,6 +236,15 @@ void SoundService::RunStart()
             core.Event("SoundEnded", "l", slot + 2); // Preserve legacy event payload.
         for (const auto &failure : audio->takeFailures())
             core.Trace("Audio decode failed '%s': %s", failure.path.c_str(), failure.reason.c_str());
+        for (const auto &read : audio->takeReads())
+        {
+            if (!read.bytes)
+                continue; // streamed: nothing to keep
+            const storm::preload::Cost cost{read.bytes, static_cast<float>(read.ms)};
+            const std::string name = ListedSound(read.path);
+            read.ahead ? storm::preload::Prepared(storm::preload::Kind::Sound, name, cost)
+                       : storm::preload::Read(storm::preload::Kind::Sound, name, cost);
+        }
         ProcessSoundSchemes();
     }
     catch (const std::exception &e)
@@ -193,7 +288,7 @@ TSD_ID SoundService::SoundPlay(const char *name, eSoundType type, eVolumeType ca
                 volume = a.fVolume;
         }
     }
-    file = fio->ConvertPathResource((std::string("resource\\sounds\\") + file).c_str());
+    file = SoundFile(file);
     if (missingFiles.count(file))
         return 0;
     storm_audio::Play p;
@@ -216,7 +311,11 @@ TSD_ID SoundService::SoundPlay(const char *name, eSoundType type, eVolumeType ca
     const storm::platform::frame_work::SyncScope sync(storm::platform::frame_work::Sync::SoundStart);
     try
     {
-        return TSD_ID(audio->play(file, p));
+        const TSD_ID voice(audio->play(file, p));
+        // Music is streamed, and a line of speech is heard once.
+        if (category == VOLUME_FX && !p.stream)
+            storm::preload::Used(storm::preload::Kind::Sound, file);
+        return voice;
     }
     catch (const storm_audio::MissingFile &e)
     {
@@ -388,6 +487,20 @@ storm::sound::SoundEvents::Sample SoundService::BankSampleFile(size_t bank,
     return {ogg.string(), [file = bankFiles.at(bank), entry, ogg] {
                 ConvertBankSample(file, entry.offset, entry.size, entry.sample, ogg);
             }};
+}
+
+storm_audio::Make SoundService::BankSampleMake(const std::filesystem::path &ogg)
+{
+    const auto folder = std::ranges::find(bankFolders, ogg.parent_path());
+    if (folder == bankFolders.end())
+        return {};
+    const size_t bank = static_cast<size_t>(folder - bankFolders.begin());
+    const auto &images = bankSamples.at(bank);
+    for (uint32_t image = 0; image < images.size(); ++image)
+        for (uint32_t sample = 0; sample < images[image].size(); ++sample)
+            if (ogg.filename() == std::format("{}-{}.ogg", image, sample))
+                return BankSampleFile(bank, {.image = image, .sample = sample}).make;
+    return {};
 }
 
 uint32_t SoundService::EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume)

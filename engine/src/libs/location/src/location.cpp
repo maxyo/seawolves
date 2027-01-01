@@ -33,6 +33,7 @@
 #include "shared/messages.h"
 #include "storm/render/effects.hpp"
 #include "storm/render/shadow_casters.hpp"
+#include "preload.hpp"
 #include "storm/render/pipelines.hpp"
 #include "string_compare.hpp"
 #include "istring.hpp"
@@ -600,6 +601,8 @@ bool Location::Init()
     const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
     if (!id)
         core.Trace("Location::Init: the location has no id: its pipelines are recorded as location/?");
+    const char *type = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("type")) : nullptr;
+    storm::preload::BeginPlace(fmt::format("land/{}/{}", type ? type : "?", id ? id : "?"));
     storm::render::BeginScenePipelines(("location/" + std::string(id ? id : "?")).c_str(), GetId());
     // A place out at sea (a main menu's ship) asks for the open sea's waves by the attribute.
     storm::sea::SetSceneLocation(AttributesPointer && AttributesPointer->GetAttributeAsDword("oceanFollowCamera", 0) != 0);

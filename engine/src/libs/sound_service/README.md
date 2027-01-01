@@ -2,7 +2,7 @@
 
 The `SoundService` behind the scripts' `Sound` entity (`libs/sound`): aliases and schemes from the game's sound
 inis, played through the miniaudio mixer (`android/audio`, its README for decoding, voices and `engine.ini`
-`[sound]`).
+`[sound]`). The sounds of a place are prepared while it loads (core README "Preloading").
 
 ## Sound events
 

@@ -175,6 +175,7 @@ Mixer::~Mixer()
         workWake.notify_all();
         worker.join();
         work.clear();
+        aheadWork.clear();
     }
     for (auto &voice : voices)
         if (voice)
@@ -200,11 +201,19 @@ void Mixer::workLoop()
         std::function<void()> job;
         {
             std::unique_lock<std::mutex> lock(workMutex);
-            workWake.wait(lock, [this] { return workQuit || !work.empty(); });
+            workWake.wait(lock, [this] { return workQuit || !work.empty() || !aheadWork.empty(); });
             if (workQuit)
                 return;
-            job = std::move(work.front());
-            work.pop_front();
+            if (!work.empty())
+            {
+                job = std::move(work.front());
+                work.pop_front();
+            }
+            else
+            {
+                job = std::move(aheadWork.front().job);
+                aheadWork.pop_front();
+            }
         }
         job();
     }
@@ -256,21 +265,25 @@ void Mixer::collectDecodes()
             continue;
         }
         if (state == Resource::Ready)
+        {
             account(*r);
+            reads.push_back({r->path, r->bytes, r->ms, r->ahead});
+        }
         else
         {
             failures.push_back({r->path, r->failure});
-            // Forget the entry so a later play() retries (and reports) the file.
-            for (auto it = cache.begin(); it != cache.end(); ++it)
-                if (it->second == r)
-                {
-                    cache.erase(it);
-                    break;
-                }
+            forget(*r); // a later play() retries (and reports) the file
         }
         decoding[i] = std::move(decoding.back());
         decoding.pop_back();
     }
+}
+void Mixer::forget(const Resource &r)
+{
+    const auto it =
+        std::find_if(cache.begin(), cache.end(), [&](const auto &entry) { return entry.second.get() == &r; });
+    if (it != cache.end())
+        cache.erase(it);
 }
 void Mixer::release(Resource &r)
 {
@@ -312,9 +325,11 @@ uint64_t Mixer::trim(uint64_t targetBytes)
 }
 std::vector<Mixer::Failure> Mixer::takeFailures()
 {
-    auto result = std::move(failures);
-    failures.clear();
-    return result;
+    return std::exchange(failures, {});
+}
+std::vector<Mixer::Read> Mixer::takeReads()
+{
+    return std::exchange(reads, {});
 }
 void Mixer::duck(float gain)
 {
@@ -364,18 +379,32 @@ void Mixer::account(Resource &r)
     r.accounted = true;
     cacheBytes += r.bytes;
 }
-std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool stream, const Make &make)
+// A sample prepareAhead() left in its queue is waited for now.
+void Mixer::hasten(const Resource &r)
+{
+    std::lock_guard<std::mutex> lock(workMutex);
+    const auto it = std::find_if(aheadWork.begin(), aheadWork.end(),
+                                 [&](const Ahead &entry) { return entry.resource.get() == &r; });
+    if (it == aheadWork.end())
+        return;
+    work.push_back(std::move(it->job));
+    aheadWork.erase(it);
+}
+std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool stream, const Make &make, bool ahead)
 {
     auto key = path + (stream ? "\nstream" : "\nsample");
     auto it = cache.find(key);
     if (it != cache.end())
     {
         it->second->lastUse = ++useClock;
+        if (!ahead && std::exchange(it->second->ahead, false))
+            hasten(*it->second);
         return it->second;
     }
     auto r = std::make_shared<Resource>();
     r->path = path;
     r->lastUse = ++useClock;
+    r->ahead = ahead;
     std::error_code ec;
     if (!make && !std::filesystem::exists(path, ec))
         throw MissingFile(ma_result_description(MA_DOES_NOT_EXIST));
@@ -383,18 +412,31 @@ std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool strea
     {
         r->state.store(Resource::Pending, std::memory_order_release);
         decoding.push_back(r);
-        post([this, r, stream, make] {
+        auto job = [this, r, stream, make] {
+            const auto started = std::chrono::steady_clock::now();
+            int state = Resource::Ready;
             try
             {
                 prepare(*r, stream, make);
-                r->state.store(Resource::Ready, std::memory_order_release);
             }
             catch (const std::exception &e)
             {
                 r->failure = e.what();
-                r->state.store(Resource::Failed, std::memory_order_release);
+                state = Resource::Failed;
             }
-        });
+            r->ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+            r->state.store(state, std::memory_order_release);
+        };
+        if (ahead)
+        {
+            {
+                std::lock_guard<std::mutex> lock(workMutex);
+                aheadWork.push_back({r, std::move(job)});
+            }
+            workWake.notify_one();
+        }
+        else
+            post(std::move(job), stream); // music before the samples waiting, as its stream
     }
     else
     {
@@ -404,6 +446,23 @@ std::shared_ptr<Mixer::Resource> Mixer::load(const std::string &path, bool strea
     cache.emplace(key, r);
     evict(limits.cacheBytes);
     return r;
+}
+void Mixer::prepareAhead(const std::string &path, const Make &make)
+{
+    load(path, false, make, true);
+}
+void Mixer::dropAhead()
+{
+    std::deque<Ahead> dropped;
+    {
+        std::lock_guard<std::mutex> lock(workMutex);
+        dropped.swap(aheadWork);
+    }
+    for (const Ahead &entry : dropped)
+    {
+        decoding.erase(std::remove(decoding.begin(), decoding.end(), entry.resource), decoding.end());
+        forget(*entry.resource);
+    }
 }
 Mixer::Voice *Mixer::find(uint32_t id)
 {

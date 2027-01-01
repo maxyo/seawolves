@@ -4,6 +4,9 @@
 // different meanings, built-ins whose signature differs, the script version the engine accepts. Everything a
 // profile changes is a row of kGameProfiles below; code reads gameProfileFacts() and never compares profiles.
 
+#include "preload.hpp"
+
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -100,9 +103,9 @@ struct GameProfileFacts
     // The language whose pictures the game shows where it ships none in the player's (Caribbean Legend ships its maps
     // in Russian, English and Chinese only); empty: a game that ships them in every language it has.
     std::string_view pictures_language;
-    // How the ids of the effects that start in the middle of a fight begin (Resource/Effects/effects.json): their
-    // files, textures and materials are read while a place loads, not in the frame of the first shot.
-    std::span<const std::string_view> fight_effects;
+    // How the ids of what starts in the middle of play begin, and where it does: read while such a place loads, not in
+    // the frame of the first shot (core README "Preloading"). What the rules miss the engine learns by itself.
+    std::span<const preload::Rule> preload_rules;
 };
 
 namespace profile_rows
@@ -123,9 +126,43 @@ inline constexpr BuiltinReturnType kCaribbeanLegendReturns[] = {
     {"GetDeltaTime", ScriptType::Float},
     {"findSubStr", ScriptType::Int}, // the position, -1 when not found
 };
-// Shots of ships, forts and firearms, what a ball hits, a ship blown up.
-inline constexpr std::string_view kCaribbeanLegendFightEffects[] = {"nsa_cannon_", "nsa_fort_", "ball_",
-                                                                    "fort_cannon", "ship_",     "gun_"};
+// Both games name their sounds (sound_alias.ini) alike. At sea: guns, what their balls hit, the crew's answers to an
+// order. On land: blades, firearms, blows, steps.
+inline constexpr std::array kFightSounds = {
+    preload::Rule{"sea", preload::Kind::Sound, "cannon_"},      preload::Rule{"sea", preload::Kind::Sound, "ball"},
+    preload::Rule{"sea", preload::Kind::Sound, "bomb2"},        preload::Rule{"sea", preload::Kind::Sound, "grapes2"},
+    preload::Rule{"sea", preload::Kind::Sound, "knippel2"},     preload::Rule{"sea", preload::Kind::Sound, "fly_ball"},
+    preload::Rule{"sea", preload::Kind::Sound, "svist_"},       preload::Rule{"sea", preload::Kind::Sound, "fort"},
+    preload::Rule{"sea", preload::Kind::Sound, "mast_fall"},    preload::Rule{"sea", preload::Kind::Sound, "ship_"},
+    preload::Rule{"sea", preload::Kind::Sound, "sails_up"},     preload::Rule{"sea", preload::Kind::Sound, "coll_ship"},
+    preload::Rule{"sea", preload::Kind::Sound, "bortreloaded"}, preload::Rule{"land", preload::Kind::Sound, "attack_"},
+    preload::Rule{"land", preload::Kind::Sound, "N_"},          preload::Rule{"land", preload::Kind::Sound, "W_"},
+    preload::Rule{"land", preload::Kind::Sound, "S_"},          preload::Rule{"land", preload::Kind::Sound, "w_"},
+    preload::Rule{"land", preload::Kind::Sound, "Block"},       preload::Rule{"land", preload::Kind::Sound, "fight_"},
+    preload::Rule{"land", preload::Kind::Sound, "pistol_"},     preload::Rule{"land", preload::Kind::Sound, "musket_"},
+    preload::Rule{"land", preload::Kind::Sound, "rifle_"},      preload::Rule{"land", preload::Kind::Sound, "sword_"},
+    preload::Rule{"land", preload::Kind::Sound, "pellet"},      preload::Rule{"land", preload::Kind::Sound, "recoil"},
+    preload::Rule{"land", preload::Kind::Sound, "bullethit"},   preload::Rule{"land", preload::Kind::Sound, "step_"},
+    preload::Rule{"land", preload::Kind::Sound, "run_"},
+};
+// The ids of effects.json: shots of ships, forts and firearms, what a ball hits, a ship blown up.
+inline constexpr std::array kCaribbeanLegendEffects = {
+    preload::Rule{"sea", preload::Kind::Effect, "nsa_cannon_"},
+    preload::Rule{"sea", preload::Kind::Effect, "nsa_fort_"},
+    preload::Rule{"sea", preload::Kind::Effect, "ball_"},
+    preload::Rule{"sea", preload::Kind::Effect, "fort_cannon"},
+    preload::Rule{"sea", preload::Kind::Effect, "ship_"},
+    preload::Rule{"land", preload::Kind::Effect, "gun_"},
+};
+template <size_t A, size_t B>
+constexpr std::array<preload::Rule, A + B> Join(const std::array<preload::Rule, A> &a,
+                                                const std::array<preload::Rule, B> &b)
+{
+    std::array<preload::Rule, A + B> all;
+    std::ranges::copy(b, std::ranges::copy(a, all.begin()).out);
+    return all;
+}
+inline constexpr auto kCaribbeanLegendPreload = Join(kFightSounds, kCaribbeanLegendEffects);
 } // namespace profile_rows
 
 inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
@@ -141,10 +178,10 @@ inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
      false,
      StateModel::Storm,
      {},
-     {}},
+     profile_rows::kFightSounds},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
      profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas, "english",
-     profile_rows::kCaribbeanLegendFightEffects},
+     profile_rows::kCaribbeanLegendPreload},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

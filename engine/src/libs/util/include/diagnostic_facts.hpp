@@ -46,7 +46,8 @@ inline constexpr Kind kEffectsSupport{"fact.effects_support", Group::Renderer};
 inline constexpr Kind kEffectsPreset{"fact.effects_preset", Group::Renderer};
 inline constexpr Kind kFramePacing{"fact.frame_pacing", Group::Renderer};
 inline constexpr Kind kFrameWork{"fact.frame_work", Group::Periodic};
-inline constexpr Kind kSlowFrame{"fact.slow_frame", Group::Periodic}; // one stutter: what its frame was
+inline constexpr Kind kSlowFrame{"fact.slow_frame", Group::Periodic};    // one stutter: what its frame was
+inline constexpr Kind kReadInPlay{"fact.read_in_play", Group::Periodic}; // what was not preloaded (core/preload.hpp)
 inline constexpr Kind kGpuPasses{"fact.gpu_passes", Group::Periodic};
 inline constexpr Kind kScriptWork{"fact.script_work", Group::Periodic};
 inline constexpr Kind kMemory{"fact.memory", Group::Periodic};
@@ -60,7 +61,7 @@ inline constexpr std::array kKinds{kSession,        kUncleanEnd,    kStallWatchd
                                    kSurface,        kThermalLoad,   kBench,          kRenderer,       kRenderBackend,
                                    kEffectsSupport, kEffectsPreset, kFramePacing,    kFrameWork,      kGpuPasses,
                                    kScriptWork,     kMemory,        kThermalStatus,  kBackgroundWork, kUpscale,
-                                   kTextureRealize, kRenderThread,  kGpuOutOfMemory, kSlowFrame};
+                                   kTextureRealize, kRenderThread,  kGpuOutOfMemory, kSlowFrame,      kReadInPlay};
 
 inline const Kind *Find(std::string_view logger)
 {

@@ -27,6 +27,7 @@ struct Scene
     storm::render::SceneLoadStatus status;
     bool error = false;              // a mandatory resource failed: the reveal never completes
     int pending_until = 4;           // the reveal holds until this many loading frames were drawn
+    int preload_turns = 0;           // Advance calls until nothing is left to prepare
     int completions_kept_active = 0; // CompleteSceneReveal calls that leave the load active (its pipelines wait)
     int completions = 0, abandons = 0, cpu_ends = 0, cpu_suspends = 0;
 } scene;
@@ -346,6 +347,11 @@ extern "C" void SDL_Delay(Uint32 ms)
     ++waits;
 }
 
+bool storm::preload::Advance()
+{
+    return scene.preload_turns == 0 || --scene.preload_turns == 0;
+}
+
 namespace storm::render
 {
 SceneLoadStatus GetSceneLoadStatus()
@@ -581,6 +587,17 @@ TEST_CASE("ReloadProgressEnd prepares the scene behind the loading screen, then 
     REQUIRE_FALSE(storm::platform::LoadingPlatformTransactionActive());
     REQUIRE(core.scripts.aborts == 0);
     REQUIRE_FALSE(core.Exit_flag);
+}
+
+TEST_CASE("the loading screen stays until what the place preloads is prepared")
+{
+    reset_scene();
+    scene.preload_turns = 9;
+    TestCore core;
+    host.core = &core;
+    REQUIRE(core.ReloadProgressEnd());
+    REQUIRE(core.renderer.frames == 9);
+    REQUIRE(scene.completions == 1);
 }
 
 TEST_CASE("a load still active after its reveal keeps the transaction; none: the screen goes")

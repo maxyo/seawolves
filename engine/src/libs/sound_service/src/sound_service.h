@@ -41,8 +41,13 @@ class SoundService : public VSoundService
         uint64_t offset = 0, size = 0;
     };
     std::vector<std::vector<std::vector<BankSample>>> bankSamples;
+    // What the preloading (core/preload.hpp) asks of the sounds: a resource is a file the mixer plays, by its path.
+    class Ahead;
+    std::unique_ptr<Ahead> ahead;
     std::chrono::steady_clock::time_point lastEventUpdate{};
     void LoadSoundBanks();
+    // What writes the file `ogg` of a bank sample (BankSampleFile), by its path; empty: it is none.
+    storm_audio::Make BankSampleMake(const std::filesystem::path &ogg);
     storm::sound::SoundEvents::Sample BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform);
     // Files reported missing once; later plays of them are not retried.
     std::unordered_set<std::string> missingFiles;

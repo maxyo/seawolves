@@ -147,6 +147,7 @@ void CoreImpl::CleanUp()
     // Entity destructors still need renderer/geometry/animation services and
     // script attributes. Also empty the realization layers before another run.
     EraseEntities();
+    storm::preload::Save();
     ReleaseServices();
     Compiler->Release();
     Services_List.Release();
@@ -291,6 +292,7 @@ bool CoreImpl::Run()
         const storm::platform::frame_work::Scope phase(storm::platform::frame_work::Phase::Services);
         ProcessRunStart(SECTION_ALL);
     }
+    storm::preload::Frame();
     if (stopFrameProcessing_)
     {
         // service asked to skip current frame processing

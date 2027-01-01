@@ -1,6 +1,7 @@
 #include "sea_ai.h"
 #include "ai_group.h"
 #include "shared/messages.h"
+#include "preload.hpp"
 #include "storm/render/pipelines.hpp"
 #ifdef STORM_TOUCH_UI
 #include <platform/android_ship_telemetry.hpp>
@@ -29,6 +30,7 @@ SEA_AI::~SEA_AI()
 
 bool SEA_AI::Init()
 {
+    storm::preload::BeginPlace("sea");
     // The sea scene (sea login; not a town's sea): its recorded Vulkan pipelines are created while it loads.
     storm::render::BeginScenePipelines("sea", GetId());
     Helper.SetDevice();

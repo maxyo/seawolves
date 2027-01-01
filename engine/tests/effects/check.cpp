@@ -44,7 +44,7 @@ TEST_CASE("the effect table keeps Effekseer effects and particle systems, ids in
     CHECK(table.Find("torch") == nullptr);
 }
 
-TEST_CASE("the effects a fight starts are found by how their ids begin, a file once")
+TEST_CASE("effects are found by how their ids begin, a file once")
 {
     const auto table = ParseEffectTable(R"({
         "Gun_Fire": {"file": "Gun.efkefc"},
@@ -53,12 +53,10 @@ TEST_CASE("the effects a fight starts are found by how their ids begin, a file o
         "gunner": {"file": "Gunner.efkefc"},
         "ship_sink": {"file": "Sink.efkefc"}
     })");
-    const std::string_view prefixes[] = {"gun_", "ship_"};
-    const auto found = table.EffekseerWithPrefixes(prefixes);
-    REQUIRE(found.size() == 2);
+    const auto found = table.EffekseerWithPrefix("gun_");
+    REQUIRE(found.size() == 1);
     CHECK(found[0]->file == "Gun.efkefc");
-    CHECK(found[1]->file == "Sink.efkefc");
-    CHECK(table.EffekseerWithPrefixes({}).empty());
+    CHECK(table.EffekseerWithPrefix("boat_").empty());
 }
 
 TEST_CASE("entries the engine cannot play are left out by name")
@@ -197,11 +195,12 @@ TEST_CASE("the effect table of an installed game", "[.corpus]")
                         entry.file.c_str());
     }
     // Each prefix the game's profile prepares names effects of this table.
-    for (const std::string_view prefix : storm::gameProfileFacts(storm::GameProfile::CaribbeanLegend).fight_effects)
-    {
-        INFO("no effect begins with " << prefix);
-        CHECK_FALSE(table.EffekseerWithPrefixes({&prefix, 1}).empty());
-    }
+    for (const storm::preload::Rule &rule : storm::gameProfileFacts(storm::GameProfile::CaribbeanLegend).preload_rules)
+        if (rule.kind == storm::preload::Kind::Effect)
+        {
+            INFO("no effect begins with " << rule.prefix);
+            CHECK_FALSE(table.EffekseerWithPrefix(rule.prefix).empty());
+        }
     for (const std::string &path : table.smoke_lighting.files)
     {
         INFO("_smoke_lighting names " << path);

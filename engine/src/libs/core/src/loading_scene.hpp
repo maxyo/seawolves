@@ -5,6 +5,7 @@
 #include "entity.h"
 #include "loading_transaction.hpp"
 #include "platform/host_hooks.hpp"
+#include "preload.hpp"
 #include "scene_load_status.hpp"
 #include "service.h"
 #include "timer.h"
@@ -185,12 +186,13 @@ struct SceneTransaction
             for (auto id : ids)
                 if (auto *entity = self.GetEntityPointerSafe(id))
                     entity->ProcessStage(Entity::Stage::loading_realize, 0);
+            const bool preloaded = storm::preload::Advance();
             renderer->RunEnd(); // stock artwork, actual Present, upload/shadow/resource pumps
             storm::platform::PumpLoadingSchedule(initial.generation,
                                                  storm::platform::LoadingSchedulePhase::FramePresented);
             ++loading_frames;
             storm::loading::first_frame = false;
-            if (storm::loading::ready)
+            if (storm::loading::ready && preloaded)
             {
                 storm::render::CompleteSceneReveal();
                 if (!storm::render::GetSceneLoadStatus().active)

@@ -65,6 +65,12 @@ class ProbabilityTable
         return table_.empty();
     }
 
+    // Each entry's value, in the order added.
+    auto values() const
+    {
+        return std::views::values(table_);
+    }
+
   private:
     mutable RandProvider provider_;
     Resolution weight_sum_{0.0f};

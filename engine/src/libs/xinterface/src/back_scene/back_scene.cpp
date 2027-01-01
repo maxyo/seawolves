@@ -12,6 +12,7 @@
 #include "math_inlines.h"
 #include "string_compare.hpp"
 #include "v_file_service.h"
+#include "preload.hpp"
 #include "storm/render/pipelines.hpp"
 
 namespace
@@ -528,6 +529,7 @@ void InterfaceBackScene::LoadModel(const char *pcModelName)
     // The title's scene is a scene load of its own: the loading screen that is up (the game's start) stays until
     // its textures and pipelines are ready (core PrepareLoadingScene), at most kTitleRevealBudgetMs, and the title
     // menu comes with the scene.
+    storm::preload::BeginPlace("mainmenu");
     storm::render::BeginScenePipelines("mainmenu", GetId());
     m_eiModel = core.CreateEntity("MODELR");
     core.Send_Message(m_eiModel, "ls", MSG_MODEL_LOAD_GEO, pcModelName);

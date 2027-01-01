@@ -140,3 +140,28 @@ The game profile's `state_model` says what the script state holds besides variab
   `PostEventNoTimeScale` scales its delay when posted, so a saved event's time is in the scaled clock; the event is
   saved marked as one, as the game's own engine marks it. A save of an earlier test build (format 1) has no events:
   its load says so once.
+
+## Preloading
+
+What the game would first read or build in the middle of play, a cannon's sound or the smoke of its shot, is prepared
+while a place loads (`preload.hpp`). There is one list for every kind of resource; a kind is a `Provider` its library
+registers: sounds (`sound_service`, on the mixer's worker, behind everything that is to be heard now), Effekseer effects
+(`effects`) on the game thread, a few milliseconds of each frame of the loading
+screen, which stays until they are done. A new kind is a provider, a value of `Kind`, and `Used` / `Read` where the game takes the resource.
+
+- **A place is a path**: `mainmenu`, `worldmap`, `sea`, `land/<the location's type>/<its id>`. What a place used counts
+  for it, for each part of its path, and for every place at once: so a tavern never visited gets what taverns use, and
+  what every place uses is always prepared.
+- **The list learns** (`src/preload_list.hpp`): a resource whose reading in the middle of play took a millisecond or more
+  is added with its size and time; from then on each visit that uses it counts. Kept in `<cache root>/Preload/list.json`
+  (the cache root is of one build of one game), written whole and off the game thread at each new place, once a minute and
+  at the end; a damaged list or another game's starts anew with a warning. Counts are halved after 16 visits, so what is
+  not used any more goes.
+- **The game profile's rules** (`GameProfileFacts::preload_rules`) serve the first visits: how the ids of the sounds and
+  effects of a fight begin, at sea and on land. A rule weighs as one visit, so the player's own soon decide.
+- **The budget** (40 MB) is common: first what saves the most reading in the middle of play for its bytes, that is the
+  often used, the slow to read and the small; a sound's reading weighs a quarter, it delays only the sound. What it has no room for is counted in the place's
+  `Preload:` line. Music, speech and sounds long enough to be streamed are not on the list.
+- **Another place** drops what is still queued; **low memory** also releases what was prepared and is not used, first.
+- **The report**: once a minute, and at each new place, one line says what was read in the middle of play after all
+  (`fact.read_in_play`: number, time, the longest by name).

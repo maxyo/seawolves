@@ -93,15 +93,13 @@ const EffectEntry *EffectTable::Find(std::string_view id) const
     return it == entries.end() ? nullptr : &it->second;
 }
 
-std::vector<const EffectEntry *> EffectTable::EffekseerWithPrefixes(std::span<const std::string_view> prefixes) const
+std::vector<const EffectEntry *> EffectTable::EffekseerWithPrefix(std::string_view prefix) const
 {
     std::vector<const EffectEntry *> found;
     std::set<std::string> files;
-    for (const std::string_view prefix : prefixes)
-        for (auto it = entries.lower_bound(std::string(prefix)); it != entries.end() && it->first.starts_with(prefix);
-             ++it)
-            if (it->second.kind == EffectEntry::Kind::Effekseer && files.insert(it->second.EffectPath()).second)
-                found.push_back(&it->second);
+    for (auto it = entries.lower_bound(std::string(prefix)); it != entries.end() && it->first.starts_with(prefix); ++it)
+        if (it->second.kind == EffectEntry::Kind::Effekseer && files.insert(it->second.EffectPath()).second)
+            found.push_back(&it->second);
     return found;
 }
 

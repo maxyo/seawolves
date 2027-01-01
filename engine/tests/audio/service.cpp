@@ -4,6 +4,8 @@
 #include <iostream>
 #include <cmath>
 #include <chrono>
+#include <mutex>
+#include <string>
 #include <thread>
 #include <vector>
 using namespace storm_audio;
@@ -303,6 +305,73 @@ try
         require(longs.find(id)->cursor > 0, "streamed effect renders PCM");
         longs.stop(0);
         require(longs.logicalCount() == 0, "streamed effect stops");
+    }
+    { // Samples prepared ahead wait for everything that is to be heard now; another place drops them.
+        namespace fs = std::filesystem;
+        Limits async;
+        async.asyncDecode = 1;
+        Mixer bg(true, 8, async);
+        std::mutex lock;
+        std::vector<std::string> made; // in the worker's order
+        std::atomic<bool> open = false;
+        std::atomic<int> begun = 0;
+        const auto path = [&](const std::string &name) { return dir + "/ahead-" + name + ".wav"; };
+        const auto make = [&](const std::string &name) {
+            fs::remove(path(name));
+            return [&, name] {
+                ++begun;
+                while (!open)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                fs::copy_file(dir + "/tone.wav", path(name));
+                std::lock_guard guard(lock);
+                made.push_back(name);
+            };
+        };
+        const auto settle = [&] {
+            open = true;
+            while (bg.pendingDecodes())
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                bg.update();
+            }
+            open = false;
+        };
+        Play fx, music;
+        music.stream = true;
+        const auto stand = [&](const std::string &name) { // the worker stands in its making
+            const int before = begun;
+            bg.play(path(name), fx, make(name));
+            while (begun == before)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        };
+        stand("first");
+        bg.prepareAhead(path("later"), make("later"));
+        bg.prepareAhead(path("wanted"), make("wanted"));
+        bg.play(path("shot"), fx, make("shot"));
+        bg.play(path("wanted"), fx); // asked for while it waits
+        bg.play(path("music"), music, make("music"));
+        settle();
+        require(made == std::vector<std::string>{"first", "music", "shot", "wanted", "later"},
+                "what sounds now overtakes what is prepared ahead, music first");
+        std::vector<std::string> ahead;
+        for (const auto &read : bg.takeReads())
+            if (read.ahead)
+                ahead.push_back(read.path);
+        require(ahead == std::vector{path("later")}, "a sample asked for meanwhile counts as read while playing");
+        require(bg.takeReads().empty(), "reads are told once");
+
+        made.clear();
+        const size_t cached = bg.cachedCount();
+        stand("first2");
+        bg.prepareAhead(path("dropped"), make("dropped"));
+        bg.dropAhead();
+        bg.prepareAhead(path("next"), make("next"));
+        settle();
+        require(made == std::vector<std::string>{"first2", "next"}, "a dropped sample is not read");
+        require(bg.cachedCount() == cached + 2, "a dropped sample leaves nothing in the cache");
+        bg.stop(0);
+        for (const char *name : {"first", "later", "wanted", "shot", "music", "first2", "next"})
+            fs::remove(path(name));
     }
     { // Background decoding: play() returns before the sample is decoded.
         Limits async;

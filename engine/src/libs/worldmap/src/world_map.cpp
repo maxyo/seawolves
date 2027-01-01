@@ -24,6 +24,7 @@
 #include "wdm_wind_ui.h"
 #include "entity.h"
 #include "storm/render/effects.hpp"
+#include "preload.hpp"
 #include "storm/render/pipelines.hpp"
 #include "math_inlines.h"
 #include "string_compare.hpp"
@@ -93,6 +94,7 @@ WorldMap::~WorldMap()
 // Initialization
 bool WorldMap::Init()
 {
+    storm::preload::BeginPlace("worldmap");
     storm::render::BeginScenePipelines("worldmap", GetId()); // its recorded Vulkan pipelines are created while it loads
     // Layers
     core.SetLayerType(EXECUTE, layer_type_t::execute);

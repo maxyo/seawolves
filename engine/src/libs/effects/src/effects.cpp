@@ -4,8 +4,8 @@
 #include "effect_messages.hpp"
 
 #include "core.h"
-#include "game_profile.hpp"
 #include "message.h"
+#include "preload.hpp"
 #include "renderer.h"
 #include "shared/layers.h"
 #include "shared/messages.h"
@@ -19,6 +19,7 @@
 #include <chrono>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -53,19 +54,72 @@ uint64_t Handle(efk::InstanceId instance)
 {
     return static_cast<uint64_t>(static_cast<int64_t>(instance)); // the scripts' INVALID_EFF_HANDLE is -1
 }
-// The effects a fight starts (GameProfileFacts::fight_effects), read ahead: the scripts make the entity while a place
-// loads. What is read stays read, so only the first place of a run pays.
-void PrepareFightEffects()
+
+std::unordered_map<std::string, preload::Cost> g_costs; // of each effect built so far
+
+// Before the first time: its textures' size is not known, and it takes some milliseconds.
+preload::Cost CostOf(const std::string &path)
 {
-    const auto started = std::chrono::steady_clock::now();
-    size_t read = 0;
-    for (const EffectEntry *entry : Table().EffekseerWithPrefixes(gameProfileFacts().fight_effects))
-        if (!efk::FindEffect(entry->EffectPath()))
-            read += efk::LoadEffect(entry->EffectPath()) != 0;
-    if (read)
-        spdlog::info("Effects: {} effects of a fight read ahead in {:.0f} ms", read,
-                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    const auto known = g_costs.find(path);
+    return known == g_costs.end() ? preload::Cost{0, 10} : known->second;
 }
+
+// The effect, built if it was not; once built it stays (effekseer.hpp LoadEffect). 0: it cannot be read, logged.
+efk::EffectId Ready(const std::string &path)
+{
+    if (const efk::EffectId built = efk::FindEffect(path))
+        return built;
+    const auto started = std::chrono::steady_clock::now();
+    const uint64_t held = efk::GetStats().texture_bytes;
+    const efk::EffectId effect = efk::LoadEffect(path);
+    const std::chrono::duration<float, std::milli> took = std::chrono::steady_clock::now() - started;
+    if (effect)
+    {
+        const preload::Cost cost{efk::GetStats().texture_bytes - held, took.count()};
+        g_costs[path] = cost;
+        preload::Read(preload::Kind::Effect, path, cost);
+    }
+    return effect;
+}
+
+std::set<std::string> g_idle; // prepared, not played since
+
+efk::EffectId ToPlay(const std::string &path)
+{
+    g_idle.erase(path);
+    preload::Used(preload::Kind::Effect, path);
+    return Ready(path);
+}
+
+class Ahead final : public preload::Provider
+{
+  public:
+    Ahead()
+    {
+        preload::Register(preload::Kind::Effect, this);
+    }
+    std::vector<Found> Find(std::string_view prefix) override
+    {
+        std::vector<Found> found;
+        for (const EffectEntry *entry : Table().EffekseerWithPrefix(prefix))
+            found.push_back({entry->EffectPath(), CostOf(entry->EffectPath())});
+        return found;
+    }
+    bool Prepare(const std::string &path) override
+    {
+        if (efk::FindEffect(path))
+            return true;
+        g_idle.insert(path);
+        return Ready(path) != 0;
+    }
+    void Release() override
+    {
+        for (const std::string &path : g_idle)
+            if (const efk::EffectId effect = efk::FindEffect(path)) // the scripts may have unloaded it
+                efk::UnloadEffect(effect);
+        g_idle.clear();
+    }
+} g_ahead;
 } // namespace
 
 const EffectTable &Table()
@@ -117,7 +171,7 @@ efk::InstanceId Noted(efk::InstanceId instance)
 efk::InstanceId PlayEntry(const EffectEntry &entry, const efk::Vec3 &position, const efk::Vec3 &angles,
                           const efk::Vec3 &scale, int32_t start_frame)
 {
-    const efk::EffectId effect = efk::LoadEffect(entry.EffectPath());
+    const efk::EffectId effect = ToPlay(entry.EffectPath());
     if (effect == 0)
         return efk::kNoInstance; // logged by the loader
     const efk::InstanceId instance = efk::Play(effect, position, angles, scale, start_frame);
@@ -139,7 +193,6 @@ bool Effects::Init()
     efk::SetFileReader(storm::effects::ReadGameFile);
     const storm::effects::SmokeLighting &smoke = storm::effects::Table().smoke_lighting;
     efk::SetNightAmbient(smoke.night_ambient_scale, smoke.files);
-    storm::effects::PrepareFightEffects();
     // The scripts create the entity without layers. The land and sea pairs are never active together.
     core.AddToLayer(EXECUTE, GetId(), 0);
     core.AddToLayer(SEA_EXECUTE, GetId(), 0);
@@ -292,7 +345,7 @@ uint64_t Effects::ProcessMessage(MESSAGE &message)
                           message.GetFormat());
             return storm::effects::Handle(efk::kNoInstance);
         }
-        const efk::EffectId effect = efk::LoadEffect(path);
+        const efk::EffectId effect = storm::effects::ToPlay(path);
         return storm::effects::Handle(storm::effects::Noted(
             effect ? efk::Play(effect, placement->position, placement->angles, placement->scale, placement->start_frame)
                    : efk::kNoInstance));

@@ -118,6 +118,8 @@ class Mixer
         bool accounted = false; // decoded PCM is pinned in the resource manager and counted in cachedBytes()
         uint64_t bytes = 0;     // decoded size when not streamed
         uint64_t lastUse = 0;
+        double ms = 0;      // the worker's time on it
+        bool ahead = false; // nothing has played it: prepareAhead() asked for it
         std::atomic<int> state{Ready};
     };
     // A streamed voice's own reading of its file, from frame `from`: opening one waits for miniaudio's job thread to
@@ -156,6 +158,11 @@ class Mixer
     ~Mixer();
     // `make`: writes the file first if it does not exist; without it a missing file throws MissingFile.
     uint32_t play(const std::string &, const Play &, const Make &make = {});
+    // Makes, reads and decodes a sample that may play soon, without a voice. The worker takes it only when play() has
+    // nothing waiting; a play() of one still queued moves it there.
+    void prepareAhead(const std::string &, const Make &make = {});
+    // Forgets the samples of prepareAhead() the worker has not begun.
+    void dropAhead();
     // A PCM input for decoded media (video soundtracks); started immediately.
     std::unique_ptr<PcmStream> stream(unsigned capacityFrames = 48000);
     void stop(uint32_t, float fade = 0);
@@ -214,6 +221,15 @@ class Mixer
         std::string path, reason;
     };
     std::vector<Failure> takeFailures();
+    // Files the worker got ready since the last call.
+    struct Read
+    {
+        std::string path;
+        uint64_t bytes = 0; // decoded; 0: streamed
+        double ms = 0;
+        bool ahead = false; // nothing had asked to play it yet
+    };
+    std::vector<Read> takeReads();
 
   private:
     Backend backend;
@@ -234,12 +250,21 @@ class Mixer
     uint64_t cacheBytes = 0, useClock = 0;
     std::vector<std::shared_ptr<Resource>> decoding; // queued or being decoded; game thread only
     std::vector<Failure> failures;
+    std::vector<Read> reads;
     std::thread worker;
     std::mutex workMutex;
     std::condition_variable workWake;
     std::deque<std::function<void()>> work; // guarded by workMutex
-    bool workQuit = false;                  // guarded by workMutex
-    std::shared_ptr<Resource> load(const std::string &, bool, const Make &);
+    struct Ahead
+    {
+        std::shared_ptr<Resource> resource;
+        std::function<void()> job;
+    };
+    std::deque<Ahead> aheadWork; // guarded by workMutex; after `work`
+    bool workQuit = false;       // guarded by workMutex
+    std::shared_ptr<Resource> load(const std::string &, bool, const Make &, bool ahead = false);
+    void hasten(const Resource &);
+    void forget(const Resource &);
     void prepare(Resource &, bool stream, const Make &);
     void account(Resource &);
     void workLoop();

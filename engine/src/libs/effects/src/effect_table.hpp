@@ -3,7 +3,6 @@
 #pragma once
 
 #include <map>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,9 +47,8 @@ struct EffectTable
 
     // The entry of an id (case-insensitive), or nullptr.
     const EffectEntry *Find(std::string_view id) const;
-    // The Effekseer effects whose ids begin with one of the prefixes (lower case); a file several ids name is given
-    // once.
-    std::vector<const EffectEntry *> EffekseerWithPrefixes(std::span<const std::string_view> prefixes) const;
+    // The Effekseer effects whose ids begin with the prefix (lower case); a file several ids name is given once.
+    std::vector<const EffectEntry *> EffekseerWithPrefix(std::string_view prefix) const;
 };
 
 // The table of a whole effects.json. Keys with an empty string value are section titles; "_smoke_lighting" is the
