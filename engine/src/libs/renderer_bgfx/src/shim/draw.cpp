@@ -5,6 +5,7 @@
 #include "effects/upscale.hpp"
 #include "storm/fx/skin_tone.hpp"
 #include "perf.hpp"
+#include "pipeline_sets.hpp"
 #include "ports.hpp"
 #include "texture_fades.hpp"
 #include "util.hpp"
@@ -1336,8 +1337,7 @@ HRESULT Device::issue(const DrawCall &call)
     return D3D_OK;
 }
 
-constexpr uint64_t kPipelineMayWait = UINT64_C(0x0800000000000000); // STORM_STATE_PIPELINE_MAY_WAIT
-constexpr uint64_t kPipelinePaired = UINT64_C(0x1000000000000000);  // STORM_STATE_PIPELINE_PAIRED
+constexpr uint64_t kPipelinePaired = UINT64_C(0x1000000000000000); // STORM_STATE_PIPELINE_PAIRED
 
 // The colour draw. False: it was not submitted (skip_draw() said why).
 bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count)
@@ -2017,10 +2017,8 @@ Device::DrawStateBits Device::set_draw_state(const LayoutInfo &layout, D3DPRIMIT
     // pause picture. Never for the interface: nothing drawn after the frame's first interface marked the end of the
     // scene (the HUD, menus, text, the fader) and no pre-transformed draw (sprites, text, the loading picture) waits;
     // their pipelines are small and are created at the draw. bgfx itself makes every read-back frame wait.
-    const bool may_wait = Context::instance().device_info().vulkan && Context::instance().async_pipelines() &&
-                          !interface_drawn && !layout.rhw && view_color &&
-                          (view_color == back_color->store.get() || view_color->target_recurring) &&
-                          !Context::instance().hold_requested();
+    const bool may_wait = Context::instance().scene_pipelines_may_wait() && !interface_drawn && !layout.rhw &&
+                          view_color && (view_color == back_color->store.get() || view_color->target_recurring);
     state.may_wait = may_wait;
     bgfx::setState(bits | (may_wait ? kPipelineMayWait : 0), state.factor);
     if (state.stencil)

@@ -20,6 +20,9 @@ namespace storm::shim
 
 class Device;
 
+// STORM_STATE_PIPELINE_MAY_WAIT (patches/bgfx-vulkan-pipeline-cache.patch).
+inline constexpr uint64_t kPipelineMayWait = UINT64_C(0x0800000000000000);
+
 class PipelineSets
 {
   public:

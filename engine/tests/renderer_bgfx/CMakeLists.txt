@@ -159,8 +159,10 @@ storm_renderer_check(start_memory_check CATCH2 INCLUDES ${renderer} ${src}/libs/
 storm_renderer_check(wet_surfaces_check GPU)
 # The sample effects of the pinned efkbgfx sources (MIT) drawn through the shim.
 FetchContent_GetProperties(storm_efkbgfx)
+# The drivers' own shader caches off, so an effect's first pipelines are created, not found.
 storm_renderer_check(effekseer_check GPU CATCH2 INCLUDES ${renderer}
-    ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources")
+    ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources"
+    MESA_SHADER_CACHE_DISABLE=true __GL_SHADER_DISK_CACHE=0)
 # The material containers' serialisation is called directly; the solid test textures are PNGs bimg writes.
 target_link_libraries(effekseer_check PRIVATE storm_effekseer_runtime bimg_encode bimg bx)
 storm_renderer_check(materials_check GPU CATCH2 INCLUDES ${renderer} ${src}/libs/util/include)

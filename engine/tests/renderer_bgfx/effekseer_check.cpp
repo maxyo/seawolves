@@ -31,6 +31,11 @@
 #include <vector>
 #include <thread>
 
+namespace bgfx
+{
+uint32_t getVkDrawsLeftOut(); // patches/bgfx-vulkan-pipeline-cache.patch
+}
+
 using namespace storm;
 namespace efk = storm::render::effekseer;
 
@@ -165,6 +170,18 @@ struct Scene
         REQUIRE(SUCCEEDED(device->SetRenderTarget(0, back)));
         REQUIRE(SUCCEEDED(device->Present()));
         return lit;
+    }
+
+    // A frame of the scene that is shown, not read back (a read-back makes every pipeline at once).
+    void shown_frame()
+    {
+        REQUIRE(SUCCEEDED(device->BeginScene()));
+        REQUIRE(SUCCEEDED(device->SetRenderTarget(0, back)));
+        REQUIRE(SUCCEEDED(device->SetDepthStencilSurface(depth)));
+        REQUIRE(SUCCEEDED(device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xff000000, 1.0f, 0)));
+        efk::Draw(view, projection);
+        REQUIRE(SUCCEEDED(device->EndScene()));
+        REQUIRE(SUCCEEDED(device->Present()));
     }
 
     // Until the effect textures' compressed copies replace the interim ones (pictures of two runs compare equal only
@@ -373,6 +390,22 @@ uint32_t green_of(Scene &s, efk::EffectId effect)
     return green;
 }
 } // namespace
+
+TEST_CASE("an effect's first draws wait for their pipelines off the render thread")
+{
+    Scene &s = scene();
+    const efk::EffectId sword = efk::LoadEffect("sword_lightning.efkefc");
+    REQUIRE(sword != 0);
+    const uint32_t before = bgfx::getVkDrawsLeftOut();
+    const efk::InstanceId instance = efk::Play(sword, {});
+    s.advance(30);
+    for (int i = 0; i < 4; ++i)
+        s.shown_frame();
+    CHECK(efk::GetStats().draw_calls > 0);
+    CHECK((bgfx::getVkDrawsLeftOut() > before) == host_check::VulkanAsked());
+    efk::Stop(instance);
+    s.advance(1);
+}
 
 TEST_CASE("an effect is drawn over the scene and hidden behind nearer scene depth")
 {

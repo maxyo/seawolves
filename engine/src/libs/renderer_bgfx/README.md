@@ -827,8 +827,8 @@ bgfx reports every pipeline it creates with its recipe (`patches/bgfx-vulkan-pip
 recorded per scene in one file next to the device's pipeline cache, for one build of the engine (a recipe names its
 render pass, which another build may never make: a file of another build is removed and the scenes record again);
 when a scene begins its recipes are prewarmed on the pipeline threads while it loads, and the reveal waits (`HoldSceneReveal`: with the scene's other resources, or at
-most `kRevealBound` for a scene the reveal does not know) until nothing is pending. Only 3D scene draws may wait for
-a pipeline; interface, text, fader and pre-transformed draws take theirs at once. A scene draw left out for an
+most `kRevealBound` for a scene the reveal does not know) until nothing is pending. Only 3D scene draws, Effekseer's
+among them (`effekseer/system.cpp`, `renderer_interface`), may wait for a pipeline; interface, text, fader and pre-transformed draws take theirs at once. A scene draw left out for an
 unpredicted pipeline is logged and learned for the next time; the first `kMeasureWindow` of play after a reveal is
 measured and logged (a lost surface ends it: time in the background is no frame). A lost surface also starts the
 reveal's wait again on return: a stay in the background is no wait for pipelines.

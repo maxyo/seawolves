@@ -176,6 +176,11 @@ class Context final : public render::FrameOwner
     {
         return hold_requested_;
     }
+    // A scene draw whose Vulkan pipeline does not exist may be left out of the frame until it does (kPipelineMayWait).
+    bool scene_pipelines_may_wait() const
+    {
+        return device_info().vulkan && async_pipelines_ && !hold_requested_;
+    }
     void set_picture_held(bool held)
     {
         picture_held_ = held;

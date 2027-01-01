@@ -5,6 +5,7 @@
 #include "effekseer/system.hpp"
 #include "effekseer/textures.hpp"
 #include "shim/device.hpp"
+#include "shim/pipeline_sets.hpp"
 #include "istring.hpp"
 #include "platform/frame_work.hpp"
 #include "storm/environment/state.hpp"
@@ -142,6 +143,22 @@ void renderer_log(const char *message)
     Log().error("effekseer: {}", message);
 }
 
+// bgfx as Effekseer's renderer calls it: its draws are the scene's, drawn again every frame, so the first one of a
+// pipeline waits for it off the render thread as the scene's own do, instead of the frame of a shot waiting.
+bgfx_interface_vtbl_t *renderer_interface()
+{
+    static bgfx_interface_vtbl_t interface = [] {
+        bgfx_interface_vtbl_t table = *bgfx_get_interface(BGFX_API_VERSION);
+        table.encoder_set_state = [](bgfx_encoder_t *encoder, uint64_t state, uint32_t rgba) {
+            bgfx_encoder_set_state(
+                encoder, state | (shim::Context::instance().scene_pipelines_may_wait() ? shim::kPipelineMayWait : 0),
+                rgba);
+        };
+        return table;
+    }();
+    return &interface;
+}
+
 // Made on the first load, so that a game without effects pays nothing.
 bool ensure_manager()
 {
@@ -160,7 +177,7 @@ bool ensure_manager()
     }
     EffekseerRendererBGFX::InitArgs args{};
     args.squareMaxCount = kMaxSquares;
-    args.bgfx = bgfx_get_interface(BGFX_API_VERSION);
+    args.bgfx = renderer_interface();
     args.mirror_winding = shim::Context::instance().flip_y();
     args.log = renderer_log;
     s.renderer = EffekseerRendererBGFX::CreateRenderer(&args);
