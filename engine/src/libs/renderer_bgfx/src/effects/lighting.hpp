@@ -233,6 +233,7 @@ struct FfDraw
     std::array<float, 16> world_view{};
     glm::vec3 origin{};      // absolute = device world + origin
     bool ao = false;         // samples the place's AO volume (submit() binds it for `view`)
+    bool contact = false;    // and its contact occlusion (fx/contact_occlusion.hpp)
     bool lamps = false;      // lit by the place's lamps with their shadows (submit() binds them for `view`)
     bool room_light = false; // its ambient is the room light of the interior
     bool town_wall = false;  // a town's wall relit by our sun and sky (u_fxTownWall)
@@ -613,6 +614,7 @@ class Lighting
                  aerial = 0, ao = 0, lamp_lit = 0, town_walls = 0, wet = 0;
         // Draws that would take the AO volume, and those that bring an occlusion of their own and so do not.
         uint32_t ao_wanted = 0, ao_own = 0;
+        uint32_t contact_wanted = 0;       // draws that would take the contact occlusion, whatever occlusion they bring
         uint32_t flashed = 0, flashes = 0; // flashed: draws lit by a flash; flashes: flashes lighting this frame
         // Textured draws that drew without the parallax, by the reason (ParallaxMiss), so a parallax that never
         // reaches the screen shows in the "effects parallax:" line.
@@ -656,6 +658,7 @@ class Lighting
     void select_relief(DrawPrep &p);
     void select_gloss(DrawPrep &p);
     void classify_surface(DrawPrep &p);
+    bool contact_occluded(bool takes);
     bool ground_receiver(DrawPrep &p);
     bool begin_variant(DrawPrep &p);
     void gather_device_lights(DrawPrep &p, DrawLights &lights);
@@ -795,6 +798,7 @@ class Lighting
     float room_sun_ = 1.0f;                             // the share of the sun the materials take (set_visibility)
     std::chrono::steady_clock::time_point ao_since_{}, visibility_since_{};
     bgfx::UniformHandle u_ao_params_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_probes_ = BGFX_INVALID_HANDLE, u_contact_ = BGFX_INVALID_HANDLE;
     // Visibility volume (ff_fragment.sh ffVisibility): sampler stage kVisibilityStage, view -> volume uvw, x on
     void bind_visibility(const FfDraw &draw);
     // The town walls' relight (ff_fragment.sh, u_fxTownWall[0].w = 0: off for this draw).

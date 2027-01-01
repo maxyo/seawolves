@@ -17,7 +17,7 @@ namespace
 constexpr texture::DerivedShape kShape{.magic = {'S', 'T', 'X', 'C', 'P', 'L', 'A', 'C'},
                                        .version = fx::kPlaceBakeVersion};
 constexpr size_t kMaxFileBytes = 96u << 20;
-// Outdoors: cells of half a metre (doorways, galleries, a deck's 3 m), grown under the budget (towns: about 1.3 m).
+// Outdoors: cells of half a metre (doorways, galleries, a deck's 3 m), grown under the budget (towns: about 1.4 m).
 constexpr float kOutdoorCell = 0.5f;
 constexpr uint32_t kOutdoorCells = 1u << 19;
 // A room: the occlusion's cells (under a table, behind a barrel).
@@ -116,12 +116,23 @@ fx::ProbeParams PlaceBake::params_for(bool interior, bool room, const glm::vec3 
         }
         return params;
     }
-    if (place_ && focus_name_ == place_->name && focus_hi_[0] > focus_lo_[0])
-    {
-        params.lo = focus_lo_ - glm::vec3{kFocusMargin, 2.0f, kFocusMargin};
-        params.hi = focus_hi_ + glm::vec3{kFocusMargin, kFocusAir, kFocusMargin};
+    // The part one is in: the lightmapped ground (its relight reads the cells too), without one the walked ground.
+    glm::vec3 lo = focus_lo_, hi = focus_hi_;
+    const bool lightmapped = place_ && focus_name_ == place_->name && hi[0] > lo[0];
+    if (lightmapped)
         params.near_sky = kNearSky;
+    else
+        for (size_t i = 0; i < ground_.size(); ++i)
+        {
+            lo = i ? glm::min(lo, ground_[i]) : ground_[i];
+            hi = i ? glm::max(hi, ground_[i]) : ground_[i];
+        }
+    if (lightmapped || !ground_.empty())
+    {
+        params.lo = lo - glm::vec3{kFocusMargin, 2.0f, kFocusMargin};
+        params.hi = hi + glm::vec3{kFocusMargin, kFocusAir, kFocusMargin};
     }
+    params.ground = ground_;
     return params;
 }
 
@@ -143,7 +154,7 @@ void PlaceBake::set_geometry(const render::EffectsLocationGeometry &geometry)
     };
     if (place_ && place_->name == geometry.name && place_->interior == geometry.interior && room == room_ &&
         geometry.room_lo == room_lo_ && geometry.room_hi == room_hi_ && same(place_->positions, geometry.positions) &&
-        same(place_->indices, geometry.indices) && same(walk_, geometry.walk))
+        same(place_->indices, geometry.indices) && same(walk_, geometry.walk) && same(ground_, geometry.ground))
         return; // the same location again: its bakes stay
     auto place = std::make_shared<Place>();
     place->name = std::string(geometry.name);
@@ -170,6 +181,7 @@ void PlaceBake::set_geometry(const render::EffectsLocationGeometry &geometry)
     room_lo_ = geometry.room_lo;
     room_hi_ = geometry.room_hi;
     walk_.assign(geometry.walk.begin(), geometry.walk.end());
+    ground_.assign(geometry.ground.begin(), geometry.ground.end());
     place_ = std::move(place);
     rebuild();
 }
@@ -256,6 +268,13 @@ void PlaceBake::start()
             job->how = how;
             if (!probes.walk.empty())
                 job->how += job->probes.sealed ? "; no sky gets in" : "; open to the sky";
+            if (const fx::ContactStats &contact = job->probes.contact_stats; contact.rays)
+            {
+                char more[120];
+                std::snprintf(more, sizeof(more), "; contact occlusion: %.1f million rays, %.1f core-seconds",
+                              static_cast<double>(contact.rays) * 1e-6, contact.cpu_ms / 1000.0);
+                job->how += more;
+            }
             if (!job->probes.ao.Empty())
             {
                 char lift[80];
@@ -285,10 +304,18 @@ void PlaceBake::take(Job &job)
         return;
     }
     const bool lobes = !job.probes.ao.Empty();
+    if (job.probes.contact_stats.refused)
+        render::Log().error(
+            "effects: place {}: no contact occlusion: {} of its cells need it, more than its memory holds", name,
+            job.probes.contact_stats.refused);
+    char contact[120] = "";
+    if (const fx::ContactOcclusion &c = job.probes.contact; !c.Empty())
+        std::snprintf(contact, sizeof(contact), ", the contact occlusion in %zu of them every %.2f m (%.1f MB)",
+                      c.Bricks(), v.cell / static_cast<float>(c.side), static_cast<double>(c.lobes.size()) / 1048576.0);
     render::Log().info("effects: place {}: probes of {}x{}x{} cells of {:.2f} m from y {:.1f} to {:.1f} over {} drawn "
-                       "triangles{}{}, {}",
+                       "triangles{}{}{}, {}",
                        name, v.size[0], v.size[1], v.size[2], v.cell, v.origin[1], v.origin[1] + v.cell * v.size[1],
-                       place_->indices.size() / 3, lobes ? ", with the occlusion lobes" : "",
+                       place_->indices.size() / 3, lobes ? ", with the occlusion lobes" : "", contact,
                        job.probes.near_sky.empty() ? "" : ", with the near sky of the lightmaps", job.how);
     auto ready = std::make_shared<PlaceReady>();
     ready->place = place_;

@@ -666,6 +666,7 @@ struct Lighting::DrawPrep
     bool metal_mask = false; // the material's R is a metal mask (a gloss map's), not a relief's height
     shim::TexStore *gloss_store = nullptr;
     bool ao = false;
+    bool contact = false;
     bool lightmapped = false;
     const shim::TexStore *lightmap = nullptr;
     bool town_wall = false;
@@ -1062,6 +1063,15 @@ void Lighting::select_gloss(DrawPrep &p)
     p.baked |= !p.lit_state && bgfx::isValid(p.gloss_map.handle) && p.target && p.target == p.picture;
 }
 
+// Whether a draw (`takes`: a lit or baked surface of the game's picture with nothing painted for its place) takes the
+// contact occlusion. It is of the still things outdoors: a character or a sail passing through its cells is not in it.
+bool Lighting::contact_occluded(bool takes)
+{
+    takes = takes && !lamps_.interior() && material_ != Material::Character && material_ != Material::Sail;
+    frame_.contact_wanted += takes;
+    return takes && ao_volume_ && ao_volume_->contact[0] > 0.0f;
+}
+
 // The AO volume, the lightmap, the town's walls and the rain.
 void Lighting::classify_surface(DrawPrep &p)
 {
@@ -1082,7 +1092,8 @@ void Lighting::classify_surface(DrawPrep &p)
     frame_.ao_wanted += takes && !p.lightmapped;
     frame_.ao_own += takes && p.lightmapped;
     p.ao = ao_volume_ && takes && !p.lightmapped;
-    p.baked |= !p.lit_state && p.ao;
+    p.contact = contact_occluded(takes);
+    p.baked |= !p.lit_state && (p.ao || p.contact);
     // A town's walls and props without a lightmap, drawn with the game's baked colours into the game picture: our
     // sun and sky relight them as the town light relights the lightmapped ground (town_light.hpp TownWallTone).
     p.town_wall = p.per_pixel && lighting_ && layout.has_normal && !p.lit_state && !p.lightmapped && target &&
@@ -1215,11 +1226,9 @@ bool Lighting::begin_variant(DrawPrep &p)
     // A preset with sun shadows draws every lit and baked draw with its shadowed program (one program per draw kind
     // to prepare, not two): the draws that receive nothing bind the map unshadowed (submit()).
     draw.shadow_variant = p.per_pixel && shadows_.enabled();
-    if (p.ao)
-    {
-        draw.ao = true;
-        ++frame_.ao;
-    }
+    draw.ao = p.ao;
+    draw.contact = p.contact;
+    frame_.ao += p.ao || p.contact;
     if (p.lamp_on)
     {
         draw.lamps = true;
@@ -1602,7 +1611,7 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
     choose_program(p, {.lit = true,
                        .pbr = draw.pbr,
                        .needs = {.lamps = draw.lamps,
-                                 .ao = draw.ao,
+                                 .ao = draw.ao || draw.contact,
                                  .wet = p.wet,
                                  .layer = draw.layer,
                                  .interior = lamps_.interior(),
@@ -1638,6 +1647,8 @@ void Lighting::prepare_material(DrawPrep &p)
     frame_.ao_wanted += takes && !own_occlusion;
     frame_.ao_own += takes && own_occlusion;
     p.ao = ao_volume_ && takes && !own_occlusion;
+    // That occlusion is the model's alone: it does not know what stands against it.
+    p.contact = contact_occluded(takes && !surface.foliage);
     p.wet = settings_.wet_surfaces && wet_.level > 0.0f && p.target && p.target == p.picture && !lamps_.interior() &&
             material_ != Material::Character && material_ != Material::Sail;
     if (!begin_variant(p))
@@ -1939,11 +1950,12 @@ void Lighting::finish_baked(DrawPrep &p, const DrawLights &lights, int relief, b
     else
         ground_receiver(p);
     frame_.shadowed += draw.shadow ? 1 : 0;
-    choose_program(p, {.lit = false,
-                       .needs = {.lamps = draw.lamps, .ao = draw.ao, .town_wall = draw.town_wall, .wet = p.wet},
-                       .specular = baked_specular,
-                       .relief = static_cast<uint8_t>(relief),
-                       .shadow = draw.shadow_variant});
+    choose_program(
+        p, {.lit = false,
+            .needs = {.lamps = draw.lamps, .ao = draw.ao || draw.contact, .town_wall = draw.town_wall, .wet = p.wet},
+            .specular = baked_specular,
+            .relief = static_cast<uint8_t>(relief),
+            .shadow = draw.shadow_variant});
     ++frame_.baked;
 }
 
@@ -2478,7 +2490,18 @@ void Lighting::bind_caustics()
 void Lighting::bind_ao_volume(const FfDraw &draw)
 {
     if (!bgfx::isValid(u_ao_params_))
+    {
         u_ao_params_ = bgfx::createUniform("u_fxAoParams", bgfx::UniformType::Vec4);
+        u_probes_ = bgfx::createUniform("u_fxProbes", bgfx::UniformType::Vec4);
+        u_contact_ = bgfx::createUniform("u_fxContact", bgfx::UniformType::Vec4);
+    }
+    const bool contact = draw.contact && ao_volume_;
+    const float steps[4] = {contact ? ao_volume_->contact[0] : 0.0f, contact ? ao_volume_->contact[1] : 0.0f,
+                            contact ? ao_volume_->contact[2] : 0.0f,
+                            contact ? fx::kContactPower * settings_.ao_gain * ao_weight_ : 0.0f};
+    const std::array<float, 4> none{};
+    bgfx::setUniform(u_contact_, steps);
+    bgfx::setUniform(u_probes_, ao_volume_ ? ao_volume_->layout.data() : none.data());
     // x = 0 turns the volume off for a draw without it; its lobes ride on the visibility's texture (bind_visibility).
     if (!draw.ao || !ao_volume_)
     {
@@ -2516,9 +2539,9 @@ void Lighting::bind_visibility(const FfDraw &draw)
         bgfx::setTexture(fx::kVisibilityStage, s_visibility_, visibility_open_);
         return;
     }
-    // x 1 = a volume, y the receivers' offset along their normal in metres, z its share while it fades in
-    // (kVolumeFade).
-    const float params[4] = {visibility_ ? 1.0f : 0.0f, probes->offset, visibility_weight_, probes->texel_y};
+    // x the volume's share while it fades in (kVolumeFade), y the receivers' offset along their normal in metres.
+    const float params[4] = {visibility_ ? visibility_weight_ : 0.0f, probes->offset,
+                             probes->layout[3] / probes->layout[1], probes->slab_top};
     bgfx::setUniform(u_visibility_matrix_, visibility_transform_.of(draw.world_view, probes->world_to_uvw).data());
     bgfx::setUniform(u_visibility_params_, params);
     bgfx::setTexture(fx::kVisibilityStage, s_visibility_, probes->texture);
@@ -2728,6 +2751,8 @@ void Lighting::shutdown()
                                    &s_caustics_,
                                    &u_caustics_,
                                    &u_ao_params_,
+                                   &u_probes_,
+                                   &u_contact_,
                                    &s_visibility_,
                                    &u_visibility_matrix_,
                                    &u_visibility_params_,

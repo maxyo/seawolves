@@ -5,6 +5,8 @@
 //   «Низкая»: no volume, the floor is one colour;
 //   «Высокая» with fx_ao_volume=0: the baked variant must reproduce exactly that colour;
 //   fx_ao_volume=1..3: under the table clearly darker, the open floor unchanged, stronger levels darker.
+// Then a town without lightmaps on an island of kilometres: its probes cover the ground one walks on, and the ground at
+// a crate's foot is darker, whether or not its material brings an occlusion of its own.
 #include "device.hpp"
 #include "effects/effects.hpp"
 #include "check_backend.hpp"
@@ -56,6 +58,18 @@ void add_box(std::vector<glm::vec3> &p, std::vector<uint32_t> &idx, glm::vec3 lo
             idx.push_back(base + t);
 }
 
+shim::Texture2D *plain_texture(Device &device, uint32_t colour)
+{
+    shim::Texture2D *texture = nullptr;
+    check(device.CreateTexture(4, 4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr), "CreateTexture");
+    D3DLOCKED_RECT rect;
+    check(texture->LockRect(0, &rect, nullptr, 0), "LockRect");
+    for (int y = 0; y < 4; ++y)
+        std::fill_n(reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch), 4, colour);
+    texture->UnlockRect(0);
+    return texture;
+}
+
 class Harness
 {
   public:
@@ -72,7 +86,8 @@ class Harness
     }
 
     bool relative = false;
-    int own_rows = 0; // rows of the floor (of 12) that bring an occlusion of their own
+    int own_rows = 0;                   // rows of the floor (of 12) that bring an occlusion of their own
+    shim::Texture2D *own_map = nullptr; // it: this map, null: the vertices'
 
     // The floor from 5 m above, orthographic over 6 x 6 m; returns the picture (BGRA).
     // `light`: a lit floor with this one light; none: the baked floor.
@@ -146,7 +161,7 @@ class Harness
             const size_t from = with_material ? 0 : own, count = (with_material ? own : floor.size() - own) / 3;
             if (count == 0)
                 continue;
-            const render::EffectsSurfaceMaterial own_occlusion{.vertex_occlusion = true};
+            const render::EffectsSurfaceMaterial own_occlusion{.rma = own_map, .vertex_occlusion = !own_map};
             render::SetEffectsSurfaceMaterial(with_material ? &own_occlusion : nullptr);
             check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(count), floor.data() + from, sizeof(Vertex)),
                   "draw floor");
@@ -304,7 +319,56 @@ int main()
                             own_ok ? "PASS" : "FAIL", own_rows, seen.ao_own, seen.ao_wanted);
                 ok &= own_ok;
             }
+            {
+                std::vector<glm::vec3> island;
+                std::vector<uint32_t> faces;
+                add_box(island, faces, {-1500.0f, -60.0f, -900.0f}, {1500.0f, 0.0f, 900.0f});
+                add_box(island, faces, {40.0f, 0.0f, 40.0f}, {50.0f, 25.0f, 50.0f});
+                add_box(island, faces, {-0.5f, 0.0f, -0.5f}, {0.5f, 1.0f, 0.5f}); // the crate
+                const std::array<glm::vec3, 6> ground{{{-90.0f, 0.0f, -90.0f},
+                                                       {90.0f, 0.0f, -90.0f},
+                                                       {90.0f, 0.0f, 90.0f},
+                                                       {-90.0f, 0.0f, -90.0f},
+                                                       {90.0f, 0.0f, 90.0f},
+                                                       {-90.0f, 0.0f, 90.0f}}};
+                render::SetEffectsLocationGeometry(
+                    {.name = "ao_volume_check town", .positions = island, .indices = faces, .ground = ground});
+                harness.own_map = plain_texture(*device, 0xFFFF00FFu); // rough, no metal, open
+                harness.texture = plain_texture(*device, 0xFFFFFFFFu);
+                harness.own_rows = 6; // the half at world z < 0, the picture's lower
+                D3DLIGHT9 sky{};
+                sky.Type = D3DLIGHT_DIRECTIONAL;
+                sky.Diffuse = {0.6f, 0.6f, 0.6f, 1.0f};
+                sky.Direction = {0.0f, -1.0f, 0.0f};
+                const auto lit = [&] {
+                    std::vector<uint8_t> picture;
+                    for (int frame = 0; frame < 30; ++frame)
+                        picture = harness.render(&sky);
+                    return picture;
+                };
+                settle(harness, 2, {{"fx_ao_volume", 0}});
+                const auto without = lit();
+                settle(harness, 2, {{"fx_ao_volume", 2}}, true);
+                const auto town = lit();
+                const float cell = host.ao_volume()->ao_cell;
+                for (const bool own : {true, false})
+                {
+                    const float y = own ? 0.55f : 0.45f;
+                    const float foot = mean(town, (0.65f + 3.0f) / 6.0f, y) / mean(without, (0.65f + 3.0f) / 6.0f, y),
+                                open = mean(town, 0.9f, y) / mean(without, 0.9f, y);
+                    const bool town_ok = cell < 2.0f && foot > 0.1f && foot < 0.85f && std::fabs(open - 1.0f) < 0.02f;
+                    std::printf(
+                        "%s a town on an island, cells of %.2f m, the ground %s: %.2f of its light at a crate, %.2f "
+                        "in the open\n",
+                        town_ok ? "PASS" : "FAIL", cell, own ? "with an occlusion of its own" : "without one", foot,
+                        open);
+                    ok &= town_ok;
+                }
+            }
             harness.own_rows = 0;
+            harness.own_map->Release();
+            harness.texture->Release();
+            harness.own_map = harness.texture = nullptr;
             render::ConfigureEffectsGame({});
             render::SetEffectsLocationGeometry(
                 {"ao_volume_check room", positions, {}, {}, indices, {}, true, room_lo, room_hi});
@@ -399,14 +463,7 @@ int main()
             // pillar's shadow lies on the far side of the pillar from wherever the lantern is, and follows it; without
             // a moving slot there is no shadow.
             host_check::SetLamps({});
-            shim::Texture2D *white = nullptr;
-            check(device->CreateTexture(4, 4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &white, nullptr),
-                  "CreateTexture");
-            D3DLOCKED_RECT rect;
-            check(white->LockRect(0, &rect, nullptr, 0), "LockRect");
-            for (int y = 0; y < 4; ++y)
-                std::memset(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch, 0xFF, 16);
-            white->UnlockRect(0);
+            shim::Texture2D *white = plain_texture(*device, 0xFFFFFFFFu);
             harness.texture = white;
             float far_without_slot[2] = {0.0f, 0.0f};
             for (const int moving : {0, 1})

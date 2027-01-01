@@ -16,7 +16,8 @@
 //   FX_FF_CAUSTICS  the caustics under a place's water (ff_caustics.sh) on the lit draws' sun and ambient, and on the
 //                   sun's part of the baked colours.
 //   FX_FF_AO        the place's ambient occlusion volume (ffAoVolume, off per draw by u_fxAoParams.x = 0): darkens
-//                   the ambient of lit draws and the baked colours.
+//                   the ambient of lit draws and the baked colours; with it the contact occlusion (ffContact, off per
+//                   draw by u_fxContact.w = 0), which darkens all their light.
 //   FX_FF_TOWN_WALL FX_FF_BAKED: a town's walls relit by our sun and sky (u_fxTownWall[0].w = 0: off for the draw).
 //   FX_FF_WET       wet surfaces: in the rain, outdoor surfaces where the sky's rain reaches them (the visibility
 //                   volume's openness: dry under roofs) are darker and glossier, their relief filled; the highlights
@@ -206,17 +207,15 @@ void main()
 #ifdef FX_FF_AO
     // Read once: the baked colours' relative occlusion below takes the same value and the same lobe weights.
     float aoHere = 1.0;
-    vec4 aoLobes = vec4_splat(0.0);
-    float aoLobeSum = 1.0;
+    vec4 aoLobes = ffAoLobes(Nw);
+    float aoLobeSum = max(dot(aoLobes, vec4_splat(1.0)), 1e-4);
     if (u_fxAoParams.x > 0.0)
-    {
-        aoLobes = ffAoLobes(Nw);
-        aoLobeSum = max(dot(aoLobes, vec4_splat(1.0)), 1e-4);
         aoHere = ffAoVolume(P, Ng, aoLobes, aoLobeSum);
-    }
     float aoVolume = aoHere;
+    float contact = ffContact(P, Ng, aoLobes, aoLobeSum);
 #else
     float aoVolume = 1.0;
+    float contact = 1.0;
 #endif
     // The relief's cavity: an occlusion at the texture's scale, under the light as the volume's is (ambient
     // in full, half of the direct light); a puddle's water fills it.
@@ -224,8 +223,11 @@ void main()
 #ifdef FX_LIGHT_PARALLAX
     cavity = mix(fxReliefCavity(ffReliefUv, ffPomFound), 1.0, max(ffWet.y, ffSkin));
 #endif
-    float cavityDirect = mix(1.0, cavity, 0.5);
+    float cavityDirect = mix(1.0, cavity, 0.5) * contact;
+    // The ambient and the baked colours are multiplied as they are stored: the square root of linear light.
+    float contactStored = sqrt(contact);
 #ifdef FX_FF_LIT
+    aoVolume *= contactStored;
     // The volume occludes the ambient part (the per-vertex sum carries the global ambient and the lights not lit per
     // pixel); the per-pixel sun and the lamps keep their own visibility.
     // Read only where the sun's light or highlight can show: within its reach and facing it (fxSunDiffuse's wrap; the
@@ -384,7 +386,7 @@ void main()
     }
 #endif
     // The baked colour holds the sky and the sun together: three quarters of the cavity.
-    aoVolume *= mix(1.0, cavity, 0.75);
+    aoVolume *= mix(1.0, cavity, 0.75) * contactStored;
     // The moving casters' shadows (characters, ships) take the sun's part of the bake, not the lamps' light.
 #ifdef FX_LIGHT_SHADOW
     vec3 movingShade = vec3_splat(fxSunGroundAt(P, Ng));

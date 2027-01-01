@@ -457,12 +457,13 @@ void main()
     vec4 lamps = vec4_splat(0.0);
 #endif
     float aoVolume = 1.0;
+    float contact = 1.0;
 #ifdef FX_FF_AO
+    vec4 aoLobes = ffAoLobes(Nw);
+    float aoLobeSum = max(dot(aoLobes, vec4_splat(1.0)), 1e-4);
     if (u_fxAoParams.x > 0.0)
-    {
-        vec4 aoLobes = ffAoLobes(Nw);
-        aoVolume = ffAoVolume(P, Ng, aoLobes, max(dot(aoLobes, vec4_splat(1.0)), 1e-4));
-    }
+        aoVolume = ffAoVolume(P, Ng, aoLobes, aoLobeSum);
+    contact = ffContact(P, Ng, aoLobes, aoLobeSum);
 #endif
     vec3 L = u_fxLight[0].xyz;
     float sunShadow = 0.0;
@@ -479,12 +480,14 @@ void main()
 #endif
     vec3 sun = fxLightColor(u_fxLight[1].rgb);
     // The material's own occlusion shades its direct light too, down to a tenth, or a tree's leaves only in a game
-    // whose occlusion is the ambient's (u_fxLight[7].w); the AO volume, a place's, only the ambient.
+    // whose occlusion is the ambient's (u_fxLight[7].w); the AO volume, a place's, only the ambient; the things standing
+    // against the surface, which its own map cannot know, every light of it.
     float directShade = mix(0.1, 1.0, clamp(occlusion, 0.0, 1.0));
 #ifdef FF_PLAIN
     if (!foliage)
 #endif
         directShade = mix(directShade, 1.0, u_fxLight[7].w);
+    directShade *= contact;
     vec3 direct = (sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved) * directShade;
 #ifdef FF_PLAIN
     vec3 through = vec3_splat(0.0);
@@ -499,7 +502,7 @@ void main()
                                           sunHere * directShade);
     }
 #endif
-    float ambientShade = occlusion * aoVolume;
+    float ambientShade = occlusion * aoVolume * contact;
     vec3 ambient = fxAmbient(N);
 #ifdef FX_FF_INTERIOR
     vec3 interiorN = normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz);

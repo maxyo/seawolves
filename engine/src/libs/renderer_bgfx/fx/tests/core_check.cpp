@@ -3974,6 +3974,71 @@ void CheckPlaceProbes()
     }
 }
 
+// The contact occlusion (fx/contact_occlusion.hpp): two crates of a metre side by side and a wall on a town's ground,
+// in cells far larger than a crate.
+void CheckContactOcclusion()
+{
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    AddSolid(p, idx, {-30.0f, -0.5f, -30.0f}, {30.0f, 0.0f, 30.0f});
+    AddSolid(p, idx, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f});
+    AddSolid(p, idx, {1.2f, 0.0f, 0.0f}, {2.2f, 1.0f, 1.0f});
+    AddSolid(p, idx, {-8.0f, 0.0f, -6.0f}, {8.0f, 6.0f, -5.5f});
+    const Occluders occluders(p, idx);
+    ProbeParams params;
+    params.cell = 1.43f;
+    params.max_cells = 1u << 20;
+    params.ao_radius = 1.5f;
+    params.threads = 4;
+    CHECK(BakePlaceProbes(occluders, p, idx, params).contact.Empty()); // no ground: no such place
+    params.ground = {{-20, 0, -20}, {20, 0, -20}, {20, 0, 20}, {-20, 0, -20}, {20, 0, 20}, {-20, 0, 20}};
+    const PlaceProbes probes = BakePlaceProbes(occluders, p, idx, params);
+    const ContactOcclusion &contact = probes.contact;
+    const glm::vec3 up{0, 1, 0};
+    const auto light = [&](glm::vec3 at, glm::vec3 n) { return contact.Light(probes.visibility, at, n); };
+    const float foot = light({0.5f, 0.0f, 1.15f}, up), away = light({0.5f, 0.0f, 2.3f}, up),
+                side = light({0.5f, 0.1f, 1.0f}, {0, 0, 1}), side_top = light({0.5f, 0.95f, 1.0f}, {0, 0, 1}),
+                between = light({1.0f, 0.3f, 0.5f}, {1, 0, 0}), wall_foot = light({-4.0f, 0.1f, -5.5f}, {0, 0, 1}),
+                wall = light({-4.0f, 2.0f, -5.5f}, {0, 0, 1});
+    std::printf(
+        "contact: %zu bricks of %zu cells, a step %.2f m; the ground at a crate %.2f, 1.3 m off %.2f; the crate's "
+        "side at the ground %.2f, its top %.2f, between two crates %.2f; a wall's foot %.2f, 2 m up %.2f\n",
+        contact.Bricks(), probes.visibility.Cells(), probes.visibility.cell / contact.side, foot, away, side, side_top,
+        between, wall_foot, wall);
+    CHECK(foot < 0.7f && side < 0.7f && wall_foot < 0.7f && between < 0.7f);
+    CHECK(away == 1.0f && side_top > 0.9f && wall == 1.0f);
+    // The open ground stays as it was wherever its cells' samples stand against it, and only the cells where things
+    // meet have samples.
+    for (float x = 10.0f; x < 12.0f; x += 0.13f)
+        CHECK(light({x, 0.0f, 10.0f + 0.7f * x}, up) == 1.0f);
+    CHECK(contact.Bricks() > 0 && contact.Bricks() < probes.visibility.Cells() / 10);
+    std::string error;
+    const std::optional<PlaceProbes> back = DecodeProbes(EncodeProbes(probes), error);
+    CHECK(back && back->contact.side == contact.side && back->contact.own == contact.own &&
+          back->contact.brick == contact.brick && back->contact.lobes == contact.lobes);
+
+    // A slope in the open is no darker than a floor: a surface's own plane is told from what stands on it.
+    for (const float degrees : {20.0f, 45.0f, 70.0f})
+        for (const float turn : {0.0f, 0.8f, 2.4f, 3.9f})
+        {
+            const float s = std::sin(glm::radians(degrees)), c = std::cos(glm::radians(degrees));
+            const glm::vec3 normal{s * std::cos(turn), c, s * std::sin(turn)};
+            const glm::vec3 a = glm::normalize(glm::cross(normal, glm::vec3(0.3f, 0.1f, 1.0f))),
+                            b = glm::cross(normal, a);
+            std::vector<glm::vec3> q{a * -9.0f - b * 9.0f, a * 9.0f - b * 9.0f, a * 9.0f + b * 9.0f,
+                                     a * -9.0f + b * 9.0f};
+            std::vector<uint32_t> qi{0, 1, 2, 0, 2, 3};
+            // A post on it, so its middle has samples.
+            AddSolid(q, qi, {0.8f, -1.0f, -0.1f}, {1.0f, 1.0f, 0.1f});
+            params.ground = {q[0], q[1], q[2], q[0], q[2], q[3]};
+            const PlaceProbes slope = BakePlaceProbes(Occluders(q, qi), q, qi, params);
+            float least = 1.0f;
+            for (float along = -6.0f; along < -2.0f; along += 0.37f)
+                least = std::min(least, slope.contact.Light(slope.visibility, a * along, normal));
+            CHECK(least > 0.93f);
+        }
+}
+
 // The place's cache: one key, one file (fx/place_probes.hpp PlaceKey, PlaceFile).
 void CheckPlaceCache()
 {
@@ -4470,6 +4535,7 @@ int main()
     CheckTownLight();
     CheckOccluders();
     CheckPlaceProbes();
+    CheckContactOcclusion();
     CheckPlaceCache();
     CheckBakeThermal();
     CheckBakeCancel();

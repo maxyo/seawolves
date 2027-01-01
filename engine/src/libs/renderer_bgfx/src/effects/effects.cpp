@@ -956,7 +956,7 @@ void Host::update_place()
     TownLight &town = lighting_.town_light();
     const Lighting::Counts seen = lighting_.last_frame();
     const bool was_wanted = ao_wanted_;
-    ao_wanted_ |= seen.ao_wanted > 0;
+    ao_wanted_ |= seen.ao_wanted + seen.contact_wanted > 0;
     if ((seen.ao_wanted + seen.ao_own > 0) && (!ao_said_ || ao_wanted_ != was_wanted))
     {
         ao_said_ = true;

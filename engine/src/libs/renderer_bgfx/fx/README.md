@@ -232,7 +232,9 @@ centre of every cell of one grid, rays run to the nearest thing the place draws 
 cut): `kSkyRays` over the sky, cosine-weighted, for the visibility volume and the near sky the game's town lightmaps
 were painted with (`TexelSky`); where occlusion is asked for (every place with the AO volume on) also `kProbeRays`
 over the sphere, no longer than the occlusion's radius, for the ambient-occlusion lobes. The visibility is the same
-with or without the lobes: the rain, the sun's reach and the sky light read it. The lobes count an occluder within `ao_radius` (1.5 m) of the cell,
+with or without the lobes: the rain, the sun's reach and the sky light read it. Outdoors the grid covers the part one
+is in, with the air over it: a town's lightmapped ground, where there is none the ground one walks on. What the place
+draws may be a whole island, over which the same number of cells is some 13 m each. The lobes count an occluder within `ao_radius` (1.5 m) of the cell,
 above and beside within `kAoRadiusCells` cells if that is more: a town's 1.4 m cells still see the arch over the
 street and the wall across an alley, while the ground below counts as a room's floor does, so a figure on open
 ground reads open. One rule for every place; a room's grid is finer because a room is small. The shader takes the
@@ -241,7 +243,8 @@ on (`PlaceKey`); its sections carry their own keys (the probes, the town light's
 
 The AO volume darkens only a surface that has no occlusion of its own (a game material's rma map, a stage-1 map, a
 vertex's, a tree's): such a draw binds it off, and a place where no draw would take it (`Counts::ao_wanted`) bakes and
-binds none; the host logs each place's counts.
+binds none; the host logs each place's counts. Such a map knows its own object alone; what things standing together take
+from each other is the contact occlusion's, which every still surface outdoors takes.
 
 The visibility volume says how open to the sky every point is: per cell the cosine-weighted share of the upper
 hemisphere that reaches past the geometry (rays to the place's bounds, so a high hall reads closed), and the share of
@@ -250,6 +253,27 @@ most closed of its open neighbours, so a wall does not carry the outside into th
 walk points) no sky gets into has none in any cell: its walls are thinner than a cell, and the open sky behind them would
 come through the filter as an unshadowed sun on its joints and edges (no sun map is made there). It is told by rays from
 every surface seen from where one walks (`PlaceProbes::sealed`).
+
+### Contact occlusion (`contact_occlusion.hpp`)
+
+Under and between crates, at the foot of a wall and in the corner of a step little of any light gets in. A town's probes
+stand too far apart to see it, and a material's own occlusion map was made of its object alone. Caribbean Legend has it
+from a screen-space pass over every frame; the things are still, so here rays find it once, with that pass's numbers: an
+occluder counts within 0.9 m, less with its distance, and what is left is the visible share to the power 1.5 (times
+`fx_ao_gain`). As there, it multiplies the surface's own occlusion and darkens the direct light too.
+
+The samples hold four lobes as the probes do and stand about 0.25 m apart, but only in bricks: the cells of the probes'
+grid within 1.4 m of walked ground where rays from the surfaces find something occluded. Neighbouring bricks repeat the
+samples on their shared side (traced once), so there is no seam between them, and next to a cell without one the
+occlusion is under what can be seen. The bricks stand above the probes' two slabs in the same texture, each cell's brick
+number in the two bytes its visibility leaves free: a pixel away from things costs one fetch, one near them a filtered
+read more.
+
+A surface reads one sample's step off itself, where its own plane takes part of the lobes; that part is known
+(`ContactOcclusion::own`) and divided out, so an open floor, wall or slope keeps all its light. A town's lightmapped
+ground takes it too: its lightmap has the shade of buildings, not of a crate's foot. Not for what moves (characters,
+sails), foliage or rooms (their finer grid sees it). Grids with cells under three steps, a ship's deck, have none. A
+place whose bricks pass 4 MB gets a wider step.
 
 ### Ray bakes (`bakes.hpp`)
 

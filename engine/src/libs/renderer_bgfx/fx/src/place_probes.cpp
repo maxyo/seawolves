@@ -306,6 +306,9 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
     CloseInside(v, closed);
     if (ao && !params.walk.empty())
         probes.walk_lift = LiftToWalk(probes.ao, params.walk);
+    if (ao)
+        probes.contact =
+            BakeContactOcclusion(occluders, positions, indices, params.ground, v, params.threads, probes.contact_stats);
     return probes;
 }
 
@@ -333,6 +336,7 @@ uint64_t PlaceKey(const PlaceGeometry &geometry, const ProbeParams &params)
     h.Bytes(&params.lo, sizeof(params.lo)).Bytes(&params.hi, sizeof(params.hi));
     h.Value(params.cell).Value(params.max_cells).Value(params.reach).Value(params.turned).Value(params.near_sky);
     h.Value(params.ao_radius).Span(std::span<const glm::vec3>(params.walk));
+    h.Span(std::span<const glm::vec3>(params.ground));
     return h.Result();
 }
 
@@ -432,6 +436,12 @@ std::vector<uint8_t> EncodeProbes(const PlaceProbes &probes)
     fx::Put(out, v.sky_open.data(), v.sky_open.size());
     fx::Put(out, probes.near_sky.data(), probes.near_sky.size());
     fx::Put(out, probes.ao.visibility.data(), probes.ao.visibility.size());
+    const ContactOcclusion &contact = probes.contact;
+    fx::Put(out, static_cast<uint32_t>(contact.side));
+    fx::Put(out, contact.own);
+    fx::Put(out, static_cast<uint32_t>(contact.Bricks()));
+    fx::Put(out, contact.brick.data(), contact.brick.size() * sizeof(uint16_t));
+    fx::Put(out, contact.lobes.data(), contact.lobes.size());
     return out;
 }
 
@@ -456,7 +466,7 @@ std::optional<PlaceProbes> DecodeProbes(std::span<const uint8_t> bytes, std::str
         }
     const size_t cells = v.Cells();
     if (!(v.cell > 0.0f) || parts[0] > 1 || parts[1] > 1 ||
-        bytes.size() - in.at != cells * (2 + (parts[0] ? 1 : 0) + (parts[1] ? kAoLobes : 0)))
+        bytes.size() - in.at < cells * (2 + (parts[0] ? 1 : 0) + (parts[1] ? kAoLobes : 0)))
     {
         error = "its size does not match its cells";
         return std::nullopt;
@@ -475,6 +485,32 @@ std::optional<PlaceProbes> DecodeProbes(std::span<const uint8_t> bytes, std::str
         probes.ao.cell = v.cell;
         probes.ao.visibility.resize(cells * kAoLobes);
         in.Take(probes.ao.visibility.data(), probes.ao.visibility.size());
+    }
+    ContactOcclusion &contact = probes.contact;
+    uint32_t side = 0, bricks = 0;
+    if (!in.Take(side) || !in.Take(contact.own) || !in.Take(bricks) || side >= kProbeMaxSide || bricks > 0xffffu)
+    {
+        error = "no contact occlusion header";
+        return std::nullopt;
+    }
+    contact.side = static_cast<int>(side);
+    const size_t samples = side ? bricks * contact.SamplesPerBrick() * kAoLobes : 0;
+    if (bytes.size() - in.at != (side ? cells * sizeof(uint16_t) : 0) + samples)
+    {
+        error = "its contact occlusion does not match its cells";
+        return std::nullopt;
+    }
+    if (side)
+    {
+        contact.brick.resize(cells);
+        in.Take(contact.brick.data(), cells * sizeof(uint16_t));
+        contact.lobes.resize(samples);
+        in.Take(contact.lobes.data(), samples);
+        if (*std::max_element(contact.brick.begin(), contact.brick.end()) > bricks)
+        {
+            error = "a cell names a brick that is not there";
+            return std::nullopt;
+        }
     }
     return probes;
 }

@@ -411,6 +411,10 @@ void Location::ReportGeometry()
                         &c = ptc.vertex[ptc.triangle[t].i[2]];
         walk.push_back({(a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f, (a.z + b.z + c.z) / 3.0f});
     }
+    std::vector<glm::vec3> ground;
+    for (int32_t t = 0; !interior && t < ptc.numTriangles; ++t)
+        for (const auto corner : ptc.triangle[t].i)
+            ground.push_back({ptc.vertex[corner].x, ptc.vertex[corner].y, ptc.vertex[corner].z});
     std::vector<std::pair<std::string, glm::vec3>> rays;
     if (LocatorArray *group = FindLocatorsGroup("good_rays"))
         for (int32_t i = 0; i < group->Num(); ++i)
@@ -421,7 +425,7 @@ void Location::ReportGeometry()
         }
     const std::optional<storm::fx::InteriorLight> interior_light = LoadInteriorLight(model.ModelsPath(), rays);
     storm::render::SetEffectsLocationGeometry({id ? id : "", positions, colors, uvs, indices, surfaces, interior, lo, hi,
-                                               walk, interior_light ? &*interior_light : nullptr});
+                                               walk, interior_light ? &*interior_light : nullptr, ground});
 }
 
 namespace

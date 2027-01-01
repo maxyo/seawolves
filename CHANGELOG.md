@@ -42,6 +42,8 @@
   пропадают, если телефон выгрузил приложение, пока было открыто окно выбора.
 - Ролики больше не замирают, когда звук занят звонком или другим приложением.
 - На компьютере: игра больше не вылетает, если ввести сразу несколько символов, например иероглифы или составное эмодзи.
+- На улицах городов у ящиков, бочек, ступеней и у подножия стен появилось мягкое затемнение: предметы стоят на земле, а не
+  висят над ней. Оно рассчитывается один раз для каждого города, при первом посещении.
 
 **English**
 
@@ -84,6 +86,8 @@
 - Films no longer freeze while a call or another app has the sound.
 - Desktop: the game no longer crashes when several characters are typed at once, such as an input method's word or a
   compound emoji.
+- In the streets of towns crates, barrels, steps and the foot of walls have a soft darkening: things stand on the ground
+  and do not float over it. It is worked out once for each town, on the first visit.
 
 ## 1.0.0-beta.2 — 2026-12-31
 

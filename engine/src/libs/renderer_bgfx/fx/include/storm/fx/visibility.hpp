@@ -11,6 +11,9 @@
 namespace storm::fx
 {
 
+// The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
+inline constexpr int kProbeMaxSide = 256;
+
 struct VisibilityVolume
 {
     std::array<int, 3> size{0, 0, 0};   // cells along x, y, z

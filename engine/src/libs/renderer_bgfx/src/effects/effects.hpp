@@ -372,8 +372,8 @@ class Host
     fx::SeaDepth sea_depth_;
     PlaceBake place_;
     const Visibility::Bound *ao_bound_ = nullptr;
-    // Whether a draw of this place was seen that takes the AO volume (one without an occlusion of its own); the volume
-    // is baked only then. Per place: SetEffectsLocationGeometry starts it afresh.
+    // Whether a draw of this place was seen that takes the AO volume (one without an occlusion of its own) or the
+    // contact occlusion; the volume is baked only then. Per place: SetEffectsLocationGeometry starts it afresh.
     bool ao_wanted_ = false, ao_said_ = false;
     float camera_height_ = 0.0f; // of the last world pass
     // u_seaFx of the sea's pixel program (fs_port_sea2.sc).

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "storm/fx/ao_volume.hpp"
+#include "storm/fx/contact_occlusion.hpp"
 #include "storm/fx/sun_fit.hpp"
 #include "storm/fx/visibility.hpp"
 
@@ -17,11 +18,9 @@ namespace storm::fx
 {
 
 // Bump on any change of the probes that changes their output, or of the file's layout.
-inline constexpr uint32_t kPlaceBakeVersion = 7;
+inline constexpr uint32_t kPlaceBakeVersion = 8;
 inline constexpr int kProbeRays = 32; // over the sphere: the occlusion lobes
 inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted: the visibility
-// The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
-inline constexpr int kProbeMaxSide = 256;
 // With the occlusion lobes the GPU stacks them over the visibility along y (src/effects/visibility.hpp): that side
 // takes at most half of it. Their radius above and beside is at least this many cells, so a coarse outdoor grid (a
 // town's 1.4 m) still sees the arch over the street and the wall across an alley; below it stays ao_radius (the floor
@@ -45,6 +44,9 @@ struct ProbeParams
     // reads as an open one (kAoWalkLift), and a room no sky gets into is told by what is seen from them
     // (PlaceProbes::sealed); empty: as measured.
     std::vector<glm::vec3> walk;
+    // With the occlusion, outdoors: the ground one walks on, three corners a triangle, for PlaceProbes::contact where
+    // the cells are too large to hold it themselves (empty: none).
+    std::vector<glm::vec3> ground;
     unsigned threads = 1;
 };
 
@@ -53,6 +55,8 @@ struct PlaceProbes
     VisibilityVolume visibility;
     std::vector<uint8_t> near_sky; // per cell of the volume, 0..255 (empty: not asked for)
     AoVolume ao;                   // on the volume's grid (empty: not asked for)
+    ContactOcclusion contact;      // in the grid's cells (empty: not asked for, or nothing meets there)
+    ContactStats contact_stats;    // (the log; not cached)
     bool sealed = false;           // a room no sky gets into: its visibility is 0 all over (the log; not cached)
     uint64_t rays = 0;             // traced (the log)
     double cpu_ms = 0.0;           // processor time of the rays over all threads (the log; not cached)

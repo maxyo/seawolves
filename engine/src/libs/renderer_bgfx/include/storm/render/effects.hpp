@@ -553,6 +553,9 @@ struct EffectsLocationGeometry
     // The game's own interior light (fx::InteriorLight: its files beside the models), alive during the call; null
     // when the place ships none.
     const fx::InteriorLight *interior_light = nullptr;
+    // Outdoors: the ground one walks on (the walk patch), three corners a triangle. The place's probes are laid over
+    // it: the geometry may be a whole island, one part of which is the town.
+    std::span<const glm::vec3> ground;
 };
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry);
 // The loaded location's geometry is reported and one walks in it under the open sky, whatever the scripts call it.
