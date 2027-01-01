@@ -22,6 +22,7 @@ void SeaUnderlay::request(const render::EffectsSeaFrame &frame)
 {
     requested_ = shim::Context::instance().submitted_frames();
     laid_ = frame.lid;
+    highest_ = frame.crest;
     eye_ = frame.camera;
     look_ = frame.look;
 }
@@ -74,7 +75,12 @@ bool SeaUnderlay::open(shim::Device &device, fx::PostChain &post, const Cover &c
     const glm::mat4 camera = glm::inverse(view);
     const glm::vec3 eye = glm::vec3(camera[3]) + origin;
     lid_ = *laid_;
-    device_lid_ = glm::vec4(glm::vec3(lid_), lid_.w + glm::dot(glm::vec3(lid_), origin));
+    const auto of_device = [&](const glm::vec4 &p) {
+        return glm::vec4(glm::vec3(p), p.w + glm::dot(glm::vec3(p), origin));
+    };
+    crest_ = eye.y > highest_ + kAbove ? glm::vec4(0.0f, -1.0f, 0.0f, highest_) : lid_;
+    device_lid_ = of_device(lid_);
+    device_crest_ = of_device(crest_);
     if (glm::distance(eye, eye_) > kMoved ||
         glm::dot(glm::normalize(glm::vec3(camera[2])), look_) < std::cos(render::EffectsSeaFrame::kLidTurn) ||
         under(eye, -kAbove))
@@ -93,19 +99,22 @@ bool SeaUnderlay::open(shim::Device &device, fx::PostChain &post, const Cover &c
         post.Copy(copy_.view(), post.SmallSky());
     }
     if (covered)
-        cover.lay(copy_.view(), device_lid_);
+        cover.lay(copy_.view(), {device_lid_, device_crest_});
     return true;
 }
 
 bool SeaUnderlay::device_under(const D3DMATRIX &w, const glm::vec3 &centre, const glm::vec3 &half) const
 {
-    float over = glm::dot(glm::vec3(w.m[3][0], w.m[3][1], w.m[3][2]), glm::vec3(device_lid_)) + device_lid_.w;
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        const float lean = glm::dot(glm::vec3(w.m[axis][0], w.m[axis][1], w.m[axis][2]), glm::vec3(device_lid_));
-        over += lean * centre[axis] + std::fabs(lean) * half[axis];
-    }
-    return over >= 0.0f;
+    const auto reaches = [&](const glm::vec4 &plane) {
+        float over = glm::dot(glm::vec3(w.m[3][0], w.m[3][1], w.m[3][2]), glm::vec3(plane)) + plane.w;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            const float lean = glm::dot(glm::vec3(w.m[axis][0], w.m[axis][1], w.m[axis][2]), glm::vec3(plane));
+            over += lean * centre[axis] + std::fabs(lean) * half[axis];
+        }
+        return over >= 0.0f;
+    };
+    return reaches(device_lid_) && reaches(device_crest_);
 }
 
 bool SeaUnderlay::capture(shim::Device &device, fx::PostChain &post)

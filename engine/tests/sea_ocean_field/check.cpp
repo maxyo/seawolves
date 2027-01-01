@@ -787,12 +787,14 @@ TEST_CASE("no water in view rises over the lid, which lies near the water under 
                     const glm::vec3 look(std::cos(pitch) * std::cos(yaw), std::sin(pitch),
                                          std::cos(pitch) * std::sin(yaw));
                     constexpr float kHalfWidth = 0.9f;
-                    const std::optional<glm::vec4> lid = storm::sea::SeaLid(field, eye, look, kHalfWidth);
+                    const auto made = storm::sea::SeaLid(field, eye, look, kHalfWidth);
                     CAPTURE(wind, height, yaw, pitch);
-                    REQUIRE(lid);
+                    REQUIRE(made);
+                    const glm::vec4 *const lid = &made->plane;
                     CHECK(glm::length(glm::vec3(*lid)) == Approx(1.0f));
                     CHECK(glm::dot(*lid, glm::vec4(eye, 1.0f)) < 0.0f);
                     float over = 0.0f; // the water's greatest height over the lid
+                    float highest = field.MeanLevel();
                     for (float r = 1.0f; r < 590.0f; r *= 1.03f)
                         for (float a = -kHalfWidth; a <= kHalfWidth; a += 0.03f)
                         {
@@ -800,8 +802,11 @@ TEST_CASE("no water in view rises over the lid, which lies near the water under 
                             const glm::vec3 offset = field.Offset(x, z, field.Layout().size());
                             const glm::vec3 water(x + offset.x, field.MeanLevel() + offset.y, z + offset.z);
                             over = std::max(over, -glm::dot(*lid, glm::vec4(water, 1.0f)));
+                            highest = std::max(highest, water.y);
                         }
                     CHECK(over <= 0.0f);
+                    CHECK(highest <= made->crest);
+                    CHECK(made->crest < highest + 3.0f);
                     // Under it only what stands near the water: at the camera's side no higher than the waves reach.
                     const float at = (-lid->w - lid->x * eye.x - lid->z * eye.z) / lid->y;
                     CHECK(at < eye.y);

@@ -4,16 +4,18 @@ $input v_uv
 #include "fx_common.sh"
 
 SAMPLER2D(s_fxSceneDepth, 1);
-uniform vec4 u_fxCover[2]; // [0]: the plane over (u, v, depth, 1), >= 0 under the waves; [1].xy: the step round a pixel
+// [0], [1]: two planes over (u, v, depth, 1), both >= 0 under the waves; [2].xy: the step round a pixel
+uniform vec4 u_fxCover[3];
 
 float fxUnder(vec2 uv)
 {
-    return dot(u_fxCover[0], vec4(uv, texture2D(s_fxSceneDepth, uv).r, 1.0));
+    vec4 at = vec4(uv, texture2D(s_fxSceneDepth, uv).r, 1.0);
+    return min(dot(u_fxCover[0], at), dot(u_fxCover[1], at));
 }
 
 void main()
 {
-    vec2 s = u_fxCover[1].xy;
+    vec2 s = u_fxCover[2].xy;
     float under = max(max(fxUnder(v_uv + s), fxUnder(v_uv - s)),
                       max(fxUnder(v_uv + vec2(s.x, -s.y)), fxUnder(v_uv + vec2(-s.x, s.y))));
     if (max(under, fxUnder(v_uv)) >= 0.0)

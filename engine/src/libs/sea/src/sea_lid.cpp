@@ -23,8 +23,7 @@ constexpr float kLowestAt = 20.0f;
 constexpr int kHeights = 5; // the plane's heights tried at the eye
 } // namespace
 
-std::optional<glm::vec4> SeaLid(const ocean::Field &field, const glm::vec3 &eye, const glm::vec3 &look,
-                                float half_width)
+std::optional<Lid> SeaLid(const ocean::Field &field, const glm::vec3 &eye, const glm::vec3 &look, float half_width)
 {
     const bool round = std::abs(look.y) > kSteep;
     const glm::vec2 flat = round ? glm::vec2(1.0f, 0.0f) : glm::normalize(glm::vec2(look.x, look.z));
@@ -38,6 +37,7 @@ std::optional<glm::vec4> SeaLid(const ocean::Field &field, const glm::vec3 &eye,
         float ahead, height;
     };
     std::vector<Crest> crests;
+    float highest_crest = -1.0e9f;
     float lowest = -1.0e9f; // the plane's height at the eye must be over the water the eye stands over
     for (float r = kFirst; r < kLast; r *= r < kNear ? kFartherNear : kFarther)
     {
@@ -49,6 +49,7 @@ std::optional<glm::vec4> SeaLid(const ocean::Field &field, const glm::vec3 &eye,
             const glm::vec3 offset = field.Offset(eye.x + at.x, eye.z + at.y, near ? near_cascades : 1);
             const float ahead = glm::dot(at + glm::vec2(offset.x, offset.z), flat);
             const float height = offset.y + (near ? above_near : above_far);
+            highest_crest = std::max(highest_crest, height);
             if (round || ahead < kFirst)
                 lowest = std::max(lowest, height);
             else
@@ -76,6 +77,6 @@ std::optional<glm::vec4> SeaLid(const ocean::Field &field, const glm::vec3 &eye,
     }
     const glm::vec3 normal(best_slope * flat.x, -1.0f, best_slope * flat.y);
     const float w = best_height - best_slope * glm::dot(glm::vec2(eye.x, eye.z), flat);
-    return glm::vec4(normal, w) / glm::length(normal);
+    return Lid{glm::vec4(normal, w) / glm::length(normal), highest_crest};
 }
 } // namespace storm::sea

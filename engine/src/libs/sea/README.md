@@ -150,7 +150,8 @@ is metres over what the waves in view are, above a camera near the water in a sw
 waves are read on arcs round the eye out to 600 m, the second cascade's too within 30 m, the other cascades' highest and
 a margin for the frame's motion are added, and the plane that passes over all of it and lies lowest 20 m ahead is taken;
 it may rise away from the eye,
-never across the view. An eye among the waves has none.
+never across the view. An eye among the waves has none. The highest of those crests goes with it: a plane that rises
+away from the eye soon passes over the land behind the shore, and what stands over every crest is never behind the water.
 
 ## The sea over time (`src/ocean_driver`, `src/ocean_worker`)
 

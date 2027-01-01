@@ -55,18 +55,18 @@ bool SeaDepth::Capture(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint1
 }
 
 bool SeaDepth::Cover(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint16_t width, uint16_t height,
-                     const glm::mat4 &clip, const glm::vec4 &plane)
+                     const glm::mat4 &clip, const std::array<glm::vec4, 2> &planes)
 {
     if (!bgfx::isValid(cover_program_))
         cover_program_ = LoadProgram("vs_fx_near", "fs_fx_sea_cover");
     if (!bgfx::isValid(s_depth_))
         s_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
     if (!bgfx::isValid(u_cover_))
-        u_cover_ = bgfx::createUniform("u_fxCover", bgfx::UniformType::Vec4, 2);
+        u_cover_ = bgfx::createUniform("u_fxCover", bgfx::UniformType::Vec4, 3);
     if (!bgfx::isValid(cover_program_) || !bgfx::isValid(s_depth_) || !bgfx::isValid(u_cover_))
         return false;
-    // The plane over (u, v, depth, 1) of the depth texture: its sign there is the sign at the surface, which is before
-    // the camera (w > 0).
+    // The planes over (u, v, depth, 1) of the depth texture: their sign there is the sign at the surface, which is
+    // before the camera (w > 0).
     const bgfx::Caps &caps = *bgfx::getCaps();
     glm::mat4 from_texture(1.0f);
     from_texture[0][0] = 2.0f, from_texture[3][0] = -1.0f;
@@ -74,10 +74,10 @@ bool SeaDepth::Cover(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint16_
     if (caps.homogeneousDepth)
         from_texture[2][2] = 2.0f, from_texture[3][2] = -1.0f;
     const glm::dmat4 to_world = glm::inverse(glm::dmat4(clip)) * glm::dmat4(from_texture);
-    const glm::vec4 at(glm::dvec4(plane) * to_world);
-    const std::array<glm::vec4, 2> cover{
-        at, glm::vec4(1.5f / static_cast<float>(width), 1.5f / static_cast<float>(height), 0.0f, 0.0f)};
-    bgfx::setUniform(u_cover_, cover.data(), 2);
+    const std::array<glm::vec4, 3> cover{
+        glm::vec4(glm::dvec4(planes[0]) * to_world), glm::vec4(glm::dvec4(planes[1]) * to_world),
+        glm::vec4(1.5f / static_cast<float>(width), 1.5f / static_cast<float>(height), 0.0f, 0.0f)};
+    bgfx::setUniform(u_cover_, cover.data(), 3);
     bgfx::setTexture(1, s_depth_, scene_depth, kClampPoint);
     return SubmitScreenTriangle(view, cover_program_, BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_ALWAYS);
 }

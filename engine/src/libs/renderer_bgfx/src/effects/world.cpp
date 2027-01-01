@@ -721,8 +721,8 @@ std::array<float, 32> Host::sea_backdrop_transform(const shim::Device &device) c
     return transform;
 }
 
-// The backdrop is the nearest surface of every pixel before the scene is drawn: one over the lid hides all that lies
-// under it, water and floor alike, so the underlay needs nothing there.
+// The backdrop is the nearest surface of every pixel before the scene is drawn: one over the lid or over every
+// crest hides all that lies under them, water and floor alike, so the underlay needs nothing there.
 SeaUnderlay::Cover Host::sea_underlay_cover(shim::Device &device)
 {
     return {.open =
@@ -733,11 +733,11 @@ SeaUnderlay::Cover Host::sea_underlay_cover(shim::Device &device)
                     return true;
                 },
             .lay =
-                [this, &device](bgfx::ViewId view, const glm::vec4 &lid) {
+                [this, &device](bgfx::ViewId view, const std::array<glm::vec4, 2> &under) {
                     device.schedule.read(view, sea_backdrop_depth_.idx);
                     const float *const camera = sea_backdrop_transform_.data();
                     sea_depth_.Cover(view, sea_backdrop_depth_, sea_backdrop_width_, sea_backdrop_height_,
-                                     glm::make_mat4(camera + 16) * glm::make_mat4(camera), lid);
+                                     glm::make_mat4(camera + 16) * glm::make_mat4(camera), under);
                 }};
 }
 

@@ -444,6 +444,7 @@ struct EffectsSeaFrame
     // The plane no point of the surface in view rises above (absolute world; xyz its unit normal, w; the side under it
     // positive), from `camera` along `look`. None: the camera is among the waves.
     std::optional<glm::vec4> lid;
+    float crest = 0.0f;                     // with `lid`: no point of the surface in view is higher (absolute world)
     static constexpr float kLidTurn = 0.2f; // the camera may turn this far (radians) from `look` under the same lid
     glm::vec3 look{};                       // the camera's (unit length)
 };

@@ -32,10 +32,10 @@ class SeaDepth
     // The packed distances of the last successful Capture(); its RGB decode to distance / far_plane.
     bgfx::TextureHandle Texture() const;
     // Draws the near plane into `view` wherever the surface `scene_depth` (`width` x `height`) holds, seen through
-    // `clip` (world -> the backend's clip space), and its neighbours' lie on the outer side of `plane` (the same world;
-    // inside: dot(plane, (p, 1)) >= 0): what is drawn after it under the plane is hidden there. Depth only.
+    // `clip` (world -> the backend's clip space), and its neighbours' lie on the outer side of one of `planes` (the
+    // same world; inside: dot(plane, (p, 1)) >= 0): what is drawn after it under them is hidden there. Depth only.
     bool Cover(bgfx::ViewId view, bgfx::TextureHandle scene_depth, uint16_t width, uint16_t height,
-               const glm::mat4 &clip, const glm::vec4 &plane);
+               const glm::mat4 &clip, const std::array<glm::vec4, 2> &planes);
     // The reflection's cube of `side` texels a side; true when it was made anew (its faces then hold nothing until
     // ClearReflectionFace or a capture).
     bool PrepareReflection(uint16_t side);

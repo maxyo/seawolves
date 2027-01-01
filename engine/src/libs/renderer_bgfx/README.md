@@ -596,12 +596,13 @@ GPU and backend.
 - What is cut off: the sea gives each frame a lid (`EffectsSeaFrame::lid`), a plane no water in view rises above. The
   copies' near plane lies on it, so what stands over the water is not in the way of what lies under it: a hull, a pier,
   a shore are seen from the waterline down. Only draws whose vertices' box (a skinned one's node) reaches under the lid
-  are copied; of the picture's draws the same are left out as from the mirror.
+  and the crests are copied; of the picture's draws the same are left out as from the mirror.
 - What is behind it: the small sky of the sun shafts (`PostChain::PrepareSmallSky`), drawn for the sea too, else the
   colour the scene was cleared to.
-- What is hidden: where the nearest surface before the sea (the sea's backdrop) is over the lid, neither water nor
-  anything under it is seen. `SeaDepth::Cover` lays the near plane there first, so a deck over a hull or a street over
-  the town's ground costs no shading.
+- What is hidden: where the nearest surface before the sea (the sea's backdrop) is over the lid, or over the highest
+  crest in view (`EffectsSeaFrame::crest`, the eye over it too), neither water nor anything under it is seen.
+  `SeaDepth::Cover` lays the near plane there first, so a deck over a hull or a street over the town's ground costs no
+  shading.
 - Without a lid (the camera among the waves), when the camera turned or moved away from where it was laid (a cut), or
   with no view left, the scene's colour is copied from its target as it is at the first sea draw (`fx sea scene`): that
   frame's scene is cut in two.

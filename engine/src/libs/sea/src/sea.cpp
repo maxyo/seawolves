@@ -966,8 +966,13 @@ void SEA::Realize(uint32_t dwDeltaTime)
             glm::mat4 projection;
             rs->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(projection));
             waves.look = storm::math::normalizeOrZero(glm::vec3(mIView[2]));
-            waves.lid = storm::sea::SeaLid(driver_.Current(), vCamPos, waves.look,
-                                           std::atan(1.0f / projection[0][0]) + storm::render::EffectsSeaFrame::kLidTurn);
+            if (const auto lid = storm::sea::SeaLid(driver_.Current(), vCamPos, waves.look,
+                                                    std::atan(1.0f / projection[0][0]) +
+                                                        storm::render::EffectsSeaFrame::kLidTurn))
+            {
+                waves.lid = lid->plane;
+                waves.crest = lid->crest;
+            }
         }
         waves.sources = waveSources_;
         // The caustics under a location's water (that engine draws them only there).
