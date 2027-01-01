@@ -12,6 +12,7 @@
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
 - Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
   «Качестве текстур».
+- Caribbean Legend: на карте мира снова работает кнопка выхода к острову, в порт и в море; её место занимала другая команда.
 - Caribbean Legend: экран «Нации» стал понятнее. Отношения всех шести сторон видны сразу, мощь эскадры, угроза и торговая
   лицензия стоят под таблицей, у угрозы — флаги тех, кто за вами охотится.
 - Caribbean Legend: в списке сохранений у некоторых записей вместо имени, места и даты был служебный текст. Сами
@@ -27,6 +28,7 @@
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
 - Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
   quality.
+- Caribbean Legend: the world map's button to an island, a port or the sea works again; another command had taken its place.
 - Caribbean Legend: the Nations screen is clearer. All six parties' standing is in sight at once; the fleet's power, the
   threat and the trade licence stand under the table, the threat with the flags of those who hunt you.
 - Caribbean Legend: some entries of the saves list showed internal text instead of the name, the place and the date. The
