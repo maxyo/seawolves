@@ -243,13 +243,15 @@ try
         require(rates.find(id)->resource->rate == 48000, "resource cursor sample rate");
         require(std::abs(rates.positionSeconds(id) - .1f) < .01f, "44100 Hz time conversion");
     }
-    { // Size-capped LRU: six distinct ~0.5 MiB samples, room for two.
+    { // Size-capped LRU: six distinct ~0.25 MiB samples, room for two.
         const char *files[] = {"tone.wav", "tone.mp3", "tone.ogg", "tone441.wav", "tone441.mp3", "tone441.ogg"};
         Mixer probe(true, 8);
         Play one;
         auto first = probe.play(dir + "/tone.wav", one);
         const uint64_t each = probe.find(first)->resource->bytes;
-        require(each > 400000 && probe.cachedBytes() == each, "decoded size accounting");
+        const uint64_t file = std::filesystem::file_size(dir + "/tone.wav");
+        require(each <= file && each + 200 > file && probe.cachedBytes() == each,
+                "a 16-bit wave takes its file's size, its header aside");
         Limits small;
         small.cacheBytes = each * 2 + each / 2;
         Mixer lru(true, 8, small);

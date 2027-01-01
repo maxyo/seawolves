@@ -53,8 +53,8 @@ class Backend
             config.pContext = &context; // Explicit list excludes null fallback.
         }
         auto manager = ma_resource_manager_config_init();
-        manager.decodedFormat = ma_format_f32;
-        manager.decodedChannels = 0; // the file's own, for spatialization
+        manager.decodedFormat = ma_format_s16; // what the games ship, half of the mixer's own f32
+        manager.decodedChannels = 0;           // the file's own, for spatialization
         manager.decodedSampleRate = config.sampleRate;
         manager.ppCustomDecodingBackendVTables = customDecoders;
         manager.customDecodingBackendCount = 1;

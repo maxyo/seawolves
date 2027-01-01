@@ -39,10 +39,14 @@ struct Decoder
         return frames;
     }
 };
-// Reads `frames` frames (fewer at the end) in chunks of the given sizes, cycling.
+// Reads `frames` frames (fewer at the end) in chunks of the given sizes, cycling; 16-bit samples as floats.
 Pcm readChunked(ma_data_source *source, ma_uint64 frames, ma_uint32 channels, const std::vector<ma_uint64> &sizes)
 {
     Pcm pcm;
+    ma_format format;
+    check(ma_data_source_get_data_format(source, &format, nullptr, nullptr, nullptr, 0));
+    require(format == ma_format_f32 || format == ma_format_s16, "sample format");
+    std::vector<ma_int16> shorts;
     for (size_t turn = 0; pcm.size() < frames * channels; ++turn)
     {
         const ma_uint64 want = std::min(sizes[turn % sizes.size()], frames - pcm.size() / channels);
@@ -52,8 +56,13 @@ Pcm readChunked(ma_data_source *source, ma_uint64 frames, ma_uint32 channels, co
         while (filled < want)
         {
             ma_uint64 got = 0;
-            const ma_result result =
-                ma_data_source_read_pcm_frames(source, pcm.data() + start + filled * channels, want - filled, &got);
+            float *const to = pcm.data() + start + filled * channels;
+            shorts.resize(format == ma_format_s16 ? (want - filled) * channels : 0);
+            const ma_result result = ma_data_source_read_pcm_frames(
+                source, format == ma_format_s16 ? static_cast<void *>(shorts.data()) : to, want - filled, &got);
+            if (format == ma_format_s16)
+                std::transform(shorts.begin(), shorts.begin() + got * channels, to,
+                               [](ma_int16 x) { return x / 32768.f; });
             filled += got;
             if (result == MA_BUSY) // a stream whose next page is still being decoded
                 std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -241,7 +250,7 @@ void decoderIsExact(const std::string &dir)
 // The resource manager's two ways to read the same file give the decoder's samples.
 void resourceManagerIsExact(const std::string &dir)
 {
-    Decoder wma(dir + "/tone.wma", ma_format_f32, 48000);
+    Decoder wma(dir + "/tone.wma", ma_format_s16, 48000);
     const Pcm all = readAll(&wma.decoder, 1);
     Backend backend(true);
     for (bool stream : {false, true})

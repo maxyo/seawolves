@@ -349,7 +349,7 @@ void Mixer::prepare(Resource &r, bool stream, const Make &make)
     ma_decoder_uninit(&decoder);
     if (length != MA_SUCCESS || !r.frames || !r.rate)
         throw std::runtime_error("audio resource has no seekable duration: " + r.path);
-    r.bytes = r.frames * std::max(1u, r.channels) * sizeof(float);
+    r.bytes = r.frames * std::max(1u, r.channels) * sizeof(ma_int16);
     r.streamed = stream || r.bytes > limits.streamBytes;
     if (r.streamed)
         r.bytes = 0;

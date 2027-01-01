@@ -43,8 +43,8 @@ struct Limits
     uint64_t cacheBytes = 48ull * 1024 * 1024;
     // A sample whose decoded size exceeds this is never fully decoded: its
     // voices read through a miniaudio stream (about one second of PCM each).
-    // 4 MiB is ~11 s of 48 kHz stereo or ~22 s of mono.
-    uint64_t streamBytes = 4ull * 1024 * 1024;
+    // 2 MiB is ~11 s of 48 kHz stereo or ~22 s of mono.
+    uint64_t streamBytes = 2ull * 1024 * 1024;
     // Metadata-only entries (streams) are tiny; this only bounds the map.
     unsigned maxEntries = 2048;
     // Open and decode new files on a worker thread instead of inside play().

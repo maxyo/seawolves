@@ -48,7 +48,7 @@ output; on Android deploy the ARM64 binary, fixtures and matching `libc++_shared
 
 ## engine.ini `[sound]`
 
-- `cache_mb` (4..512, default 48): LRU budget of decoded samples; samples in use are never evicted.
-- `stream_threshold_mb` (1..64, default 4): decoded samples longer than this are streamed.
+- `cache_mb` (4..512, default 48): LRU budget of decoded samples (16-bit, at 48 kHz); samples in use are never evicted.
+- `stream_threshold_mb` (1..64, default 2): decoded samples longer than this are streamed.
 - `async_decode` (default 1): files are made (a bank's sample), read, decoded, opened as streams and closed on a worker
   thread, a voice standing at its start until then; `0` does it in `SoundPlay` on the game thread.

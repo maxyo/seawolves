@@ -94,7 +94,7 @@ bool SoundService::Init()
         {
             limits.cacheBytes = uint64_t(std::clamp(ini->GetInt("sound", "cache_mb", 48), 4, 512)) * 1024 * 1024;
             limits.streamBytes =
-                uint64_t(std::clamp(ini->GetInt("sound", "stream_threshold_mb", 4), 1, 64)) * 1024 * 1024;
+                uint64_t(std::clamp(ini->GetInt("sound", "stream_threshold_mb", 2), 1, 64)) * 1024 * 1024;
             limits.asyncDecode = ini->GetInt("sound", "async_decode", 1) != 0;
         }
         try
