@@ -4,6 +4,7 @@
 #include "effect_messages.hpp"
 
 #include "core.h"
+#include "game_profile.hpp"
 #include "message.h"
 #include "renderer.h"
 #include "shared/layers.h"
@@ -15,6 +16,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -50,6 +52,19 @@ void SetFloat(MESSAGE &message, float value)
 uint64_t Handle(efk::InstanceId instance)
 {
     return static_cast<uint64_t>(static_cast<int64_t>(instance)); // the scripts' INVALID_EFF_HANDLE is -1
+}
+// The effects a fight starts (GameProfileFacts::fight_effects), read ahead: the scripts make the entity while a place
+// loads. What is read stays read, so only the first place of a run pays.
+void PrepareFightEffects()
+{
+    const auto started = std::chrono::steady_clock::now();
+    size_t read = 0;
+    for (const EffectEntry *entry : Table().EffekseerWithPrefixes(gameProfileFacts().fight_effects))
+        if (!efk::FindEffect(entry->EffectPath()))
+            read += efk::LoadEffect(entry->EffectPath()) != 0;
+    if (read)
+        spdlog::info("Effects: {} effects of a fight read ahead in {:.0f} ms", read,
+                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
 }
 } // namespace
 
@@ -124,6 +139,7 @@ bool Effects::Init()
     efk::SetFileReader(storm::effects::ReadGameFile);
     const storm::effects::SmokeLighting &smoke = storm::effects::Table().smoke_lighting;
     efk::SetNightAmbient(smoke.night_ambient_scale, smoke.files);
+    storm::effects::PrepareFightEffects();
     // The scripts create the entity without layers. The land and sea pairs are never active together.
     core.AddToLayer(EXECUTE, GetId(), 0);
     core.AddToLayer(SEA_EXECUTE, GetId(), 0);

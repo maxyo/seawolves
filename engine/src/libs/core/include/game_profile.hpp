@@ -100,6 +100,9 @@ struct GameProfileFacts
     // The language whose pictures the game shows where it ships none in the player's (Caribbean Legend ships its maps
     // in Russian, English and Chinese only); empty: a game that ships them in every language it has.
     std::string_view pictures_language;
+    // How the ids of the effects that start in the middle of a fight begin (Resource/Effects/effects.json): their
+    // files, textures and materials are read while a place loads, not in the frame of the first shot.
+    std::span<const std::string_view> fight_effects;
 };
 
 namespace profile_rows
@@ -120,6 +123,9 @@ inline constexpr BuiltinReturnType kCaribbeanLegendReturns[] = {
     {"GetDeltaTime", ScriptType::Float},
     {"findSubStr", ScriptType::Int}, // the position, -1 when not found
 };
+// Shots of ships, forts and firearms, what a ball hits, a ship blown up.
+inline constexpr std::string_view kCaribbeanLegendFightEffects[] = {"nsa_cannon_", "nsa_fort_", "ball_",
+                                                                    "fort_cannon", "ship_",     "gun_"};
 } // namespace profile_rows
 
 inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
@@ -134,9 +140,11 @@ inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
      NumberModel::Narrow,
      false,
      StateModel::Storm,
+     {},
      {}},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas, "english"},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas, "english",
+     profile_rows::kCaribbeanLegendFightEffects},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

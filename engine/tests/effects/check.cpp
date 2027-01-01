@@ -4,6 +4,7 @@
 #include "effect_messages.hpp"
 #include "effect_table.hpp"
 
+#include "game_profile.hpp"
 #include "istring.hpp"
 #include "shared/messages.h"
 #include "storm_glm.h"
@@ -41,6 +42,23 @@ TEST_CASE("the effect table keeps Effekseer effects and particle systems, ids in
     CHECK(fire->speed == 0.5f);
     CHECK(table.Find("_____LOCATOR_____") == nullptr);
     CHECK(table.Find("torch") == nullptr);
+}
+
+TEST_CASE("the effects a fight starts are found by how their ids begin, a file once")
+{
+    const auto table = ParseEffectTable(R"({
+        "Gun_Fire": {"file": "Gun.efkefc"},
+        "gun_fire_again": {"file": "Gun.efkefc"},
+        "gun_smoke": {"file": "Smoke.xps"},
+        "gunner": {"file": "Gunner.efkefc"},
+        "ship_sink": {"file": "Sink.efkefc"}
+    })");
+    const std::string_view prefixes[] = {"gun_", "ship_"};
+    const auto found = table.EffekseerWithPrefixes(prefixes);
+    REQUIRE(found.size() == 2);
+    CHECK(found[0]->file == "Gun.efkefc");
+    CHECK(found[1]->file == "Sink.efkefc");
+    CHECK(table.EffekseerWithPrefixes({}).empty());
 }
 
 TEST_CASE("entries the engine cannot play are left out by name")
@@ -177,6 +195,12 @@ TEST_CASE("the effect table of an installed game", "[.corpus]")
         else if (!files.contains(storm::AsciiLower("resource/particles/" + entry.file)))
             std::printf("%s names the particle system %s, which the game does not ship\n", id.c_str(),
                         entry.file.c_str());
+    }
+    // Each prefix the game's profile prepares names effects of this table.
+    for (const std::string_view prefix : storm::gameProfileFacts(storm::GameProfile::CaribbeanLegend).fight_effects)
+    {
+        INFO("no effect begins with " << prefix);
+        CHECK_FALSE(table.EffekseerWithPrefixes({&prefix, 1}).empty());
     }
     for (const std::string &path : table.smoke_lighting.files)
     {
