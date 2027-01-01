@@ -305,8 +305,7 @@ void CXI_PCEDITBOX::UpdateString(std::string &str)
                         if (m_nEditPos > 0)
                         {
                             m_nEditPos--;
-                            int offset = utf8::u8_offset(str.c_str(), m_nEditPos);
-                            str[offset] = 0;
+                            utf8::u8_erase(str, m_nEditPos);
                         }
                         break;
                     case VK_END:
@@ -317,11 +316,7 @@ void CXI_PCEDITBOX::UpdateString(std::string &str)
                         break;
                     case VK_DELETE:
                         if (m_nEditPos < strLength)
-                        {
-                            int offset = utf8::u8_offset(str.c_str(), m_nEditPos);
-                            int length = utf8::u8_inc(str.c_str() + offset);
-                            str.erase(offset, length);
-                        }
+                            utf8::u8_erase(str, m_nEditPos);
                         break;
                     case VK_LEFT:
                         if (m_nEditPos > 0)

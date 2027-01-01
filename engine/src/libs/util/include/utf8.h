@@ -164,4 +164,13 @@ inline int u8_offset(const char *str, int charnum)
     }
     return offs;
 }
+
+/* removes character charnum; nothing is removed at or past the end */
+inline void u8_erase(std::string &str, int charnum)
+{
+    const int offset = u8_offset(str.c_str(), charnum);
+    if (offset >= static_cast<int>(str.size()))
+        return;
+    str.erase(offset, u8_inc(str.c_str() + offset));
+}
 } // namespace utf8

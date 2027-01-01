@@ -98,3 +98,24 @@ TEST_CASE("utf8.repair")
     CHECK(repaired("\xC0\xAFМартиника\xD0") == std::pair(mark + mark + "Мартиника" + mark, size_t{3}));
     CHECK(repaired("\xD0\xD0\x96") == std::pair(mark + "Ж", size_t{1})); // a lead byte before a whole character
 }
+
+TEST_CASE("utf8.erase")
+{
+    const auto erased = [](std::string text, int place) {
+        utf8::u8_erase(text, place);
+        return text;
+    };
+    CHECK(erased("abcdef", 0) == "bcdef");
+    CHECK(erased("abcdef", 2) == "abdef");
+    CHECK(erased("abcdef", 5) == "abcde");
+    // Nothing at or past the end.
+    CHECK(erased("abcdef", 6) == "abcdef");
+    CHECK(erased("abcdef", 9) == "abcdef");
+    CHECK(erased("", 0) == "");
+    // A character of two, three and four bytes goes whole, the rest stays.
+    CHECK(erased("Сен-Пьер", 0) == "ен-Пьер");
+    CHECK(erased("Сен-Пьер", 5) == "Сен-Пер");
+    CHECK(erased("a\xE2\x82\xACz", 1) == "az");
+    CHECK(erased("a\xF0\x9F\x98\x80z", 1) == "az");
+    CHECK(erased("a\xF0\x9F\x98\x80z", 2) == "a\xF0\x9F\x98\x80");
+}
