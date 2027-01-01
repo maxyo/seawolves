@@ -183,12 +183,15 @@ void Character::UpdateAiming(float dltTime)
 // The end of an aim clip.
 void Character::AimClipEnded(Animation *animation)
 {
+    const AimClip next = aim.clipEnded(CanAim());
+    if (next == AimClip::hold && aimClip == AimClip::hold)
+        return; // the clip loops: stopped here, the gun would go down and up again every round
     aimClip = AimClip::none;
     aimWalkDir = MoveDir::none;
     priorityAction.SetName(nullptr);
     animation->Player(0).Pause();
     animation->Player(0).SetPosition(1.0f);
-    PlayAimClip(aim.clipEnded(CanAim()));
+    PlayAimClip(next);
 }
 
 // No clip lowers the gun: it is on the belt at once.

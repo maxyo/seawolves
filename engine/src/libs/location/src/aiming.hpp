@@ -117,8 +117,9 @@ class AimMachine
         case AimStep::end:
             step_ = AimStep::none;
             return AimClip::none;
-        case AimStep::none:
         case AimStep::aiming:
+            return AimClip::hold; // a round of it: the aim goes on
+        case AimStep::none:
             break;
         }
         return AimClip::none;

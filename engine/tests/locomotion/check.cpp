@@ -375,6 +375,8 @@ TEST_CASE("aiming.raise_shoot_lower")
     REQUIRE(m.input(true, true, true) == AimClip::none); // no shot before the gun is up
     REQUIRE(m.clipEnded(true) == AimClip::hold);
     REQUIRE(m.isAiming());
+    for (const bool can_aim : {true, true, false})
+        REQUIRE(m.clipEnded(can_aim) == AimClip::hold); // the held clip loops: the aim lasts while it is held
     REQUIRE(m.input(true, true, true) == AimClip::shot);
     REQUIRE(m.step() == AimStep::shot);
     REQUIRE(m.clipEnded(true) == AimClip::hold);
