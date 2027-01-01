@@ -714,6 +714,21 @@ static void CheckCombat()
     Expect(mount.commands.size() == count && mount.errors.empty(),
            "the press of a held or swiped button needs no action");
 
+    // The last shot of an aim takes its buttons away under the fingers that hold them.
+    Json armed = State("combat-melee");
+    armed["actions"]["aim"] = 23, armed["actions"]["aimshot"] = 24;
+    bench.Set("combat", armed);
+    bench.Press("aim", "down");
+    bench.Press("fire", "down");
+    ExpectEqual(mount.Last(), "combat:6\t24\taimshot\tdown", "the aimed shot");
+    bench.Feed("combat", "combat-melee");
+    Expect(!mount.Has("fire") && !mount.Has("aim"), "nothing left to fire: no aim is offered");
+    const size_t fired = mount.commands.size();
+    for (const char *id : {"fire", "aim"})
+        for (const char *verb : {"up", "click"})
+            bench.Press(id, verb);
+    Expect(mount.commands.size() == fired && mount.errors.empty(), "the fingers lift from buttons that are gone");
+
     // the wheel
     bench.Press("strike", "open", "fast");
     Expect(mount.Has("moves") && mount.shown.elements["moves"]["selected"] == "centre" &&

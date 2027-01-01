@@ -386,6 +386,9 @@ class ScriptScene final : public Scene, private ScriptCall
     {
         read_.clear();
         steady_ = {};
+        for (const std::string &bound : bound_)
+            if (bound.ends_with("\nup"))
+                held_ids_.insert(bound.substr(0, bound.find('\n')));
         bound_.clear();
         back_.clear();
         shown_ = false;
@@ -588,6 +591,11 @@ class ScriptScene final : public Scene, private ScriptCall
             if (kind == "navigator")
                 input.On(id, "zoom", [this](const Event &) { Zoom(); });
         view.back = !back_.empty();
+        // A held button the script no longer binds (the last shot left nothing to aim with) lifts later under its
+        // finger. The engine let go of its control when the action ended: there is nothing more to tell it.
+        for (const std::string &id : held_ids_)
+            for (const char *verb : {"down", "up", "click"})
+                input.Ignore(id, verb);
         for (const std::string &bound : bound_)
         {
             const size_t split = bound.find('\n');
@@ -1592,7 +1600,8 @@ class ScriptScene final : public Scene, private ScriptCall
     std::map<std::string, Control> controls_;
     std::map<std::string, Control> gone_; // declared before, not now: a finger on one still lifts (BindGone)
     std::map<std::string, std::string> covers_;
-    std::set<std::string> bound_; // "<id>\n<verb>"
+    std::set<std::string> bound_;    // "<id>\n<verb>"
+    std::set<std::string> held_ids_; // the elements an "up" was ever bound of
     std::string back_;
     // A tap's prediction and the requests it sent; the overlay over every view until they are answered.
     std::optional<Json> predicted_;
