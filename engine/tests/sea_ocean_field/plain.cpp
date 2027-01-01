@@ -288,7 +288,7 @@ TEST_CASE("the whitecaps' source is the plain Jacobian of the main cascade with 
     }
 }
 
-TEST_CASE("the height over a point is where four Newton steps on the surface land")
+TEST_CASE("the height over a point is where Newton's steps on the surface land")
 {
     for (const SeaInput &input : {Wind(9.0f), Wind(18.0f), Script(30.0f, 1.0f, 2.0f), Script(100.0f, 3.0f)})
     {
@@ -296,27 +296,53 @@ TEST_CASE("the height over a point is where four Newton steps on the surface lan
         field.SetMainSampling(kFftMainCascade, 8.0f, 60.0f);
         field.Update(41.0);
         double worst = 0.0;
-        int tilted = 0;
+        int tilted = 0, landed = 0;
         for (int i = 0; i < 4000; i++)
         {
             const float x = -3000.0f + 3.17f * i, z = 1200.0f - 1.73f * i;
-            glm::vec2 p(x, z);
-            for (int step = 0; step < 4; step++)
+            glm::vec2 p(x, z), miss(0.0f);
+            for (int step = 0; step < 8; step++)
             {
                 const SurfacePoint s = field.Point(p.x, p.y, 3);
-                const glm::vec2 miss = p + glm::vec2(s.offset.x, s.offset.z) - glm::vec2(x, z);
+                miss = p + glm::vec2(s.offset.x, s.offset.z) - glm::vec2(x, z);
                 const glm::mat2 jacobian(1.0f + s.along_x.x, s.along_x.z, s.along_z.x, 1.0f + s.along_z.z);
                 p -= glm::determinant(jacobian) > 0.1f ? glm::inverse(jacobian) * miss : miss;
             }
+            if (glm::length(miss) > 1e-4f || glm::distance(p, glm::vec2(x, z)) > 5.0f)
+                continue; // the plain steps went astray
+            ++landed;
             const SurfacePoint s = field.Point(p.x, p.y, 3);
             glm::vec3 normal;
             const double height = field.Height(x, z, 3, &normal);
             worst = std::max(worst, std::abs(height - (s.offset.y + field.MeanLevel())));
             tilted += glm::length(normal - s.Normal()) > 0.01f;
         }
-        CHECK(worst < 2.4e-4); // what a sample half a metre high is rounded by
+        CHECK(landed > 3000);
+        CHECK(worst < 1.5e-3); // the places themselves are rounded by a quarter of a millimetre
         CHECK(tilted < 40);    // at the edges of the samples' cells, where the slope has two values
     }
+}
+
+TEST_CASE("the height over a steep sea has no lone spikes")
+{
+    // Waves that lean so far that crests come near to folding, where a Newton step jumps to another wave: a height
+    // read there stood alone, metres over the water a hand's breadth to either side.
+    SeaInput steep = Wind(12.0f);
+    steep.fft.cascades = {
+        {{1000.0f, 0.25f, 3.5f, 9.0f, 2.0f}, {250.0f, 0.7f, 1.4f, 2.0f, 1.6f}, {50.0f, 0.5f, 1.5f, 1.0f, 1.4f}}};
+    steep.fft.wind_speed = 20.0f;
+    Field field = Make(steep, 3, 128);
+    field.SetMainSampling(kFftMainCascade, 12.0f, 80.0f);
+    field.Update(41.0);
+    int spikes = 0;
+    for (int i = 0; i < 40000; i++)
+    {
+        const float x = -900.0f + 9.07f * static_cast<float>(i % 200), z = 700.0f - 7.13f * static_cast<float>(i / 200);
+        const float here = field.Height(x, z, 3), left = here - field.Height(x - 0.05f, z, 3),
+                    right = here - field.Height(x + 0.05f, z, 3);
+        spikes += left * right > 0.0f && std::min(std::abs(left), std::abs(right)) > 0.7f;
+    }
+    CHECK(spikes == 0);
 }
 
 TEST_CASE("no point of the surface goes past the field's bounds, up, down or across")

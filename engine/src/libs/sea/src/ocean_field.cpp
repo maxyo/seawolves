@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 #include "half_float.hpp"
@@ -11,11 +12,14 @@ namespace storm::sea::ocean
 {
 namespace
 {
-// Newton steps on p + D(p) = x at most: the bilinear field is linear within a cell, so a few steps land on the point.
-constexpr int kInversionSteps = 4;
+// Steps on p + D(p) = x at most. The bilinear field is linear within a cell, so a few land on the point; steep waves
+// take more, and more than these land no nearer.
+constexpr int kInversionSteps = 16;
 // A step this short (metres) ends them: over it the surface is its tangent within a hundredth of a millimetre, less
 // than its samples are rounded by.
 constexpr float kLanded = 1e-4f;
+// What a place kilometres from the origin is rounded by (metres).
+constexpr float kRounded = 1e-3f;
 // Below this Jacobian determinant the displaced grid folds (whitecaps): no unique point lands there, and a Newton
 // step would jump; the plain step p = x - D(p) is taken instead.
 constexpr float kFoldDeterminant = 0.1f;
@@ -251,28 +255,39 @@ void Field::SetFoam(size_t cascade, const std::vector<float> &foam)
 
 float Field::Height(float x, float z, size_t cascades, glm::vec3 *normal) const
 {
-    glm::vec2 p(x, z);
+    // Newton's steps from the nearest point so far: one that lands farther off (the surface bends on its way, or is
+    // about to fold) is halved and taken again from where it began, so the search never leaves for another wave.
+    glm::vec2 from(x, z), step(0.0f);
+    SurfacePoint nearest;
+    float off = std::numeric_limits<float>::infinity();
     Warp warp;
-    for (int i = 0;; i++)
+    bool landed = false;
+    for (int i = 0; i <= kInversionSteps && !landed; i++)
     {
+        const glm::vec2 p = from - step;
         const SurfacePoint s = Point(p.x, p.y, cascades, warp);
         const glm::vec2 miss = p + glm::vec2(s.offset.x, s.offset.z) - glm::vec2(x, z);
+        const float distance = glm::dot(miss, miss);
+        if (!(distance < off))
+        {
+            landed = off < kRounded * kRounded; // no nearer because the place itself is rounded
+            step *= landed ? 1.0f : 0.5f;
+            continue;
+        }
+        from = p;
+        nearest = s;
+        off = distance;
         // The inverse of d(p + D)/dp, columns along x and z, times the miss.
         const float xx = 1.0f + s.along_x.x, zz = 1.0f + s.along_z.z;
         const float determinant = xx * zz - s.along_z.x * s.along_x.z;
-        const glm::vec2 step =
-            determinant > kFoldDeterminant
-                ? glm::vec2(zz * miss.x - s.along_z.x * miss.y, xx * miss.y - s.along_x.z * miss.x) / determinant
-                : miss;
-        const bool landed = glm::dot(step, step) < kLanded * kLanded;
-        if (landed || i == kInversionSteps)
-        {
-            if (normal)
-                *normal = s.Normal();
-            const float rest = landed ? s.along_x.y * step.x + s.along_z.y * step.y : 0.0f;
-            return s.offset.y - rest + MeanLevel();
-        }
-        p -= step;
+        step = determinant > kFoldDeterminant
+                   ? glm::vec2(zz * miss.x - s.along_z.x * miss.y, xx * miss.y - s.along_x.z * miss.x) / determinant
+                   : miss;
+        landed = glm::dot(step, step) < kLanded * kLanded;
     }
+    if (normal)
+        *normal = nearest.Normal();
+    const float rest = landed ? nearest.along_x.y * step.x + nearest.along_z.y * step.y : 0.0f;
+    return nearest.offset.y - rest + MeanLevel();
 }
 } // namespace storm::sea::ocean

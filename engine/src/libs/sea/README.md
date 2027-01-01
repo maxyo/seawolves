@@ -35,7 +35,8 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
   `sea_ocean_field` holds all of it against the plain sums in double.
 - The surface over a point is that of the displaced water landing there: `Field::Height` finds it by Newton steps
   on p + D(p) = x, the same samples and bilinear interpolation the renderer displaces the mesh with
-  (`Field::Point`: the displacement and its derivatives, from which the normal).
+  (`Field::Point`: the displacement and its derivatives, from which the normal). A step that lands farther off than
+  the point it left is halved: near a fold a whole one goes to another wave, whose height stood alone as a spike.
 - Each cascade's slopes (the height's and the displacement's own derivatives, central differences) are made with its
   samples, for the pixel shader.
 
