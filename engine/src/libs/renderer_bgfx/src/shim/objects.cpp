@@ -619,7 +619,7 @@ uint32_t TexStore::max_cut() const
 {
     constexpr uint32_t kSmallest = 256; // the side below which nothing is cut: such textures weigh next to nothing
     if (kind != TexKind::Tex2D || render_target || depth_stencil || system_memory || raw_float(format) ||
-        (shadow_released && !source))
+        contents_gone())
         return 0;
     uint32_t most = 0;
     while (most + 1 < levels && std::max(level_width(most + 1), level_height(most + 1)) >= kSmallest)
@@ -629,7 +629,9 @@ uint32_t TexStore::max_cut() const
 
 void TexStore::set_cut(uint32_t cut_levels)
 {
-    if (cut == cut_levels)
+    // What was uploaded is all there is of a texture whose contents are gone: it keeps its cut (a place loaded after
+    // the one that cut it finds it alive).
+    if (cut == cut_levels || contents_gone())
         return;
     cut = cut_levels;
     if (!bgfx::isValid(handle))
@@ -805,7 +807,7 @@ void TexStore::finish_transcode()
     if (!transcode_job)
     {
         // The queue was full at creation, or a job failed: (re)submit while the DXT data is still here.
-        if (shadow_released && !source)
+        if (contents_gone())
         {
             keep_interim("transcode cannot be retried: the DXT data was already released");
             return;
@@ -864,7 +866,7 @@ void TexStore::settle()
         return;
     if (!transcode_job)
     {
-        if (shadow_released && !source)
+        if (contents_gone())
         {
             keep_interim("transcode of a pinned texture cannot be retried: the DXT data was already released");
             return;

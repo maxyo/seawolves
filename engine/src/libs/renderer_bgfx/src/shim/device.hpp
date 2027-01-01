@@ -711,6 +711,7 @@ struct Device final : Object
     // The single-sample depth a `width` x `height` single-sample target is drawn with instead of the multisampled
     // back depth (single_depth, made or grown here).
     TexStore *stand_in_depth(uint32_t width, uint32_t height);
+    void drop_framebuffers(); // all of them: made for the old back buffer among others
     void purge_framebuffers(bgfx::TextureHandle texture);
     // The steps of apply_ff_uniforms.
     uint32_t apply_ff_lights(const effects::FfDraw &fx);

@@ -202,7 +202,7 @@ struct TexStore
     uint64_t gpu_bytes(uint32_t cut) const;
     // The most levels it can go without.
     uint32_t max_cut() const;
-    // A new cut: its GPU copy is made again.
+    // A new cut: its GPU copy is made again. None for a texture that cannot be made again (contents_gone).
     void set_cut(uint32_t levels);
     // Creates the bgfx texture if needed and uploads dirty levels.
     void sync();
@@ -216,6 +216,11 @@ struct TexStore
     void release_shadow();
     void settle();
     bool shadow_released = false;
+    // Only the GPU copy is left of its texels: nothing in memory, no file to read them from.
+    bool contents_gone() const
+    {
+        return shadow_released && !source;
+    }
     // The file's texels are all here and stay as they are: its first draw finds the cache file read, or its key where
     // its levels can be read again.
     void look_ahead();

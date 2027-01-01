@@ -183,9 +183,7 @@ Device::~Device()
         back_color->Release();
     if (back_depth)
         back_depth->Release();
-    for (auto &[key, handle] : framebuffers)
-        bgfx::destroy(handle);
-    framebuffers.clear();
+    drop_framebuffers();
     if (bgfx::isValid(sink_fb) && Context::instance().initialised())
         bgfx::destroy(sink_fb);
     if (bgfx::isValid(frame_copy.staging) && Context::instance().initialised())
@@ -502,9 +500,7 @@ HRESULT Device::Reset(D3DPRESENT_PARAMETERS *present)
     DeviceState empty;
     bind_state_refs(empty);
     set_default_state();
-    for (auto &[key, handle] : framebuffers)
-        bgfx::destroy(handle);
-    framebuffers.clear();
+    drop_framebuffers();
     if (bgfx::isValid(sink_fb) && Context::instance().initialised())
         bgfx::destroy(sink_fb);
     create_backbuffer(params.BackBufferWidth, params.BackBufferHeight);
@@ -517,9 +513,7 @@ HRESULT Device::ResizeBackBuffer(uint32_t width, uint32_t height)
         return D3DERR_INVALIDCALL;
     params.BackBufferWidth = width;
     params.BackBufferHeight = height;
-    for (auto &[key, handle] : framebuffers) // made for the old back buffer among others
-        bgfx::destroy(handle);
-    framebuffers.clear();
+    drop_framebuffers();
     create_backbuffer(width, height);
     return D3D_OK;
 }
@@ -990,6 +984,14 @@ bgfx::FrameBufferHandle Device::framebuffer(TexStore *color, uint32_t face, uint
                             level);
     framebuffers[key] = handle;
     return handle;
+}
+
+void Device::drop_framebuffers()
+{
+    for (const auto &[key, handle] : framebuffers)
+        if (bgfx::isValid(handle)) // one that could not be made is kept as such, so that it is reported once
+            bgfx::destroy(handle);
+    framebuffers.clear();
 }
 
 void Device::purge_framebuffers(bgfx::TextureHandle texture)

@@ -80,6 +80,20 @@ int main()
         puts("FAIL: cache presence plus UI retry without producer reset leaves Missing");
         return 1;
     }
+    // A texture with nothing to be made again from keeps the cut it was uploaded with; any other takes the new one.
+    shim::TexStore uploaded;
+    uploaded.cut = 1;
+    uploaded.shadow_released = true;
+    uploaded.set_cut(0);
+    if (uploaded.cut != 1)
+    {
+        puts("FAIL: a new cut for a texture whose contents are gone");
+        return 1;
+    }
+    uploaded.shadow_released = false;
+    uploaded.set_cut(0);
+    assert(uploaded.cut == 0);
+    puts("a texture whose contents are gone keeps its cut: PASS");
     bgfx::Init init;
     init.type = bgfx::RendererType::Noop;
     init.swapChain.width = 16;
