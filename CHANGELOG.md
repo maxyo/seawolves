@@ -13,6 +13,8 @@
 - В море след корабля держится у кормы, не дёргается и не раздувается при ускорении времени и низкой частоте кадров.
 - В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
+- Caribbean Legend: джойстик даёт и шаг, и обычный бег, и на лестницах герой продолжает бежать. Спринт начинается, когда
+  палец уходит дальше за круг джойстика, и отмечается щелчком вибрации.
 - Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
 - Caribbean Legend: урок ускорения времени в прологе подходит к одной кнопке экрана: одно нажатие выключает ускорение,
   когда урок этого просит. Задание, за которым вы следите, теперь показывается справа вверху, а не поверх джойстика.
@@ -38,6 +40,8 @@
 - At sea a ship's wake stays at its stern and neither jerks nor swells when time is sped up or frames are slow.
 - In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
+- Caribbean Legend: the stick walks and runs, and a run goes on over stairs. The sprint starts farther past the stick's
+  ring, with a click of vibration.
 - Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
 - Caribbean Legend: the prologue's lesson of the time acceleration fits the screen's one button: one tap switches the
   acceleration off when the lesson asks for it. The quest you follow is shown at the top right, not over the stick.
