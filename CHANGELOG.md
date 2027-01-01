@@ -65,6 +65,10 @@
   когда игра закрыла окно.
 - Caribbean Legend: смерч вредит кораблям там, где его видно, а прицельная камера после пересадки на другой корабль
   смотрит с него.
+- Caribbean Legend: у тела убитого появляется кнопка обыска, и открывается то же окно обмена, что у сундуков: можно взять
+  всё сразу, выбрать количество или оставить своё.
+- Caribbean Legend: если героя убили, пока он целится, прицел и камера прицеливания больше не остаются на экране.
+- Caribbean Legend: в день жалованья у суммы больше не бывает двух плюсов.
 
 **English**
 
@@ -131,6 +135,10 @@
   game has closed the window.
 - Caribbean Legend: a tornado harms ships where it is seen, and after you change to another ship the aiming camera
   looks from that ship.
+- Caribbean Legend: beside the body of someone killed there is a search button, and it opens the same exchange window as
+  a chest: take everything at once, choose how many, or leave something of yours.
+- Caribbean Legend: when the hero is killed while aiming, the crosshair and the aiming camera no longer stay on screen.
+- Caribbean Legend: a sum on pay day no longer carries two plus signs.
 
 ## 1.0.0-beta.2 — 2026-12-31
 
