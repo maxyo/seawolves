@@ -55,6 +55,8 @@ inline std::vector<BenchVariant> BenchVariants(BenchMode mode, const BenchSwitch
                                      {"msaa 4", "fx_msaa=4"},
                                      {"sun shadows off", "fx_shadows=0"},
                                      {"lamp shadows off", "fx_lamp_shadows=0"},
+                                     {"sun shafts off", "fx_sun_shafts=0"},
+                                     {"scene under the sea off", "fx_sea_scene_colour=0"},
                                      {"point lights off", "fx_light_point=0"},
                                      {"plain shading", "fx_light_per_pixel=0,fx_light_point=0"},
                                      {"ao volume off", "fx_ao_volume=0"},

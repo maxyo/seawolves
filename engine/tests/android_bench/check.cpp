@@ -287,6 +287,9 @@ TEST_CASE("bench: the variants")
         CHECK(find(off, std::string(name) + "=1"));
         CHECK(find(on, std::string(name) + "=0"));
     }
+    // What reads the scene's picture while it is drawn may cut its render pass: each is measured alone.
+    for (const char *reader : {"fx_sun_shafts=0", "fx_sea_scene_colour=0"})
+        CHECK(find(off, reader));
     // The depth pre-pass is measured both ways whatever the preset has, also at the largest scene, where the GPU is
     // the limit.
     for (const char *with :

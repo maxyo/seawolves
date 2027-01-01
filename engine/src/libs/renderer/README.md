@@ -71,7 +71,7 @@ player's settings come back at its end.
   frame during the measurement throws it away and the slot waits again; GPU times of frames presented before the
   measurement began never count.
 - Variants (`BenchVariants`): quick, the scene heights 1200 and 1400; full, also 1000, MSAA 1/2/4, sun shadows, lamp
-  shadows, point lights, specular and gloss off one at a time, anisotropy 1/8, each texture switch the other way,
+  shadows, sun shafts, the scene seen through the sea, point lights, specular and gloss off one at a time, anisotropy 1/8, each texture switch the other way,
   alpha to coverage off, the depth pre-pass off and on (alone, with the occlusion volume off, with plain shading,
   with the specialised programs off, at the heights 1200 and 1400, and at 1400 with plain shading and with MSAA 1), the three presets, and with the relief switches on: the
   occlusion parallax with its shadow, the characters' parallax and two lamps per pixel with one filtered.
