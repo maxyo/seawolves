@@ -8,6 +8,9 @@
 //
 //   * Summary: the "frame work:" line every 30 s next to "frame pacing:", in every session.
 //
+// A frame that took much longer than the ones around it is also kept by itself (TakeSlow): the "slow frame:" line, a
+// stutter's own split at the moment it happened.
+//
 // A window keeps the means per phase, the per-frame work for percentiles, the slowest frame with its own split, its
 // slowest entity and script event and whether a load was running (what a stutter was), and the classes that took the
 // most. Work is everything but the two waits.
@@ -25,6 +28,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <typeinfo>
 #include <unordered_map>
@@ -75,10 +79,13 @@ enum class Sync : uint8_t
     ModelLoad,     // a model file (GEOMETRY::CreateGeometry), without its textures
     AnimationLoad, // an animation file (AnimationServiceImp::LoadAnimation)
     ReadBack,      // a render target read back: the queued frame is executed and waited for
+    SoundStart,    // a sound started (SoundService): its file found, and what the mixer needs of it at once
+    EffectLoad,    // an Effekseer effect read with its materials (efk::LoadEffect), without its textures
     Count,
 };
 inline constexpr size_t kSyncs = static_cast<size_t>(Sync::Count);
-inline constexpr const char *kSyncNames[kSyncs] = {"none", "texture_load", "model_load", "animation_load", "read_back"};
+inline constexpr const char *kSyncNames[kSyncs] = {"none",      "texture_load", "model_load", "animation_load",
+                                                   "read_back", "sound_start",  "effect_load"};
 
 enum class Reader : uint8_t
 {
@@ -109,6 +116,18 @@ struct Window
     bool worst_loading = false; // that frame ended inside a load (the loading transaction or the loading screen)
 };
 
+// A slow frame is at least kSlowFrameNs long (five refreshes of 60: a stutter to the eye at any rate the game runs at)
+// and kSlowFrameRatio times the frames before it: a scene that is slow throughout has none.
+inline constexpr int64_t kSlowFrameNs = 80'000'000;
+inline constexpr double kSlowFrameRatio = 1.7;
+
+struct SlowFrame
+{
+    Window window; // of this frame alone: its worst_* fields
+    int64_t frame_ns = 0;
+    double usual_ns = 0.0; // the running mean of the frames before it
+};
+
 struct State
 {
     Clock::time_point mark = Clock::now();
@@ -127,6 +146,8 @@ struct State
     Phase slowest_event_origin = Phase::Script;
     int64_t slowest_event_ns = 0;
     std::array<Window, static_cast<size_t>(Reader::Count)> windows;
+    double usual_ns = 0.0; // the running mean of the frames' whole length, over about 16 of them
+    std::optional<SlowFrame> slow;
 };
 
 inline State &state()
@@ -198,7 +219,8 @@ class SyncScope
     Sync previous_;
 };
 
-// One entity's stage, by its class (inclusive: the script events it raises are in it too).
+// One entity's stage, or a service's run in the stage, by its class (inclusive: the script events it raises are in it
+// too).
 class EntityScope
 {
   public:
@@ -285,6 +307,30 @@ inline void EndFrame()
                 slowest_realize = realize;
                 slowest_ns = ns;
             }
+    const auto keep = [&](Window &window) {
+        window.worst_work = work;
+        window.worst = s.frame;
+        window.worst_sync = s.sync_ns;
+        window.worst_sync_count = s.sync_count;
+        window.worst_entity = slowest;
+        window.worst_entity_realize = slowest_realize;
+        window.worst_entity_ns = slowest_ns;
+        window.worst_event.assign(s.slowest_event_ns ? s.slowest_event : std::string());
+        window.worst_event_origin = s.slowest_event_origin;
+        window.worst_event_ns = s.slowest_event_ns;
+        window.worst_loading = loading;
+    };
+    int64_t whole = 0;
+    for (const int64_t ns : s.frame)
+        whole += ns;
+    s.slow.reset();
+    if (!loading && s.usual_ns > 0.0 && whole >= kSlowFrameNs && whole >= kSlowFrameRatio * s.usual_ns)
+    {
+        keep(s.slow.emplace().window);
+        s.slow->frame_ns = whole;
+        s.slow->usual_ns = s.usual_ns;
+    }
+    s.usual_ns = s.usual_ns > 0.0 ? s.usual_ns + (static_cast<double>(whole) - s.usual_ns) / 16.0 : whole;
     for (Window &window : s.windows)
     {
         // A reader that never takes its window (the profile line is off) costs nothing more than this bound.
@@ -300,19 +346,7 @@ inline void EndFrame()
             window.sync_count[i] += s.sync_count[i];
         }
         if (work > window.worst_work)
-        {
-            window.worst_work = work;
-            window.worst = s.frame;
-            window.worst_sync = s.sync_ns;
-            window.worst_sync_count = s.sync_count;
-            window.worst_entity = slowest;
-            window.worst_entity_realize = slowest_realize;
-            window.worst_entity_ns = slowest_ns;
-            window.worst_event.assign(s.slowest_event_ns ? s.slowest_event : std::string());
-            window.worst_event_origin = s.slowest_event_origin;
-            window.worst_event_ns = s.slowest_event_ns;
-            window.worst_loading = loading;
-        }
+            keep(window);
         for (const auto &[type, ns] : s.execute)
             window.execute[type] += ns;
         for (const auto &[type, ns] : s.realize)
@@ -349,6 +383,12 @@ inline void Restart()
 inline Window Take(Reader reader)
 {
     return std::exchange(state().windows[static_cast<size_t>(reader)], {});
+}
+
+// The frame that just ended, if it was a slow one.
+inline std::optional<SlowFrame> TakeSlow()
+{
+    return std::exchange(state().slow, std::nullopt);
 }
 
 inline std::string ClassName(const std::type_info *type)
@@ -389,6 +429,50 @@ inline std::string TopClasses(const ClassTimes &times, uint32_t frames, size_t c
     return text.empty() ? "none" : text;
 }
 
+// "phase:ms,phase:ms": the slowest frame's phases of at least half a millisecond, the largest first.
+inline std::string DescribeWorst(const Window &window, bool waits)
+{
+    std::vector<std::pair<int64_t, size_t>> phases;
+    for (size_t i = 0; i < kPhases; ++i)
+        if ((waits || IsWork(static_cast<Phase>(i))) && window.worst[i] >= 500000)
+            phases.emplace_back(window.worst[i], i);
+    std::sort(phases.begin(), phases.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    std::string text;
+    char number[64];
+    for (size_t i = 0; i < phases.size(); ++i)
+    {
+        snprintf(number, sizeof(number), "%s%s:%.1f", i ? "," : "", kPhaseNames[phases[i].second],
+                 static_cast<double>(phases[i].first) * 1e-6);
+        text += number;
+    }
+    return text.empty() ? "none" : text;
+}
+
+// "stage:Class:ms": the slowest frame's slowest entity or service.
+inline std::string DescribeWorstEntity(const Window &window)
+{
+    if (!window.worst_entity)
+        return "none";
+    char ms[32];
+    snprintf(ms, sizeof(ms), ":%.1f", static_cast<double>(window.worst_entity_ns) * 1e-6);
+    return (window.worst_entity_realize ? "realize:" : "execute:") + ClassName(window.worst_entity) + ms;
+}
+
+// "kind:msxcount,...": the slowest frame's synchronous loads.
+inline std::string DescribeWorstSync(const Window &window)
+{
+    std::string text;
+    char number[64];
+    for (size_t i = 1; i < kSyncs; ++i)
+        if (window.worst_sync_count[i])
+        {
+            snprintf(number, sizeof(number), "%s%s:%.1fx%u", text.empty() ? "" : ",", kSyncNames[i],
+                     static_cast<double>(window.worst_sync[i]) * 1e-6, window.worst_sync_count[i]);
+            text += number;
+        }
+    return text.empty() ? "none" : text;
+}
+
 // The window as key=value pairs, ms per frame (empty without frames):
 // game_work_ms game_work_p95_ms <phase>_ms... worst_work_ms worst=<phase:ms,...> worst_entity=<stage:Class:ms>
 inline std::string Describe(const Window &window, size_t top = 4)
@@ -414,26 +498,10 @@ inline std::string Describe(const Window &window, size_t top = 4)
     }
     snprintf(number, sizeof(number), " worst_work_ms=%.2f worst=", static_cast<double>(window.worst_work) * 1e-6);
     text += number;
-    // The slowest frame's own split: its phases of at least half a millisecond, the largest first.
-    std::vector<std::pair<int64_t, size_t>> phases;
-    for (size_t i = 0; i < kPhases; ++i)
-        if (IsWork(static_cast<Phase>(i)) && window.worst[i] >= 500000)
-            phases.emplace_back(window.worst[i], i);
-    std::sort(phases.begin(), phases.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-    for (size_t i = 0; i < phases.size(); ++i)
-    {
-        snprintf(number, sizeof(number), "%s%s:%.1f", i ? "," : "", kPhaseNames[phases[i].second],
-                 static_cast<double>(phases[i].first) * 1e-6);
-        text += number;
-    }
-    if (phases.empty())
-        text += "none";
-    snprintf(number, sizeof(number), ":%.1f", static_cast<double>(window.worst_entity_ns) * 1e-6);
-    text += std::string(" worst_entity=") +
-            (window.worst_entity ? (window.worst_entity_realize ? "realize:" : "execute:") : "") +
-            ClassName(window.worst_entity) + (window.worst_entity ? number : "");
+    text += DescribeWorst(window, false);
+    text += " worst_entity=" + DescribeWorstEntity(window);
     // The synchronous loads: per frame of the window, and those of the slowest frame with their counts.
-    std::string sync, worst_sync;
+    std::string sync;
     for (size_t i = 1; i < kSyncs; ++i)
     {
         if (window.sync_count[i])
@@ -442,31 +510,41 @@ inline std::string Describe(const Window &window, size_t top = 4)
                      static_cast<double>(window.sync[i]) * 1e-6 / frames);
             sync += number;
         }
-        if (window.worst_sync_count[i])
-        {
-            snprintf(number, sizeof(number), "%s%s:%.1fx%u", worst_sync.empty() ? "" : ",", kSyncNames[i],
-                     static_cast<double>(window.worst_sync[i]) * 1e-6, window.worst_sync_count[i]);
-            worst_sync += number;
-        }
     }
     text += " sync=" + (sync.empty() ? std::string("none") : sync);
-    text += " worst_sync=" + (worst_sync.empty() ? std::string("none") : worst_sync);
+    text += " worst_sync=" + DescribeWorstSync(window);
     text += " execute_top=" + TopClasses(window.execute, window.frames, top);
     text += " realize_top=" + TopClasses(window.realize, window.frames, top);
     return text;
+}
+
+// "Event@origin:ms": the slowest frame's slowest script event.
+inline std::string DescribeEvent(const Window &window)
+{
+    if (window.worst_event.empty())
+        return "none";
+    char ms[32];
+    snprintf(ms, sizeof(ms), ":%.1f", static_cast<double>(window.worst_event_ns) * 1e-6);
+    return window.worst_event + "@" + kPhaseNames[static_cast<size_t>(window.worst_event_origin)] + ms;
 }
 
 // The slowest frame's script event and load, appended to the "frame work:" line:
 // worst_event=<Event@origin:ms|none> worst_loading=<yes|no>
 inline std::string DescribeWorstEvent(const Window &window)
 {
-    char ms[32];
-    snprintf(ms, sizeof(ms), ":%.1f", static_cast<double>(window.worst_event_ns) * 1e-6);
-    return "worst_event=" +
-           (window.worst_event.empty()
-                ? std::string("none")
-                : window.worst_event + "@" + kPhaseNames[static_cast<size_t>(window.worst_event_origin)] + ms) +
-           " worst_loading=" + (window.worst_loading ? "yes" : "no");
+    return "worst_event=" + DescribeEvent(window) + " worst_loading=" + (window.worst_loading ? "yes" : "no");
+}
+
+// The slow frame as key=value pairs, ms: frame_ms usual_ms split=<phase:ms,...> entity=<stage:Class:ms>
+// sync=<kind:msxcount,...> event=<Event@origin:ms>
+inline std::string Describe(const SlowFrame &slow)
+{
+    char number[64];
+    snprintf(number, sizeof(number), "frame_ms=%.1f usual_ms=%.1f", static_cast<double>(slow.frame_ns) * 1e-6,
+             slow.usual_ns * 1e-6);
+    return std::string(number) + " split=" + DescribeWorst(slow.window, true) +
+           " entity=" + DescribeWorstEntity(slow.window) + " sync=" + DescribeWorstSync(slow.window) +
+           " event=" + DescribeEvent(slow.window);
 }
 
 } // namespace storm::platform::frame_work

@@ -1386,6 +1386,31 @@ void log_frame_work()
     if (const std::string passes = Describe(gpu_passes().take(), seconds); !passes.empty())
         render::Log(storm::facts::kGpuPasses).info("{}", passes);
 }
+
+// One line for a frame much longer than those before it (platform/frame_work.hpp): a stutter as it happened, with the
+// pipelines the render thread made since the frame before. At most one a second, the ones between counted in the next.
+void log_slow_frame()
+{
+    namespace frame_work = storm::platform::frame_work;
+    static PipelineSets::Made made_before;
+    static auto logged = std::chrono::steady_clock::time_point{};
+    static uint32_t left_out = 0;
+    const PipelineSets::Made made = PipelineSets::instance().made_on_render_thread();
+    const PipelineSets::Made before = std::exchange(made_before, made);
+    const auto slow = frame_work::TakeSlow();
+    if (!slow)
+        return;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - logged < std::chrono::seconds(1))
+    {
+        ++left_out;
+        return;
+    }
+    logged = now;
+    render::Log(storm::facts::kSlowFrame)
+        .info("slow frame: {} pipelines={:.1f}x{} not_logged={}", frame_work::Describe(*slow), made.ms - before.ms,
+              made.count - before.count, std::exchange(left_out, 0));
+}
 } // namespace
 
 void Context::RunBeforeComposite(uint16_t view_begin, uint16_t view_count)
@@ -1507,6 +1532,7 @@ void Context::present(bgfx::TextureHandle game_color, uint32_t game_width, uint3
             gpu_passes().add(*bgfx::getStats(), last_frame_, sampled);
             // The game thread's frame ends with its wait for the display's slot (platform/frame_work.hpp).
             storm::platform::frame_work::EndFrame();
+            log_slow_frame();
             log_frame_work();
             STORM_PROFILE_FRAME();
 #ifdef STORM_TRACY

@@ -120,3 +120,45 @@ TEST_CASE("an event across presents counts in each frame for its part; a frame i
     CHECK(ms(window.worst_event_ns) < 55); // its part in the second frame, not since it began
     CHECK(window.worst_loading);
 }
+
+namespace
+{
+struct Mixing
+{
+};
+} // namespace
+
+TEST_CASE("a frame much longer than those before it is a slow one and says what it was; a slow scene has none")
+{
+    const auto frame = [](std::chrono::milliseconds length) {
+        std::this_thread::sleep_for(length);
+        fw::EndFrame();
+        return fw::TakeSlow();
+    };
+    fw::EndFrame();
+    for (int i = 0; i < 60; ++i) // the mean of the frames before settles
+        CHECK_FALSE(frame(std::chrono::milliseconds(2)));
+    {
+        const fw::Scope phase(fw::Phase::Execute);
+        const fw::EntityScope service(typeid(Mixing), false);
+        const fw::SyncScope sync(fw::Sync::SoundStart);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    {
+        const fw::Scope wait(fw::Phase::WaitRender);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const auto slow = frame(std::chrono::milliseconds(0));
+    REQUIRE(slow);
+    const std::string text = fw::Describe(*slow);
+    INFO(text);
+    CHECK(ms(slow->frame_ns) >= 120);
+    CHECK(slow->usual_ns * 1e-6 < 60);
+    CHECK(text.find("split=execute:1") != std::string::npos);
+    CHECK(text.find(",wait_render:2") != std::string::npos);
+    CHECK(text.find("Mixing:1") != std::string::npos);
+    CHECK(text.find("sync=sound_start:1") != std::string::npos);
+    for (int i = 0; i < 40; ++i)
+        frame(std::chrono::milliseconds(85));
+    CHECK_FALSE(frame(std::chrono::milliseconds(90)));
+}

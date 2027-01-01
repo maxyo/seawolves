@@ -6,6 +6,7 @@
 #include "effekseer/textures.hpp"
 #include "shim/device.hpp"
 #include "istring.hpp"
+#include "platform/frame_work.hpp"
 #include "storm/environment/state.hpp"
 #include "storm/render/log.hpp"
 #include "storm/render/perf_stats.hpp"
@@ -310,6 +311,7 @@ EffectId LoadEffect(std::string_view path)
     const std::string key = ResourceKey(std::string(path));
     if (s.failed.contains(key) || !ensure_manager())
         return 0;
+    const storm::platform::frame_work::SyncScope sync(storm::platform::frame_work::Sync::EffectLoad);
     const std::u16string path16 = utf16(path);
     Effekseer::EffectRef effect = Effekseer::Effect::Create(s.manager, path16.c_str());
     if (effect == nullptr)

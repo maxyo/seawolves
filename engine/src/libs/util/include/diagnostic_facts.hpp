@@ -46,6 +46,7 @@ inline constexpr Kind kEffectsSupport{"fact.effects_support", Group::Renderer};
 inline constexpr Kind kEffectsPreset{"fact.effects_preset", Group::Renderer};
 inline constexpr Kind kFramePacing{"fact.frame_pacing", Group::Renderer};
 inline constexpr Kind kFrameWork{"fact.frame_work", Group::Periodic};
+inline constexpr Kind kSlowFrame{"fact.slow_frame", Group::Periodic}; // one stutter: what its frame was
 inline constexpr Kind kGpuPasses{"fact.gpu_passes", Group::Periodic};
 inline constexpr Kind kScriptWork{"fact.script_work", Group::Periodic};
 inline constexpr Kind kMemory{"fact.memory", Group::Periodic};
@@ -55,11 +56,11 @@ inline constexpr Kind kUpscale{"fact.upscale", Group::Periodic};
 inline constexpr Kind kTextureRealize{"fact.texture_realize", Group::Periodic};
 inline constexpr Kind kRenderThread{"fact.render_thread", Group::Periodic};
 
-inline constexpr std::array kKinds{kSession,        kUncleanEnd,    kStallWatchdog, kDiagnostics,    kMemoryAtStart,
-                                   kSurface,        kThermalLoad,   kBench,         kRenderer,       kRenderBackend,
-                                   kEffectsSupport, kEffectsPreset, kFramePacing,   kFrameWork,      kGpuPasses,
-                                   kScriptWork,     kMemory,        kThermalStatus, kBackgroundWork, kUpscale,
-                                   kTextureRealize, kRenderThread,  kGpuOutOfMemory};
+inline constexpr std::array kKinds{kSession,        kUncleanEnd,    kStallWatchdog,  kDiagnostics,    kMemoryAtStart,
+                                   kSurface,        kThermalLoad,   kBench,          kRenderer,       kRenderBackend,
+                                   kEffectsSupport, kEffectsPreset, kFramePacing,    kFrameWork,      kGpuPasses,
+                                   kScriptWork,     kMemory,        kThermalStatus,  kBackgroundWork, kUpscale,
+                                   kTextureRealize, kRenderThread,  kGpuOutOfMemory, kSlowFrame};
 
 inline const Kind *Find(std::string_view logger)
 {

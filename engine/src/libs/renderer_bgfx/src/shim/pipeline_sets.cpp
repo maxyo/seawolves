@@ -422,6 +422,12 @@ void PipelineSets::created(const char *vs, const char *fs, uint64_t state, doubl
                        ms, vs, fs, state, sets.pipelines_, sets.slow_, sets.render_thread_ms_);
 }
 
+PipelineSets::Made PipelineSets::made_on_render_thread()
+{
+    std::lock_guard lock(mutex_);
+    return {render_thread_, render_thread_ms_};
+}
+
 void PipelineSets::surface_lost()
 {
     std::lock_guard lock(mutex_);

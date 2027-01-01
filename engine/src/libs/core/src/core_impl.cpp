@@ -27,6 +27,7 @@
 #include "save_state_highseas.hpp"
 
 #include <chrono>
+#include <optional>
 #include <fstream>
 #ifdef STORM_TRACY
 #include <cxxabi.h>
@@ -1052,6 +1053,23 @@ void CoreImpl::ReportFailedSave()
 #endif
 }
 
+namespace
+{
+// A service that runs with a stage of the entities is named in the frame's work as they are.
+class ServiceScope
+{
+  public:
+    ServiceScope(uint32_t section, const SERVICE &service)
+    {
+        if (section == SECTION_EXECUTE || section == SECTION_REALIZE)
+            scope_.emplace(typeid(service), section == SECTION_REALIZE);
+    }
+
+  private:
+    std::optional<storm::platform::frame_work::EntityScope> scope_;
+};
+} // namespace
+
 void CoreImpl::ProcessRunStart(uint32_t section_code)
 {
     uint32_t class_code;
@@ -1061,6 +1079,7 @@ void CoreImpl::ProcessRunStart(uint32_t section_code)
         const uint32_t section = service_PTR->RunSection();
         if (section == section_code)
         {
+            const ServiceScope service(section, *service_PTR);
             service_PTR->RunStart();
         }
         service_PTR = Services_List.GetServiceNext(class_code);
@@ -1076,6 +1095,7 @@ void CoreImpl::ProcessRunEnd(uint32_t section_code)
         const uint32_t section = service_PTR->RunSection();
         if (section == section_code)
         {
+            const ServiceScope service(section, *service_PTR);
             service_PTR->RunEnd();
         }
         service_PTR = Services_List.GetServiceNext(class_code);

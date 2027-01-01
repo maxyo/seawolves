@@ -50,6 +50,13 @@ class PipelineSets
     // Context::surface_lost: the measured window ends there and a fade-in's wait starts again on return; a stay in the
     // background is neither a frame time nor a wait for pipelines.
     void surface_lost();
+    struct Made
+    {
+        uint32_t count = 0;
+        double ms = 0.0;
+    };
+    // The pipelines this device created on the render thread so far, each of them a wait of the frame.
+    Made made_on_render_thread();
 
   private:
     struct Recipe
