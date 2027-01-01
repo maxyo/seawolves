@@ -384,7 +384,6 @@ bool WdmIslands::ObstacleTest(float x, float z, float radius)
 // Read Island Data
 void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
 {
-    glm::vec3 pos;
     if (!isChange)
     {
         LabelsRelease();
@@ -425,6 +424,7 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
         int32_t index = LabelsFind(id, hash);
         if (index < 0)
         {
+            glm::vec3 pos;
             if (!LabelsFindLocator(locator, pos))
             {
                 core.Trace("World map: locator \"%s\" in label \"%s\" not found...", locator,
@@ -440,6 +440,7 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
             labels[index].next = labelsEntry[iEntry];
             labelsEntry[iEntry] = index;
             labels[index].locatorName = locator;
+            labels[index].pos = pos;
             labels[index].alpha = 255.0f;
             labels[index].placed = true;
             labels[index].side = storm::worldmap::LabelSide::None;
@@ -448,7 +449,7 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
         {
             if (!storm::iEquals(labels[index].locatorName, locator))
             {
-                if (LabelsFindLocator(locator, pos))
+                if (LabelsFindLocator(locator, labels[index].pos))
                 {
                     labels[index].locatorName = locator;
                 }
@@ -460,8 +461,6 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
         labels[index].font = LabelsAddFont(font);
         // Picture
         labels[index].icon = icon < static_cast<int32_t>(icons.num) ? icon : icons.num - 1;
-        // Position
-        labels[index].pos = pos;
         // Blanking height
         labels[index].heightView = heightView;
         labels[index].weight = weight;
@@ -479,9 +478,9 @@ void WdmIslands::SetIslandsData(ATTRIBUTES *apnt, bool isChange)
 
         // Store locator position as label attribute
         auto* position_attr = a->VerifyAttributeClass("position");
-        position_attr->SetAttributeUseFloat("x", pos.x);
-        position_attr->SetAttributeUseFloat("y", pos.y);
-        position_attr->SetAttributeUseFloat("z", pos.z);
+        position_attr->SetAttributeUseFloat("x", labels[index].pos.x);
+        position_attr->SetAttributeUseFloat("y", labels[index].pos.y);
+        position_attr->SetAttributeUseFloat("z", labels[index].pos.z);
     }
 }
 
