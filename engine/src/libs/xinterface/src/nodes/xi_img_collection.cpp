@@ -396,9 +396,10 @@ uint64_t CXI_IMGCOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
 
         if (!sGroupName || !storm::iEquals(sGroupName, param))
         {
+            // the release goes by the old group's name, so it comes before the name is dropped
+            PICTURE_TEXTURE_RELEASE(pPictureService, sGroupName, texl);
             delete[] sGroupName;
             sGroupName = nullptr;
-            PICTURE_TEXTURE_RELEASE(pPictureService, sGroupName, texl);
 
             // group name
             const auto len = param.size() + 1;
