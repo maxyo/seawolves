@@ -238,12 +238,14 @@ void SHIP::LoadServices()
     physics_ = GameShipPhysics();
 }
 
+// `fDeltaTime` is the frame's whole game time: the sea moves on by all of it, so a hull given less of it in a long or
+// speeded-up frame would fall behind the waves and let them over its deck. Both ways to follow the water are stable at
+// any step.
 glm::vec3 SHIP::ShipRocking(float fDeltaTime)
 {
     glm::mat4 mat;
     mat = *GetMatrix();
 
-    fDeltaTime = Min(fDeltaTime, 0.1f);
     auto fDelta = (fDeltaTime / 0.025f);
 
     if (!pSea)
@@ -815,6 +817,10 @@ void SHIP::Execute(uint32_t DeltaTime)
     vAng = State.vAng;
 
     Move(DeltaTime, false);
+    // The hull is drawn where the frame found it, riding the water of now: Move took the height and the tilts there.
+    vPos.y = State.vPos.y;
+    vAng.x = State.vAng.x;
+    vAng.z = State.vAng.z;
 
     if (!isDead() && !physics_) // the physics of ShipPhysics.json leans into the turn in HeelInWind
     {
