@@ -165,6 +165,17 @@ void TouchTrade_Captions(aref look, aref out)
 	out.otherHead = UiText(look.otherHead);
 }
 
+// What a row can go from and to, as the two sides hold it: nothing below what we hold where the game does not buy
+// the row from us (a price of a dash), nothing above it where it does not sell it to us.
+void TouchTrade_Span(aref row, bool money, aref span)
+{
+	span.least = 0;
+	span.most = sti(row.own) + sti(row.other);
+	if (!money) return;
+	if (!CheckAttribute(row, "sell")) span.least = row.own;
+	if (!CheckAttribute(row, "buy")) span.most = row.own;
+}
+
 // The open deal as the player sets it (UiDeal: value, change, button): the control spans what the two sides hold
 // (a side the game does not trade with this row, its price a dash, gives nothing), goes as far as the window lets it and follows the amount the game's
 // window answers to each move; the total, weight and note are the game's for that amount.
@@ -174,8 +185,8 @@ void TouchTrade_Deal(aref ui, aref game, aref deal)
 	int k = sti(game.deal.row);
 	aref row = TouchLib_Item(game, "rows", k);
 	bool money = sti(game.money);
-	object spec = {key = row.key, element = "goods", origin = row.own, other = row.other, low = 0,
-	               high = sti(row.own) + sti(row.other), answer = sti(row.own) + sti(game.deal.amount),
+	object spec = {key = row.key, element = "goods", origin = row.own, other = row.other,
+	               answer = sti(row.own) + sti(game.deal.amount),
 	               moreReason = game.deal.more, lessReason = game.deal.less, more = "trade.take", less = "trade.give",
 	               reason = game.deal.reason, disabled = !sti(game.deal.confirm) || !sti(game.deal.edit),
 	               commit = "deal-commit", offer = "deal-offer"};
@@ -183,10 +194,12 @@ void TouchTrade_Deal(aref ui, aref game, aref deal)
 	{
 		spec.more = "trade.buy";
 		spec.less = "trade.sell";
-		if (!CheckAttribute(row, "sell")) spec.low = row.own;
-		if (!CheckAttribute(row, "buy")) spec.high = row.own;
 	}
-	int least = sti(spec.low), most = sti(spec.high);
+	object span;
+	TouchTrade_Span(row, money, &span);
+	spec.low = span.least;
+	spec.high = span.most;
+	int least = sti(span.least), most = sti(span.most);
 	if (CheckAttribute(game, "deal.take"))
 	{
 		if (sti(row.own) - sti(game.deal.give) > least) spec.low = sti(row.own) - sti(game.deal.give);
@@ -208,7 +221,9 @@ void TouchTrade_Deal(aref ui, aref game, aref deal)
 void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label, aref out)
 {
 	bool open = CheckAttribute(deal, "value");
-	object quantity = {value = row.own, min = 0, max = sti(row.own) + sti(row.other), zones = true, origin = row.own,
+	object span;
+	TouchTrade_Span(row, sti(game.money), &span);
+	object quantity = {value = row.own, min = span.least, max = span.most, zones = true, origin = row.own,
 	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
 	                   summary = "-", moreReason = "", lessReason = "", reason = row.reason,
 	                   disabled = !sti(row.can), all = true, surface = "wood"};
@@ -508,7 +523,7 @@ void TouchTrade_Purse(aref figure, aref stats)
 
 // The bar's buttons: the place's own (those that move the whole list stand under it), and the deal named in our words with
 // its price and weight; with no amount set the place's plan of the most valuable or its take-all, and where there is
-// none the deal's button at rest, for the way the row can go; a row that can go neither way has no button.
+// none the deal's button at rest, for the way the row can go (for buying or taking where it can go neither way).
 void TouchTrade_Primary(aref game, aref deal, aref view)
 {
 	view.primary = "";
@@ -571,22 +586,21 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	int k = TouchTrade_Docked(game);
 	if (k < 0) return;
 	aref row = TouchLib_Item(game, "rows", k);
-	if (!sti(row.can)) return;
 	bool money = sti(game.money);
-	bool more = sti(row.other) > 0 && (!money || CheckAttribute(row, "buy"));
-	bool less = sti(row.own) > 0 && (!money || CheckAttribute(row, "sell"));
+	bool more = sti(row.can) && sti(row.other) > 0 && (!money || CheckAttribute(row, "buy"));
+	bool less = sti(row.can) && sti(row.own) > 0 && (!money || CheckAttribute(row, "sell"));
 	if (CheckAttribute(deal, "high"))
 	{
 		more = more && sti(deal.high) > sti(row.own);
 		less = less && sti(deal.low) < sti(row.own);
 	}
-	if (!more && !less) return;
-	string way = "trade.give";
-	if (money) way = "trade.sell";
-	if (more)
+	// the button stays where it is for every row: one with no way to go has it at rest for the buying or the taking
+	string way = "trade.take";
+	if (money) way = "trade.buy";
+	if (less && !more)
 	{
-		way = "trade.take";
-		if (money) way = "trade.buy";
+		way = "trade.give";
+		if (money) way = "trade.sell";
 	}
 	TouchLib_Rest(view, way);
 }

@@ -451,27 +451,28 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 		UiOn("primary", "");
 		return;
 	}
+	// a button at rest stays where the amount's button stands, for the way the men or the row can go (taking where neither)
 	if (crew)
 	{
-		if (sti(game.crew.take)) TouchLib_Rest(view, "trade.take");
-		else
-		{
-			if (sti(game.crew.give)) TouchLib_Rest(view, "trade.give");
-		}
+		string way = "trade.take";
+		if (!sti(game.crew.take) && sti(game.crew.give)) way = "trade.give";
+		TouchLib_Rest(view, way);
 		return;
 	}
-	if (!CheckAttribute(game, "takeAll")) return;
 	bool there = false;
 	for (int k = 0; k < TouchLib_Count(game, "cargo.rows"); k++)
 	{
 		aref row = TouchLib_Item(game, "cargo.rows", k);
 		if (sti(row.other) > 0) there = true;
 	}
-	if (!there)
+	if (!there || !CheckAttribute(game, "takeAll"))
 	{
 		bool gives = CheckAttribute(view, "deal.floor");
 		if (gives) gives = sti(view.deal.floor) < sti(view.deal.origin);
-		if (gives) TouchLib_Rest(view, "trade.give");
+		bool takes = CheckAttribute(view, "deal.ceiling");
+		if (takes) takes = sti(view.deal.ceiling) > sti(view.deal.origin);
+		if (gives && !takes) TouchLib_Rest(view, "trade.give");
+		else TouchLib_Rest(view, "trade.take");
 		return;
 	}
 	object all = {label = UiText("transfer.take_all"), sub = "", disabled = !sti(game.takeAll.can),

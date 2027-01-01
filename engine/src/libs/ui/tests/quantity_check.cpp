@@ -110,17 +110,20 @@ void Deals(FileSource &pack)
     struct Case
     {
         const char *what;
-        int value, max;
+        int origin, value, max;
         const char *word, *number, *face;
         bool less_dim, more_dim;
     };
-    for (const Case &at : {Case{"nothing set", 116, 137, "Hold", "116", "", false, false},
-                           Case{"one sold", 115, 137, "Sell 1", "115", "less", false, false},
-                           Case{"all bought", 137, 137, "Buy 21", "137", "more", false, true},
-                           Case{"all sold, nothing to buy", 0, 116, "Sell 116", "0", "less", true, true}})
+    // An end stands where it does whatever is held: a deal's two ends and their place do not change from row to row.
+    for (const Case &at : {Case{"nothing set", 116, 116, 137, "Hold", "116", "", false, false},
+                           Case{"one sold", 116, 115, 137, "Sell 1", "115", "less", false, false},
+                           Case{"all bought", 116, 137, 137, "Buy 21", "137", "more", false, true},
+                           Case{"all sold, nothing to buy", 116, 0, 116, "Sell 116", "0", "less", true, true},
+                           Case{"nothing held", 0, 0, 137, "Hold", "0", "", true, false}})
     {
-        Json props = {{"value", at.value},   {"min", 0},           {"max", at.max},   {"zones", true},  {"origin", 116},
-                      {"lessLabel", "Sell"}, {"moreLabel", "Buy"}, {"label", "Hold"}, {"summary", "-"}, {"all", true}};
+        Json props = {
+            {"value", at.value},   {"min", 0},           {"max", at.max},   {"zones", true},  {"origin", at.origin},
+            {"lessLabel", "Sell"}, {"moreLabel", "Buy"}, {"label", "Hold"}, {"summary", "-"}, {"all", true}};
         BodyPage files(pack, "<c-quantity id=\"amount\" props='" + props.dump() + "'/>");
         NoBackend backend;
         double clock = 0.0;

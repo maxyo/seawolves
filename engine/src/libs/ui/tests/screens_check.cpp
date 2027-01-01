@@ -1089,7 +1089,8 @@ struct CommerceRun
                    surface.props["stats"][1]["value"] == "40 / 50\u202f000 x.",
                "storage: hold and storage load in the header");
 
-        // The button at rest names the way the row can go; a row that can go neither way has none.
+        // The button at rest names the way the row can go; a row that can go neither way keeps it, for taking, so the
+        // dock does not move from row to row.
         const auto rest = [&](const std::string &own, const std::string &there) {
             InterfaceModel model = Load(models, "real-storage.json");
             for (Widget &widget : model.widgets)
@@ -1103,7 +1104,8 @@ struct CommerceRun
         };
         ExpectEqual(rest("20", "20"), "<trade.take>", "storage: at rest the button takes what is there");
         ExpectEqual(rest("20", "0"), "<trade.give>", "storage: nothing there: at rest the button gives");
-        ExpectEqual(rest("0", "0"), "", "storage: nothing on either side: no button");
+        ExpectEqual(rest("0", "0"), "<trade.take>", "storage: nothing on either side: the button stays");
+        Expect(surface.props["primary"]["disabled"] == true, "storage: nothing on either side: the button is at rest");
         AnswerAll(router, surface, true);
 
         // Storage: a free transfer is confirmed like a money deal (AmountDraft): «Взять / Отдать N», «Отмена».
@@ -1831,6 +1833,17 @@ struct TransferRun
         Expect(bare_surface.props["primary"]["label"] == "<trade.give>" &&
                    bare_surface.props["primary"]["disabled"] == true,
                "the other hold empty: at rest the button gives: " + bare_surface.props["primary"].dump());
+        // Nothing to give or take: the button stays at rest for taking, where the amount's button stands for the rest.
+        for (Widget &widget : bare.widgets)
+            if (widget.node == "TABLE_LIST")
+                for (Cell &cell : widget.cells)
+                    if (cell.column == 0)
+                        cell.text = "0";
+        bare.revision += 1;
+        bare_router.SetInterface(bare);
+        Expect(bare_surface.props["primary"].is_object() && bare_surface.props["primary"]["label"] == "<trade.take>" &&
+                   bare_surface.props["primary"]["disabled"] == true,
+               "nothing on either side: the button stays at rest: " + bare_surface.props["primary"].dump());
     }
 
     void Arrows()
