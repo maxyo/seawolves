@@ -716,6 +716,34 @@ TEST_CASE("the texts of the game's controls hold the signs of the screen's butto
     CHECK_FALSE(log.Has("the texts have no sign"));
 }
 
+// Caribbean Legend's lesson has a key for off and one for slower; the screen has one button, which goes round.
+TEST_CASE("the lesson of the time acceleration is passed with one button")
+{
+    Log log;
+    Vm vm(PackList(), "game-cl");
+    vm.Start();
+    const auto run = [&](const char *function) {
+        std::string value;
+        REQUIRE(vm.compiler.RunScriptFunction(function, value));
+        return value;
+    };
+    const auto says = [&] {
+        run("ReadLesson");
+        return std::string(static_cast<VDATA *>(core.GetScriptVariable("LessonSays"))->GetString());
+    };
+    const auto off = [&] { return std::stoi(run("TouchAdpTimeLesson_SwitchOff")) != 0; };
+    CHECK_FALSE(off()); // no lesson yet
+    CHECK(says() == "first, last");
+    run("LessonStep3"); // "press it again to switch off"
+    CHECK(off());
+    CHECK(says() == "first, last");
+    run("LessonStep4"); // "press it for up to x6": round as ever
+    CHECK_FALSE(off());
+    run("LessonStep5"); // "press A for slower, or B"
+    CHECK(off());
+    CHECK(says() == "first, Tutorial_5");
+}
+
 // The compiled-script cache is the engine's own: one it cannot write or read whole is never an error of the scripts.
 TEST_CASE("the touch scripts attach with a script cache that refuses writes or holds a cut entry")
 {

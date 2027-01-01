@@ -98,6 +98,7 @@
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
     {"file": "interface/touch/contracts/map_facts.c"},
+    {"file": "interface/touch/contracts/time_lesson.c"},
     {"file": "interface/touch/contracts/dialogue.c"},
     {"file": "interface/touch/contracts/dialogue_reply.c"},
     {"file": "interface/touch/contracts/goods_order.c"},
@@ -1662,6 +1663,14 @@
       "requires": ["var:objLandInterface"],
       "provides": ["adapter:hud"]
     },
+    {"file": "interface/touch/lineages/legacy/time_lesson.c", "provides": ["adapter:time_lesson"]},
+    {
+      "file": "interface/touch/lineages/cl/time_lesson.c",
+      "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/time_lesson.c",
+      "provides": ["adapter:time_lesson"],
+      "requires": ["var:objTask", "fn:StringFromKey/1"]
+    },
     {"file": "interface/touch/lineages/legacy/map_facts.c", "provides": ["adapter:map_facts"]},
     {
       "file": "interface/touch/lineages/cl/map_facts.c",
@@ -1936,7 +1945,7 @@
     },
     {
       "file": "interface/touch/hud/sea.c",
-      "uses": ["adapter:hud"],
+      "uses": ["adapter:hud", "adapter:time_lesson"],
       "screens": [{"capability": "hud_sea", "component": "hud", "interface": "hud", "nodes": []}]
     },
     {"file": "interface/touch/universal/generic.c", "core": true, "screens": [

@@ -501,7 +501,13 @@ void TouchHudSea_Build()
 	view.band.row = "orders ship pause";
 	view.band.under = "minimap";
 	// Under the task the event lines run low enough to meet the map's button.
-	if (TouchLib_GameTask(view)) view.band.under = "minimap map";
+	if (TouchLib_GameTask(view))
+	{
+		view.band.under = "minimap map";
+		aref task;
+		makearef(task, view.elements.task);
+		TouchAdpTimeLesson_Task(task);
+	}
 	// At sea the person button is the ship's: it opens the ship screen.
 	view.elements.ship = "";
 	UiOn("ship", "click");
@@ -542,6 +548,7 @@ void TouchHudSea_Build()
 	TouchHudSea_Aim(view, play, ship);
 	TouchHudSea.next = "";
 	if (current && CheckAttribute(ship, "timeScale")) TouchHudSea.next = TouchLib_TimeScale(view, play, ship.timeScale);
+	if (TouchHudSea.next != "" && TouchAdpTimeLesson_SwitchOff()) TouchHudSea.next = "TimeScaleX1";
 	if (TouchHudSea_Has(play, "TelescopeIn") && TouchHudSea_Has(play, "TelescopeOut"))
 	{
 		view.elements.spyglass.variant = "normal";

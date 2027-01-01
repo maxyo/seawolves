@@ -280,6 +280,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   `<prefix><n>` — its pages `TABBTN_<n>`, a page's own tabs — with their captions and the one shown).
 - what the running game shows on its world map beside the engine's instruments (contract `map_facts.c`, a part each
   game's set replaces): `TouchAdpMapFacts_Read` (the area, the game's own coordinates line, the days of medicine).
+- the running game's lesson of the time acceleration (contract `time_lesson.c`, a part each game's set replaces):
+  `TouchAdpTimeLesson_SwitchOff` (the next tap of the time button is x1), `TouchAdpTimeLesson_Task` (its words).
 
 ## The steps of a move
 

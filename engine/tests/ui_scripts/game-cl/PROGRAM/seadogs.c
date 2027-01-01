@@ -996,6 +996,23 @@ string GKIC(string controlName, string groupName) { return "key"; }
 string GetKeyCodeImg(string _cval) { return "key"; }
 bool CI_IsControlHold(string controlName, string groupName = "") { return true; }
 
+// The prologue's exercise of the time acceleration: its step, and the HUD's list of tasks with the game's words.
+object objTask;
+object LessonTask;
+string LessonSays;
+native string StringFromKey(string key_name, ...);
+void ReadLesson()
+{
+	LessonTask.steps.s0.text = "first";
+	LessonTask.steps.s1.text = "last";
+	string read = "TouchAdpTimeLesson_Task";
+	call read(&LessonTask);
+	LessonSays = LessonTask.steps.s0.text + ", " + LessonTask.steps.s1.text;
+}
+void LessonStep3() { objTask.sea = "3_TimeScale"; }
+void LessonStep4() { objTask.sea = "4_TimeScale"; }
+void LessonStep5() { objTask.sea = "5_TimeScale"; }
+
 string AskedControl, AskedKey, AskedImage;
 int AskedHold;
 void AskKey()
