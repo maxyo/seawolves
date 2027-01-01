@@ -61,8 +61,10 @@ void MobilePictureCollect(const Picture &p, std::string_view screen, std::vector
     if (p.m_mobileTexturePath.empty() && !drawsNothing)
         return;
     storm::mobile::ImageRef ref;
+    // A blinking picture is told at its brightest: its colour of the moment would make each frame's model another one.
+    const uint32_t tint = p.m_bMakeBlind ? p.m_dwBlindMax : v[0].color;
     if (!p.m_mobileTexturePath.empty())
-        ref = storm::mobile::Reference({p.m_mobileTexturePath, {v[0].tu, v[0].tv, v[3].tu, v[3].tv}}, v[0].color);
+        ref = storm::mobile::Reference({p.m_mobileTexturePath, {v[0].tu, v[0].tv, v[3].tu, v[3].tv}}, tint);
     if (!ref.handle && widget.value.empty())
         return;
     widget.enabled = p.m_bSelected && p.m_bClickable && !p.m_bLockStatus;

@@ -285,26 +285,37 @@ void TouchCharacter_Skills(aref game, aref view)
 // k of the perk with that id in game.perks.nodes, -1 none (ids compare without case, as the game's do).
 int TouchCharacter_Perk(aref game, string id)
 {
-	object index;
+	if (id == "" || !CheckAttribute(game, "perkAt." + id)) return -1;
+	return sti(game.perkAt.(id));
+}
+
+// What the perks' tree asks over and over, found once a build: where each perk is (perkAt.<id>) and which lack one they
+// need (a node's .locked).
+void TouchCharacter_PerksFound(aref game)
+{
+	aref node;
 	for (int k = 0; k < TouchLib_Count(game, "perks.nodes"); k++)
 	{
-		aref node = TouchLib_Item(game, "perks.nodes", k);
+		node = TouchLib_Item(game, "perks.nodes", k);
 		string key = node.id;
-		index.(key) = k;
+		game.perkAt.(key) = k;
 	}
-	if (id == "" || !CheckAttribute(&index, id)) return -1;
-	return sti(index.(id));
+	for (int e = 0; e < TouchLib_Count(game, "perks.edges"); e++)
+	{
+		aref edge = TouchLib_Item(game, "perks.edges", e);
+		if (sti(edge.met)) continue;
+		int to = TouchCharacter_Perk(game, edge.to);
+		if (to < 0) continue;
+		node = TouchLib_Item(game, "perks.nodes", to);
+		node.locked = true;
+	}
 }
 
 string TouchCharacter_State(aref game, int k)
 {
 	aref node = TouchLib_Item(game, "perks.nodes", k);
 	if (sti(node.learned)) return "learned";
-	for (int e = 0; e < TouchLib_Count(game, "perks.edges"); e++)
-	{
-		aref edge = TouchLib_Item(game, "perks.edges", e);
-		if (!sti(edge.met) && TouchCharacter_Perk(game, edge.to) == k) return "locked";
-	}
+	if (CheckAttribute(node, "locked")) return "locked";
 	return "open";
 }
 
@@ -750,6 +761,7 @@ void TouchCharacter_Build()
 	aref game;
 	makearef(game, TouchCharacter.game);
 	TouchAdpCharacter_State(ui, game);
+	TouchCharacter_PerksFound(game);
 	TouchCharacter_Asked(ui, game);
 	if (!sti(game.full) && TouchCharacter.tab == "officers") TouchCharacter.tab = "skills";
 	if (game.window != "") TouchCharacter.posted = -1;

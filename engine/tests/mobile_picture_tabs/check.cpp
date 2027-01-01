@@ -36,6 +36,7 @@ struct Picture
         int left = 0, top = 0, right = 0, bottom = 0;
     } m_rect;
     bool m_bSelected = true, m_bClickable = true, m_bLockStatus = false, m_bMakeBlind = false;
+    uint32_t m_dwBlindMax = 0xe1ffffff;
     bool commands = true;
     const Pictures *pPictureService = &pictures;
     bool CheckCommandUsed(int) const
@@ -126,6 +127,15 @@ int main()
     w = read();
     assert(w.images.front().source.kind == "texture" && w.images.front().source.image == "interfaces/tabs" &&
            w.images.front().source.uv[2] == .5f && w.images.front().source.uv[3] == .5f);
+    // A blinking picture's colour changes every frame, the model does not: each other model is another build of the UI.
+    picture.m_bMakeBlind = true;
+    picture.m_v[0].color = 0x32ffffff;
+    const auto dim = read().images;
+    picture.m_v[0].color = 0x80ffffff;
+    assert(read().images == dim);
+    picture.m_bMakeBlind = false;
+    assert(read().images != dim);
+    picture.m_v[0].color = 0xffffffff;
     // Its place on the screen, which another node's points are measured from.
     picture.m_rect = {240, 60, 1670, 1080};
     w = read();
