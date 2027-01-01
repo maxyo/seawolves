@@ -276,9 +276,9 @@ void interfaceModel(storm::ui::InterfaceModel &&model)
     EngineUi::Get().Interface(std::move(model));
 }
 
-void toast(std::string text, std::string target)
+void toast(const std::string &text, const std::string &target, const storm::ui::hud::Picture &picture)
 {
-    EngineUi::Get().GameMessage(std::move(text), std::move(target));
+    EngineUi::Get().GameMessage(text, target, picture);
 }
 
 void answer(uint64_t request, bool applied, std::string reason)

@@ -44,6 +44,9 @@ inline double ToastSeconds(const std::string &text)
     return std::clamp(2.5 + 0.06 * static_cast<double>(characters), 3.0, 7.0);
 }
 
+// A picture's rectangle as ui-game-image takes it: "left,top,right,bottom", each the shortest that reads back.
+std::string PictureUv(const Picture &picture);
+
 using screens::Event;
 
 // --- states: the channels (storm_ui/hud_state.h) as the scenes read them ----------------
@@ -436,8 +439,9 @@ class Hud
     // The event lines are out for a moment: a sheet is open over the scene, or the scene is just coming back.
     bool LogComing() const;
     // An event line for the top-centre log; false while no scene shows one. `target`: where a
-    // tap on it leads (Host::GameMessage), "" = nowhere.
-    bool Notice(const std::string &text, const std::string &tone, const std::string &target = {});
+    // tap on it leads (Host::GameMessage), "" = nowhere; `picture`: the game's own, in place of the tone's icon.
+    bool Notice(const std::string &text, const std::string &tone, const std::string &target = {},
+                const Picture &picture = {});
     // False when the event belongs to nothing bound.
     bool OnEvent(const Event &event);
     // Applies pending state changes and timed work; returns seconds until the next call.
@@ -488,6 +492,7 @@ class Hud
         double leaving = -1.0; // when it started to animate out (-1 = shown); removed time.toastLeave later
         double held = -1.0;    // the seconds it had left when a finger stopped it (-1 = running)
         std::string target;    // where a tap on it leads, "" = nowhere
+        Picture picture;       // the game's own, no texture = none
     };
     bool MenuClosing();
     bool Returning();

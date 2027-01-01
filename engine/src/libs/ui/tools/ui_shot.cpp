@@ -57,6 +57,7 @@
 #include "script_game.h"
 #include "storm_ui/backend_bgfx.h"
 #include "storm_ui/host_tools.h"
+#include "storm_ui/hud_state.h"
 #include "storm_ui/interface_model.h"
 #include "storm_ui/ui.h"
 #include "storm/render/depth_stencil.hpp"
@@ -904,7 +905,7 @@ class Script
             std::getline(words, text);
             host_.GameMessage(
                 text.substr(text.find_first_not_of(' ') == std::string::npos ? 0 : text.find_first_not_of(' ')),
-                target == "-" ? "" : target);
+                target == "-" ? "" : target, {});
             Run(1.0 / 60.0);
         }
         else if (verb == "props") // props <element id> <json object>

@@ -994,7 +994,7 @@ struct PressRun
         Expect(WasLogged(LogLevel::Info, "shown ok (toast): Saved"), "a toast is logged");
         host->Toast("Cannot save", "danger");
         host->Toast("Gone", "warn");
-        host->GameMessage("Gold +100", "items");
+        host->GameMessage("Gold +100", "items", {});
         host->AlertString("press.alert");
         Expect(WasLogged(LogLevel::Error, "shown danger (toast): Cannot save"), "a danger toast is an error line");
         Expect(WasLogged(LogLevel::Warning, "shown warn (toast): Gone"), "a warning toast is a warning line");

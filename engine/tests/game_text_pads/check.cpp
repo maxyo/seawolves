@@ -16,9 +16,9 @@ std::vector<std::string> told;
 }
 namespace storm::android::ui
 {
-void toast(std::string text, std::string)
+void toast(const std::string &text, const std::string &, const storm::ui::hud::Picture &)
 {
-    told.push_back(std::move(text));
+    told.push_back(text);
 }
 } // namespace storm::android::ui
 

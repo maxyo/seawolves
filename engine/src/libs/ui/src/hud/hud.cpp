@@ -376,7 +376,9 @@ Json Hud::LogLines() const
                              {"tone", lines_[i].tone},
                              {"key", std::to_string(lines_[i].key)},
                              {"leaving", lines_[i].leaving >= 0.0},
-                             {"open", !lines_[i].target.empty()}});
+                             {"open", !lines_[i].target.empty()},
+                             {"texture", lines_[i].picture.texture},
+                             {"uv", PictureUv(lines_[i].picture)}});
     return lines;
 }
 
@@ -385,12 +387,12 @@ bool Hud::LogComing() const
     return visible_ && !view_.log && (view_.modal || (menu_only_ && mount_.Now() - menu_since_ < kLogWait));
 }
 
-bool Hud::Notice(const std::string &text, const std::string &tone, const std::string &target)
+bool Hud::Notice(const std::string &text, const std::string &tone, const std::string &target, const Picture &picture)
 {
     if (!visible_ || text.empty() || !view_.log)
         return false;
     for (Line &line : lines_)
-        if (line.base == text && line.leaving < 0.0)
+        if (line.base == text && line.picture == picture && line.leaving < 0.0)
         {
             line.text = RepeatedText(text, ++line.count);
             line.target = target;
@@ -413,6 +415,7 @@ bool Hud::Notice(const std::string &text, const std::string &tone, const std::st
             }
     lines_.push_back({text, tone.empty() ? "info" : tone, now + ToastSeconds(text), text, 1, ++next_line_key_});
     lines_.back().target = target;
+    lines_.back().picture = picture;
     changed_ = true;
     return true;
 }

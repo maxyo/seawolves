@@ -62,9 +62,9 @@ void HostImpl::Alert(const std::string &text)
     ShowAlert("alert", text);
 }
 
-void HostImpl::GameMessage(const std::string &text, const std::string &target)
+void HostImpl::GameMessage(const std::string &text, const std::string &target, const hud::Picture &picture)
 {
-    if (hud_->Notice(text, "info", target)) // over the game: the HUD's log, a tap opens the target
+    if (hud_->Notice(text, "info", target, picture)) // over the game: the HUD's log, a tap opens the target
     {
         Shown(target.empty() ? "game log" : "game log, opens " + target, "info", text);
         return;
@@ -74,11 +74,11 @@ void HostImpl::GameMessage(const std::string &text, const std::string &target)
         // Over a game window or a sheet of the HUD: it comes in the log when the game is back, not over the window.
         Rml::Log::Message(Rml::Log::LT_INFO, "held for the HUD (game log over a %s): %s",
                           hud_->Visible() ? "sheet" : "window", text.c_str());
-        held_messages_.emplace_back(text, target);
+        held_messages_.push_back({text, target, picture});
         return;
     }
     Shown("game log", "info", text);
-    OverlayToast(text, "info", hud::ToastSeconds(text));
+    OverlayToast(text, "info", hud::ToastSeconds(text), picture);
 }
 
 // The game's lines held over its window or a sheet, once the HUD is shown without one: in its log, else (a scene
@@ -95,11 +95,11 @@ void HostImpl::ReleaseHeldMessages()
     }
     if (!hud_->Visible() || hud_->LogComing())
         return;
-    for (const auto &[text, target] : held_messages_)
+    for (const auto &[text, target, picture] : held_messages_)
     {
         Shown(target.empty() ? "game log, held" : "game log, held, opens " + target, "info", text);
-        if (!hud_->Notice(text, "info", target))
-            OverlayToast(text, "info", hud::ToastSeconds(text));
+        if (!hud_->Notice(text, "info", target, picture))
+            OverlayToast(text, "info", hud::ToastSeconds(text), picture);
     }
     held_messages_.clear();
 }
@@ -141,7 +141,8 @@ void HostImpl::Shown(const std::string &source, const std::string &tone, const s
 
 // `seconds`: how long it stays (hud::ToastSeconds for a toast, longer for an alert); a repeat
 // starts it again, a finger on it stops it (behaviour toast: hold / release).
-void HostImpl::OverlayToast(const std::string &text, const std::string &tone, double seconds)
+void HostImpl::OverlayToast(const std::string &text, const std::string &tone, double seconds,
+                            const hud::Picture &picture)
 {
     if (!overlay_ || text.empty())
         return;
@@ -154,7 +155,7 @@ void HostImpl::OverlayToast(const std::string &text, const std::string &tone, do
     }
     const double until = system_.GetElapsedTime() + seconds;
     for (Toast_ &shown : toasts_)
-        if (shown.text == text && shown.element && shown.leaving < 0.0)
+        if (shown.text == text && shown.picture == picture && shown.element && shown.leaving < 0.0)
         {
             shown.element->SetAttribute("text", hud::RepeatedText(text, ++shown.count));
             if (shown.held >= 0.0)
@@ -177,6 +178,11 @@ void HostImpl::OverlayToast(const std::string &text, const std::string &tone, do
     notice->SetAttribute("place", "none");
     notice->SetAttribute("tone", tone.empty() ? "info" : tone);
     notice->SetAttribute("text", text);
+    if (!picture.texture.empty())
+    {
+        notice->SetAttribute("texture", picture.texture);
+        notice->SetAttribute("uv", hud::PictureUv(picture));
+    }
     notice->SetAttribute("compact", "");
     if (InterfaceActive()) // over a screen's words, not over the game
         notice->SetAttribute("plate", "");
@@ -185,6 +191,7 @@ void HostImpl::OverlayToast(const std::string &text, const std::string &tone, do
     toast.element = stack->AppendChild(std::move(notice))->GetObserverPtr();
     toast.until = until;
     toast.text = text;
+    toast.picture = picture;
     toasts_.push_back(std::move(toast));
 }
 

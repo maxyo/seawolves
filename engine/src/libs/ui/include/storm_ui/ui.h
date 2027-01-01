@@ -285,7 +285,9 @@ class Host
     // A line of the game's log: an event line of the HUD's log over the game (a toast
     // elsewhere). `target` is where a tap on it leads, "" = nowhere: "character:<index>" (that
     // character's abilities), "journal:<quest id>" (that quest), "items" (the inventory).
-    virtual void GameMessage(const std::string &text, const std::string &target) = 0;
+    // `picture` is the game's own beside the line (a notification's skill), no texture = the
+    // tone's icon; "atlas:GROUP/Picture" names one of the game's picture lists.
+    virtual void GameMessage(const std::string &text, const std::string &target, const hud::Picture &picture) = 0;
 
     // --- game interfaces -----------------------------------------------------------
     // Routes a game interface to its screen: the script screen registered for the id, the generic layout for an id

@@ -3,6 +3,7 @@
 #include <platform/android_ui.hpp>
 #include "game_message_target.hpp"
 #include "game_task.hpp"
+#include "image_source.hpp"
 #endif
 #include "dynamic_interface.h"
 
@@ -54,10 +55,24 @@ void AddNote(ATTRIBUTES *root, const POINT &screen, storm::ui::hud::GameNotes &o
 
 // The text of a group that is a passing line of the game (Caribbean Legend's notifications): it counts down its
 // `lifetime` and says one text. The touch interface shows it as a notice of its own, as it does a line of the log.
-const char *PassingLine(ATTRIBUTES *root)
+std::optional<PassingLine> PassingLineOf(ATTRIBUTES *root)
 {
     ATTRIBUTES *texts = root->GetAttribute("lifetime") ? root->GetAttributeClass("texts") : nullptr;
-    return texts && texts->GetAttributesNum() == 1 ? texts->GetAttributeClass(0u)->GetAttribute("text") : nullptr;
+    const char *text =
+        texts && texts->GetAttributesNum() == 1 ? texts->GetAttributeClass(0u)->GetAttribute("text") : nullptr;
+    if (!text)
+        return std::nullopt;
+    PassingLine line{.text = text};
+    ATTRIBUTES *images = root->GetAttributeClass("images");
+    for (uint32_t i = 0; images && i < images->GetAttributesNum(); ++i)
+    {
+        ATTRIBUTES *image = images->GetAttributeClass(i);
+        const char *group = image->GetAttribute("group"), *picture = image->GetAttribute("picture");
+        if (storm::bi::ElementImageSource(image->GetAttribute("texture"), group, picture) ==
+            storm::bi::ImageSource::Picture)
+            line.picture = std::string(group) + "/" + picture;
+    }
+    return line;
 }
 
 // The list of tasks a group writes (Caribbean Legend's tutorial). The touch interface shows it in the HUD in its place.
@@ -252,7 +267,7 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, BIQu
     std::ranges::stable_sort(drawn, {}, &std::pair<int32_t, Group *>::first);
 #ifdef STORM_TOUCH_UI
     storm::ui::hud::GameNotes notes;
-    std::vector<std::string> lines;
+    std::vector<PassingLine> lines;
     storm::ui::hud::GameTask task;
 #endif
     for (auto &[layer, group] : drawn)
@@ -262,9 +277,9 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, BIQu
 #ifdef STORM_TOUCH_UI
         if (group->implicit && storm::android::legacyDrawRefused("host dynamic groups"))
             continue;
-        if (const char *line = group->implicit ? nullptr : PassingLine(group->root))
+        if (auto line = group->implicit ? std::nullopt : PassingLineOf(group->root))
         {
-            lines.emplace_back(line);
+            lines.push_back(std::move(*line));
             continue;
         }
         if (TaskList(*group))
@@ -296,8 +311,9 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, BIQu
     if (host == host_bits_[static_cast<int>(Host::Log)])
     {
         storm::android::publishGameNotes(notes);
-        for (const std::string &line : passing_.Update(std::move(lines)))
-            storm::android::publishGameMessage(line, storm::android::gameMessageTarget());
+        for (const PassingLine &line : passing_.Update(std::move(lines)))
+            storm::android::publishGameMessage(line.text, storm::android::gameMessageTarget(),
+                                               {line.picture.empty() ? "" : "atlas:" + line.picture});
     }
     else
         storm::android::publishGameTask(task); // of the gameplay whose host is drawn

@@ -59,8 +59,8 @@ void dialogue(bool active);
 // A location load (render::GetSceneLoadStatus) blocks the game: shown as loading.
 void locationLoad(bool blocks);
 // A passing line of the game's log: a toast over the game; `target` is where a tap on it
-// leads (Host::GameMessage), "" = nowhere.
-void toast(std::string text, std::string target = {});
+// leads (Host::GameMessage), "" = nowhere; `picture` is the game's own beside it, no texture = none.
+void toast(const std::string &text, const std::string &target = {}, const storm::ui::hud::Picture &picture = {});
 // Something the player asked for failed: a lasting danger toast of the pack string `string_key`.
 void alert(std::string string_key);
 // Top of every engine loop iteration, before the queued commands are read: starts the host

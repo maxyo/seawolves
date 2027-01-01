@@ -6,6 +6,7 @@
 #include "app_ui_names.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -14,6 +15,18 @@
 
 namespace storm::ui::hud
 {
+
+std::string PictureUv(const Picture &picture)
+{
+    std::string uv;
+    for (const float side : picture.uv)
+    {
+        char text[32];
+        const auto written = std::to_chars(text, std::end(text), side);
+        uv.append(uv.empty() ? "" : ",").append(text, written.ptr);
+    }
+    return uv;
+}
 
 void Hud::Set(const HudState &state)
 {

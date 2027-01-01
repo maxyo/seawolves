@@ -210,10 +210,10 @@ class EngineUi
         PublishInterfaceActive();
     }
 
-    void GameMessage(std::string text, std::string target)
+    void GameMessage(const std::string &text, const std::string &target, const storm::ui::hud::Picture &picture)
     {
         if (host_)
-            host_->GameMessage(text, target);
+            host_->GameMessage(text, target, picture);
         else
             Log().error("no UI host yet, game message not shown: {}", text);
     }

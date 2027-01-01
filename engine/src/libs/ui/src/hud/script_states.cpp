@@ -6,7 +6,6 @@
 #include "../format.h"
 #include "picture_lists.hpp"
 
-#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -26,19 +25,6 @@ int Whole(double value)
 int Percent(double share, double scale)
 {
     return share < 0.0 ? -1 : Whole(std::clamp(share * scale, 0.0, 100.0));
-}
-
-// c-game-image's rectangle as text: "left,top,right,bottom", each the shortest that reads back.
-std::string Uv(const Picture &picture)
-{
-    std::string uv;
-    for (const float side : picture.uv)
-    {
-        char text[32];
-        const auto written = std::to_chars(text, std::end(text), side);
-        uv.append(uv.empty() ? "" : ",").append(text, written.ptr);
-    }
-    return uv;
 }
 
 // The scale the engine runs the world at, as a figure ("2.5").
@@ -101,7 +87,7 @@ Json Portrait(const std::string &face, const Picture &picture, const std::string
     hud.Log("land HUD: " + name + " (character " + std::to_string(character) + ") has no FaceId: " +
             (picture.texture.empty() ? "the game's two.tga fallback is missing, the placeholder stays"
                                      : "the game's own figure " + picture.texture));
-    return {{"texture", picture.texture}, {"uv", Uv(picture)}};
+    return {{"texture", picture.texture}, {"uv", PictureUv(picture)}};
 }
 
 Json VitalsState(const Vitals &vitals, Hud &hud)
@@ -234,7 +220,7 @@ Json WorldMapState(const States &states, Hud &hud)
                          {"crew", Percent(vessel.crew, 100.0)},
                          {"sails", Percent(vessel.sails, 1.0)},
                          {"texture", vessel.picture.texture},
-                         {"uv", Uv(vessel.picture)}});
+                         {"uv", PictureUv(vessel.picture)}});
     Json commands = Json::array();
     for (const WorldMap::Command &command : map.commands)
         commands.push_back({{"id", command.id}, {"label", command.label}});
@@ -290,7 +276,7 @@ Json ShipState(const States &states)
                     {"crew", Percent(v.crew, 100.0)},
                     {"sails", Percent(v.sails, 100.0)},
                     {"texture", v.picture.texture},
-                    {"uv", Uv(v.picture)}};
+                    {"uv", PictureUv(v.picture)}};
     };
     Json fleet = Json::array();
     if (ship.own.hull >= 0.0 || ship.own.crew >= 0.0 || ship.own.sails >= 0.0 || !ship.fleet.empty())
@@ -332,7 +318,7 @@ Json ShipState(const States &states)
         out["timeScale"] = ScaleFigure(ship.time_scale);
     for (const auto &[key, icon] : {std::pair{"sail", &ship.sail_icon}, std::pair{"wind", &ship.wind_icon}})
         if (!icon->texture.empty())
-            out["icons"][key] = {{"texture", icon->texture}, {"uv", Uv(*icon)}};
+            out["icons"][key] = {{"texture", icon->texture}, {"uv", PictureUv(*icon)}};
     return out;
 }
 

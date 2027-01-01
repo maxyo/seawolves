@@ -361,7 +361,10 @@ static void MessageUnderSheet(const std::string &pack)
         return nullptr;
     };
     Expect(element("sheet") != nullptr, "the land menu is open as a sheet");
-    host->GameMessage("Item received", "");
+    const storm::ui::hud::Picture sailing{"atlas:NOTIFICATIONS/Sailing"}, cannons{"atlas:NOTIFICATIONS/Cannons"};
+    for (const auto &picture : {sailing, cannons, sailing})
+        host->GameMessage("Experience gained", "", picture);
+    host->GameMessage("Item received", "", {});
     frame();
     Rml::Element *toasts = element("toasts");
     Expect(toasts && toasts->GetNumChildren() == 0 && !element("log"), "under the sheet the message waits");
@@ -374,6 +377,16 @@ static void MessageUnderSheet(const std::string &pack)
     auto *log = dynamic_cast<ComponentElement *>(element("log"));
     Expect(log && log->Prop("lines").dump().find("Item received") != std::string::npos && toasts->GetNumChildren() == 0,
            "the sheet closed: the message is one of the HUD's event lines");
+    const Json lines = log ? log->Prop("lines") : Json::array();
+    Expect(lines.size() == 3 && lines[0]["texture"] == "" && lines[1]["texture"] == cannons.texture &&
+               lines[1]["text"] == "Experience gained" && lines[2]["texture"] == sailing.texture &&
+               lines[2]["text"] == "Experience gained \u00D72",
+           "a line keeps the game's picture, and only the same words with the same picture are a repeat: " +
+               lines.dump());
+    Rml::ElementList pictures;
+    if (log)
+        log->GetElementsByTagName(pictures, "ui-game-image");
+    Expect(pictures.size() == 2, "the two lines with a picture draw it");
 }
 
 int main(int argc, char **argv)

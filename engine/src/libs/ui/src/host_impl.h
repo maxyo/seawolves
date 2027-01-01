@@ -168,13 +168,14 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     FrameStats LastFrameStats() const override;
     void Toast(const std::string &text, const std::string &tone) override;
     void Alert(const std::string &text) override;
-    void GameMessage(const std::string &text, const std::string &target) override;
+    void GameMessage(const std::string &text, const std::string &target, const hud::Picture &picture) override;
     void AlertString(const std::string &key) override;
     void Show(const std::string &source, const std::string &text, const std::string &tone);
     void ShowAlert(const std::string &source, const std::string &text);
     void ShowLogged(const std::string &text, const std::string &tone);
     void Shown(const std::string &source, const std::string &tone, const std::string &text) const override;
-    void OverlayToast(const std::string &text, const std::string &tone, double seconds);
+    void OverlayToast(const std::string &text, const std::string &tone, double seconds,
+                      const hud::Picture &picture = {});
     void ToastTouched(ComponentElement &source, const std::string &verb);
     bool SetProps(const std::string &element_id, const std::string &json);
     void ScrollTo(const std::string &element_id);
@@ -297,6 +298,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
         Rml::ObserverPtr<Rml::Element> element;
         double until = 0.0;
         std::string text; // the message; the element shows it with its repeat count
+        hud::Picture picture;
         int count = 1;
         double leaving = -1.0; // when it started to animate out (c-notice leaving), -1 = shown
         double held = -1.0;    // the seconds it had left when a finger stopped it (-1 = running)
@@ -449,8 +451,13 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     std::vector<Toast_> toasts_;
     // The game's log lines written while one of its windows is open, for the HUD's log once the game is back: the games
     // draw their log in the gameplay layers, which an open window covers (and freezes).
-    std::vector<std::pair<std::string, std::string>> held_messages_; // text, target
-    int scroll_pointer_ = -1;                                        // the pointer that drags lists (one at a time)
+    struct HeldMessage
+    {
+        std::string text, target;
+        hud::Picture picture;
+    };
+    std::vector<HeldMessage> held_messages_;
+    int scroll_pointer_ = -1; // the pointer that drags lists (one at a time)
     TouchScroll scroll_;
     ActionTracer tracer_;             // Config::trace_actions
     std::vector<ActionTrace> traces_; // finished, until TakeActionTraces

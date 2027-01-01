@@ -20,6 +20,7 @@ struct Presentation;
 struct Spyglass;
 struct GameNotes;
 struct GameTask;
+struct Picture;
 } // namespace storm::ui::hud
 
 namespace storm::ui

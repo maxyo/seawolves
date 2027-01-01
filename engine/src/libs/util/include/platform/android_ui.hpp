@@ -260,12 +260,14 @@ inline void publishGameTask(const storm::ui::hud::GameTask &task)
 // (the time scale: its button carries the multiplier).
 inline int gameMessagesMuted = 0;
 // `target`: where a tap on the toast leads ("" = nowhere; game_message_target.hpp tags it at the
-// script function that wrote the line).
-inline void publishGameMessage(const std::string &text, const std::string &target = {})
+// script function that wrote the line). `picture`: the picture the game draws beside the line, a
+// texture or a picture of its lists ("atlas:GROUP/Picture").
+inline void publishGameMessage(const std::string &text, const std::string &target = {},
+                               const storm::ui::hud::Picture &picture = {})
 {
     if (gameMessagesMuted > 0 || text.empty())
         return;
-    ui::toast(game_text::Unpadded(text), target);
+    ui::toast(game_text::Unpadded(text), target, picture);
 }
 // Set from the activity's mailbox (its graphics reload, sent by the platform host after
 // the settings screen stored new renderer preferences); the renderer re-applies the graphics

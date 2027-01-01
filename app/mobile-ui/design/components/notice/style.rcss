@@ -39,6 +39,8 @@ c-notice .ntc-pill { display: flex; flex: 0 1 auto; min-width: 0; flex-direction
     font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
 c-notice .ntc-pill ui-icon { icon-shadow: @{color.black} 0dp 1dp 1dp; }
 c-notice .ntc-pill .ntc-text { flex: 0 1 auto; max-height: 2.7em; }
+/* the game's own picture beside a line (a notification's skill), in place of the tone's icon */
+c-notice .ntc-picture { flex: 0 0 auto; position: relative; width: @{spec.picture}dp; height: @{spec.picture}dp; }
 /* a toast line takes a finger (its timer stops while held, behaviour toast); one that leads to a
    screen ends in a small ›, and a tap opens it (no caption, HUD rules) */
 c-notice .ntc-pill[data-toast] { pointer-events: auto; }
