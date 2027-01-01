@@ -2044,6 +2044,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
     STRINGS_LIST BreakUpdateTable;
     // After an error, resume at the next top-level declaration so that one run reports every error.
     bool compiled = bPass1Ok;
+    held_ = {};
     while (!CompileBlock(Segment, bFunctionBlock, inout, TVOID, INVALID_OFFSET, INVALID_OFFSET, BreakUpdateTable))
     {
         compiled = false;
@@ -2051,6 +2052,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
             break;
         bFunctionBlock = false;
         inout = 0;
+        held_ = {};
         BreakUpdateTable.Release();
     }
     if (!compiled || compileErrors_ != 0)
@@ -3038,6 +3040,8 @@ bool COMPILER::CompileRangeFor(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint
     const uint32_t to_end = Segment.CodeSize() + 2;
     CompileToken(Segment, JUMP_Z, 1, &jump, sizeof(uint32_t));
 
+    const Held around = held_;
+    held_ = {around.values, around.values, around.values};
     if (CompileAuxiliaryTokens(Segment) == BLOCK_IN)
     {
         inout++;
@@ -3051,6 +3055,7 @@ bool COMPILER::CompileRangeFor(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint
             return false;
         CloseLocalScopes(inout);
     }
+    held_ = around;
     CompileToken(Segment, JUMP, 1, &loop, sizeof(uint32_t));
     Segment.SetOffset(to_end, Segment.CodeSize());
     UpdateOffsets(Segment, BreakUpdateTable, Segment.CodeSize(), "b");
@@ -3646,6 +3651,12 @@ void COMPILER::UpdateOffsets(SEGMENT_DESC &Segment, STRINGS_LIST &list, uint32_t
     }
 }
 
+void COMPILER::DropHeld(SEGMENT_DESC &Segment, uint32_t kept)
+{
+    for (uint32_t k = kept; k < held_.values; ++k)
+        CompileToken(Segment, STACK_POP_VOID);
+}
+
 bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_t &inout, S_TOKEN_TYPE bound_type,
                             uint32_t continue_jump, uint32_t break_offset, STRINGS_LIST &BreakTable)
 {
@@ -3662,6 +3673,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
     uint32_t func_args;
     STRINGS_LIST BreakUpdateTable;
     BreakUpdateTable.SetStringDataSize(sizeof(uint32_t));
+    Held around; // of the loop or switch being compiled
     bool bExtern;
     bool bImport;
     int32_t lvalue;
@@ -3794,6 +3806,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 SetError("invalid break");
                 return false;
             }
+            DropHeld(Segment, held_.at_break);
             vuint32_t = Segment.CodeSize() + 2;
             n = BreakTable.GetStringsCount();
             BreakTable.AddString("b");
@@ -3811,6 +3824,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 SetError("invalid continue");
                 return false;
             }
+            DropHeld(Segment, held_.at_continue);
             vuint32_t = Segment.CodeSize() + 2;
             n = BreakTable.GetStringsCount();
             BreakTable.AddString("c");
@@ -3913,6 +3927,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
             CompileToken(Segment, STACK_READ);
             CompileToken(Segment, EX);
 
+            ++held_.values; // the condition, for an else
             update_offset = Segment.CodeSize() + 2;
             CompileToken(Segment, JUMP_Z, 1, (char *)&jump_offset, sizeof(uint32_t));
             Token_type = CompileAuxiliaryTokens(Segment);
@@ -3931,6 +3946,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
             Segment.SetOffset(update_offset, Segment.CodeSize());
 
             CompileToken(Segment, POP_EXPRESULT); // pop
+            --held_.values;
 
             // the unbraced body of a statement ends with this if, or with its else
             if (bound_type == IF_BLOCK || (bound_type == SEPARATOR && PeekNextToken() != ELSE_BLOCK))
@@ -3988,6 +4004,8 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
 
             update_offset = Segment.CodeSize() + 2;
             CompileToken(Segment, JUMP_Z, 1, (char *)&jump_offset, sizeof(uint32_t));
+            around = held_;
+            held_ = {around.values, around.values, around.values};
             Token_type = CompileAuxiliaryTokens(Segment);
             if (Token_type == BLOCK_IN)
             {
@@ -4002,6 +4020,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                     return false;
                 // **** ?
             }
+            held_ = around;
             CompileToken(Segment, JUMP, 1, (char *)&jump_offset, sizeof(uint32_t));
             Segment.SetOffset(update_offset, Segment.CodeSize());
             UpdateOffsets(Segment, BreakUpdateTable, Segment.CodeSize(), "b");
@@ -4081,6 +4100,8 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 return false;
             }
 
+            around = held_;
+            held_ = {around.values, around.values, around.values};
             Token_type = CompileAuxiliaryTokens(Segment);
             if (Token_type == BLOCK_IN)
             {
@@ -4096,6 +4117,7 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 // **** ?
             }
 
+            held_ = around;
             uint32_t forcont_offset;
             forcont_offset = Segment.CodeSize();
             CompileToken(Segment, sttResult, 1, (char *)&var_code, sizeof(uint32_t));
@@ -4127,9 +4149,12 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 std::vector<uint32_t> fallthrough; // jumps of cases without break into the next case
                 auto *const outer = switchFallthrough_;
                 switchFallthrough_ = &fallthrough;
+                around = held_;
+                held_ = {around.values + 1, around.values + 1, around.at_continue}; // its value
                 const bool compiled_switch =
                     CompileBlock(Segment, bFunctionBlock, inout, BLOCK_OUT, continue_jump, 6, BreakUpdateTable);
                 switchFallthrough_ = outer;
+                held_ = around;
                 if (!compiled_switch)
                     return false;
             }

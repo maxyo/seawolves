@@ -670,6 +670,16 @@ private:
     bool declListActive_ = false; // inside "int a, b;"
     bool declExpectName_ = false; // a ',' of that list was just compiled
     std::vector<uint32_t> *switchFallthrough_ = nullptr; // innermost switch: jumps into the next case
+    // The values the statements around the current point hold on the stack while they run (an if's condition, a
+    // switch's value), and how many of them stay there where break and continue jump to.
+    struct Held
+    {
+        uint32_t values = 0, at_break = 0, at_continue = 0;
+    };
+    Held held_;
+    // `break` / `continue` leave statements: their values go first, or every such jump leaves them on the stack until
+    // the function returns.
+    void DropHeld(SEGMENT_DESC &Segment, uint32_t kept);
     std::vector<std::string> *undeclaredNatives_ = nullptr; // SetScriptFunction during a library's Init
     // Every native the engine registered (lowercase names): a declaration binds to it, the first one and that of a
     // segment loaded again, whose library is loaded already.

@@ -46,6 +46,7 @@
   висят над ней. Оно рассчитывается один раз для каждого города, при первом посещении.
 - Свечи на столах и бра в помещениях больше не светят сквозь столешницу и стену, а лампы погреба не отнимают свет и тени у
   зала над ним.
+- Caribbean Legend: очень длинный архив журнала больше не может уронить игру при открытии.
 
 **English**
 
@@ -92,6 +93,7 @@
   and do not float over it. It is worked out once for each town, on the first visit.
 - Candles on tables and wall sconces indoors no longer shine through the table top or the wall, and cellar lamps no longer
   take light and shadows from the hall above.
+- Caribbean Legend: a very long archive of the journal can no longer crash the game when it is opened.
 
 ## 1.0.0-beta.2 — 2026-12-31
 
