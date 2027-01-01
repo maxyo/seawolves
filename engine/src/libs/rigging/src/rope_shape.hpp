@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace storm::rigging
 {
@@ -36,5 +37,27 @@ void SetRopeVertices(const Vertices &vertices, uint32_t vertex, const glm::vec3 
         centre += step;
     }
     vertices.SetPosition(vertex, end);
+}
+
+// Writes the (segments + 1) * Edges * 2 triangles over the vertices of SetRopeVertices, the first of them `vertex`.
+// It counts from the vertex the ship's draw starts at: all ships' ropes together are more than 16 bits count.
+template <size_t Edges> void SetRopeIndices(uint16_t *index, uint32_t vertex, int segments)
+{
+    const auto triangle = [&](size_t a, size_t b, size_t c) {
+        for (const size_t corner : {a, b, c})
+            *index++ = static_cast<uint16_t>(vertex + corner);
+    };
+    for (size_t edge = 0; edge < Edges; edge++)
+        triangle(0, 1 + edge, 1 + (edge + 1) % Edges);
+    vertex++;
+    for (int segment = 0; segment < segments; segment++, vertex += Edges)
+        for (size_t edge = 0; edge < Edges; edge++)
+        {
+            const size_t next = (edge + 1) % Edges;
+            triangle(edge, edge + Edges, next);
+            triangle(next, edge + Edges, next + Edges);
+        }
+    for (size_t edge = 0; edge < Edges; edge++)
+        triangle(edge, 1, (edge + 1) % Edges);
 }
 } // namespace storm::rigging

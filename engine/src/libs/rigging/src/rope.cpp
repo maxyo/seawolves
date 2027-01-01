@@ -140,7 +140,8 @@ void ROPE::Realize(uint32_t Delta_Time)
 
                 RenderService->TextureSet(0, texl);
                 RenderService->SetMaterial(mat);
-                RenderService->DrawBuffer(vBuf, material_.format().stride(), iBuf, 0, nVert, gdata[i].st, gdata[i].nt);
+                RenderService->DrawBuffer(vBuf, material_.format().stride(), iBuf, gdata[i].sv, gdata[i].nv, gdata[i].st,
+                                          gdata[i].nt);
                 if (material_.format().lit())
                     static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->UnSetLights();
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))->RestoreLightAndFog();
@@ -331,65 +332,14 @@ uint64_t ROPE::ProcessMessage(MESSAGE &message)
 
 void ROPE::SetIndex() const
 {
-    int i, j;
-    int ti, vi;
-
-    auto *pt = static_cast<uint16_t *>(RenderService->LockIndexBuffer(iBuf));
-    if (pt)
+    if (auto *const indices = static_cast<uint16_t *>(RenderService->LockIndexBuffer(iBuf)))
     {
         for (int rn = 0; rn < ropeQuantity; rn++)
         {
-            ti = rlist[rn]->st;
-            vi = rlist[rn]->sv;
-
-            // set begin edge point triangles
-            for (j = 0; j < ROPE_EDGE; j++)
-            {
-                pt[ti] = vi;
-                pt[ti + 1] = vi + 1 + j;
-                if (j < ROPE_EDGE - 1)
-                    pt[ti + 2] = vi + 2 + j;
-                else
-                    pt[ti + 2] = vi + 1;
-                ti += 3;
-            }
-            vi++;
-
-            // set medium triangles
-            for (i = 0; i < rlist[rn]->segquant; i++)
-            {
-                for (j = 0; j < ROPE_EDGE; j++)
-                {
-                    pt[ti] = vi + j;
-                    pt[ti + 1] = pt[ti + 4] = vi + j + ROPE_EDGE;
-                    if (j < ROPE_EDGE - 1)
-                    {
-                        pt[ti + 2] = pt[ti + 3] = vi + j + 1;
-                        pt[ti + 5] = vi + j + 1 + ROPE_EDGE;
-                    }
-                    else
-                    {
-                        pt[ti + 2] = pt[ti + 3] = vi;
-                        pt[ti + 5] = vi + ROPE_EDGE;
-                    }
-                    ti += 6;
-                }
-                vi += ROPE_EDGE;
-            }
-
-            // set end edge point triangles
-            for (j = 0; j < ROPE_EDGE; j++)
-            {
-                pt[ti] = vi + j;
-                pt[ti + 1] = vi + 1;
-                if (j < ROPE_EDGE - 1)
-                    pt[ti + 2] = vi + j + 1;
-                else
-                    pt[ti + 2] = vi;
-                ti += 3;
-            }
+            const ROPEDATA &rope = *rlist[rn];
+            storm::rigging::SetRopeIndices<ROPE_EDGE>(indices + rope.st, rope.sv - gdata[rope.HostGroup].sv,
+                                                      rope.segquant);
         }
-
         RenderService->UnLockIndexBuffer(iBuf);
     }
 }

@@ -2,6 +2,7 @@
 #include "rope_shape.hpp"
 
 #include <algorithm>
+#include <array>
 #include <random>
 #include <vector>
 
@@ -46,4 +47,30 @@ TEST_CASE("rope_shape")
         // the texture's grid, the normals and the neighbouring ropes stay
         CHECK(static_cast<size_t>(std::ranges::count(data, -1e6f)) == data.size() - count * 3);
     }
+}
+
+// A fleet's ropes lie one after another in a buffer of more vertices than 16 bits count; a ship's draw adds its first.
+TEST_CASE("the ropes of every ship of a fleet are drawn from their own vertices")
+{
+    constexpr uint32_t edges = 5;
+    constexpr int segments = 12, ropes = 120, ships = 16;
+    constexpr uint32_t vertices = 2 + (segments + 1) * edges, triangles = (segments + 1) * edges * 2;
+    STATIC_REQUIRE(vertices * ropes * ships > 65536);
+    std::vector<uint16_t> indices(triangles * 3);
+    uint32_t sv = 0, strayed = 0;
+    for (int ship = 0; ship < ships; ++ship)
+        for (const uint32_t base = sv; sv < base + vertices * ropes; sv += vertices)
+        {
+            storm::rigging::SetRopeIndices<edges>(indices.data(), sv - base, segments);
+            strayed += static_cast<uint32_t>(
+                std::ranges::count_if(indices, [&](uint16_t index) { return base + index - sv >= vertices; }));
+        }
+    CHECK(strayed == 0);
+    // every triangle of the tube's side is a face of its own
+    std::vector<std::array<uint16_t, 3>> sides;
+    for (size_t i = edges * 3; i < indices.size() - edges * 3; i += 3)
+        sides.push_back({indices[i], indices[i + 1], indices[i + 2]});
+    std::ranges::sort(sides);
+    CHECK(std::ranges::adjacent_find(sides) == sides.end());
+    CHECK(sides.size() == segments * edges * 2);
 }
