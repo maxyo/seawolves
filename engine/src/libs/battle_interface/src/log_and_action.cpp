@@ -8,6 +8,7 @@
 #include <platform/android_ui.hpp>
 #include "log_and_action.h"
 #include "dynamic_interface.h"
+#include "quick_action_control.hpp"
 #include "sea_quick_action_source.hpp"
 #include "reload_place_source.hpp"
 #include "game_message_target.hpp"
@@ -18,8 +19,6 @@
 #include "string_compare.hpp"
 #include "shared/battle_interface/log_msg.h"
 #include <stdio.h>
-
-#define BI_FAST_COMMANDS "BIFastCommand"
 
 //#define SPECIAL_VERSION
 
@@ -109,14 +108,14 @@ void ILogAndActions::Execute(uint32_t delta_time)
         storm::android::traceContextAction(accepted ? "dispatch" : "reject", storm::android::requestedContextAction,
             "current=" + std::string(m_sActionName));
         storm::android::requestedContextAction.clear();
-        if (accepted) { core.Event("BI_FastCommand", "s", m_sActionName); return; }
+        if (accepted) { RunQuickAction(m_sActionName); return; }
     }
 #endif
     if (m_bDontShowAll)
         return;
 
     CONTROL_STATE cs;
-    core.Controls->GetControlState(BI_FAST_COMMANDS, cs);
+    core.Controls->GetControlState(kFastCommandControl, cs);
     if (cs.state == CST_ACTIVATED)
         core.Event("BI_FastCommand", "s", m_sActionName);
 

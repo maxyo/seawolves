@@ -195,6 +195,12 @@ struct ExploreRun
         Expect(!mount.Has("context"), "the script's Talk never shows: talking belongs to the engine's target");
         bench.Set("contextAction", Json("Nothing"));
         Expect(!mount.Has("context"), "Nothing is no action");
+        bench.Set("contextAction", Json("DeadBox"));
+        Expect(mount.Has("context") && mount.shown.elements["context"]["icon"] == "search" &&
+                   mount.shown.elements["context"]["label"] == "hud.context.search",
+               "a body at the hero's feet: the search button");
+        bench.Press("context");
+        ExpectEqual(mount.Last(), "context:DeadBox", "the search tap names the action the engine published");
         bench.Set("contextAction", Json("Levitate"));
         Expect(mount.Has("context") && mount.shown.elements["context"]["icon"] == "hand",
                "an unknown action keeps its button with the generic look (the adapter says so in the script log)");

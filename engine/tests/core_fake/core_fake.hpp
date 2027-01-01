@@ -123,6 +123,8 @@ class FakeCore final : public CorePrivate
     // An event with arguments (Event(name, format, ...)) and the handler's answer; without it the arguments go unread
     // to `event`.
     std::function<VDATA *(std::string_view, MESSAGE &)> messageEvent;
+    // CallFunction: what the script function answers; nullopt: the scripts have no such function.
+    std::function<std::optional<VDATA *>(std::string_view, MESSAGE &)> callFunction;
     // GetSaveData: the save files' bytes by path, and how often they were read.
     std::map<std::string, std::vector<uint8_t>, std::less<>> saveData;
     int saveDataReads = 0;
@@ -219,10 +221,11 @@ class FakeCore final : public CorePrivate
             return Event(name);
         return messageEvent(name, message);
     }
-    std::optional<VDATA *> CallFunction(const std::string_view &, MESSAGE &) override
+    std::optional<VDATA *> CallFunction(const std::string_view &name, MESSAGE &message) override
     {
-        unmodelled("CallFunction");
-        return std::nullopt;
+        if (!callFunction)
+            unmodelled("CallFunction");
+        return callFunction(name, message);
     }
     bool HasActiveEventHandler(const char *event_name, const char *func_name) override
     {

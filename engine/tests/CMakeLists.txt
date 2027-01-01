@@ -567,6 +567,9 @@ storm_host_check(picture_fan INCLUDES ${src}/libs/xinterface/src/nodes OPTIONS $
 storm_host_check(windrose_shape INCLUDES ${src}/libs/xinterface/src/nodes OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(user_string_files INCLUDES ${util_include} ${src}/libs/xinterface/src/string_service
     OPTIONS ${warnings} ${asan} CATCH2)
+storm_host_check(quick_action_control SOURCES check.cpp ${core_fake_sources} ${src}/libs/core/src/message.cpp
+    INCLUDES ${core_fake_includes} ${src}/libs/battle_interface/src DEFINES ${core_fake_defines}
+    OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(quest_texts SOURCES check.cpp ${src}/libs/xinterface/src/quest_file_reader/quest_texts.cpp
     INCLUDES ${util_include} ${src}/libs/xinterface/src ${fmt_headers} DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan}
     CATCH2)

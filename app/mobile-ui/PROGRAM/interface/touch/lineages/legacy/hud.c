@@ -125,6 +125,7 @@ string TouchAdpHud_Context(string action)
 		case "Reload": return "enter";
 		case "Pick": return "take";
 		case "OpenBox": return "open";
+		case "DeadBox": return "search";
 		case "EnterToSea": return "toSea";
 		case "EnterToShip": return "toShip";
 		case "Action": return "action";

@@ -72,6 +72,7 @@ string TouchHudLand_ContextIcon(string notion)
 	{
 		case "enter": return "door";
 		case "open": return "chest";
+		case "search": return "search";
 		case "toSea": return "boat";
 		case "toShip": return "boat";
 	}
