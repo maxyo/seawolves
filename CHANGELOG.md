@@ -56,6 +56,8 @@
 - При ускорении времени корабль держится на волнах, море больше не заливает палубу.
 - Круг с картой в море больше не сереет на большой волне.
 - Caribbean Legend: в строке о полученном опыте виден значок навыка.
+- Caribbean Legend: у предметов, разложенных по улицам городов, есть кнопка «взять». Раньше их было не подобрать.
+- Caribbean Legend: после погашения долгов команде магазины больше не урезают из-за них торговый оборот.
 - На экране персонажа очки умений, вложенные в одного человека, больше не показываются у другого, а «−» и «+» горят,
   только когда игра даёт их нажать.
 - Обмен: если в трюме кончилось место, игра говорит, сколько перенесено.
@@ -126,6 +128,8 @@
 - With time sped up the ship rides the waves; the sea no longer floods the deck.
 - The sea minimap no longer goes grey in a heavy swell.
 - Caribbean Legend: the line about gained experience shows the skill's picture.
+- Caribbean Legend: items lying about the streets of towns get a "take" button. They could not be picked up before.
+- Caribbean Legend: once the debts to the crew are paid, stores no longer cut your trade turnover because of them.
 - Character screen: skill points put into one person no longer show on another, and "−" and "+" light only when the game
   lets you press them.
 - Exchange: when a hold runs out of room, the game says how much was moved.
