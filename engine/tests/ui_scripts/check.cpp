@@ -1696,6 +1696,60 @@ TEST_CASE("skill points: a person's own, and the arrows the game offers")
     CHECK(calls.calls == Sent{"hold"});
 }
 
+// Goods sent past what the other hold takes: the game hides its arrow at the limit and refuses the presses after it,
+// and the refusal is answered before the model that shows the goods moved ahead of it. How many moved is said once that
+// model is here, and for what no goods moved at all nothing is.
+TEST_CASE("goods sent past what the hold takes: the count waits for the goods moved before the refusal")
+{
+    Vm vm;
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const Json fixture = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/transfer.json"));
+    const Json &recorded = fixture.at("cases").at(1);
+    storm::ui::InterfaceModel parsed;
+    REQUIRE(storm::ui::ParseInterfaceModel(recorded.at("model").dump(), parsed));
+    SetGame(recorded);
+    const auto spec = PackScreen("transfer");
+    const auto &screen = Screen(vm, "transfer");
+    Calls calls(*spec);
+    // The first row of the cargo (the cannonballs) holds `own` of ours.
+    const auto hold = [&](const char *own) {
+        calls.widgets = parsed.widgets;
+        for (auto &widget : calls.widgets)
+            if (widget.node == "TABLE_LIST" && widget.index == 0)
+                widget.cells.at(0).text = own;
+    };
+    const auto build = [&](const char *answer) {
+        calls.answer = answer;
+        calls.calls.clear();
+        port.Build(screen, calls.Admitted(screen), calls);
+        calls.first = false;
+    };
+    const auto told = [&] {
+        return std::ranges::any_of(
+            calls.calls, [](const std::string &call) { return call.starts_with("toast <transfer.stopped>"); });
+    };
+    using Sent = std::vector<std::string>;
+    hold("100");
+    build("");
+    port.Event(screen, "goods", "change", "145", calls);
+    build("");
+    calls.calls.clear();
+    port.Event(screen, "primary", "click", "", calls);
+    CHECK(calls.calls == Sent{"send B_LEFT press ", "send B_LEFT press ", "hold"});
+    // The refusal of the press after the full hold is here, the model of the first one is not.
+    build("refused");
+    CHECK_FALSE(told());
+    build("");
+    CHECK_FALSE(told());
+    // The model comes: one pack moved of the asked 45.
+    hold("120");
+    build("");
+    CHECK(told());
+    build("");
+    CHECK_FALSE(told());
+}
+
 TEST_CASE("the trade book's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("tradebook", "tradebook");

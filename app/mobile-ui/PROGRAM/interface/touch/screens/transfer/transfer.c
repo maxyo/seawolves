@@ -29,6 +29,7 @@ void TouchTransfer_Build()
 		fresh.draft.key = "";
 		fresh.draft.amount = 0;
 		fresh.sent.key = "";
+		fresh.sent.refused = false;
 		DeleteAttribute(&TouchTransfer, "");
 		CopyAttributes(&TouchTransfer, &fresh);
 	}
@@ -624,6 +625,7 @@ void TouchTransfer_Tap()
 	string id = GetEventData(), verb = GetEventData(), value = GetEventData();
 	aref game;
 	makearef(game, TouchTransfer.game);
+	if (id != "primary" && sti(TouchTransfer.sent.refused)) TouchTransfer.sent.key = ""; // its goods are not this tap's
 	if (id == "header-back") { TouchTransfer_Back(ui, game); return; }
 	if (id == "header") { TouchTransfer_TabTap(ui, game, value); return; }
 	if (id == "primary") { TouchTransfer_Send(ui, game); UiHold(); return; }
@@ -717,21 +719,29 @@ void TouchTransfer_Send(aref ui, aref game)
 	TouchTransfer.sent.key = TouchTransfer.draft.key;
 	TouchTransfer.sent.from = now;
 	TouchTransfer.sent.asked = amount;
+	TouchTransfer.sent.refused = false;
 	TouchTransfer.draft.key = "";
 	if (crew) { TouchAdpTransfer_Men(ui, amount); return; }
 	TouchAdpTransfer_Move(ui, TouchLib_Selected(game, "cargo.rows"), amount);
 }
 
 // The amount sent, once the game has answered: where its arrows stopped short of it (the other ship's room, a hold
-// full) is said, else the player sees the old number and nothing else.
+// full) is said, else the player sees the old number and nothing else. The game hides its arrow at the limit, so the
+// presses after it are refused; the refusal is answered before the model that shows the goods moved ahead of it, and
+// is counted only once that model is here (a build that sees nothing moved waits for it).
 void TouchTransfer_Stopped(aref game)
 {
 	string key = TouchTransfer.sent.key;
 	if (key == "") return;
 	string answer = UiAnswer();
 	if (answer == "waiting") return;
-	TouchTransfer.sent.key = "";
-	if (answer != "applied" && answer != "late") return;
+	if (answer == "refused") TouchTransfer.sent.refused = true;
+	bool refused = sti(TouchTransfer.sent.refused);
+	if (!refused && answer != "applied" && answer != "late")
+	{
+		TouchTransfer.sent.key = "";
+		return;
+	}
 	int now = -1;
 	if (key == "crew")
 	{
@@ -748,6 +758,8 @@ void TouchTransfer_Stopped(aref game)
 	}
 	int from = sti(TouchTransfer.sent.from);
 	int asked = sti(TouchTransfer.sent.asked);
+	if (refused && now == from) return;
+	TouchTransfer.sent.key = "";
 	if (now < 0 || now == asked) return;
 	UiToast(TouchLib_FillTwo(UiText("transfer.stopped"), "" + abs(now - from), "" + abs(asked - from)));
 }
