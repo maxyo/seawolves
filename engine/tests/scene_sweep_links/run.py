@@ -48,6 +48,7 @@ def shard(game):
             render='vulkan',
             save=None,
             scenario=None,
+            device_memory=None,
             relief_models=None,
             program_cache=None,
             script_cache=None,
