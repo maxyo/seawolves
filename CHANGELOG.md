@@ -18,6 +18,7 @@
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
 - Caribbean Legend: джойстик даёт и шаг, и обычный бег, и на лестницах герой продолжает бежать. Спринт начинается, когда
   палец уходит дальше за круг джойстика, и отмечается щелчком вибрации.
+- Caribbean Legend: герой идёт точно туда, куда отклонён джойстик, а не по восьми направлениям.
 - Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
 - Caribbean Legend: урок ускорения времени в прологе подходит к одной кнопке экрана: одно нажатие выключает ускорение,
   когда урок этого просит. Задание, за которым вы следите, теперь показывается справа вверху, а не поверх джойстика.
@@ -36,6 +37,9 @@
   сохранения были целы.
 - После перехода в другое место растения и другие предметы больше не могут стать чёрными или пропасть, когда текстуры
   не помещаются в память телефона.
+- Импорт папки с игрой продолжается, если выйти из лаунчера кнопкой «Назад» или смахнуть его. Выбранные файлы больше не
+  пропадают, если телефон выгрузил приложение, пока было открыто окно выбора.
+- Ролики больше не замирают, когда звук занят звонком или другим приложением.
 - На компьютере: игра больше не вылетает, если ввести сразу несколько символов, например иероглифы или составное эмодзи.
 
 **English**
@@ -55,6 +59,7 @@
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
 - Caribbean Legend: the stick walks and runs, and a run goes on over stairs. The sprint starts farther past the stick's
   ring, with a click of vibration.
+- Caribbean Legend: the hero walks exactly where the stick points, not in one of eight directions.
 - Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
 - Caribbean Legend: the prologue's lesson of the time acceleration fits the screen's one button: one tap switches the
   acceleration off when the lesson asks for it. The quest you follow is shown at the top right, not over the stick.
@@ -72,6 +77,9 @@
   saves themselves were whole.
 - After moving to another place plants and other things can no longer turn black or vanish where the textures do not fit
   in the phone's memory.
+- Importing a game's folder goes on after the launcher is left with Back or swiped away. Picked files are no longer lost
+  when the phone unloaded the app under the picker.
+- Films no longer freeze while a call or another app has the sound.
 - Desktop: the game no longer crashes when several characters are typed at once, such as an input method's word or a
   compound emoji.
 
