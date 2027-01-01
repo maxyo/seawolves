@@ -3,6 +3,9 @@
 #include "xi_image.h"
 #include "xi_picture.h"
 
+#include <memory>
+#include <vector>
+
 class CXI_SCROLLEDPICTURE : public CXI_PICTURE
 {
   public:
@@ -45,7 +48,7 @@ class CXI_SCROLLEDPICTURE : public CXI_PICTURE
 
     struct BuildinImage
     {
-        CXI_IMAGE *pImg;
+        std::unique_ptr<CXI_IMAGE> pImg;
         FXYPOINT fpPos;
         FXYPOINT fpSize;
         bool bShow;

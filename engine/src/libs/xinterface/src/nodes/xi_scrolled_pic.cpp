@@ -85,8 +85,7 @@ void CXI_SCROLLEDPICTURE::LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini
                     m_aImg[i].fpSize.y = pA->GetAttributeAsFloat("height", -1.f);
                     m_aImg[i].id = pA->GetThisName() ? pA->GetThisName() : "";
 
-                    m_aImg[i].pImg = new CXI_IMAGE;
-                    Assert(m_aImg[i].pImg);
+                    m_aImg[i].pImg = std::make_unique<CXI_IMAGE>();
                     const char *pcGroupName = pA->GetAttribute("group");
                     if (pcGroupName)
                     {
@@ -120,6 +119,7 @@ void CXI_SCROLLEDPICTURE::LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini
 
 void CXI_SCROLLEDPICTURE::ReleaseAll()
 {
+    m_aImg.clear(); // the marks' pictures hold their textures
     CXI_PICTURE::ReleaseAll();
 }
 
