@@ -1497,6 +1497,11 @@ ShadowCasterStill::~ShadowCasterStill()
     effects::Host::instance().lighting().shadow_casters().set_still(previous_);
 }
 
+void ShadowCasterStillChanged()
+{
+    effects::Host::instance().lighting().lamp_shadows().still_models_changed();
+}
+
 ShadowCasterBounds::ShadowCasterBounds(const glm::vec3 &center, float radius)
     : previous_(effects::Host::instance().lighting().shadow_casters().bounds())
 {

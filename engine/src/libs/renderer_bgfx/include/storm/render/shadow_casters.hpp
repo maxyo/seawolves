@@ -11,8 +11,11 @@ namespace storm::render
 {
 
 // The owner of the location's still geometry (render::SetEffectsLocationGeometry). A ship is its own owner: the id
-// it reports its lanterns and its still geometry with (render::EffectsShip::id, never 0 or 1).
+// it reports its lanterns and its still geometry with (render::EffectsShip::id, the address of the ship).
 inline constexpr uint64_t kShadowStillLocation = 1;
+// The owner of the location's still models that are not in that report: without collision (furniture, crockery), or
+// loaded since. A light may keep their draws in its static layer (ShadowCasterStillChanged).
+inline constexpr uint64_t kShadowStillModels = 2;
 
 // While one lives, the draws are still geometry of `owner`, as reported to the effects (the location's nodes of
 // SetEffectsLocationGeometry, a ship's model of SetEffectsShipGeometry); 0: they move (a subtree that is animated
@@ -28,6 +31,10 @@ class ShadowCasterStill
   private:
     uint64_t previous_;
 };
+
+// A model drawn as kShadowStillModels has come, gone, been hidden or moved: the lights draw what they keep of them
+// again.
+void ShadowCasterStillChanged();
 
 // True when a shadow volume of the frame could take a caster inside this sphere, drawn now (the current render
 // target, camera and ShadowCasterStill owner): `center` in the absolute world, or (Local) in the space of the current

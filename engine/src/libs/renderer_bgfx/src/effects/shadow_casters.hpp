@@ -12,6 +12,8 @@
 #include <array>
 #include <functional>
 #include <cstdint>
+#include <memory>
+#include <unordered_set>
 #include <vector>
 
 namespace storm::shim
@@ -38,7 +40,11 @@ enum class ShadowLayer : uint8_t
 struct ShadowVolume
 {
     ShadowLayer layer = ShadowLayer::Dynamic;
-    uint64_t still = 0;                      // the owner whose still geometry the light's static layer holds; 0: none
+    uint64_t still = 0; // the owner whose still geometry the light's static layer holds; 0: none
+    // The draws of render::kShadowStillModels in the light's static layer (ShadowCaster::kept): a static layer with
+    // `still` of that owner adds what it takes, a dynamic one leaves them out. Null: none are kept.
+    std::shared_ptr<std::unordered_set<uint64_t>> kept;
+    bool kept_whole = true; // false: that layer is drawn again in a later frame, it may lack some of them
     Casters::Pass pass = Casters::Pass::Sun; // the caster programs (effects/casters.hpp)
     bgfx::ViewId view = 0;
     glm::vec3 origin{}; // absolute world = volume space + origin
@@ -81,6 +87,9 @@ struct ShadowVolumeStats
     uint32_t triangles = 0;
     uint32_t skinned = 0;   // of the draws: with a bone palette
     uint32_t offscreen = 0; // of the draws: the camera did not draw them (render::ShadowCasterOnly)
+    // Draws the static layer is to keep and does not yet: taken by a dynamic volume, or offered to a static one while
+    // a texture of theirs was not ready or their mesh faded between two levels.
+    uint32_t to_keep = 0;
     // The box of the admitted casters' spheres in volume space (lo > hi: none): a light may fit its map to it.
     glm::vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
 };
@@ -95,6 +104,8 @@ struct ShadowCaster
     glm::vec3 center{};
     float radius = -1.0f;
     uint64_t still = 0; // render::ShadowCasterStill
+    uint64_t kept = 0;  // of render::kShadowStillModels: which draw it is, the same in every frame; 0: its
+                        // mesh fades between two levels
     bool lit = false;   // drawn with lighting and normals: what the dynamic layers take
     bool sun = false;   // ... under a directional light and no lightmap: Casters::Pass::Sun takes it
     bool skinned = false;
@@ -137,6 +148,9 @@ class ShadowCasters
     bool reach(const glm::vec3 &center, float radius, const glm::vec3 &origin, uint64_t still) const;
     // True when a volume takes the caster: the shim binds its buffers only then.
     bool takes(const ShadowCaster &caster) const;
+    // The caster is not drawn this frame, a texture of it is still to come: the static volumes that would keep it
+    // count it (ShadowVolumeStats::to_keep).
+    void missed(const ShadowCaster &caster);
     // Submits the caster into every volume that takes it and leaves the encoder's draw state discarded. The number
     // of submits.
     uint32_t submit(shim::Device &device, Casters &programs, const ShadowCaster &caster);

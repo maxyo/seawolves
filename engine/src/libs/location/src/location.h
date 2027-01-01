@@ -24,6 +24,7 @@
 #include "npc_navigation.hpp"
 #include "object_container.hpp"
 #include "overhead_hud.hpp"
+#include "still_models.hpp"
 #include "prop_collision.hpp"
 #include "shot_effects.hpp"
 #include "ptc_data.h"
@@ -204,6 +205,9 @@ class Location : public Entity
     void CorrectBar(float v, float start, float end, BarVertex *vrt);
     // Tells the renderer the still, collidable geometry of the place for its probes (visibility, ambient occlusion) and whether it is an interior.
     void ReportGeometry();
+    // Marks the draws of the still models outside that geometry (without collision, or loaded since) as still, so the
+    // lights keep their shadows.
+    void MarkStillModels();
     void ReportShoreObjects();
     float RoofedShare();
     // A place is an interior when at least this share of where one walks lies under a roof.
@@ -226,6 +230,7 @@ class Location : public Entity
     bool geometryReported_ = false;
     bool interior_ = false; // ReportGeometry: one walks under a roof
     bool lightmapsReported_ = false;
+    storm::location::StillModels stillModels_; // MarkStillModels
     bool lampFlys_ = false; // EnableLampFlys: each scripts' light of the lamp type gets a swarm (until DelFlys)
 
     VRenderer *rs;

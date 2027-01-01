@@ -1,6 +1,8 @@
 #include "effects/scene_reveal.hpp"
 #include "device.hpp"
 #include "storm/render/instances.hpp"
+#include "storm/render/shadow_casters.hpp"
+#include "fnv_hash.hpp"
 #include "effects/effects.hpp"
 #include "effects/upscale.hpp"
 #include "storm/fx/skin_tone.hpp"
@@ -2763,6 +2765,23 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
     effects::ShadowCaster caster;
     caster.still = casters.still();
     caster.lit = s.rs[D3DRS_LIGHTING] != 0 && layout.has_normal;
+    if (const glm::vec4 &node = casters.bounds(); caster.still == render::kShadowStillModels)
+    {
+        if (!caster.lit || node.w < 0.0f || call.up_vertices)
+            caster.still = 0;
+        else if (lod_fade_[2] < 0.5f)
+        {
+            // Its node and its part of the model. (Not its world matrix here, which follows the camera's origin.)
+            uint64_t key = hash::fnvFloats({&node.x, 4});
+            for (const uint64_t part : {static_cast<uint64_t>(reinterpret_cast<uintptr_t>(s.stream[0])),
+                                        static_cast<uint64_t>(reinterpret_cast<uintptr_t>(s.indices)),
+                                        static_cast<uint64_t>(static_cast<uint32_t>(call.base_vertex)),
+                                        static_cast<uint64_t>(call.indexed ? call.start_index : call.start_vertex),
+                                        static_cast<uint64_t>(call.primitive_count)})
+                key = hash::fnvRound(key, part);
+            caster.kept = key;
+        }
+    }
     if ((!caster.lit && caster.still == 0) || lighting.idle())
         return;
     // What has no lighting variant casts nothing: slope-biased decals (projected shadows) and cube-mapped draws.
@@ -2814,6 +2833,7 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
         TexStore *store = store_of(s.textures[stage]); // a 2D texture with holes: caster_material()
         if (!sync_sampled(*store, true))
         {
+            casters.missed(caster);
             bgfx::discard(); // its texture is made in a later frame (realize_budget.hpp), counted
             return;
         }

@@ -90,6 +90,8 @@ class ModelArray
     // Neither animated nor moved by a rotation or UV slide: part of the location's still geometry
     bool IsStill(int32_t modelIndex);
     bool IsVisible(int32_t modelIndex) const;
+    // Drawn now: the scripts hide and show a model with a message to what draws it, IsVisible() is how it was made.
+    bool IsShown(int32_t modelIndex) const;
     // Getting the renderer ID by index
     entid_t RealizerID(int32_t modelIndex);
 
@@ -127,7 +129,7 @@ class ModelArray
     };
     void Clip(PLANE *p, int32_t numPlanes, glm::vec3 &cnt, float rad, bool (*fnc)(const glm::vec3 *vtx, int32_t num),
               ClipModels which);
-    // What Clip(still) sees: a hash of the visible still models and their matrices.
+    // What Clip(still) sees and what is drawn of it: a hash of the still models, their matrices and IsShown().
     uint64_t StillSignature();
 
   private:

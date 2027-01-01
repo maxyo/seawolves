@@ -1004,7 +1004,7 @@ bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &cast
     for (int s = static_slots(); s < slots_; ++s)
         if (slot_[s].lamp == kMovingLamp && slot_[s].redraw)
             moved |= 1u << s;
-    draw_static(device, all, casters);
+    draw_static(device, all, casters, volumes);
     if (edges_ && pair_read_ == PairRead::Mean)
         draw_edges(device, moved);
     else if (edges_ && pair_read_ != PairRead::Other)
@@ -1149,51 +1149,72 @@ bool LampShadows::dynamic_faces_covered(const shim::Device &device)
     return skip_dynamic;
 }
 
+std::array<ShadowCasters::Id, 6> LampShadows::publish_faces(ShadowCasters &volumes, int s, ShadowLayer layer)
+{
+    Slot &slot = slot_[s];
+    const fx::Lamp &l = slot.at;
+    // The faces of a ship's lantern are in the ship's space.
+    fx::Lamp in_faces = l;
+    if (slot.ship)
+        in_faces.position = slot.local;
+    const bool still = layer == ShadowLayer::Static;
+    const int face_size = still ? face_size_ : dynamic_face_size_;
+    ShadowVolume volume;
+    volume.layer = layer;
+    volume.kept = slot.kept;
+    volume.kept_whole = !slot.stale;
+    volume.pass = Casters::Pass::Lamp;
+    volume.view = still ? kLampStaticView : kLampDynamicView;
+    volume.state = kCasterState;
+    volume.sphere = glm::vec4(l.position, slot.reach);
+    if (still)
+        volume.still = render::kShadowStillModels; // whatever the camera sees: the faces stay when it turns
+    else
+    {
+        volume.still = slot.ship ? slot.ship : positions_.empty() ? 0 : render::kShadowStillLocation;
+        volume.light = glm::vec4(l.position, 1.0f);
+    }
+    // A lamp's own model (a street lantern's, a ship lantern's) and the hand that carries a lantern cast no
+    // shadow of it: only a caster that reaches into that sphere takes the shader that discards there.
+    // A light compound of several sources has no single holder: nothing inside it is left out.
+    const bool compound = l.aggregate.get() && l.aggregate.get()->count > 1;
+    const float holder = compound ? 0.0f : std::max(slot.holder, std::min(kLanternHolder, slot.clear));
+    volume.holder = glm::vec4(l.position, holder);
+    volume.uniform = u_caster_;
+    volume.uniform_value = {static_cast<float>(face_size), 0.0f, holder, fx::kLampFaceGuard};
+    std::array<ShadowCasters::Id, 6> ids{};
+    for (int face = 0; face < 6; ++face)
+    {
+        std::array<float, 16> bounds = fx::LampFaceViewProj(in_faces.position, face, in_faces.range);
+        volume.transform = face_matrix(in_faces, s, face, columns_, rows_);
+        if (slot.ship)
+        {
+            const std::array<float, 16> local_bounds = bounds, local_transform = volume.transform;
+            bx::mtxMul(bounds.data(), slot.to_local.data(), local_bounds.data());
+            bx::mtxMul(volume.transform.data(), slot.to_local.data(), local_transform.data());
+        }
+        volume.set_clip_bounds(bounds, false);
+        volume.scissor = tile_rect(s, face, columns_, face_size);
+        ids[face] = volumes.publish(volume);
+    }
+    return ids;
+}
+
 // The ready slots' six dynamic faces as shadow volumes.
 void LampShadows::publish_dynamic_faces(ShadowCasters &volumes)
 {
     for (int s = 0; s < slots_; ++s)
-    {
-        Slot &slot = slot_[s];
-        if (slot.lamp == -1 || !slot.ready)
-            continue;
-        const fx::Lamp &l = slot.at;
-        // The faces of a ship's lantern are in the ship's space.
-        fx::Lamp in_faces = l;
-        if (slot.ship)
-            in_faces.position = slot.local;
-        ShadowVolume volume;
-        volume.layer = ShadowLayer::Dynamic;
-        volume.still = slot.ship ? slot.ship : positions_.empty() ? 0 : render::kShadowStillLocation;
-        volume.pass = Casters::Pass::Lamp;
-        volume.view = kLampDynamicView;
-        volume.state = kCasterState;
-        volume.sphere = glm::vec4(l.position, slot.reach);
-        volume.light = glm::vec4(l.position, 1.0f);
-        // A lamp's own model (a street lantern's, a ship lantern's) and the hand that carries a lantern cast no
-        // shadow of it: only a caster that reaches into that sphere takes the shader that discards there.
-        // A light compound of several sources has no single holder: nothing inside it is left out.
-        const bool compound = l.aggregate.get() && l.aggregate.get()->count > 1;
-        const float holder = compound ? 0.0f : std::max(slot.holder, std::min(kLanternHolder, slot.clear));
-        volume.holder = glm::vec4(l.position, holder);
-        volume.uniform = u_caster_;
-        volume.uniform_value = {static_cast<float>(dynamic_face_size_), 0.0f, holder, fx::kLampFaceGuard};
-        for (int face = 0; face < 6; ++face)
+        if (slot_[s].lamp != -1 && slot_[s].ready)
         {
-            std::array<float, 16> bounds = fx::LampFaceViewProj(in_faces.position, face, in_faces.range);
-            volume.transform = face_matrix(in_faces, s, face, columns_, rows_);
-            if (slot.ship)
-            {
-                const std::array<float, 16> local_bounds = bounds, local_transform = volume.transform;
-                bx::mtxMul(bounds.data(), slot.to_local.data(), local_bounds.data());
-                bx::mtxMul(volume.transform.data(), slot.to_local.data(), local_transform.data());
-            }
-            volume.set_clip_bounds(bounds, false);
-            volume.scissor = tile_rect(s, face, columns_, dynamic_face_size_);
-            slot.volume[face] = volumes.publish(volume);
+            slot_[s].volume = publish_faces(volumes, s, ShadowLayer::Dynamic);
+            slot_[s].published = true;
         }
-        slot.published = true;
-    }
+}
+
+void LampShadows::still_models_changed()
+{
+    for (Slot &slot : slot_)
+        slot.stale |= slot.kept != nullptr;
 }
 
 std::array<fx::AggregateRef, fx::kMaxShadowLamps> LampShadows::aggregate_refs() const
@@ -1512,10 +1533,11 @@ void LampShadows::draw_faces(shim::Device &device, Casters &casters, int s)
     static_faces_ += 6;
 }
 
-void LampShadows::draw_static(shim::Device &device, bool all, Casters &casters)
+void LampShadows::draw_static(shim::Device &device, bool all, Casters &casters, ShadowCasters &volumes)
 {
-    if (std::none_of(slot_.begin(), slot_.end(),
-                     [](const Slot &s) { return (s.lamp >= 0 && !s.ready) || (s.lamp == kMovingLamp && s.redraw); }))
+    if (std::none_of(slot_.begin(), slot_.end(), [](const Slot &s) {
+            return (s.lamp >= 0 && (!s.ready || s.stale)) || (s.lamp == kMovingLamp && s.redraw);
+        }))
         return;
     if (geometry_dirty_ && bgfx::isValid(static_vb_))
     {
@@ -1564,13 +1586,19 @@ void LampShadows::draw_static(shim::Device &device, bool all, Casters &casters)
             slot.ready = true;
             continue;
         }
-        if (slot.lamp < 0 || slot.ready || (!all && drawn >= kSlotsPerFrame))
+        if (slot.lamp < 0 || (slot.ready && !slot.stale) || (!all && drawn >= kSlotsPerFrame))
             continue;
         draw_faces(device, casters, s);
+        // The still models' draws of this frame go into the faces after the location's triangles.
+        slot.kept = std::make_shared<std::unordered_set<uint64_t>>();
+        slot.still_volume = publish_faces(volumes, s, ShadowLayer::Static);
+        slot.keeping = true;
+        slot.flushed = UINT32_MAX;
+        slot.stale = false;
+        grid_dirty_ |= !slot.ready;
         slot.ready = true;
         if (all)
             slot.weight = 1.0f;
-        grid_dirty_ = true;
         ++drawn;
     }
     if (all && !reported_)
@@ -1653,13 +1681,22 @@ void LampShadows::before_frame()
     // pass exists only in a frame with one (its view is set up in prepare() but never touched).
     for (int s = 0; s < slots_; ++s)
     {
-        const Slot &slot = slot_[s];
+        Slot &slot = slot_[s];
         uint32_t faces = 0;
         if (slot.published)
             for (int face = 0; face < 6; ++face)
                 if (volumes_->stats(slot.volume[face]).draws > 0)
                     faces |= 1u << face;
         faces_uniform_[s][0] = static_cast<float>(faces);
+        if (!slot.keeping)
+            continue;
+        // A frame flushed early drew the edge maps before the still models that came after the flush.
+        uint32_t still = 0;
+        for (const ShadowCasters::Id id : slot.still_volume)
+            still += volumes_->stats(id).draws;
+        if (slot.flushed != UINT32_MAX && slot.flushed != still)
+            slot.edges = false;
+        slot.flushed = still;
     }
     bgfx::setFrameUniform(u_faces_, faces_uniform_.data(), static_cast<uint16_t>(faces_uniform_.size()));
 }
@@ -1677,7 +1714,15 @@ void LampShadows::end_frame()
                     shim::perf().lamp_face_draws += draws;
                     any = true;
                 }
-        slot.published = false;
+        // What its static faces could hold and do not: in its dynamic faces this frame, or waiting for a texture.
+        if (volumes_ && slot.kept)
+            for (int face = 0; face < 6; ++face)
+                slot.stale |= (slot.published && volumes_->stats(slot.volume[face]).to_keep > 0) ||
+                              (slot.keeping && volumes_->stats(slot.still_volume[face]).to_keep > 0);
+        if (slot.keeping && volumes_)
+            for (const ShadowCasters::Id id : slot.still_volume)
+                shim::perf().lamp_face_draws += volumes_->stats(id).draws;
+        slot.published = slot.keeping = false;
     }
     if (any)
         ++shim::perf().lamp_atlas_clears;

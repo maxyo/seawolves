@@ -7,6 +7,7 @@
 
 #include "renderer.h"
 #include "model_array.h"
+#include "model_realizer.h"
 #include "core.h"
 #include "entity.h"
 #include "fnv_hash.hpp"
@@ -451,15 +452,24 @@ bool ModelArray::Moving(int32_t i)
     return model[i].rotator || GetAnimation(i);
 }
 
+bool ModelArray::IsShown(int32_t modelIndex) const
+{
+    Assert(modelIndex >= 0 && modelIndex < numModels);
+    const auto *const drawn_by =
+        static_cast<const LocModelRealizer *>(core.GetEntityPointer(model[modelIndex].modelrealizer));
+    return drawn_by && drawn_by->Shown();
+}
+
 uint64_t ModelArray::StillSignature()
 {
     uint64_t hash = storm::hash::kFnvOffset;
     for (int32_t i = 0; i < numModels; i++)
     {
-        if (!model[i].isVisible || Moving(i))
+        const bool shown = IsShown(i);
+        if ((!model[i].isVisible && !shown) || Moving(i))
             continue;
         auto *mdl = static_cast<MODEL *>(core.GetEntityPointer(model[i].id));
-        hash = storm::hash::fnvRound(hash, model[i].id);
+        hash = storm::hash::fnvRound(storm::hash::fnvRound(hash, model[i].id), shown ? 1 : 0);
         if (mdl)
             hash = storm::hash::fnvFloats({&mdl->mtx[0][0], sizeof(mdl->mtx) / sizeof(float)}, hash);
     }

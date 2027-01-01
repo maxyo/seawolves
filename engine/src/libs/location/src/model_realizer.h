@@ -19,6 +19,10 @@ class LocModelRealizer : public Entity
     bool Init() override;
     void Execute(uint32_t delta_time);
     void Realize(uint32_t delta_time) const;
+    bool Shown() const
+    {
+        return bShow;
+    }
 
     void ProcessStage(Stage stage, uint32_t delta) override
     {

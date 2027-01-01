@@ -442,6 +442,26 @@ void Location::ReportGeometry()
                                                loose_positions, loose_indices});
 }
 
+void Location::MarkStillModels()
+{
+    if (!stillModels_.begin(model.StillSignature()))
+        return;
+    for (int32_t i = 0; i < model.Models(); ++i)
+    {
+        MODEL *m = model[i];
+        if (!m)
+            continue;
+        const auto mark = stillModels_.see(model.ID(i), m->mtx, model.IsShown(i) && model.IsStill(i));
+        if (mark.now == mark.before)
+            continue;
+        for (int32_t n = 0; NODE *node = m->GetNode(n); ++n)
+            if (node->geo && node->shadow_still != storm::render::kShadowStillLocation)
+                node->shadow_still = mark.now ? storm::render::kShadowStillModels : 0;
+    }
+    if (stillModels_.end())
+        storm::render::ShadowCasterStillChanged();
+}
+
 namespace
 {
 
@@ -674,6 +694,7 @@ void Location::Realize(uint32_t delta_time)
         ReportGeometry();
     if (!lightmapsReported_)
         ReportLightmaps();
+    MarkStillModels();
     const auto fDeltaTime = static_cast<float>(delta_time) * 0.001f;
 
     fCausticFrame += fDeltaTime * fCausticSpeed;

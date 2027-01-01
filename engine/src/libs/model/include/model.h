@@ -32,8 +32,8 @@ class NODE
 
     GEOS *geo;
     GEOS::MATERIAL_FUNC geoMaterialFunc;
-    // The owner whose reported still geometry holds this node's (storm/render/shadow_casters.hpp: the location's
-    // nodes of SetEffectsLocationGeometry); 0: none. Its draws are inside a render::ShadowCasterStill of it.
+    // The owner whose still geometry this node's is (storm/render/shadow_casters.hpp: the location's nodes of
+    // SetEffectsLocationGeometry, or its other still models); 0: it moves. Its draws are inside a render::ShadowCasterStill of it.
     uint64_t shadow_still = 0;
     // children, owned: a node frees its subtree. Unlink2Model hands a child to a model of its own.
     std::vector<std::unique_ptr<NODE>> next;

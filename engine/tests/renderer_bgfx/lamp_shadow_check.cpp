@@ -29,6 +29,8 @@
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
 //   * a candle 6 cm over a table shadows the floor round the table, whether the table is a draw (a still model without
 //     collision) or still geometry: the sphere spared around the flame does not cut a hole in the table top;
+//   * a still model without collision (render::kShadowStillModels) shadows the floor from its first frame on and is
+//     drawn into the lamp's faces once, seen by the camera or not; its shadow goes when it is told to have gone;
 //   * brighter lamps close under the floor take neither the slots nor the places a pixel has from the weaker lamp over
 //     it, whose light the camera sees: with them the floor is lit as without them;
 //   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
@@ -99,6 +101,8 @@ class Harness
     }
     ~Harness()
     {
+        if (table_)
+            table_->Release();
         readback_->Release();
         back_->Release();
     }
@@ -191,6 +195,8 @@ class Harness
             render::SetEffectsSurfaceMaterial(nullptr);
             render::SetEffectsTechnique(nullptr);
         }
+        if (still_table)
+            draw_still_table(*still_table);
         check(d_.EndScene(), "EndScene");
         std::vector<uint8_t> pixels = read_back();
         check(d_.Present(), "Present");
@@ -265,10 +271,48 @@ class Harness
         return pixels;
     }
 
+    // render(): the plate as a still model of the place without collision, centred here; `table_seen` false: the camera
+    // does not see it, and it is drawn only for the lights that ask (as the model's nodes are).
+    std::optional<glm::vec3> still_table;
+    bool table_seen = true;
     const render::EffectsSurfaceMaterial *shining = nullptr;        // render_glows: a lamp with a glow of its surface
     const render::EffectsSurfaceMaterial *plate_material = nullptr; // the plate's own material (null: none)
 
   private:
+    void draw_still_table(const glm::vec3 &at)
+    {
+        constexpr UINT kVertices = 6;
+        if (!table_)
+        {
+            check(d_.CreateVertexBuffer(kVertices * sizeof(Vertex), 0, 0, D3DPOOL_MANAGED, &table_, nullptr),
+                  "CreateVertexBuffer");
+            Vertex quad[kVertices];
+            constexpr float corners[kVertices][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}};
+            for (UINT i = 0; i < kVertices; ++i)
+                quad[i] = {{corners[i][0], 0.0f, corners[i][1]}, {0.0f, 1.0f, 0.0f}, 0xFFFFFFFFu, {0.0f, 0.0f}};
+            void *data = nullptr;
+            check(table_->Lock(0, sizeof(quad), &data, 0), "Lock");
+            std::memcpy(data, quad, sizeof(quad));
+            check(table_->Unlock(), "Unlock");
+        }
+        const render::ShadowCasterStill still(render::kShadowStillModels);
+        if (!table_seen && !render::ShadowCasterReach(at, 1.42f))
+            return;
+        const render::ShadowCasterBounds bounds(at, 1.42f);
+        std::optional<render::ShadowCasterOnly> casts_only;
+        if (!table_seen)
+            casts_only.emplace();
+        D3DMATRIX world{};
+        world.m[0][0] = world.m[1][1] = world.m[2][2] = world.m[3][3] = 1.0f;
+        world.m[3][0] = at.x;
+        world.m[3][1] = at.y;
+        world.m[3][2] = at.z;
+        d_.SetTransform(D3DTS_WORLD, &world);
+        d_.SetRenderState(D3DRS_LIGHTING, TRUE);
+        check(d_.SetStreamSource(0, table_, 0, sizeof(Vertex)), "SetStreamSource");
+        check(d_.DrawPrimitive(D3DPT_TRIANGLELIST, 0, kVertices / 3), "draw the still table");
+    }
+
     std::vector<uint8_t> read_back()
     {
         check(d_.GetRenderTargetData(back_, readback_), "GetRenderTargetData");
@@ -283,6 +327,7 @@ class Harness
 
     Device &d_;
     storm::shim::Surface *readback_ = nullptr, *back_ = nullptr;
+    storm::shim::VertexBuffer *table_ = nullptr;
 };
 
 // Mean green of a few pixels around the floor point (x, z).
@@ -484,6 +529,79 @@ int main()
                 room.colors = colors;
                 room.indices = indices;
                 render::SetEffectsLocationGeometry(room);
+            }
+
+            // A still model without collision: the lamp keeps its draws.
+            {
+                const auto frame = [&](uint64_t &draws) {
+                    const render::PerfCounters at = render::PerfTotals();
+                    bright();
+                    const float floor = floor_at(harness.render(false), -1.125f, -1.125f);
+                    draws = render::PerfTotals().Since(at).lamp_face_draws;
+                    return floor;
+                };
+                uint64_t first = 0, kept = 0, moved = 0, kept_again = 0, gone = 0, unseen = 0;
+                settle(harness, bright);
+                harness.still_table = glm::vec3{0.0f, 1.0f, 0.0f};
+                const float appeared = frame(first);
+                settle(harness, bright);
+                const float shaded_still = frame(kept);
+                std::snprintf(detail, sizeof(detail),
+                              "floor %.1f in its first frame (%llu face draws), %.1f later (%llu)", appeared,
+                              static_cast<unsigned long long>(first), shaded_still,
+                              static_cast<unsigned long long>(kept));
+                expect(first > 0 && appeared < 0.85f * before, "a still model that comes shadows the floor at once",
+                       detail);
+                expect(kept == 0 && shaded_still < 0.85f * before, "and then without being drawn again", detail);
+                harness.still_table->x = 1.9f;
+                render::ShadowCasterStillChanged();
+                const float left = frame(moved);
+                const float left_later = frame(kept_again);
+                std::snprintf(detail, sizeof(detail), "floor %.1f, then %.1f (%llu face draws) where it was", left,
+                              left_later, static_cast<unsigned long long>(kept_again));
+                expect(left > 0.95f * before && left_later > 0.95f * before && kept_again == 0,
+                       "its shadow leaves with it", detail);
+                harness.still_table.reset();
+                render::ShadowCasterStillChanged();
+                frame(gone);
+                // A lamp that takes its slot while the camera does not see the model.
+                harness.still_table = glm::vec3{0.0f, 1.0f, 0.0f};
+                harness.table_seen = false;
+                host_check::SetLamps({});
+                settle(harness, [] {});
+                settle(harness, bright);
+                const float behind = frame(unseen);
+                std::snprintf(detail, sizeof(detail), "floor %.1f, %llu face draws", behind,
+                              static_cast<unsigned long long>(unseen));
+                expect(behind < 0.85f * before && unseen == 0,
+                       "a still model the camera does not see is in the faces of a lamp that comes", detail);
+                harness.still_table.reset();
+                render::ShadowCasterStillChanged();
+                // It comes behind the camera while more lamps than one frame draws keep their faces.
+                std::vector<render::EffectsPointLight> many(6, lamp);
+                for (size_t i = 0; i + 1 < many.size(); ++i)
+                {
+                    many[i].position = {-2.0f + static_cast<float>(i), 3.2f, -2.0f};
+                    many[i].range = 0.9f;
+                }
+                const auto crowd = [&] { host_check::SetLamps(many); };
+                settle(harness, crowd);
+                const float alone = floor_at(harness.render(false), -1.125f, -1.125f);
+                harness.still_table = glm::vec3{0.0f, 1.0f, 0.0f};
+                render::ShadowCasterStillChanged();
+                float brightest = 0.0f;
+                for (int i = 0; i < 6; ++i)
+                {
+                    crowd();
+                    brightest = std::max(brightest, floor_at(harness.render(false), -1.125f, -1.125f));
+                }
+                std::snprintf(detail, sizeof(detail), "floor %.1f, %.1f at the brightest of its first frames", alone,
+                              brightest);
+                expect(brightest < 0.85f * alone, "one that comes behind the camera shadows the floor at once", detail);
+                harness.still_table.reset();
+                harness.table_seen = true;
+                render::ShadowCasterStillChanged();
+                settle(harness, bright);
             }
 
             // A cellar full of lamps under the floor: one pixel takes three lamps, four slots hold still lamps. The

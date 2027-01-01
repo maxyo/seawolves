@@ -118,9 +118,13 @@ bool ShadowCasters::accepts(const ShadowVolume &volume, const ShadowCaster &cast
     // A lamp's faces leave out what its material says casts no point lights' shadows (a lamp's own fixture).
     if (volume.pass != Casters::Pass::Sun && caster.surface && !caster.surface->point_shadow)
         return false;
+    const bool model = caster.still == render::kShadowStillModels;
     if (volume.layer == ShadowLayer::Static)
         return caster.still != 0 && caster.still == volume.still;
     if (!caster.lit || (volume.still != 0 && caster.still == volume.still))
+        return false;
+    // (A node the camera does not see is not asked for again: a whole static layer took all of it.)
+    if (model && volume.kept && (caster.probe ? volume.kept_whole : volume.kept->contains(caster.kept)))
         return false;
     return volume.pass != Casters::Pass::Sun || caster.sun;
 }
@@ -153,6 +157,15 @@ bool ShadowCasters::takes(const ShadowCaster &caster) const
         if (accepts(volume, caster) && meets(volume, caster, in_volume))
             return true;
     return false;
+}
+
+void ShadowCasters::missed(const ShadowCaster &caster)
+{
+    glm::vec3 in_volume;
+    for (size_t id = 0; id < volumes_.size(); ++id)
+        if (const ShadowVolume &volume = volumes_[id]; volume.layer == ShadowLayer::Static && volume.kept &&
+                                                       accepts(volume, caster) && meets(volume, caster, in_volume))
+            ++stats_[id].to_keep;
 }
 
 uint32_t ShadowCasters::submit(shim::Device &device, Casters &programs, const ShadowCaster &caster)
@@ -192,6 +205,13 @@ uint32_t ShadowCasters::submit(shim::Device &device, Casters &programs, const Sh
         bgfx::submit(volume.view, program, 0, BGFX_DISCARD_NONE);
         ShadowVolumeStats &stats = stats_[id];
         ++stats.draws;
+        if (volume.kept && caster.still == render::kShadowStillModels)
+        {
+            if (volume.layer == ShadowLayer::Static && caster.kept != 0)
+                volume.kept->insert(caster.kept);
+            else if (volume.layer == ShadowLayer::Static || caster.kept != 0)
+                ++stats.to_keep;
+        }
         stats.triangles += caster.triangles;
         stats.skinned += caster.skinned ? 1 : 0;
         stats.offscreen += caster.offscreen ? 1 : 0;

@@ -16,6 +16,7 @@
 #include <limits>
 #include <memory>
 #include <span>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -87,6 +88,8 @@ class LampShadows
     void set_ship_geometry(uint64_t ship, uint64_t signature, const render::EffectsShipGeometry &geometry);
     // The still geometry of the location (render::EffectsLocationGeometry); an empty one: none (the sea).
     void set_geometry(const render::EffectsLocationGeometry &geometry);
+    // render::ShadowCasterStillChanged: what the slots keep of the still models is drawn again.
+    void still_models_changed();
     // The first receiver of a frame: gives the lamps that weigh most in the camera's `view` (fx::LampScore; its room
     // box is set here) their slots, renders static faces
     // that are due, opens the dynamic atlas and publishes the dynamic faces of the ready slots to `volumes`
@@ -211,6 +214,13 @@ class LampShadows
         std::vector<std::pair<std::shared_ptr<shim::TexStore>, FaceBuffer>> cut; // ... and of each cut-out texture
         std::array<ShadowCasters::Id, 6> volume{}; // this frame's dynamic faces (while `published`)
         bool published = false;
+        // The still models' draws its static faces hold (render::kShadowStillModels; not of a light that moves), and
+        // whether some are still to be added or taken away: the faces are drawn again.
+        std::shared_ptr<std::unordered_set<uint64_t>> kept;
+        bool stale = false;
+        std::array<ShadowCasters::Id, 6> still_volume{}; // the volumes that add them (while `keeping`, one frame)
+        bool keeping = false;
+        uint32_t flushed = UINT32_MAX; // ... their draws at the last before_frame(); UINT32_MAX: none this frame
     };
 
     void ensure_targets();
@@ -233,12 +243,14 @@ class LampShadows
     // The lamp stands in the room one walks in (room_lo_..room_hi_ of an interior).
     bool in_room(const fx::Lamp &lamp) const;
     void free_slot(Slot &slot);
-    void draw_static(shim::Device &device, bool all, Casters &casters);
+    void draw_static(shim::Device &device, bool all, Casters &casters, ShadowCasters &volumes);
     // The steps of prepare().
     void fade_slots(float seconds);
     int fade_slot(Slot &slot, float seconds);
     void set_receiver_uniforms();
     bool dynamic_faces_covered(const shim::Device &device);
+    // The faces of slot `s` as the shadow volumes of its static or its dynamic atlas tiles.
+    std::array<ShadowCasters::Id, 6> publish_faces(ShadowCasters &volumes, int s, ShadowLayer layer);
     void publish_dynamic_faces(ShadowCasters &volumes);
     void choose_moving(const fx::LampView &view);
     // The six still faces of `slot` (its row cleared first) from `triangles` / `cut` index buffers.

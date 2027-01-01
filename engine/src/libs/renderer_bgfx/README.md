@@ -447,8 +447,12 @@ nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its 
 
 - a row of six cube faces in two depth atlases (D24, else D32F) holding the hardware depth of each face's perspective
   projection. The static atlas holds the still geometry around the lamp, drawn once when the lamp takes the slot (a
-  few slots a frame); the dynamic one what moves (characters and other lit draws within the lamp's reach, on screen or
-  not), drawn only in frames that have such a caster. The faces that hold a caster this frame are a frame uniform
+  few slots a frame), and the draws of the place's still models that are not in that geometry (furniture and crockery
+  without collision, models loaded since; "Shadow casters" below): a lamp keeps each from the first frame it meets it
+  and has its faces drawn again, two slots a frame, when one comes, shows another level of its mesh, goes or moves. The
+  dynamic one holds what moves (characters and other lit draws within the lamp's reach, on screen or
+  not), drawn only in frames that have such a caster. A light that moves keeps no such models: its faces are drawn
+  again with every step. The faces that hold a caster this frame are a frame uniform
   (`u_fxLampFaces`): receivers read the dynamic atlas only there;
 - with `Settings::lamp_edges`, its edge maps: a filtered lookup read 9 (5x5) or 4 (3x3) taps of the still face
   although most of them answer "every texel passes" or "none does". The maps are an array of the faces' format, 6 x
@@ -551,6 +555,12 @@ light keeps a caster list of its own.
 - Static and dynamic: a volume names the owner whose still geometry its light keeps in a static layer. The static
   layer takes only that owner's still draws, the dynamic layer the lit draws but those, so the two never hold the same
   triangle.
+- Kept draws: still models that are in no report (`ShadowCasterStill` of `render::kShadowStillModels`; the location
+  marks them, `Location::MarkStillModels`, and says when one comes, goes or moves: `ShadowCasterStillChanged`) cast
+  with their own draws, whose material says how. A light may keep them: its static volume, published in the one frame
+  that draws its static layer, takes each and notes it (`ShadowVolume::kept`), and its dynamic volume leaves out what
+  is noted. A draw not noted (its texture was late, its level of detail is new) is in the dynamic layer meanwhile, and
+  the light counts it (`ShadowVolumeStats::to_keep`) and draws the static layer again.
 - Spaces: a volume is in the absolute world minus its `origin`. The sun uses the device's camera-relative world, so its
   casters keep the game's world matrix; the lamps are absolute.
 - With the light given, a caster is taken only when its shadow can cross the camera's view.
