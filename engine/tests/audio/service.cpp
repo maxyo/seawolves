@@ -430,27 +430,47 @@ try
             }
             require(bg.playing(id), "the stream opens");
         };
+        // Holds the worker, so that what play() leaves to it is not done before the check looks.
+        std::atomic<bool> held{false}, released{false};
+        const auto hold = [&] {
+            held = released = false;
+            bg.play(dir + "/held.wav", Play{}, [&] {
+                held = true;
+                while (!released)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                throw std::runtime_error("held");
+            });
+            while (!held)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        };
         Play fx;
+        hold();
         const auto id = bg.play(dir + "/tone.wav", fx);
         require(bg.playing(id) && !bg.find(id)->physical, "play() does not wait for the file");
+        released = true;
         sounds(id);
         require(bg.find(id)->resource->streamed && bg.find(id)->cursor <= 480, "a streamed sample starts at its start");
         bg.stop(id);
         // Its file known by now, the stream alone is waited for.
+        hold();
         const auto again = bg.play(dir + "/tone.wav", fx);
         require(bg.playing(again) && !bg.find(again)->physical, "play() does not wait for the stream of a known file");
+        released = true;
         sounds(again);
         Play music;
         music.stream = true;
         music.start = 0.5f;
+        hold();
         const auto track = bg.play(dir + "/tone.ogg", music);
         require(bg.playing(track) && !bg.find(track)->physical, "play() does not wait for the music");
+        released = true;
         sounds(track);
         require(std::abs(bg.positionSeconds(track) - 0.5f) <= 0.01f, "music starts where it is asked to");
         // Dropped before it opens, and destroyed while it does.
         bg.stop(bg.play(dir + "/tone.wav", fx));
         bg.play(dir + "/tone.mp3", music);
-        require(bg.takeFailures().empty(), "no failures");
+        for (const auto &failure : bg.takeFailures())
+            require(failure.reason == "held", "no failures");
     }
     { // A file play() names is made by the worker; one it cannot make ends the voice and says why.
         Limits async;
