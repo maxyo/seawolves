@@ -175,7 +175,7 @@ void CheckSettings()
           RenderScale(high.render_height, 720) == 1.0f);
     CHECK(RenderScale(900, 2160) == 0.5f && RenderScale(0, 2160) == 1.0f); // never below FSR 1's range
     // MSAA is the primary anti-aliasing of the presets; SMAA is left to the player. Optional looks stay off.
-    CHECK(medium.msaa > 1 && medium.msaa < high.msaa && !medium.smaa && !high.smaa && original.msaa == 1);
+    CHECK(medium.msaa == 2 && high.msaa == 2 && !medium.smaa && !high.smaa && original.msaa == 1);
     CHECK(original.anisotropy == 1 && medium.anisotropy > 1 && medium.anisotropy <= high.anisotropy);
     CHECK(medium.dither && !original.dither);
     // The sun's glint from «Средняя», soft edges at «Высокая»; the wave field 2 x 64², 3 x 64², 3 x 128².

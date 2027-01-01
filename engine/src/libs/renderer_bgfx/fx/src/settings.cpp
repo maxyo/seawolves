@@ -37,7 +37,10 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.bloom = true;
     s.bloom_threshold = 0.92f;
     s.bloom_intensity = 0.12f;
-    s.msaa = 2; // the primary anti-aliasing; SMAA replaces it where MSAA is unavailable (ConstrainSettings)
+    // The primary anti-aliasing; SMAA replaces it where MSAA is unavailable (ConstrainSettings). Two samples on
+    // «Высокая» too: the scene with four takes twice the tile memory, so a tile GPU splits the picture into twice as
+    // many tiles and takes the geometry through each. fx_msaa = 4 keeps the thinnest rigging whole for a GPU that can.
+    s.msaa = 2;
     s.alpha_to_coverage = true;
     s.dither = true; // ±0.5/255: invisible, removes banding of the bloom
     // The lit shader once a pixel instead of once a layer: 23.0 -> 15.9 ms of GPU in a tavern on an Adreno 830
@@ -106,7 +109,6 @@ Settings Settings::FromPreset(QualityPreset preset)
         return s;
     }
     s.render_height = kHighRenderHeight;
-    s.msaa = 4; // twice Medium's samples: the thinnest lines (rigging against the sky) stay whole
     s.far_lod_pixels = 1.f;
     // The bloom as «Средняя» draws it: from a quarter of the scene, three levels (eight passes of a quarter of the
     // pixels instead of ten, which took 0.9-1.3 ms of GPU on an Adreno 830). The faint bloom of these presets differs
