@@ -14,6 +14,9 @@
 - В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
 - Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
+- Caribbean Legend: урок ускорения времени в прологе подходит к одной кнопке экрана: одно нажатие выключает ускорение,
+  когда урок этого просит. Задание, за которым вы следите, теперь показывается справа вверху, а не поверх джойстика.
+- У кнопки «Дальность орудий» новый значок: корабль и секторы обстрела по бортам.
 - Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
   «Качестве текстур».
 - Caribbean Legend: на карте мира снова работает кнопка выхода к острову, в порт и в море; её место занимала другая команда.
@@ -35,6 +38,9 @@
 - In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
 - Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
+- Caribbean Legend: the prologue's lesson of the time acceleration fits the screen's one button: one tap switches the
+  acceleration off when the lesson asks for it. The quest you follow is shown at the top right, not over the stick.
+- The button of the guns' range has a new icon: a ship and its broadsides' fields of fire.
 - Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
   quality.
 - Caribbean Legend: the world map's button to an island, a port or the sea works again; another command had taken its place.
