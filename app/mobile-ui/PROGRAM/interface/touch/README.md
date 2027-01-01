@@ -264,8 +264,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   option of the window (`Option`, `OptionToggle`, `OptionSlide`; a slider's `SliderPercent`, `SliderPosition`),
   `RecordKey` (the identity "<profile>/<file>" of a row of the engine's record lists).
 - the records as the running game names them (contract `records.c`, a part each game's set replaces:
-  `lineages/legacy/records.c`, `lineages/cl/records.c`): `TouchAdpRecords_Quick` (the record the game's quick load
-  takes), `TouchAdpRecords_Title` (a record titled as the game's own save list titles it).
+  `lineages/legacy/records.c`, `lineages/cl/records.c`): `TouchAdpRecords_QuickNumber` (the quick saves among
+  them, by number), `TouchAdpRecords_Title` (a record titled as the game's own save list titles it).
 - the ship's own lines as the running game's ship window writes them, and that window's binding (contract
   `ship_figures.c`, a part each game's set replaces: `lineages/legacy/ship_figures.c`, `lineages/cl/ship_figures.c`):
   `TouchAdpShipFigures_Read` (the card, the figures or the lines written in words, the crew, for the ship adapter).

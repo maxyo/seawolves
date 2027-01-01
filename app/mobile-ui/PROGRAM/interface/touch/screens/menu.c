@@ -172,6 +172,7 @@ void TouchMenu_PauseTap(aref ui, string id)
 		if (id == "quick-save") can = resumes && CheckAttribute(&game, "buttons.save");
 		if (id == "quick-save" && can) can = sti(game.buttons.save.can);
 		if (!can) return;
+		TouchAdpMenu_Quick(ui);
 		TouchAdpMenu_Resume(ui);
 		TouchLib_Command("quick", "which", TouchLib_Cut(id, 6, strlen(id)));
 		return;

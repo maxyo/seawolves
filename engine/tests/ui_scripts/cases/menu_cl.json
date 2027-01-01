@@ -234,6 +234,382 @@
    "calls": [
     "send MB_MENU press "
    ]
+  },
+  {
+   "name": "after a start the quick load takes the newest quick save",
+   "game": {
+    "PlayerProfile.name": "Герой",
+    "PlayerProfile.QuickSaveIndex": 1
+   },
+   "capability": "menu_game",
+   "folder": "game-menu",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 4,
+    "screen": "game_menu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_GAME",
+      "type": "text",
+      "label": "Порт Альфа · Герой Альфа",
+      "index": -1,
+      "context": {
+       "hero": "Герой Альфа",
+       "location": "Порт Альфа",
+       "gameDate": "1654-10-01",
+       "gameTime": "10:20"
+      }
+     },
+     {
+      "node": "MB_OPTIONS",
+      "type": "button",
+      "label": "Настройки",
+      "index": -1
+     },
+     {
+      "node": "MB_RESUME",
+      "type": "button",
+      "label": "Продолжить",
+      "index": -1,
+      "context": {
+       "resumeOnCancel": "1"
+      }
+     },
+     {
+      "node": "MB_SAVE",
+      "type": "button",
+      "label": "Сохранить",
+      "index": -1
+     },
+     {
+      "node": "MB_LOAD",
+      "type": "button",
+      "label": "Загрузить",
+      "index": -1
+     },
+     {
+      "node": "MB_EXITGAME",
+      "type": "button",
+      "label": "Выйти из игры",
+      "index": -1
+     },
+     {
+      "node": "MB_UPDATES",
+      "type": "button",
+      "label": "Дополнения",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "VERSION_TEXT",
+      "type": "text",
+      "label": "ver. 0.0",
+      "value": "1",
+      "index": -1
+     },
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "Запись.save",
+      "index": 0,
+      "context": {
+       "profile": "Герой"
+      }
+     },
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "QuickSave 12.quick",
+      "index": 1,
+      "context": {
+       "profile": "Герой"
+      }
+     },
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "QuickSave.quick",
+      "index": 2,
+      "context": {
+       "profile": "Герой"
+      }
+     }
+    ]
+   },
+   "events": [
+    [
+     "quick-load",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "confirm": null,
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
+   },
+   "modals": [],
+   "calls": [
+    "back ",
+    "quick load"
+   ],
+   "leaves": {
+    "PlayerProfile.QuickSaveIndex": "12"
+   }
+  },
+  {
+   "name": "the first quick save of this game has no number",
+   "game": {
+    "PlayerProfile.name": "Герой",
+    "PlayerProfile.QuickSaveIndex": 5
+   },
+   "capability": "menu_game",
+   "folder": "game-menu",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 4,
+    "screen": "game_menu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_GAME",
+      "type": "text",
+      "label": "Порт Альфа · Герой Альфа",
+      "index": -1,
+      "context": {
+       "hero": "Герой Альфа",
+       "location": "Порт Альфа",
+       "gameDate": "1654-10-01",
+       "gameTime": "10:20"
+      }
+     },
+     {
+      "node": "MB_OPTIONS",
+      "type": "button",
+      "label": "Настройки",
+      "index": -1
+     },
+     {
+      "node": "MB_RESUME",
+      "type": "button",
+      "label": "Продолжить",
+      "index": -1,
+      "context": {
+       "resumeOnCancel": "1"
+      }
+     },
+     {
+      "node": "MB_SAVE",
+      "type": "button",
+      "label": "Сохранить",
+      "index": -1
+     },
+     {
+      "node": "MB_LOAD",
+      "type": "button",
+      "label": "Загрузить",
+      "index": -1
+     },
+     {
+      "node": "MB_EXITGAME",
+      "type": "button",
+      "label": "Выйти из игры",
+      "index": -1
+     },
+     {
+      "node": "MB_UPDATES",
+      "type": "button",
+      "label": "Дополнения",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "VERSION_TEXT",
+      "type": "text",
+      "label": "ver. 0.0",
+      "value": "1",
+      "index": -1
+     },
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "QuickSave.quick",
+      "index": 0,
+      "context": {
+       "profile": "Герой"
+      }
+     }
+    ]
+   },
+   "events": [
+    [
+     "quick-load",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "confirm": null,
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
+   },
+   "modals": [],
+   "calls": [
+    "back ",
+    "quick load"
+   ],
+   "leaves": {
+    "PlayerProfile.QuickSaveIndex": "0"
+   }
   }
  ]
 }

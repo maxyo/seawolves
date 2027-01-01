@@ -3,7 +3,7 @@
 // quick save's plate (quick_save) and the death screen: the engine's model of the game's death picture (game_over: KIND,
 // END) or the game's death window, whose binding names its text, picture and buttons (data.text, data.picture,
 // data.buttons.<id>: node; lineages/*/menu_windows.c). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD),
-// ANDROID_RECORDS (every record: the game's quick load is offered when its record, records.c, is one) and MB_RESUME's
+// ANDROID_RECORDS (every record, the newest first: the quick saves among them, records.c) and MB_RESUME's
 // context resumeOnCancel. Implements contracts/menu.c.
 
 void TouchLegMenu_Button(aref model, string node, aref buttons, string id)
@@ -25,15 +25,18 @@ string TouchLegMenu_Exit(aref model)
 	return "";
 }
 
-// The engine lists every record (ANDROID_RECORDS): is the one of identity `key` among them.
-bool TouchLegMenu_Listed(aref model, string key)
+// The number of the profile's newest quick save among every record the engine lists (ANDROID_RECORDS), -1 for none.
+int TouchLegMenu_QuickNumber(aref model)
 {
-	if (key == "") return false;
+	if (!CheckAttribute(&PlayerProfile, "name")) return -1;
 	for (int k = 0; k < TouchLib_Count(model, "ANDROID_RECORDS.rows"); k++)
 	{
-		if (TouchLegLib_RecordKey(TouchLib_Item(model, "ANDROID_RECORDS.rows", k)) == key) return true;
+		aref row = TouchLib_Item(model, "ANDROID_RECORDS.rows", k);
+		if (TouchLegLib_RecordKey(row) != PlayerProfile.name + "/" + row.label) continue;
+		int number = TouchAdpRecords_QuickNumber(row.label);
+		if (number >= 0) return number;
 	}
-	return false;
+	return -1;
 }
 
 void TouchAdpMenu_Pause(aref ui, aref out)
@@ -73,7 +76,7 @@ void TouchAdpMenu_Pause(aref ui, aref out)
 	if (way != "") TouchLegMenu_Button(model, way, buttons, "exit");
 	TouchLegMenu_Button(model, "MB_UPDATES", buttons, "updates");
 	out.home = way == "MB_EXITMENU";
-	out.quickLoad = TouchLegMenu_Listed(model, TouchAdpRecords_Quick());
+	out.quickLoad = TouchLegMenu_QuickNumber(model) >= 0;
 	object set;
 	if (!TouchLegLib_Question(model, &set)) return;
 	makearef(at, out.confirm);
@@ -92,6 +95,12 @@ void TouchAdpMenu_Press(aref ui, string id)
 void TouchAdpMenu_Resume(aref ui)
 {
 	UiBack("");
+}
+
+void TouchAdpMenu_Quick(aref ui)
+{
+	int number = TouchLegMenu_QuickNumber(TouchLegLib_Model(ui));
+	if (number >= 0) PlayerProfile.QuickSaveIndex = number;
 }
 
 void TouchAdpMenu_Answer(aref ui, bool yes)

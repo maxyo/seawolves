@@ -1026,7 +1026,7 @@
       ]
     },
     {
-      "file": "interface/touch/lineages/legacy/menu.c",
+      "file": "interface/touch/lineages/legacy/menu.c", "uses": ["adapter:records"], "requires": ["var:PlayerProfile"],
       "provides": ["adapter:menu"],
       "binds": [
         {

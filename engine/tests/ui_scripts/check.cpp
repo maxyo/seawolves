@@ -1265,6 +1265,17 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
             port.Event(screen, event[0], event[1], event[2], calls);
         }
         CHECK(calls.calls == recorded.at("calls").get<std::vector<std::string>>());
+        // "leaves": {"Global.attribute": text}: what the game's own scripts find there once the events have run.
+        const Json leaves = recorded.value("leaves", Json::object());
+        for (const auto &[name, value] : leaves.items())
+        {
+            const size_t dot = name.find('.');
+            auto *variable = static_cast<VDATA *>(core.GetScriptVariable(name.substr(0, dot).c_str()));
+            REQUIRE(variable != nullptr);
+            const ATTRIBUTES *at = variable->GetAClass()->FindAClass(variable->GetAClass(), name.c_str() + dot + 1);
+            REQUIRE(at != nullptr);
+            CHECK(std::string(at->GetThisAttr()) == value.get<std::string>());
+        }
         // "after": the view a build of the same model gives once the events have run (a window a tap opened).
         if (recorded.contains("after"))
         {
