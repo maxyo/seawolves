@@ -908,12 +908,9 @@ TEST_CASE("Caribbean Legend's night on land is brighter by the engine's changes,
     for (const std::string &error : report.errors)
         UNSCOPED_INFO(error);
     REQUIRE(report.ok());
-    if (!adjusted)
-    {
-        // no exit: the other case of "[corpus]" counts
-        std::puts("NOT_RUN: the night's changes are made for another build than the game in STORM_GAME_DIR");
-        return;
-    }
+    // A new build of the game plays with its dark night until its file is compared with the changes and listed there.
+    INFO("the night's changes do not name this build's time_of_day.json (game_file_sha256)");
+    REQUIRE(adjusted);
     const scene_data::TimeOfDay before = scene_data::ParseTimeOfDay(game, report);
     const scene_data::TimeOfDay after = scene_data::ParseTimeOfDay(*adjusted, report);
     REQUIRE(report.ok());
