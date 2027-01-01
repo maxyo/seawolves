@@ -295,6 +295,9 @@ class DATA final : public VDATA
     bool Modul(DATA *pV) override;
     bool Neg() override;
     bool CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op);
+    // Whether two objects, references or attribute references name the same object or attribute (README "Comparing
+    // objects"); nullopt: one of them names a number, a text, a function or an array.
+    static std::optional<bool> SameObject(DATA &left, DATA &right);
 
     bool BoolConvert();
     bool RefConvert();

@@ -842,17 +842,46 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
     };
     // The right operand of a binary operation. One the joined instruction names, or left on the stack for it, is read
     // where a push puts it: through AX, as the row did, unless a copy of it reports nothing.
-    const auto rightOperand = [&](const Instruction &at) -> DATA * {
+    const auto rightOperand = [&](const Instruction &at, const auto &push) -> DATA * {
         if (at.operand2 == AX)
             return &rAX;
         if (at.operand2 != STACK_POP)
-            write(SStack.Push(), at, at.operand2, at.value2);
+            push(SStack.Push(), at, at.operand2, at.value2);
         DATA *const popped = SStack.Pop();
         if (popped->Plain().type != UNKNOWN)
             return popped;
         rAX.ClearType();
         rAX.Copy(popped);
         return &rAX;
+    };
+    // Only Caribbean Legend's scripts compare objects; the older games' run with the refusal they were written against.
+    const bool comparesObjects = storm::script::Numbers::wide();
+    // A comparison's operand: a copy of an object would not be the object it is compared with.
+    const auto writeCompared = [&](DATA *top, const Instruction &at, uint8_t kind, uint32_t value) {
+        DATA *const variable =
+            comparesObjects && (kind == VARIABLE || kind == LOCAL_VARIABLE) ? operandInPlace(kind, value) : nullptr;
+        if (variable && variable->GetType() == VAR_OBJECT && !variable->IsArray())
+        {
+            top->SetType(VAR_REFERENCE);
+            top->SetReference(variable);
+            return;
+        }
+        write(top, at, kind, value);
+    };
+    const auto compare = [&](DATA &left, DATA *right, S_TOKEN_TYPE comparison) {
+        if (comparesObjects && (comparison == OP_BOOL_EQUAL || comparison == OP_NOT_EQUAL))
+            if (const std::optional<bool> same = right ? DATA::SameObject(left, *right) : std::nullopt)
+            {
+                // an expression pushed the object itself, not a reference: the stack holds a copy, which is no other
+                // object
+                if (left.GetType() == VAR_OBJECT || right->GetType() == VAR_OBJECT)
+                    SetError("an object's copy is compared: compare a ref to the object");
+                left.ClearType();
+                left.Set(static_cast<int32_t>(*same == (comparison == OP_BOOL_EQUAL)));
+                return;
+            }
+        left.RefConvert();
+        left.CompareAndSetResult(right, comparison);
     };
     // The number or text a joined instruction's operand is, read where it lies.
     const auto plain = [&](const Instruction &at, uint8_t kind, uint32_t value) {
@@ -1456,10 +1485,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                 }
             }
             DATA *const top = SStack.Push();
-            write(top, at, at.operand, at.value);
-            DATA *const right = rightOperand(at);
-            top->RefConvert();
-            top->CompareAndSetResult(right, static_cast<S_TOKEN_TYPE>(comparison));
+            writeCompared(top, at, at.operand, at.value);
+            compare(*top, rightOperand(at, writeCompared), static_cast<S_TOKEN_TYPE>(comparison));
             if (!keep)
                 SStack.Pop();
             ExpressionResult.ClearType(); // the jump tests it
@@ -1520,7 +1547,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
         case OP_BIT_AND:
         case OP_SHL:
         case OP_SHR: {
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, write);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;
@@ -2098,7 +2125,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                     return true;
                 }))
                 break;
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, write);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;
@@ -2121,12 +2148,11 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                     return true;
                 }))
                 break;
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, writeCompared);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;
-            pV->RefConvert();
-            pV->CompareAndSetResult(pVV, static_cast<S_TOKEN_TYPE>(at.code));
+            compare(*pV, pVV, static_cast<S_TOKEN_TYPE>(at.code));
             break;
         case OP_PLUS:
         case OP_MINUS:
@@ -2136,7 +2162,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
                     return storm::script::Calculate(ArithmeticOf(at.code), left, right, result);
                 }))
                 break;
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, write);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;
@@ -2145,7 +2171,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             pV->Arithmetic(ArithmeticOf(at.code), pVV, false);
             break;
         case OP_MODUL:
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, write);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;
@@ -2153,7 +2179,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, uint32_
             pV->Modul(pVV);
             break;
         case OP_POWER:
-            pVV = rightOperand(at);
+            pVV = rightOperand(at, write);
             pV = operand(at.operand, at.value);
             if (!pV)
                 return false;

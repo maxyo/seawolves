@@ -94,6 +94,17 @@ attribute reference, pointer, other) pick a rule from the model's table in `scri
   converted the referenced variable itself to text (`count + 1` then gave "71"); no script of To Each His Own 1.7.3
   does it (static scan of its 930 scripts).
 
+## Comparing objects
+
+- Wide, as Caribbean Legend: `==` and `!=` between objects, `ref`s to objects and `aref`s ask whether both name the same
+  object or attribute (`DATA::SameObject`), whatever they contain; two empty references are equal. An object itself is
+  compared on the right, and on the left where the comparison is the condition of a jump; an expression copies it
+  elsewhere, and comparing the copy is an error.
+- Narrow: such a comparison is false both for `==` and for `!=`, and as a whole condition an error for objects. To Each
+  His Own has one (an actor with a musket, LAi_actor.c) and runs as it did.
+- Both models: `a.x == b.x` compares the texts or held values the attributes have. An `aref` beside a text or a number
+  (`leaf == "x"`) is false in both; Caribbean Legend's engine would compare the attribute's text.
+
 ## Arrays
 
 An array's elements live in a `std::deque` behind a pointer (`DATA::ArrayPTR`, `ArrayElements`): growing it (`+=`, `SetArraySize`, `@a = n`) never

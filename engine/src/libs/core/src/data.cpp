@@ -2213,6 +2213,34 @@ DATA *DATA::GetReferencedVar()
     return nullptr;
 }
 
+std::optional<bool> DATA::SameObject(DATA &left, DATA &right)
+{
+    struct Named
+    {
+        bool object = false;
+        const ATTRIBUTES *attributes = nullptr; // null: an empty reference
+    };
+    const auto named = [](DATA &operand) {
+        DATA *const value = operand.Data_type == VAR_REFERENCE && !operand.bArray
+                                ? (operand.pReference ? operand.pReference->GetVarPointer() : nullptr)
+                                : &operand;
+        if (value == nullptr)
+            return Named{true};
+        if (value->bArray)
+            return Named{};
+        if (value->Data_type == VAR_OBJECT)
+            return Named{true, value->GetAClass()};
+        if (value->Data_type == VAR_AREFERENCE)
+            return Named{true, value->AttributesClass ? value->AReferenceTarget() : nullptr};
+        return Named{};
+    };
+    const Named first = named(left);
+    const Named second = named(right);
+    if (!first.object || !second.object)
+        return std::nullopt;
+    return first.attributes == second.attributes;
+}
+
 bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
 {
     if (Data_type == VAR_REFERENCE)
