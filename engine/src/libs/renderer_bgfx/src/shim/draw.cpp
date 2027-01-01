@@ -1363,7 +1363,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     // copies of later draws in its pair of views, laid ahead, would hide some of that. The first draw after it that
     // has a copy starts a new pair; a run of such draws (a fleet's sails, ropes and flags) shares one.
     const bool see_through = prepass_see_through(call, layout, element_count, fx_draw.state);
-    if (pair_see_through && prepass_copied(call, layout, program, fx_draw.state))
+    if (pair_see_through && prepass_copied(call, layout, program, fx_draw))
         view_dirty = true;
     const uint16_t view_id = ensure_view();
     if (!bind_geometry(call, layout, element_count))
@@ -1385,9 +1385,11 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     else if (fx_draw.ground)
         fx_lighting.submit_ground(fx_draw);
 
-    const DrawStateBits state = set_draw_state(layout, fan ? D3DPT_TRIANGLELIST : call.type, fx_draw.state);
+    DrawStateBits state = set_draw_state(layout, fan ? D3DPT_TRIANGLELIST : call.type, fx_draw.state);
     bool split_after = false;
-    const bgfx::ProgramHandle prepass = prepass_program(call, layout, element_count, program, state, split_after);
+    const bgfx::ProgramHandle prepass = prepass_program(call, layout, fx_draw, program, state, split_after);
+    if (state.cut)
+        bgfx::setState((state.bits & ~BGFX_STATE_WRITE_Z) | (state.may_wait ? kPipelineMayWait : 0));
     const bgfx::ProgramHandle velocity = velocity_program(call, layout, program, state.bits);
     const auto start = std::chrono::steady_clock::now();
     const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after, velocity,
@@ -2086,6 +2088,8 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     const bool copies = backdrop || pre || moved || glows;
     bgfx::submit(view_id, handle, 0,
                  copies || scene_copies.mirror || scene_copies.underlay ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    if (state.cut && (scene_copies.mirror || scene_copies.underlay)) // the copies have no depth laid before them
+        bgfx::setState(state.bits | (state.may_wait ? kPipelineMayWait : 0));
     if (scene_copies.mirror)
     {
         submit_scene_copy(effects_host.scene_mirror().copy(), handle, copies || scene_copies.underlay);
@@ -2130,20 +2134,33 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     return true;
 }
 
-bool Device::prepass_eligible(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t bits,
-                              bool stencil) const
+uint32_t Device::prepass_partner(const DrawCall &call, const LayoutInfo &layout, const effects::FfDraw &fx_draw,
+                                 const DrawProgram &program, uint64_t bits, bool stencil,
+                                 std::optional<std::array<float, 12>> *cut) const
 {
-    return !layout.rhw && s.proj.m[2][3] != 0.0f && !program.vs_port && program.opaque &&
-           (call.type == D3DPT_TRIANGLELIST || call.type == D3DPT_TRIANGLESTRIP || call.type == D3DPT_TRIANGLEFAN) &&
-           (bits & BGFX_STATE_WRITE_MASK) == BGFX_STATE_WRITE_MASK &&
-           (bits & BGFX_STATE_DEPTH_TEST_MASK) == BGFX_STATE_DEPTH_TEST_LEQUAL &&
-           !(bits & (BGFX_STATE_BLEND_MASK | BGFX_STATE_BLEND_ALPHA_TO_COVERAGE)) && !stencil &&
-           s.rs[D3DRS_DEPTHBIAS] == 0 && s.rs[D3DRS_SLOPESCALEDEPTHBIAS] == 0 &&
-           !(program.ps_port && s.ps->port->slope_bias) && depth_only_partner(program.vs_id) != UINT32_MAX;
+    if (layout.rhw || s.proj.m[2][3] == 0.0f || program.vs_port ||
+        (call.type != D3DPT_TRIANGLELIST && call.type != D3DPT_TRIANGLESTRIP && call.type != D3DPT_TRIANGLEFAN) ||
+        (bits & BGFX_STATE_WRITE_MASK) != BGFX_STATE_WRITE_MASK ||
+        (bits & BGFX_STATE_DEPTH_TEST_MASK) != BGFX_STATE_DEPTH_TEST_LEQUAL || (bits & BGFX_STATE_BLEND_MASK) ||
+        stencil || s.rs[D3DRS_DEPTHBIAS] != 0 || s.rs[D3DRS_SLOPESCALEDEPTHBIAS] != 0 ||
+        (program.ps_port && s.ps->port->slope_bias))
+        return UINT32_MAX;
+    if (program.opaque)
+        return bits & BGFX_STATE_BLEND_ALPHA_TO_COVERAGE ? UINT32_MAX : depth_only_partner(program.vs_id);
+    // Cut by its alpha alone, by the coverage or the one test its copy knows.
+    std::optional<std::array<float, 12>> values = fx_draw.cut();
+    if (!instances || !values || !draw_alpha_test || (s.rs[D3DRS_CLIPPLANEENABLE] & 1) || lod_fade_[2] >= 0.5f ||
+        (!(bits & BGFX_STATE_BLEND_ALPHA_TO_COVERAGE) && s.rs[D3DRS_ALPHAFUNC] != D3DCMP_GREATEREQUAL))
+        return UINT32_MAX;
+    (*values)[3] = static_cast<float>(s.rs[D3DRS_ALPHAREF] & 255) / 255.0f;
+    if (cut)
+        *cut = values;
+    return depth_cut_partner(program.vs_id);
 }
 
-bgfx::ProgramHandle Device::prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
-                                            const DrawProgram &program, const DrawStateBits &state, bool &split_after)
+bgfx::ProgramHandle Device::prepass_program(const DrawCall &call, const LayoutInfo &layout,
+                                            const effects::FfDraw &fx_draw, const DrawProgram &program,
+                                            DrawStateBits &state, bool &split_after)
 {
     if (!effects::Host::instance().renderer_state().depth_prepass ||
         lane_of(*view_color) != ViewSchedule::Lane::Scene || !view_depth)
@@ -2154,9 +2171,17 @@ bgfx::ProgramHandle Device::prepass_program(const DrawCall &call, const LayoutIn
     split_after =
         state.stencil || (test != 0 && test != BGFX_STATE_DEPTH_TEST_LESS && test != BGFX_STATE_DEPTH_TEST_LEQUAL &&
                           test != BGFX_STATE_DEPTH_TEST_ALWAYS && test != BGFX_STATE_DEPTH_TEST_NEVER);
-    if (!prepass_eligible(call, layout, program, bits, state.stencil))
+    const uint32_t partner = prepass_partner(call, layout, fx_draw, program, bits, state.stencil, &state.cut);
+    if (partner == UINT32_MAX)
         return BGFX_INVALID_HANDLE;
-    return this->program(program.vs_id, depth_only_partner(program.vs_id));
+    const bgfx::ProgramHandle copy = this->program(program.vs_id, partner);
+    // The colour draw leaves the depth to its copy only where the copy is sure to be drawn.
+    if (state.cut && (!bgfx::isValid(copy) || (prepass_view == UINT16_MAX && !open_prepass_view())))
+    {
+        state.cut.reset();
+        return BGFX_INVALID_HANDLE;
+    }
+    return copy;
 }
 
 bool Device::prepass_scene_bits(const DrawCall &call, uint64_t fx_state, uint64_t &bits, bool &stencil)
@@ -2171,11 +2196,12 @@ bool Device::prepass_scene_bits(const DrawCall &call, uint64_t fx_state, uint64_
 }
 
 bool Device::prepass_copied(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
-                            uint64_t fx_state)
+                            const effects::FfDraw &fx_draw)
 {
     uint64_t bits = 0;
     bool stencil = false;
-    return prepass_scene_bits(call, fx_state, bits, stencil) && prepass_eligible(call, layout, program, bits, stencil);
+    return prepass_scene_bits(call, fx_draw.state, bits, stencil) &&
+           prepass_partner(call, layout, fx_draw, program, bits, stencil) != UINT32_MAX;
 }
 
 bool Device::prepass_see_through(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
@@ -2226,10 +2252,20 @@ uint32_t depth_only_partner(uint32_t vs_id)
     return UINT32_MAX;
 }
 
+uint32_t depth_cut_partner(uint32_t vs_id)
+{
+    static const uint32_t impostor = shader_id_by_name("vs_ff_lit_impostor"),
+                          mesh = shader_id_by_name("vs_ff_lit_foliage"), cut = shader_id_by_name("fs_ff_depth_cut");
+    return vs_id == impostor || vs_id == mesh ? cut : UINT32_MAX;
+}
+
 bool Device::prepare_prepass_programs(int &budget)
 {
     for (const auto &[vs, fs] : depth_only_pairs())
         if (!prepare_program(vs, fs, budget))
+            return false;
+    for (const char *vs : {"vs_ff_lit_impostor", "vs_ff_lit_foliage"})
+        if (const uint32_t id = shader_id_by_name(vs); !prepare_program(id, depth_cut_partner(id), budget))
             return false;
     return true;
 }
@@ -2248,8 +2284,10 @@ void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &sta
     // The colour copy's bindings, geometry and transform; its uniforms stay with it, so this view, run before the
     // colour copy's, never changes a value a draw there relies on.
     bgfx::discard(BGFX_DISCARD_STATE);
+    // A copy that lays the depth its colour draw does not write waits for no pipeline: without it that draw would stand
+    // in the picture with no depth. It is one small program.
     bgfx::setState((state.bits & ~(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A)) | kPipelinePaired |
-                   (state.may_wait ? kPipelineMayWait : 0));
+                   (state.may_wait && !state.cut ? kPipelineMayWait : 0));
     if (state.scissor)
         bgfx::setScissor((*state.scissor)[0], (*state.scissor)[1], (*state.scissor)[2], (*state.scissor)[3]);
     const Uniform &proj = uniforms[U_PROJ], &vs = uniforms[U_VS];
@@ -2262,6 +2300,15 @@ void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &sta
     {
         bgfx::setUniform(vs.handle, vs.last.data(), static_cast<uint16_t>(vs.last.size() / 4));
         prepass_vs = vs.last;
+    }
+    if (state.cut)
+    {
+        // What its alpha comes from besides: the instances, the texture coordinates, the material's own alpha.
+        set_instance_uniforms();
+        for (const auto &[id, per] : {std::pair{U_TEXCFG, 4u}, std::pair{U_TEXMTX, 16u}, std::pair{U_MATERIAL, 4u}})
+            bgfx::setUniform(uniforms[id].handle, uniforms[id].last.data(),
+                             static_cast<uint16_t>(uniforms[id].last.size() / per));
+        bgfx::setUniform(uniforms[U_CUT].handle, state.cut->data(), 3);
     }
     // The wind moves a plant's or a tent's vertices: without it the copy's depth hides the moved colour copy.
     if (sway)

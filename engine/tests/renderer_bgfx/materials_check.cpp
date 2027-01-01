@@ -17,7 +17,8 @@
 //   check writes (nothing of a game); a puddle mesh lies over its ground only where its bed passes the wetness's
 //   threshold: nothing of it when dry, its deeper bed under water first; the wind bends a plant's vertices its colour
 //   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
-//   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
+//   per record, every record where it says; cut by its alpha it gets a depth pre-pass copy and the picture stays the
+//   same texel for texel; a vertex occlusion darkens the ambient by the second texture coordinates'
 //   u; a two-sided material lights a back face as its front; the material's own occlusion shades its direct light
 //   down to a tenth; the albedo is decoded with the sRGB curve; the shore's wetness history (effects::ShoreWetness)
 //   wets each height the water reaches and dries at the game's times; a tree's look
@@ -46,6 +47,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -58,6 +60,11 @@
 
 using namespace storm;
 using shim::Device;
+
+namespace bgfx
+{
+uint32_t getVkPipelinesPending(); // patches/bgfx-vulkan-pipeline-cache.patch
+} // namespace bgfx
 
 namespace
 {
@@ -197,7 +204,10 @@ class Harness
     uint32_t color = 0xFFFFFFFF; // the vertices'
     const render::EffectsSway *sway = nullptr;
     const render::EffectsInstances *instances = nullptr;
-    float wind = 0.0f; // the environment's wind speed, blowing along the picture's x
+    bool cut = false;            // seen in perspective, with the depth test, cut by the texture's alpha from 0.5 up
+    bool read = true;            // the picture is read back (the read-back takes the frame's draws for itself)
+    std::vector<uint32_t> shown; // the last picture, B, G, R, A a texel
+    float wind = 0.0f;           // the environment's wind speed, blowing along the picture's x
     // The quad's corners as a painted ground's vertices, from the corner's 0..1 over it (none: a plain quad).
     std::function<void(glm::vec2, render::PaintedVertex &)> paint;
     std::optional<std::array<float, 2>> uv1; // the second texture coordinates of every vertex, instead of 0..1
@@ -252,10 +262,21 @@ class Harness
         projection.m[0][0] = projection.m[1][1] = 0.5f;
         projection.m[2][2] = 0.1f;
         projection.m[3][3] = 1.0f;
+        if (cut)
+        {
+            projection.m[0][0] = projection.m[1][1] = 2.5f; // the quad fills the picture still
+            projection.m[2][2] = 100.0f / 99.0f;
+            projection.m[2][3] = 1.0f;
+            projection.m[3][2] = -100.0f / 99.0f;
+            projection.m[3][3] = 0.0f;
+        }
         device_->SetTransform(D3DTS_WORLD, &identity);
         device_->SetTransform(D3DTS_VIEW, &identity);
         device_->SetTransform(D3DTS_PROJECTION, &projection);
-        device_->SetRenderState(D3DRS_ZENABLE, FALSE);
+        device_->SetRenderState(D3DRS_ZENABLE, cut);
+        device_->SetRenderState(D3DRS_ALPHATESTENABLE, cut);
+        device_->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+        device_->SetRenderState(D3DRS_ALPHAREF, 0x80);
         device_->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
         device_->SetRenderState(D3DRS_ALPHABLENDENABLE, blended);
         device_->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -319,7 +340,14 @@ class Harness
         render::SetEffectsSway(nullptr);
         render::SetEffectsGameRelief(nullptr);
         render::SetEffectsTechnique(nullptr);
+        if (cut)
+            render::EffectsSceneComplete();
         check(device_->EndScene(), "EndScene");
+        if (!read)
+        {
+            check(device_->Present(), "Present");
+            return {};
+        }
         check(device_->GetRenderTargetData(back_, readback_), "GetRenderTargetData");
         D3DLOCKED_RECT locked;
         check(readback_->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
@@ -333,6 +361,9 @@ class Harness
                 mean.g += p[1];
                 mean.b += p[0];
             }
+        shown.resize(size_t{kSize} * kSize);
+        for (uint32_t y = 0; y < kSize; ++y)
+            std::memcpy(&shown[size_t{y} * kSize], static_cast<uint8_t *>(locked.pBits) + y * locked.Pitch, kSize * 4);
         readback_->UnlockRect();
         check(device_->Present(), "Present");
         mean.r /= n;
@@ -1236,6 +1267,69 @@ TEST_CASE("an instanced draw places the quad once per record, every record where
     CHECK(across > 5.0f);
     h.instances = nullptr;
     h.columns = {kSize / 4, 3 * kSize / 4};
+}
+
+TEST_CASE("the depth pre-pass lays an instanced draw cut by its alpha and leaves the picture as it is")
+{
+    Harness &h = harness();
+    h.Settle(2); // the post passes, which the draws are counted with
+    // Two records, the far one first: the near one's holes show it and, through its own, the clear colour.
+    const std::shared_ptr<render::InstanceBuffer> buffer = render::MakeInstanceBuffer(3);
+    render::UpdateInstanceBuffer(*buffer, std::vector<glm::vec4>{{1.f, 0.f, 0.f, 0.3f},
+                                                                 {0.f, 1.f, 0.f, 0.2f},
+                                                                 {0.f, 0.f, 1.f, 2.f},
+                                                                 {1.f, 0.f, 0.f, 0.f},
+                                                                 {0.f, 1.f, 0.f, 0.f},
+                                                                 {0.f, 0.f, 1.f, 0.f}});
+    render::EffectsInstances instances{.kind = render::EffectsInstances::Kind::Mesh,
+                                       .buffer = buffer.get(),
+                                       .count = 2,
+                                       .center = {0.f, 0.f, 6.f},
+                                       .radius = 4.f};
+    instances.band = {
+        .near_heights = 0.f, .far_heights = 100.f, .near_cap = 100.f, .far_cap = 100.f, .height = 1.f, .share = 0.1f};
+    shim::Texture2D *const plain = h.albedo;
+    h.albedo =
+        h.Texture([](uint32_t x, uint32_t y) { return (x + y) % 2 ? 0x00404040u : 0xFF40C080u + x * 0x300000u; });
+    h.instances = &instances;
+    h.cut = true;
+    const render::EffectsSurfaceMaterial matte{};
+    for (const int msaa : {4, 1})
+    {
+        std::vector<uint32_t> pictures[2];
+        uint32_t draws[2] = {};
+        for (const int prepass : {0, 1})
+        {
+            render::ConfigureEffects(2, {{"fx_msaa", msaa}, {"fx_dither", 0}, {"fx_depth_prepass", prepass}});
+            // A scene draw waits for its pipeline, and a frame read back has passes, so pipelines, of its own.
+            for (h.read = false;; h.read = true)
+            {
+                // The fewest of the last frames: one that makes something for later frames has draws of its own.
+                uint32_t fewest = UINT32_MAX;
+                for (int frame = 0; frame < 40 || render::CurrentEffects().pending || bgfx::getVkPipelinesPending() > 0;
+                     ++frame)
+                {
+                    h.Render(&matte);
+                    SDL_Delay(5);
+                    fewest = frame < 30 ? UINT32_MAX : std::min(fewest, uint32_t(bgfx::getStats()->numDraw));
+                }
+                if (h.read)
+                    break;
+                draws[prepass] = fewest;
+            }
+            pictures[prepass] = h.shown;
+        }
+        INFO("fx_msaa " << msaa << ": " << draws[0] << " draws without the pre-pass, " << draws[1] << " with it");
+        CHECK(draws[1] == draws[0] + 1);
+        CHECK(pictures[1] == pictures[0]);
+        // Something of all three is there: the near quad, the far one in its holes, the clear colour in both's.
+        std::sort(pictures[0].begin(), pictures[0].end());
+        CHECK(std::unique(pictures[0].begin(), pictures[0].end()) - pictures[0].begin() > 3);
+    }
+    h.cut = false;
+    h.instances = nullptr;
+    h.albedo = plain;
+    h.Settle(2);
 }
 
 TEST_CASE("a vertex occlusion darkens the ambient by the second texture coordinates' u")

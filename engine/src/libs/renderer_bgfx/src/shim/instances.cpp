@@ -135,6 +135,16 @@ bool Device::bind_instances(uint32_t primitive_count)
         skip_draw("instanced draw without instances");
         return false;
     }
+    set_instance_uniforms();
+    bgfx::setInstanceDataBuffer(handle, instances->first, instances->count);
+    ++perf().instanced_draws;
+    perf().instanced_triangles += uint64_t{primitive_count} * instances->count;
+    perf().instances += instances->count;
+    return true;
+}
+
+void Device::set_instance_uniforms()
+{
     if (instances->kind == render::EffectsInstances::Kind::Impostor)
     {
         if (!bgfx::isValid(u_impostor))
@@ -151,11 +161,6 @@ bool Device::bind_instances(uint32_t primitive_count)
     const glm::vec4 band_values[2] = {{band.near_heights, band.far_heights, band.near_cap, band.far_cap},
                                       {band.height, band.share, 0.f, 0.f}};
     bgfx::setUniform(u_band, band_values, 2);
-    bgfx::setInstanceDataBuffer(handle, instances->first, instances->count);
-    ++perf().instanced_draws;
-    perf().instanced_triangles += uint64_t{primitive_count} * instances->count;
-    perf().instances += instances->count;
-    return true;
 }
 
 } // namespace storm::shim

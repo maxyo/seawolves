@@ -207,6 +207,9 @@ struct FfDraw
         aggregate.reset();
         aggregate_lamps = {};
     }
+    // What its depth pre-pass copy needs to cut the samples this draw's alpha cuts (fs_ff_depth_cut.sc u_fxCut, without
+    // the test's reference); none: an alpha that copy does not know (no instanced material, or a second map's).
+    std::optional<std::array<float, 12>> cut() const;
     bool parallax_variant = false; // the FX_LIGHT_PARALLAX variant: u_fxParallax is set
     // The parallax variant also carries cavity-only draws. Count UV displacement only when it is enabled.
     bool has_parallax() const

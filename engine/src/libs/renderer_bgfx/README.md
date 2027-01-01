@@ -791,10 +791,15 @@ first copy, and that takes the view's clear. The copy has the colour draw's vert
 writes nothing (`fs_ff_depth*`, one per vertex output set), its state without the colour writes; the colour draw keeps
 its own (less-or-equal, depth write) and passes only where its depth is the nearest one.
 
+An instanced draw of a game's material cut by its alpha (the foliage and its far pictures, several layers deep over a
+wooded shore) gets a copy too, with `fs_ff_depth_cut`: the material's alpha alone, to the same coverage or test. A
+program that can discard tests its depth after it has run wherever it writes depth, so the colour draw leaves the depth
+to its copy (`DrawStateBits::cut`) and only tests it: the whole material then runs for the nearest leaf alone.
+
 - Copied: perspective draws into the scene before its boundary, with an opaque twin (nothing discards: no alpha test
-  that can fail, no clip plane), no blending, all colour channels, depth test less-or-equal with depth write, no
-  stencil, no depth or slope bias, no vertex shader port, a vertex shader with a depth-only partner (not the skinned
-  ones), triangles. Every other draw draws as without the pre-pass against a depth that already holds the nearest
+  that can fail, no clip plane) or cut as above, no blending, all colour channels, depth test less-or-equal with depth
+  write, no stencil, no depth or slope bias, no vertex shader port, a vertex shader with a depth-only partner (not the
+  skinned ones), triangles. Every other draw draws as without the pre-pass against a depth that already holds the nearest
   copied surface. That gives the same picture when nearer-or-equal wins and the draw either replaces the colour or
   writes no depth. A draw with a stencil or another depth test would see the later depth: the draws after it go to a
   new pair of views. A draw that writes depth without replacing the colour (blended, channels masked; source-alpha
@@ -805,9 +810,11 @@ its own (less-or-equal, depth write) and passes only where its depth is the near
 - Equal depth: the two programs share their vertex shader, whose position is decorated Invariant
   (`patches/bgfx-shaderc-invariant-position.patch`).
 - Uniforms: the copy carries only the transform and `u_ffProj` / `u_ffVs`, all its position reads, sent by the twin's
-  own draws; the colour draw's uniforms stay with it, so the twin never changes a value the view's draws rely on.
+  own draws, a cut one also what its alpha comes from (the instances, the texture coordinates, the material's alpha);
+  the colour draw's uniforms stay with it, so the twin never changes a value the view's draws rely on.
 - Vulkan: a copy carries `STORM_STATE_PIPELINE_PAIRED` and is left out while the pipeline of its colour draw is being
-  created (`patches/bgfx-vulkan-pipeline-cache.patch`): a copy alone would lay depth where no colour follows.
+  created (`patches/bgfx-vulkan-pipeline-cache.patch`): a copy alone would lay depth where no colour follows. A cut
+  draw's own copy waits for no pipeline: its colour draw alone would lay no depth.
 - Cost: the opaque geometry is drawn twice (vertex work, a second submission per draw) for the fragments it saves.
   The `render passes:` line counts the copies as depth-only draws.
 

@@ -2368,6 +2368,15 @@ void Lighting::set_visibility(const Visibility::Bound *volume, bool room_awaited
     visibility_ = volume;
 }
 
+std::optional<std::array<float, 12>> FfDraw::cut() const
+{
+    const auto &u = pbr_uniform;
+    if (!active || !pbr || u[8] < 0.5f || u[3] > 0.5f)
+        return std::nullopt;
+    return std::array<float, 12>{coverage[0], coverage[1], coverage[2], 0.0f,  u[20],
+                                 u[21],       u[22],       u[23],       u[11], u[2] > 1.5f ? 0.0f : 1.0f};
+}
+
 void Lighting::bind_sway(const std::array<std::array<float, 4>, 4> &sway)
 {
     if (!bgfx::isValid(u_sway_))

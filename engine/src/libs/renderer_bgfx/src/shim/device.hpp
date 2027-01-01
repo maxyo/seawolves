@@ -588,7 +588,10 @@ struct Device final : Object
         uint32_t fstencil = 0;
         uint32_t factor = 0;
         bool opaque_coverage = false;
-        bool may_wait = false;                          // STORM_STATE_PIPELINE_MAY_WAIT was set with the state
+        bool may_wait = false; // STORM_STATE_PIPELINE_MAY_WAIT was set with the state
+        // The draw's depth pre-pass copy lays its depth, cut by its alpha: the colour draw, which can discard, only
+        // tests it, so the test runs before its shader. What the copy needs for it (FfDraw::cut, the reference set).
+        std::optional<std::array<float, 12>> cut;
         std::optional<std::array<uint16_t, 4>> scissor; // x, y, width, height as set
     };
     void begin_draw(const LayoutInfo &layout);
@@ -628,15 +631,18 @@ struct Device final : Object
     fx::RowMatrix draw_fix_jittered{}, draw_fix{};
     // The depth pre-pass (README, "Depth pre-pass"): the program of the draw's depth-only copy, invalid when the draw
     // has none, and its submission after the colour copy's.
-    bgfx::ProgramHandle prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
-                                        const DrawProgram &program, const DrawStateBits &state, bool &split_after);
-    // Whether a draw of these state bits (the device's, with `stencil`) gets a depth-only copy.
-    bool prepass_eligible(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t bits,
-                          bool stencil) const;
+    bgfx::ProgramHandle prepass_program(const DrawCall &call, const LayoutInfo &layout, const effects::FfDraw &fx_draw,
+                                        const DrawProgram &program, DrawStateBits &state, bool &split_after);
+    // The fragment shader of the depth-only copy of a draw of these state bits (the device's, with `stencil`),
+    // UINT32_MAX: it gets none. `cut`: DrawStateBits::cut.
+    uint32_t prepass_partner(const DrawCall &call, const LayoutInfo &layout, const effects::FfDraw &fx_draw,
+                             const DrawProgram &program, uint64_t bits, bool stencil,
+                             std::optional<std::array<float, 12>> *cut = nullptr) const;
     // The draw's state bits before its view is chosen; false where no pre-pass applies (off, no depth, not the scene).
     bool prepass_scene_bits(const DrawCall &call, uint64_t fx_state, uint64_t &bits, bool &stencil);
     // The draw, about to be submitted, will get a depth-only copy.
-    bool prepass_copied(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t fx_state);
+    bool prepass_copied(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
+                        const effects::FfDraw &fx_draw);
     // The draw writes depth without replacing the colour: no copy of a later draw may join its pair.
     bool prepass_see_through(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t fx_state);
     // The draw's blending, if any, leaves only its own colour (an alpha of 1 everywhere with source-alpha blending).
@@ -664,6 +670,8 @@ struct Device final : Object
     uint32_t instanced_variant(uint32_t vs_id) const;
     // Last before the submit, like bind_palette(): the instance data and the variant's uniforms. False: skipped.
     bool bind_instances(uint32_t primitive_count);
+    // The uniforms the instanced vertex shaders place the records by.
+    void set_instance_uniforms();
     // The vertices the draw reaches (D3D's MinVertexIndex / NumVertices for indexed draws) in its vertex buffer's CPU
     // copy or its user pointer: false when they cannot be read.
     bool draw_vertices(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, const uint8_t *&data,
@@ -928,6 +936,7 @@ struct Device final : Object
         U_BEM,
         U_DEPTHBIAS,
         U_SCENE_OUT,
+        U_CUT,
         U_COUNT
     };
     Uniform uniforms[U_COUNT];
@@ -989,6 +998,8 @@ uint32_t embedded_shader_count();
 // The depth pre-pass's fragment shader for a vertex shader (draw.cpp), UINT32_MAX if it has none (the skinned ones,
 // the ports): its draws get no copy.
 uint32_t depth_only_partner(uint32_t vs_id);
+// The same for a draw cut by its alpha (DrawStateBits::cut): the instanced vertex shaders have one.
+uint32_t depth_cut_partner(uint32_t vs_id);
 // The velocity copy's fragment shader for a vertex shader (draw.cpp), UINT32_MAX if it has none (the ports, the
 // instanced ones): its draws keep the camera's motion.
 uint32_t velocity_partner(uint32_t vs_id);

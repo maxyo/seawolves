@@ -160,6 +160,7 @@ Device::Device(SDL_Window *sdl_window, const D3DPRESENT_PARAMETERS &present) : w
         {U_BEM, "u_psBem", bgfx::UniformType::Vec4, kFfStages},
         {U_DEPTHBIAS, "u_ffDepthBias", bgfx::UniformType::Vec4, 1},
         {U_SCENE_OUT, "u_fxSceneOut", bgfx::UniformType::Vec4, 1},
+        {U_CUT, "u_fxCut", bgfx::UniformType::Vec4, 3},
     };
     for (const auto &entry : table)
     {
