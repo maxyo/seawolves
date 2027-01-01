@@ -8,6 +8,7 @@
 
 #include "bi_utils.h"
 #include "core.h"
+#include "quest_tracker.h"
 #include "string_compare.hpp"
 #include "vma.hpp"
 
@@ -195,10 +196,10 @@ uint64_t DynamicInterfaceService::ProcessMessage(MESSAGE &message)
     return 0;
 }
 
-void DynamicInterfaceService::Draw(Host host, ATTRIBUTES *hostRoot, const char *except)
+void DynamicInterfaceService::Draw(Host host, ATTRIBUTES *hostRoot, BIQuestTracker *tracker)
 {
     if (instance_)
-        instance_->DrawHost(instance_->host_bits_[static_cast<int>(host)], hostRoot, except);
+        instance_->DrawHost(instance_->host_bits_[static_cast<int>(host)], hostRoot, tracker);
 }
 
 #ifdef STORM_TOUCH_UI
@@ -241,12 +242,12 @@ void DynamicInterfaceService::CollectHostGroups(uint32_t host, ATTRIBUTES *hostR
     });
 }
 
-void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, const char *except)
+void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, BIQuestTracker *tracker)
 {
     CollectHostGroups(host, hostRoot);
     std::vector<std::pair<int32_t, Group *>> drawn;
     for (auto &[name, group] : groups_)
-        if ((group.hosts & host) != 0 && !(except && storm::iEquals(name, except)))
+        if ((group.hosts & host) != 0 && !(tracker && storm::iEquals(name, "tutorial")))
             drawn.emplace_back(static_cast<int32_t>(group.root->GetAttributeAsDword("layer", 0)), &group);
     std::ranges::stable_sort(drawn, {}, &std::pair<int32_t, Group *>::first);
 #ifdef STORM_TOUCH_UI
@@ -289,6 +290,8 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
             text.Draw(*rs_, *fonts_);
     }
 #ifdef STORM_TOUCH_UI
+    if (tracker)
+        task = tracker->Task(); // the game's plate would lie over the stick
     // The log host is drawn in every mode: the notes are its groups.
     if (host == host_bits_[static_cast<int>(Host::Log)])
     {
@@ -298,6 +301,9 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
     }
     else
         storm::android::publishGameTask(task); // of the gameplay whose host is drawn
+#else
+    if (tracker)
+        tracker->Draw();
 #endif
 }
 

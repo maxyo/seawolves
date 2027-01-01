@@ -127,10 +127,8 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
             if (m_bShowQuestTracker && !m_questTracker->Update(m_questTrackerTree, m_questTrackerOffset))
                 m_bShowQuestTracker = false;
         }
-        // The tracker takes the place of the scripts' tutorial group.
-        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land, AttributesPointer, m_bShowQuestTracker ? "tutorial" : nullptr);
-        if (m_bShowQuestTracker)
-            m_questTracker->Draw();
+        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land, AttributesPointer,
+                                      m_bShowQuestTracker ? m_questTracker.get() : nullptr);
     }
 }
 

@@ -27,3 +27,11 @@ TEST_CASE("a centred step under a centred heading is a step, one line alone is n
     CHECK(ReadGameTask({{"alone", 6, Place::Center}}).steps == std::vector<Step>{{"alone", "", false}});
     CHECK(ReadGameTask({}).steps.empty());
 }
+
+TEST_CASE("each line of a tracked quest is a step")
+{
+    const auto task = ReadTrackedQuest("quest", "see the harbour master.\nor\n\nsee the usurer.\n");
+    CHECK(task.title == "quest");
+    CHECK(task.steps == std::vector<Step>{{"see the harbour master.", "", false}, {"or", "", false}, {"see the usurer.", "", false}});
+    CHECK(ReadTrackedQuest("quest", "one").steps == std::vector<Step>{{"one", "", false}});
+}

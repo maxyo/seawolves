@@ -23,6 +23,7 @@
 #include <vector>
 
 class ATTRIBUTES;
+class BIQuestTracker;
 
 class DynamicInterfaceService : public Entity
 {
@@ -42,9 +43,9 @@ class DynamicInterfaceService : public Entity
     {
     }
 
-    // Draws the groups of `host` (its own attributes `hostRoot`), in the order of their `layer`; `except` names a
-    // group the host draws not.
-    static void Draw(Host host, ATTRIBUTES *hostRoot, const char *except = nullptr);
+    // Draws the groups of `host` (its own attributes `hostRoot`), in the order of their `layer`. A quest `tracker`
+    // the host shows takes the place of the scripts' "tutorial" group.
+    static void Draw(Host host, ATTRIBUTES *hostRoot, BIQuestTracker *tracker = nullptr);
 
   private:
     struct Text
@@ -71,7 +72,7 @@ class DynamicInterfaceService : public Entity
 #endif
     };
 
-    void DrawHost(uint32_t host, ATTRIBUTES *hostRoot, const char *except);
+    void DrawHost(uint32_t host, ATTRIBUTES *hostRoot, BIQuestTracker *tracker);
     void CollectHostGroups(uint32_t host, ATTRIBUTES *hostRoot);
     void Build(Group &group);
 #ifdef STORM_TOUCH_UI

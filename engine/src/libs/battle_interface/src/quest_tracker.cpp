@@ -1,6 +1,9 @@
 #include "quest_tracker.h"
 
 #include "bi_utils.h"
+#ifdef STORM_TOUCH_UI
+#include "game_task.hpp"
+#endif
 #include "image/image_defines.h"
 #include "../../xinterface/src/xinterface.h"
 
@@ -107,3 +110,14 @@ void BIQuestTracker::Draw()
     title_.Draw(*rs_, fonts_);
     cta_.Draw(*rs_, fonts_);
 }
+
+#ifdef STORM_TOUCH_UI
+storm::ui::hud::GameTask BIQuestTracker::Task() const
+{
+    // The unknown tags are reported by the plate's own layout.
+    const auto plain = [](const std::string &text) {
+        return storm::xi::RichPlainText(storm::xi::ParseRichText(text, [](std::string_view) {}));
+    };
+    return ReadTrackedQuest(plain(title_text_), plain(cta_text_));
+}
+#endif

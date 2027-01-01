@@ -51,3 +51,19 @@ inline storm::ui::hud::GameTask ReadGameTask(std::vector<GameTaskLine> lines)
         }
     return task;
 }
+
+// A quest the player follows as a list of tasks: each line of its plain text is a step of its own (the HUD lays a step's
+// words out without their line breaks).
+inline storm::ui::hud::GameTask ReadTrackedQuest(std::string title, const std::string &text)
+{
+    storm::ui::hud::GameTask task;
+    task.title = std::move(title);
+    for (size_t at = 0; at <= text.size();)
+    {
+        const size_t end = std::min(text.find('\n', at), text.size());
+        if (std::string line = text.substr(at, end - at); line.find_first_not_of(" \r\t") != std::string::npos)
+            task.steps.push_back({std::move(line), "", false});
+        at = end + 1;
+    }
+    return task;
+}

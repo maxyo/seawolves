@@ -6,6 +6,9 @@
 // tree are relative to the host's offset; the frame grows or shrinks with the call to action.
 
 #include "bi_rich_text.h"
+#ifdef STORM_TOUCH_UI
+#include "storm_ui/hud_state.h"
+#endif
 
 #include <array>
 #include <string>
@@ -26,6 +29,10 @@ class BIQuestTracker
     // there is nothing to show.
     bool Update(ATTRIBUTES *tree, POINT offset);
     void Draw();
+#ifdef STORM_TOUCH_UI
+    // The tracked quest as a list of one task, which the HUD shows in its place instead of the plate.
+    storm::ui::hud::GameTask Task() const;
+#endif
 
   private:
     void Layout(ATTRIBUTES *tree);
