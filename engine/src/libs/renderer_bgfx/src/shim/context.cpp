@@ -13,6 +13,7 @@
 #include "platform/system.hpp"
 #include "profiler.hpp"
 #include "program_cache.hpp"
+#include "../texture/core/texture_file.hpp"
 #include "storm/render/d3d_interop.hpp"
 #include "storm/render/depth_stencil.hpp"
 #include "storm/render/frame_rate.hpp"
@@ -123,7 +124,13 @@ void MarkTextureImmutable(shim::BaseTexture *texture)
     if (bgfx::isValid(store->handle) && !store->any_dirty)
         store->release_shadow(); // already uploaded
     else
-        store->look_ahead();
+        shim::NoteLoaded(shim::shared_store_of(texture));
+}
+
+void SetTextureSource(shim::BaseTexture *texture, texture::FileSource source)
+{
+    if (shim::TexStore *store = shim::store_of(texture))
+        store->source = std::make_shared<const texture::FileSource>(std::move(source));
 }
 
 void SetGamePictureProvider(GamePictureProvider *provider)

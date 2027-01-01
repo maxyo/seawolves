@@ -623,7 +623,8 @@ private:
     // A DDS or TXX file TextureLoad found by its first bytes (`head`, already read from `fileS`).
     // The texture `texid` from a whole DDS or TXX file.
     bool TextureFromFile(int32_t texid, const char *fn, std::vector<uint8_t> bytes,
-                         storm::texture::TextureContainer container, uint32_t skip_levels = 0);
+                         storm::texture::TextureContainer container, uint32_t skip_levels = 0,
+                         const std::filesystem::path &from_disk = {});
     bool TextureLoadFile(int32_t texid, const char *fn, TextureFileReader &fileS, std::span<const uint8_t> head,
                          storm::texture::TextureContainer container);
     // The statistics of a loaded texture and its last steps.

@@ -1,17 +1,23 @@
 #include <atomic>
 #include "device.hpp"
 #include "perf.hpp"
+#include "platform/system.hpp"
 #include "storm/render/depth_stencil.hpp"
 #include "texture_fades.hpp"
 #include "texture_tier.hpp"
 
+#include "../texture/core/mips.hpp"
+#include "../texture/core/place_budget.hpp"
 #include "../texture/core/service.hpp"
 
 #include <bx/error.h>
 #include <bx/readerwriter.h>
 
 #include <algorithm>
+#include <chrono>
+#include <deque>
 #include <span>
+#include <utility>
 
 namespace storm::shim
 {
@@ -120,6 +126,12 @@ uint8_t *TexStore::lock(uint32_t face, uint32_t level, uint32_t *pitch, uint32_t
         lookahead->settle();
         if (!read_only)
             lookahead.reset(); // of other texels than it will have
+    }
+    if (source)
+    {
+        restore_levels();
+        if (!read_only)
+            source.reset(); // its contents are its own from here
     }
     Sub &s = sub(face, level);
     const uint32_t w = level_width(level), h = level_height(level);
@@ -494,6 +506,12 @@ std::vector<std::span<const uint8_t>> level_bytes(const TexStore &store)
 void submit_transcode(TexStore &store, bool bc, bool now = false)
 {
     texture::Service &service = texture::Service::instance();
+    store.promoted = false;
+    if (store.source)
+    {
+        store.transcode_job = service.submit(layout_of(store), store.transcode_key, bc, store.source);
+        return;
+    }
     if (!now && !service.has_room())
         return;
     for (const TexStore::Sub &sub : store.subs)
@@ -509,9 +527,7 @@ void submit_transcode(TexStore &store, bool bc, bool now = false)
     input.reserve(total);
     for (const TexStore::Sub &sub : store.subs)
         input.insert(input.end(), sub.data.begin(), sub.data.end());
-    const texture::Layout layout = layout_of(store);
-    const texture::GpuFormat format = texture::choose_gpu_format(layout.format, input.data(), input.size(), bc);
-    store.transcode_job = service.submit(layout, store.transcode_key, format, std::move(input), now);
+    store.transcode_job = service.submit(layout_of(store), store.transcode_key, bc, std::move(input), now);
 }
 
 bgfx::TextureFormat::Enum bgfx_format(texture::GpuFormat format)
@@ -548,17 +564,78 @@ std::optional<texture::GpuFormat> compressed_2d_format(bool alpha)
 // exists and no transcode job still needs it.
 void TexStore::release_shadow()
 {
-    if ((!format_info(format).block_bytes && !immutable) || render_target || (fallback_bytes && !transcode_job))
+    if ((!format_info(format).block_bytes && !immutable) || render_target ||
+        (fallback_bytes && !transcode_job && !source))
         return;
+    drop_levels();
+}
+
+void TexStore::drop_levels()
+{
     if (lookahead)
         lookahead->settle();
-    lookahead.reset();
     for (Sub &s : subs)
     {
         perf_resize(&render::PerfCounters::texture_shadow_bytes, s.data.size(), 0);
         std::vector<uint8_t>().swap(s.data);
     }
     shadow_released = true;
+}
+
+bool TexStore::restore_levels()
+{
+    if (!shadow_released)
+        return true;
+    if (!source)
+        return false;
+    const std::vector<uint8_t> payload = source->read();
+    if (payload.empty())
+        return false;
+    size_t at = 0;
+    for (uint32_t face = 0; face < faces(); ++face)
+        for (uint32_t level = 0; level < levels; ++level)
+        {
+            Sub &s = sub(face, level);
+            const size_t size = level_size(format, level_width(level), level_height(level));
+            perf_resize(&render::PerfCounters::texture_shadow_bytes, s.data.size(), size);
+            s.data.assign(payload.begin() + at, payload.begin() + at + size);
+            at += size;
+        }
+    shadow_released = false;
+    return true;
+}
+
+uint64_t TexStore::gpu_bytes(uint32_t cut_levels) const
+{
+    const bool rebuilt = format_info(format).block_bytes && !is_bc4(format); // the chain down to 1x1
+    const uint32_t count = rebuilt ? texture::full_mip_levels(width, height) : levels;
+    uint64_t total = 0;
+    for (uint32_t level = cut_levels; level < count; ++level)
+        total += level_size(format, level_width(level), level_height(level));
+    return total * faces();
+}
+
+uint32_t TexStore::max_cut() const
+{
+    constexpr uint32_t kSmallest = 256; // the side below which nothing is cut: such textures weigh next to nothing
+    if (kind != TexKind::Tex2D || render_target || depth_stencil || system_memory || raw_float(format) ||
+        (shadow_released && !source))
+        return 0;
+    uint32_t most = 0;
+    while (most + 1 < levels && std::max(level_width(most + 1), level_height(most + 1)) >= kSmallest)
+        ++most;
+    return most;
+}
+
+void TexStore::set_cut(uint32_t cut_levels)
+{
+    if (cut == cut_levels)
+        return;
+    cut = cut_levels;
+    if (!bgfx::isValid(handle))
+        return;
+    destroy_sampled();
+    any_dirty = true; // made again by the next sync
 }
 
 void TexStore::create_sampled()
@@ -572,12 +649,18 @@ void TexStore::create_sampled()
         release_shadow();
         return;
     }
+    if (!restore_levels())
+    {
+        gpu_failed = true; // logged; drawn with the missing-texture stand-in
+        any_dirty = false;
+        return;
+    }
     gpu_format = is_bc4(format)                     ? bc4_format(*this)
                  : !format_info(format).block_bytes ? texel_format(*this)
                  : tier != Tier::Rgba               ? bc_format(format)
                                                     : bgfx::TextureFormat::RGBA8;
     gpu_compressed = bimg::isCompressed(static_cast<bimg::TextureFormat::Enum>(gpu_format));
-    handle = bgfx::createTexture(counted_texture_upload(make_dds(*this, gpu_format)));
+    handle = bgfx::createTexture(counted_texture_upload(make_dds(*this, gpu_format, cut)));
     gpu_failed = !bgfx::isValid(handle);
     if (gpu_failed)
         render::Log().error(
@@ -600,17 +683,67 @@ void TexStore::look_ahead()
     if (tier != Tier::Bc && tier != Tier::Etc2)
         return;
     if (auto levels = level_bytes(*this); !levels.empty())
-        lookahead = texture::Service::instance().look_ahead(layout_of(*this), tier == Tier::Bc, std::move(levels));
+        lookahead = texture::Service::instance().look_ahead(layout_of(*this), tier == Tier::Bc, std::move(levels),
+                                                            source != nullptr);
+}
+
+uint64_t PlaceTextureBudget()
+{
+    static const uint64_t budget = texture::place_texture_budget(storm::platform::system::DeviceMemoryBytes());
+    return budget;
+}
+
+void NoteLoaded(const TexStorePtr &store)
+{
+    // More than one model's textures; a place's together are over a gigabyte.
+    constexpr uint64_t kMaxHeldLevels = 128ull << 20;
+    static std::weak_ptr<TexStore> latest;
+    static std::deque<std::weak_ptr<TexStore>> held;
+    if (const TexStorePtr before = latest.lock(); before && !before->shadow_released)
+    {
+        before->look_ahead();
+        if (before->source)
+            held.push_back(before);
+    }
+    latest = store;
+    while (!held.empty() && perf().texture_shadow_bytes > kMaxHeldLevels)
+    {
+        if (const TexStorePtr oldest = held.front().lock(); oldest && !oldest->shadow_released)
+        {
+            if (oldest->lookahead)
+                oldest->lookahead->finish();
+            oldest->drop_levels();
+        }
+        held.pop_front();
+    }
 }
 
 bool TexStore::create_transcoded(bool bc)
 {
-    const std::vector<std::span<const uint8_t>> payload = level_bytes(*this);
-    if (payload.empty())
-        return false;
     texture::Service &service = texture::Service::instance();
-    if (auto blob = service.lookup(layout_of(*this), bc, payload, lookahead, transcode_key))
+    const texture::Layout layout = layout_of(*this);
+    std::optional<texture::Blob> blob;
+    if (source && lookahead)
+        lookahead->finish();
+    if (source && lookahead && lookahead->state == texture::Lookahead::Done && lookahead->layout == layout &&
+        lookahead->bc == bc)
     {
+        transcode_key = lookahead->key;
+        blob = service.lookup(transcode_key, layout);
+    }
+    else
+    {
+        if (!restore_levels())
+            return false;
+        const std::vector<std::span<const uint8_t>> payload = level_bytes(*this);
+        if (payload.empty())
+            return false;
+        blob = service.lookup(layout, bc, payload, lookahead, transcode_key);
+    }
+    if (blob)
+    {
+        if (cut)
+            blob = texture::cut_ktx(*blob, cut);
         const uint32_t internal_format = blob->data[28] | blob->data[29] << 8;
         handle = bgfx::createTexture(
             counted_texture_upload(ref_blob(std::make_shared<const texture::Blob>(std::move(*blob)))));
@@ -630,15 +763,25 @@ bool TexStore::create_transcoded(bool bc)
     gpu_format = bc_format(format);
     const bool bc_native = Context::instance().caps()->formats[gpu_format] &
                            (kind == TexKind::Cube ? BGFX_CAPS_FORMAT_TEXTURE_CUBE : BGFX_CAPS_FORMAT_TEXTURE_2D);
-    const uint32_t first_level = !bc_native && levels > 1 && std::max(width, height) >= 1024 ? 1 : 0;
+    if (!restore_levels())
+        return false;
+    uint32_t first_level = std::max(cut, !bc_native && levels > 1 && std::max(width, height) >= 1024 ? 1u : 0u);
+    const auto interim_bytes = [&](uint32_t from) {
+        int64_t bytes = 0;
+        for (uint32_t level = from; level < levels; ++level)
+            bytes += bc_native ? level_size(format, level_width(level), level_height(level))
+                               : int64_t(level_width(level)) * level_height(level) * 4;
+        return bytes * faces();
+    };
+    // Decoded, they are four to eight times what the place's budget counts: together they keep to half of it.
+    while (!bc_native && first_level + 1 < levels &&
+           service.fallback_bytes() + interim_bytes(first_level) > int64_t(PlaceTextureBudget() / 2))
+        ++first_level;
     handle = bgfx::createTexture(counted_texture_upload(make_dds(*this, gpu_format, first_level)));
     if (!bgfx::isValid(handle))
         return false;
     transcoded = true;
-    for (uint32_t level = first_level; level < levels; ++level)
-        fallback_bytes += bc_native ? level_size(format, level_width(level), level_height(level))
-                                    : int64_t(level_width(level)) * level_height(level) * 4;
-    fallback_bytes *= faces();
+    fallback_bytes = interim_bytes(first_level);
     service.add_fallback_bytes(fallback_bytes);
     submit_transcode(*this, bc);
     return true;
@@ -662,7 +805,7 @@ void TexStore::finish_transcode()
     if (!transcode_job)
     {
         // The queue was full at creation, or a job failed: (re)submit while the DXT data is still here.
-        if (shadow_released)
+        if (shadow_released && !source)
         {
             keep_interim("transcode cannot be retried: the DXT data was already released");
             return;
@@ -674,14 +817,29 @@ void TexStore::finish_transcode()
     const int state = transcode_job->state.load(std::memory_order_acquire);
     if (state == texture::Job::Failed)
     {
+        if (transcode_job->lost)
+        {
+            keep_interim("transcode failed: the texture's file cannot be read again; it keeps its interim copy");
+            return;
+        }
         service.release(transcode_job);
+        if (source)
+            return; // resubmitted on the next call
         if (shadow_released)
             keep_interim("transcode failed and the DXT data is gone; the texture keeps its interim copy");
         return; // otherwise resubmitted on the next call
     }
     if (state != texture::Job::Done)
         return;
-    const bgfx::TextureHandle made = bgfx::createTexture(counted_texture_upload(ref_blob(transcode_job->result)));
+    std::shared_ptr<const texture::Blob> result = service.result(*transcode_job);
+    if (!result)
+    {
+        service.release(transcode_job); // its cache file is gone: made again
+        return;
+    }
+    if (cut)
+        result = std::make_shared<const texture::Blob>(texture::cut_ktx(*result, cut));
+    const bgfx::TextureHandle made = bgfx::createTexture(counted_texture_upload(ref_blob(std::move(result))));
     const bgfx::TextureFormat::Enum made_format = bgfx_format(transcode_job->format);
     if (!bgfx::isValid(made))
     {
@@ -706,7 +864,7 @@ void TexStore::settle()
         return;
     if (!transcode_job)
     {
-        if (shadow_released)
+        if (shadow_released && !source)
         {
             keep_interim("transcode of a pinned texture cannot be retried: the DXT data was already released");
             return;
@@ -732,11 +890,43 @@ void TexStore::destroy_sampled()
     fallback_bytes = 0;
     transcoded = false;
     full_chain = false;
-    shadow_released = false;
-    fade.reset(); // made again from new contents: nothing to fade from
+    shadow_released = shadow_released && source; // else filled again by its owner
+    fade.reset();                                // made again from new contents: nothing to fade from
     if (bgfx::isValid(handle))
         bgfx::destroy(handle);
     handle = BGFX_INVALID_HANDLE;
+}
+
+bool TexStore::sync_within_budget(bool budgeted, bool preparing)
+{
+    if (budgeted && !preparing && transcode_job && !std::exchange(promoted, true))
+        texture::Service::instance().promote(transcode_job); // on screen: before the place's other transcodes
+    const bool pending = realize_pending();
+    if (!pending && !any_dirty)
+    {
+        sync(); // nothing to copy or upload: not timed
+        return true;
+    }
+    RealizeBudget &budget = realize_budget();
+    budgeted = budgeted && pending;
+    if (budgeted && !budget.admit(preparing))
+    {
+        if (bgfx::isValid(handle))
+        {
+            budget.postponed(); // a finished transcode: its interim copy draws until a later frame swaps it in
+            return true;
+        }
+        budget.left_out();
+        return false;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const uint64_t uploaded = perf().texture_upload_bytes;
+    sync();
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    perf().shim_realize_ms += ms;
+    if (budgeted)
+        budget.made(ms, perf().texture_upload_bytes - uploaded);
+    return true;
 }
 
 bool TexStore::realize_pending() const

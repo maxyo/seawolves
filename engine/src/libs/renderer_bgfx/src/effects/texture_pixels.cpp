@@ -60,7 +60,12 @@ std::shared_ptr<const fx::TexturePixels> texture_level(shim::TexStore &store, ui
     uint32_t level = 0;
     while (level + 1 < store.levels && std::max(store.level_width(level), store.level_height(level)) > size)
         ++level;
-    const std::vector<uint8_t> &data = store.sub(0, level).data;
+    const bool dropped = store.shadow_released;
+    if (!store.restore_levels())
+        return nullptr;
+    const std::vector<uint8_t> data = store.sub(0, level).data;
+    if (dropped)
+        store.drop_levels();
     if (data.empty())
         return nullptr;
     const uint32_t width = store.level_width(level), height = store.level_height(level);

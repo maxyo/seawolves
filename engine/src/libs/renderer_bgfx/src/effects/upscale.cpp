@@ -85,7 +85,7 @@ bool Upscales::resolve()
         bc_ = bc && !(texture::Service::instance().mode() == texture::Mode::Etc2 && etc2);
         supported_ = bc || etc2;
         max_size_ = caps->limits.maxTextureSize;
-        const uint64_t ram = storm::platform::system::PhysicalMemoryBytes();
+        const uint64_t ram = storm::platform::system::DeviceMemoryBytes();
         budget_ = wanted_budget_mb_ ? static_cast<uint64_t>(wanted_budget_mb_) << 20 : fx::UpscaleBudgetBytes(ram);
         // The storage limit (kUpscaleCacheBytes): the least recently used go first. Off the main thread.
         texture::Service::instance().post([directory = directory_] {
@@ -118,7 +118,7 @@ void Upscales::configure(bool enabled, uint16_t budget_mb)
     {
         // Zero restores the RAM policy too, without requiring an off/on cycle or renderer restart.
         budget_ = budget_mb ? static_cast<uint64_t>(budget_mb) << 20
-                            : fx::UpscaleBudgetBytes(storm::platform::system::PhysicalMemoryBytes());
+                            : fx::UpscaleBudgetBytes(storm::platform::system::DeviceMemoryBytes());
         render::Log(storm::facts::kUpscale)
             .info("effects upscale: budget {:.0f} MB ({})", static_cast<double>(budget_) / 1048576.0,
                   budget_mb ? "fx_upscale_budget" : "device RAM policy");

@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+#include <set>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -24,6 +26,8 @@ unsigned gated = 0, permits = 0;
 int allowed = -1; // a held job let through by its id
 bool release_all = false;
 std::vector<int> events;
+std::set<uint64_t> stored; // the fake cache's files
+size_t result_size = 0;    // what a transcode claims to have made
 
 // What the fixture waits for next: the last line printed names the step when the deadlock guard fires.
 void step(const char *what)
@@ -58,8 +62,8 @@ void reset()
 
 std::shared_ptr<Job> transcode(Service &service, int id)
 {
-    return service.submit({DxtFormat::Bc1, 1, 1, 1, 1}, static_cast<uint64_t>(id), GpuFormat::Bc1,
-                          {static_cast<uint8_t>(id)});
+    return service.submit({DxtFormat::Bc1, 1, 1, 1, 1}, static_cast<uint64_t>(id), true,
+                          std::vector<uint8_t>{static_cast<uint8_t>(id)});
 }
 
 void occupy(Service &service)
@@ -117,15 +121,37 @@ Layout output_layout(const Layout &layout)
 {
     return layout;
 }
+GpuFormat choose_gpu_format(DxtFormat, const uint8_t *, size_t, bool)
+{
+    return GpuFormat::Bc1;
+}
+// The key of a payload is its first byte.
 KeyBuilder::KeyBuilder(const Layout &, bool) : state_(0)
 {
 }
-void KeyBuilder::add(const uint8_t *, size_t)
+void KeyBuilder::add(const uint8_t *data, size_t)
 {
+    state_ = *data;
 }
-std::optional<Blob> read_cache_file(const std::filesystem::path &, uint64_t, const Layout &)
+// A fake cache file holds its key.
+std::optional<Blob> read_cache_file(const std::filesystem::path &, uint64_t key, const Layout &)
 {
-    return {};
+    if (!stored.contains(key))
+        return {};
+    Blob blob{std::make_unique<uint8_t[]>(1), 1};
+    blob.data[0] = static_cast<uint8_t>(key);
+    return blob;
+}
+uint64_t FileSource::bytes() const
+{
+    return 1;
+}
+// A fake file is named by the byte it holds; one without a name is gone.
+std::vector<uint8_t> FileSource::read() const
+{
+    if (path.empty())
+        return {};
+    return {static_cast<uint8_t>(std::stoi(path.string()))};
 }
 uint64_t scan_cache(const std::filesystem::path &)
 {
@@ -135,9 +161,11 @@ uint64_t evict_cache(const std::filesystem::path &, uint64_t, std::string_view)
 {
     return 0;
 }
-uint64_t write_cache_file(const std::filesystem::path &, uint64_t, const Layout &, GpuFormat, const Blob &)
+uint64_t write_cache_file(const std::filesystem::path &, uint64_t key, const Layout &, GpuFormat, const Blob &)
 {
-    return 0;
+    std::lock_guard lock(mutex);
+    stored.insert(key);
+    return 1;
 }
 Blob transcode_to_ktx(const Layout &, const uint8_t *input, GpuFormat)
 {
@@ -153,7 +181,7 @@ Blob transcode_to_ktx(const Layout &, const uint8_t *input, GpuFormat)
     }
     else
         event(*input);
-    return {};
+    return {nullptr, result_size};
 }
 } // namespace storm::texture
 
@@ -302,6 +330,66 @@ TEST_CASE("texture_service")
             service.release(h);
     }
     finish(service);
+
+    // A place's transcodes read their textures from the game's files when their turn comes: all of them are taken at
+    // once, holding no texels, and what they made beyond the bound stays in the cache files until it is asked for.
+    reset();
+    {
+        Config config;
+        config.directory = "cache";
+        service.configure(config);
+        occupy(service);
+        result_size = 40u << 20;
+        const Layout layout{DxtFormat::Bc1, 1, 1, 1, 1};
+        const auto file = [](const std::string &name) {
+            return std::make_shared<const FileSource>(FileSource{name, {{0, 1}}});
+        };
+        std::vector<std::shared_ptr<Job>> jobs;
+        for (int id = 100; id < 200; ++id)
+        {
+            jobs.push_back(service.submit(layout, static_cast<uint64_t>(id), true, file(std::to_string(id))));
+            REQUIRE(jobs.back());
+            CHECK(jobs.back()->input.empty());
+        }
+        CHECK(service.has_room() == false); // of jobs that hold their texels no more are taken
+        service.promote(jobs.back());
+        auto gone = service.submit(layout, 201, true, file(""));
+        auto changed_file = service.submit(layout, 202, true, file("203"));
+        {
+            std::lock_guard lock(mutex);
+            release_all = true;
+        }
+        changed.notify_all();
+        step("every job of the place is transcoded from its file");
+        for (const auto &job : jobs) // by the worker alone: its order is what is checked
+            while (job->state != Job::Done)
+                std::this_thread::yield();
+        service.complete_now(gone);
+        service.complete_now(changed_file);
+        CHECK(events.front() == 199); // on screen: before the others
+        size_t kept = 0;
+        for (const auto &job : jobs)
+        {
+            CHECK(job->state == Job::Done);
+            CHECK(job->input.empty());
+            kept += job->result != nullptr;
+        }
+        CHECK(kept == 1); // 40 MB of at most 64
+        CHECK(service.result(*jobs[50])->size == (jobs[50]->result ? result_size : 1));
+        const auto left = std::ranges::find_if(jobs, [](const auto &job) { return !job->result; });
+        CHECK(service.result(**left)->data[0] == (*left)->key);
+        stored.erase((*left)->key);
+        CHECK(service.result(**left) == nullptr); // its cache file was evicted: the texture asks again
+        CHECK((gone->state == Job::Failed && gone->lost));
+        CHECK((changed_file->state == Job::Failed && changed_file->lost));
+        CHECK(*service.result_bytes_ == 40u << 20);
+        for (auto &job : jobs)
+            service.release(job);
+        CHECK(*service.result_bytes_ == 0);
+        result_size = 0;
+        service.shutdown();
+        stored.clear();
+    }
 
     // IO fairness, capacity and cancellation, independent of occupied CPU transcodes.
     reset();

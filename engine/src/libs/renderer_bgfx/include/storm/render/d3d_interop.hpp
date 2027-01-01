@@ -7,6 +7,10 @@ namespace storm::shim
 {
 struct BaseTexture;
 }
+namespace storm::texture
+{
+struct FileSource;
+}
 
 namespace storm::render
 {
@@ -17,4 +21,6 @@ uint16_t BgfxTextureOf(shim::BaseTexture *texture, uint16_t *width, uint16_t *he
 // The texture's contents are final (loaded from a file): the shim drops its CPU copy once the GPU
 // texture exists. A later LockRect is a bug, reported as a TRAP (the level reads as zero).
 void MarkTextureImmutable(shim::BaseTexture *texture);
+// Before it: where the texture's levels are in its file, when they are exactly the file's bytes.
+void SetTextureSource(shim::BaseTexture *texture, texture::FileSource source);
 } // namespace storm::render

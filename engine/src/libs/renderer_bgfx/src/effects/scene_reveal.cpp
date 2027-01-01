@@ -11,11 +11,18 @@
 #include "storm/fx/cpu_admission.hpp"
 #include "storm/fx/normal_map.hpp"
 #include "storm/render/pipelines.hpp"
+#include "texture/core/place_budget.hpp"
 #include "texture/core/service.hpp"
 
 #include "known_game_textures.hpp"
 
+#include <fmt/format.h>
+
+#include <algorithm>
 #include <chrono>
+#include <functional>
+#include <tuple>
+#include <utility>
 
 namespace storm::effects
 {
@@ -28,8 +35,10 @@ struct Load
     // Scene textures that failed, each logged once as an ERROR; they never hold the reveal.
     std::unordered_set<std::string> failed_textures;
     std::unordered_set<uint64_t> fallback_textures;
+    std::unordered_set<uint64_t> cut_once; // the textures this load's FitTextures has seen
     SceneSample sample;
     std::vector<std::shared_ptr<shim::TexStore>> held; // the stores of `sample`, while it is taken
+    bool planned = false;                              // FitTextures has seen every texture of `textures`
     // The loading window (render::SetSceneLoadingWindow): the GPU time of the last frame and the entries a worker
     // may run on while the game thread waits.
     uint64_t timing_at = 0;
@@ -70,6 +79,65 @@ ShadowState Shadow(int state)
     return static_cast<ShadowState>(state);
 }
 
+// The largest textures lose their top levels until the scene's fit in the device's budget (texture/core/
+// place_budget.hpp). A texture cut once stays so until the next load: one released meanwhile must not make the others
+// be uploaded again.
+void FitTextures(Load &l)
+{
+    if (std::exchange(l.planned, true))
+        return;
+    std::vector<std::shared_ptr<shim::TexStore>> stores;
+    for (const auto &[serial, texture] : l.textures)
+        if (auto store = texture.lock())
+            stores.push_back(std::move(store));
+    // By name: the choice among equals must not depend on the order they were loaded in.
+    std::ranges::sort(stores, {}, [](const auto &store) { return std::tie(store->name, store->serial); });
+    std::vector<texture::PlaceTexture> textures;
+    for (const auto &store : stores)
+        textures.push_back({store->gpu_bytes(0), store->max_cut(), store->material_map});
+    const std::vector<uint32_t> cut = texture::fit_textures(textures, shim::PlaceTextureBudget());
+    for (size_t i = 0; i < stores.size(); ++i)
+        stores[i]->set_cut(l.cut_once.insert(stores[i]->serial).second ? cut[i] : std::max(cut[i], stores[i]->cut));
+}
+
+// What FitTextures did, once the scene is shown.
+void ReportTextures(const Load &l)
+{
+    uint64_t whole = 0, kept = 0;
+    size_t count = 0;
+    std::vector<std::shared_ptr<shim::TexStore>> cut;
+    for (const auto &[serial, texture] : l.textures)
+        if (auto store = texture.lock())
+        {
+            ++count;
+            whole += store->gpu_bytes(0);
+            kept += store->gpu_bytes(store->cut);
+            if (store->cut)
+                cut.push_back(std::move(store));
+        }
+    constexpr double kMb = 1.0 / (1 << 20);
+    const uint64_t budget = shim::PlaceTextureBudget();
+    std::string text = fmt::format("place textures: {}: {} textures of {:.0f} MB, budget {:.0f} MB", l.reveal.scene(),
+                                   count, whole * kMb, budget * kMb);
+    if (cut.empty())
+    {
+        render::Log().info("{}: all whole", text);
+        return;
+    }
+    std::ranges::sort(cut, std::greater{}, [](const auto &store) { return store->gpu_bytes(0); });
+    text +=
+        fmt::format(": {} drawn without their largest levels, {:.0f} MB kept; the largest:", cut.size(), kept * kMb);
+    constexpr size_t kNamed = 5;
+    for (size_t i = 0; i < std::min(kNamed, cut.size()); ++i)
+        text += fmt::format(" {} {}x{} at {}x{}{}", cut[i]->name, cut[i]->width, cut[i]->height,
+                            cut[i]->level_width(cut[i]->cut), cut[i]->level_height(cut[i]->cut),
+                            i + 1 < std::min(kNamed, cut.size()) ? "," : "");
+    if (kept > budget)
+        render::Log().warn("{}; still over the budget: the rest cannot be cut", text);
+    else
+        render::Log().info("{}", text);
+}
+
 // The scene's textures and the place's products, into `l.sample`. The stores stay held in `l.held` until Release, so
 // the names the sample shows stay valid.
 SceneSample &Sample(ShadowState sun, ShadowState lamps)
@@ -86,6 +154,7 @@ SceneSample &Sample(ShadowState sun, ShadowState lamps)
     l.loading_upscale.clear();
     const fx::BackgroundProducts loading_products = fx::BackgroundProductsFor(host.settings());
     const uint64_t generation = l.reveal.generation();
+    FitTextures(l);
     const auto state = [](const auto &entry) {
         return entry ? uint8_t(1 + entry->state.load(std::memory_order_acquire)) : uint8_t(0);
     };
@@ -99,7 +168,7 @@ SceneSample &Sample(ShadowState sun, ShadowState lamps)
             continue;
         }
         ++it;
-        store->sync(); // pumps completed transcodes, including textures outside the initial camera
+        store->sync_within_budget(true, true); // and completed transcodes, of textures outside the camera too
         // A texture with a handle draws (its fallback while the transcode runs, or the previous upload while new
         // contents wait for the next sync): only one without any GPU copy yet holds the reveal.
         const bool drawable = bgfx::isValid(store->handle);
@@ -182,6 +251,8 @@ void BeginSceneResources(const char *scene_name, uint64_t owner)
     l.textures.clear();
     l.failed_textures.clear();
     l.fallback_textures.clear();
+    l.cut_once.clear();
+    l.planned = false;
     if (!RevealedScene(scene))
     {
         l.reveal.invalidate();
@@ -203,7 +274,10 @@ void ObserveSceneTexture(const std::shared_ptr<shim::TexStore> &texture)
         !SceneTextureName(texture->name))
         return;
     if (l.textures.emplace(texture->serial, texture).second)
+    {
+        l.planned = false;
         l.reveal.demand();
+    }
 }
 
 bool ScenePreparing()
@@ -430,8 +504,10 @@ void FailSceneTexture(const char *name, const char *requester)
 void CompleteSceneReveal()
 {
     auto &l = effects::load();
-    if (l.reveal.complete())
-        effects::EndLoad();
+    if (!l.reveal.complete())
+        return;
+    effects::ReportTextures(l);
+    effects::EndLoad();
 }
 void AbandonSceneLoad(uint64_t generation)
 {

@@ -1,6 +1,8 @@
 #include "texture_file.hpp"
 
+#include "file_read.hpp"
 #include "mips.hpp"
+#include "storm/render/log.hpp"
 
 #include <bimg/decode.h>
 #include <bx/allocator.h>
@@ -364,5 +366,35 @@ std::optional<TextureFileProblem> ParseTxxTexture(std::vector<uint8_t> bytes, Te
     file.bytes = std::move(bytes);
     out = std::move(file);
     return std::nullopt;
+}
+
+uint64_t FileSource::bytes() const
+{
+    uint64_t total = 0;
+    for (const Range &range : ranges)
+        total += range.bytes;
+    return total;
+}
+
+std::vector<uint8_t> FileSource::read() const
+{
+    std::vector<uint8_t> payload(static_cast<size_t>(bytes()));
+    io::FileReader file(path);
+    bool ok = file.is_open();
+    uint64_t at = 0;
+    size_t filled = 0;
+    for (const Range &range : ranges)
+    {
+        ok = ok && range.offset >= at && file.skip(static_cast<size_t>(range.offset - at)) &&
+             file.read(payload.data() + filled, static_cast<size_t>(range.bytes));
+        at = range.offset + range.bytes;
+        filled += static_cast<size_t>(range.bytes);
+    }
+    if (!ok)
+    {
+        render::Log().error("texture {}: its file cannot be read again", path.string());
+        payload.clear();
+    }
+    return payload;
 }
 } // namespace storm::texture

@@ -83,6 +83,9 @@ uint64_t write_cache_file(const std::filesystem::path &directory, uint64_t key, 
 // Returns the KTX blob or nothing; a mismatching or damaged file is deleted. `out`: the output layout.
 std::optional<Blob> read_cache_file(const std::filesystem::path &directory, uint64_t key, const Layout &out);
 
+// The container without its `cut` largest levels.
+Blob cut_ktx(const Blob &ktx, uint32_t cut);
+
 // Other data derived from a texture (normal maps of height textures), kept in the same directory under the same
 // budget and LRU eviction. `magic` names the kind, `version` its format; both must match on reading.
 struct DerivedShape

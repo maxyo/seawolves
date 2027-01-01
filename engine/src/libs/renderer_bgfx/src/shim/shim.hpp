@@ -28,6 +28,7 @@
 namespace storm::texture
 {
 struct Job;
+struct FileSource;
 struct Lookahead;
 } // namespace storm::texture
 namespace storm::fx
@@ -120,8 +121,15 @@ struct TexStore
     bool full_chain = false; // the handle holds the rebuilt chain down to 1x1 (texture/core/mips.hpp)
     uint64_t transcode_key = 0;
     std::shared_ptr<texture::Lookahead> lookahead; // its cache file, looked for between the load and the first draw
-    int64_t fallback_bytes = 0;                    // size of the interim texture, 0 once the transcoded one is in place
+    // Where its levels are in the game's files (render::SetTextureSource): they are read again when they are needed
+    // instead of being kept. Null for a texture made another way.
+    std::shared_ptr<const texture::FileSource> source;
+    // The largest levels its GPU copy goes without: its place does not fit in the budget
+    // (texture/core/place_budget.hpp).
+    uint32_t cut = 0;
+    int64_t fallback_bytes = 0; // size of the interim texture, 0 once the transcoded one is in place
     std::shared_ptr<texture::Job> transcode_job;
+    bool promoted = false; // its job was moved ahead of the queue
     // Effects: the texture's alpha cuts holes into what it covers (foliage, nets, gratings, rigging): its alpha at a
     // small size, made when the game file is loaded (effects/texture_pixels.hpp); null for textures without holes.
     // Every pass that draws a material's depth or coverage cuts by it (effects/casters.hpp).
@@ -186,8 +194,21 @@ struct TexStore
     // A read-only lock (D3DLOCK_READONLY) does not make the level dirty: its unlock uploads nothing.
     uint8_t *lock(uint32_t face, uint32_t level, uint32_t *pitch, uint32_t *slice_pitch, bool read_only);
     void unlock(uint32_t face, uint32_t level);
+    // Its levels from its file, when they are not in memory; false when they cannot be read (logged). drop_levels()
+    // frees them again.
+    bool restore_levels();
+    void drop_levels();
+    // GPU bytes without the `cut` largest levels.
+    uint64_t gpu_bytes(uint32_t cut) const;
+    // The most levels it can go without.
+    uint32_t max_cut() const;
+    // A new cut: its GPU copy is made again.
+    void set_cut(uint32_t levels);
     // Creates the bgfx texture if needed and uploads dirty levels.
     void sync();
+    // sync() within the frame's realize budget (realize_budget.hpp; `budgeted`: a 3D scene draw, or the scene being
+    // prepared). False: it has no GPU copy and waits for a later frame.
+    bool sync_within_budget(bool budgeted, bool preparing);
     // Whether sync() would make a GPU copy of this sampled texture: its first, or the swap of a finished transcode
     // (the in-play realize budget, realize_budget.hpp).
     bool realize_pending() const;
@@ -195,7 +216,8 @@ struct TexStore
     void release_shadow();
     void settle();
     bool shadow_released = false;
-    // The file's texels are all here and stay as they are: its first draw finds the cache file read.
+    // The file's texels are all here and stay as they are: its first draw finds the cache file read, or its key where
+    // its levels can be read again.
     void look_ahead();
     void create_sampled();
     void destroy_sampled();
@@ -204,6 +226,11 @@ struct TexStore
     void keep_interim(const char *reason);
 };
 using TexStorePtr = std::shared_ptr<TexStore>;
+// Game thread. A texture's levels are filled. The one before it, declared by now for what it is, is looked up on the
+// workers; past kMaxHeldLevels the levels of the oldest that can be read again are dropped.
+void NoteLoaded(const TexStorePtr &store);
+// The GPU memory a place's textures may take on this device (texture/core/place_budget.hpp).
+uint64_t PlaceTextureBudget();
 TexStorePtr make_store(Device *device, TexKind kind, uint32_t width, uint32_t height, uint32_t depth, uint32_t levels,
                        DWORD usage, D3DFORMAT format, D3DPOOL pool);
 

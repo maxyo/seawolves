@@ -1373,6 +1373,11 @@ bool Renderer::Init()
         ArmAutoPreset();
 #endif
 
+        // Developer key device_memory_mb: the budgets of a device with that much memory (the memory check, a phone's
+        // picture on a computer).
+        if (const long mb = ini->GetInt(nullptr, "device_memory_mb", 0); mb > 0)
+            storm::platform::system::AssumedMemoryBytes() = static_cast<uint64_t>(mb) << 20;
+
         storm::render::TextureCacheConfig textureCache;
         ini->ReadString(nullptr, "texture_compression", str, sizeof(str), "auto");
         if (const auto mode = storm::render::ParseTextureCompression(str))
@@ -2725,8 +2730,13 @@ bool Renderer::TextureLoad(int32_t t)
             return false;
         }
         // Filling the levels
+        uint64_t payload = 0;
+        bool whole = true; // every level holds the bytes the file gives it
         for (int32_t m = 0; m < head.nmips; m++)
         {
+            whole = whole && uint64_t(head.mip_size) == storm::texture::d3d_level_bytes(static_cast<uint32_t>(d3dFormat),
+                                                            std::max(1, int(head.width)), std::max(1, int(head.height)));
+            payload += head.mip_size;
             // take into account the size of the mip
             Textures[t].dwSize += head.mip_size;
             // Getting the mip surface
@@ -2770,6 +2780,9 @@ bool Renderer::TextureLoad(int32_t t)
         Textures[t].isCubeMap = false;
         storm::render::SetEffectsTextureSource(tex, Textures[t].name, // relief (fx normal maps)
                                                std::filesystem::u8path(fio->ConvertPathResource(fn)));
+        if (whole)
+            storm::render::SetTextureSource(tex, {std::filesystem::u8path(fio->ConvertPathResource(fn)),
+                                                  {{storm::texture::kTxHeaderBytes + seekposition, payload}}});
     }
     else
     {
@@ -2975,7 +2988,7 @@ bool Renderer::TextureLoadFile(int32_t t, const char *fn, TextureFileReader &fil
     fileS.close();
     if (!read)
         return fail("short read");
-    return TextureFromFile(t, fn, std::move(bytes), container);
+    return TextureFromFile(t, fn, std::move(bytes), container, 0, std::filesystem::u8path(fio->ConvertPathResource(fn)));
 }
 
 int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes, uint32_t skip_levels)
@@ -3020,7 +3033,8 @@ int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> b
 }
 
 bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> bytes,
-                               storm::texture::TextureContainer container, uint32_t skip_levels)
+                               storm::texture::TextureContainer container, uint32_t skip_levels,
+                               const std::filesystem::path &from_disk)
 {
     using storm::texture::TextureFile;
     const auto fail = [&](std::string_view reason) {
@@ -3049,6 +3063,13 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
     }
     const uint32_t width = file.layout.level_width(first), height = file.layout.level_height(first),
                    levels = file.layout.levels - first;
+    storm::texture::FileSource source{from_disk, {}};
+    for (uint32_t face = 0; face < file.layout.faces; ++face)
+    {
+        const std::span<const uint8_t> top = file.level(face, first), last = file.level(face, file.layout.levels - 1);
+        source.ranges.push_back({static_cast<uint64_t>(top.data() - file.bytes.data()),
+                                 static_cast<uint64_t>(last.data() + last.size() - top.data())});
+    }
     const auto fill = [&](storm::shim::Surface *surface, uint32_t face, uint32_t level) {
         const std::span<const uint8_t> data = file.level(face, level);
         const size_t rows = storm::texture::blocks_x(file.layout.level_height(level));
@@ -3110,6 +3131,8 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
         Textures[t].d3dtex = tex;
         Textures[t].isCubeMap = true;
     }
+    if (!from_disk.empty())
+        storm::render::SetTextureSource(Textures[t].d3dtex, std::move(source));
     TextureLoaded(t, width, height);
     return true;
 }

@@ -4,6 +4,7 @@
 #include "../check.hpp"
 #include "layer_array.hpp"
 #include "mips.hpp"
+#include "place_budget.hpp"
 #include "service.hpp"
 #include "synthetic.hpp"
 
@@ -642,9 +643,9 @@ void test_service(const fs::path &directory)
     // Identical contents share the job while it is in flight: every worker is parked first, so the job cannot finish
     // (and leave the in-flight table) between the two submits on a loaded machine.
     std::optional<ParkedWorkers> parked(std::in_place, service);
-    auto job = service.submit(layout, key, GpuFormat::Etc2Rgb8, payload);
+    auto job = service.submit(layout, key, false, payload);
     CHECK(job != nullptr);
-    CHECK(service.submit(layout, key, GpuFormat::Etc2Rgb8, payload) == job); // deduplicated
+    CHECK(service.submit(layout, key, false, payload) == job); // deduplicated
     parked.reset();
     // On the job's progress, no deadline: one that never finishes hangs here (run.py's deadlock guard reports it).
     while (job->state.load() != Job::Done)
@@ -662,7 +663,7 @@ void test_service(const fs::path &directory)
         KeyBuilder split(layout, false);
         for (const auto level : levels)
             split.add(level.data(), level.size());
-        CHECK(service.submit(layout, split.key(), GpuFormat::Etc2Rgb8, payload) != nullptr);
+        CHECK(service.submit(layout, split.key(), false, payload) != nullptr);
         while (!service.lookup(split.key(), layout))
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         const auto same = [&](const std::optional<Blob> &blob) {
@@ -696,8 +697,8 @@ void test_service(const fs::path &directory)
     // Workers parked again: the jobs below stay queued, so sharing, cancelling and skipping do not depend on timing.
     parked.emplace(service);
     // shared by two holders: one release keeps it, the last one cancels it
-    auto job2 = service.submit(layout, key ^ 1, GpuFormat::Etc2Rgb8, cancelled_payload);
-    auto job2_shared = service.submit(layout, key ^ 1, GpuFormat::Etc2Rgb8, cancelled_payload);
+    auto job2 = service.submit(layout, key ^ 1, false, cancelled_payload);
+    auto job2_shared = service.submit(layout, key ^ 1, false, cancelled_payload);
     CHECK(job2_shared == job2);
     auto observer = job2;
     service.release(job2_shared);
@@ -705,7 +706,7 @@ void test_service(const fs::path &directory)
     service.release(job2);
     CHECK(observer->cancelled);
     // a cancelled job is never handed out again
-    auto job3 = service.submit(layout, key ^ 1, GpuFormat::Etc2Rgb8, cancelled_payload);
+    auto job3 = service.submit(layout, key ^ 1, false, cancelled_payload);
     CHECK(job3 && job3 != observer && !job3->cancelled);
     service.release(job3);
     parked.reset();
@@ -714,6 +715,46 @@ void test_service(const fs::path &directory)
     CHECK(observer->state.load() == Job::Failed && !observer->result);
 }
 } // namespace
+
+// A place's textures against its budget: whole where they fit, else the largest lose their top levels first.
+void test_fit_textures()
+{
+    const std::vector<PlaceTexture> place = {{1600, 3, false}, {400, 2, false}, {1600, 3, true}, {100, 0, false}};
+    const auto fit = [&](uint64_t budget) { return fit_textures(place, budget); };
+    CHECK((fit(3700) == std::vector<uint32_t>{0, 0, 0, 0}));
+    CHECK((fit(3699) == std::vector<uint32_t>{0, 0, 1, 0})); // of two equals the one that holds no colour
+    CHECK((fit(2500) == std::vector<uint32_t>{0, 0, 1, 0}));
+    CHECK((fit(2499) == std::vector<uint32_t>{1, 0, 1, 0}));
+    CHECK((fit(1299) == std::vector<uint32_t>{1, 0, 2, 0})); // all are of 400 now
+    CHECK((fit(0) == std::vector<uint32_t>{3, 2, 3, 0}));    // never past what a texture can lose
+    CHECK(place_texture_budget(12ull << 30) == 12ull << 27);
+}
+
+// A container without its largest levels is the rest of it, byte for byte.
+void test_cut_ktx()
+{
+    for (const uint32_t faces : {1u, 6u})
+    {
+        const Layout layout{DxtFormat::Bc1, 64, faces == 6 ? 64u : 32u, 1, faces};
+        std::vector<uint8_t> payload(dxt_payload_size(layout));
+        for (size_t i = 0; i < payload.size(); ++i)
+            payload[i] = uint8_t(i * 7 + i / 64);
+        const Blob whole = transcode_to_ktx(layout, payload.data(), GpuFormat::Bc1), cut = cut_ktx(whole, 2);
+        bimg::ImageContainer from, to;
+        CHECK(bimg::imageParse(from, whole.data.get(), uint32_t(whole.size)) &&
+              bimg::imageParse(to, cut.data.get(), uint32_t(cut.size)));
+        CHECK(to.m_width == 16 && to.m_height == layout.height / 4 && to.m_numMips == from.m_numMips - 2 &&
+              to.m_cubeMap == from.m_cubeMap && to.m_format == from.m_format);
+        for (uint8_t level = 0; level < to.m_numMips; ++level)
+            for (uint16_t face = 0; face < faces; ++face)
+            {
+                bimg::ImageMip a, b;
+                CHECK(bimg::imageGetRawData(from, face, level + 2, whole.data.get(), uint32_t(whole.size), a) &&
+                      bimg::imageGetRawData(to, face, level, cut.data.get(), uint32_t(cut.size), b));
+                CHECK(a.m_size == b.m_size && memcmp(a.m_data, b.m_data, a.m_size) == 0);
+            }
+    }
+}
 
 // The alpha alone (the cut-out test of every loaded texture) is decode_rgba8's alpha, texel for texel: random levels
 // of every format, odd sizes (partial blocks) included (random endpoints: BC1 and BC3 blocks in both of their modes).
@@ -945,6 +986,8 @@ int main()
     test_tx_formats();
     test_d3d_decode_exhaustive();
     test_alpha_decode();
+    test_fit_textures();
+    test_cut_ktx();
     test_alpha_opaque();
     test_key();
     test_quality();

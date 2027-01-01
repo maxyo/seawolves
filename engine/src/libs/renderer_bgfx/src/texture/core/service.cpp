@@ -21,6 +21,9 @@ constexpr size_t kMaxQueuedBytes = 96u << 20;
 // six textures of 2048x2048. Two always run, whatever their size, as they do in the played game.
 constexpr uint64_t kMaxRunningBytes = 128ull << 20;
 constexpr unsigned kAlwaysRunning = 2;
+// Finished transcodes kept in memory until their textures take them; past it they are left in the cache files. While a
+// place's models load no texture takes any, and one off the screen may not for minutes.
+constexpr uint64_t kMaxResultBytes = 64ull << 20;
 constexpr auto kReportInterval = std::chrono::seconds(10);
 constexpr uint32_t kEvictEveryWrites = 64;
 
@@ -37,6 +40,21 @@ uint64_t texture_key(const Layout &layout, bool bc, std::span<const std::span<co
     KeyBuilder key(layout, bc);
     for (const std::span<const uint8_t> level : levels)
         key.add(level.data(), level.size());
+    return key.key();
+}
+
+// The same over a whole payload.
+uint64_t payload_key(const Layout &layout, bool bc, std::span<const uint8_t> payload)
+{
+    KeyBuilder key(layout, bc);
+    size_t at = 0;
+    for (uint32_t face = 0; face < layout.faces; ++face)
+        for (uint32_t level = 0; level < layout.levels; ++level)
+        {
+            const size_t size = dxt_level_size(layout.format, layout.level_width(level), layout.level_height(level));
+            key.add(payload.data() + at, size);
+            at += size;
+        }
     return key.key();
 }
 
@@ -115,6 +133,22 @@ void Lookahead::settle()
         state.wait(Running);
 }
 
+void Lookahead::run()
+{
+    int expected = Queued;
+    if (!state.compare_exchange_strong(expected, Running))
+        return;
+    work();
+    state = Done;
+    state.notify_all();
+}
+
+void Lookahead::finish()
+{
+    run();
+    state.wait(Running);
+}
+
 std::optional<Blob> Service::lookup(const Layout &layout, bool bc, std::span<const std::span<const uint8_t>> levels,
                                     std::shared_ptr<Lookahead> &ahead, uint64_t &key)
 {
@@ -132,7 +166,7 @@ std::optional<Blob> Service::lookup(const Layout &layout, bool bc, std::span<con
 }
 
 std::shared_ptr<Lookahead> Service::look_ahead(const Layout &layout, bool bc,
-                                               std::vector<std::span<const uint8_t>> levels)
+                                               std::vector<std::span<const uint8_t>> levels, bool key_only)
 {
     if (config_.directory.empty())
         return nullptr;
@@ -140,17 +174,13 @@ std::shared_ptr<Lookahead> Service::look_ahead(const Layout &layout, bool bc,
     ahead->layout = layout;
     ahead->bc = bc;
     ahead->levels = std::move(levels);
-    post(
-        [ahead, directory = config_.directory] {
-            int expected = Lookahead::Queued;
-            if (!ahead->state.compare_exchange_strong(expected, Lookahead::Running))
-                return;
-            ahead->key = texture_key(ahead->layout, ahead->bc, ahead->levels);
-            ahead->blob = read_cache_file(directory, ahead->key, output_layout(ahead->layout));
-            ahead->state = Lookahead::Done;
-            ahead->state.notify_all();
-        },
-        [ahead] { ahead->settle(); }, Order::BeforeTranscodes);
+    ahead->key_only = key_only;
+    ahead->work = [found = ahead.get(), directory = config_.directory] {
+        found->key = texture_key(found->layout, found->bc, found->levels);
+        if (!found->key_only)
+            found->blob = read_cache_file(directory, found->key, output_layout(found->layout));
+    };
+    post([ahead] { ahead->run(); }, [ahead] { ahead->settle(); }, Order::BeforeTranscodes);
     return ahead;
 }
 
@@ -160,34 +190,76 @@ bool Service::has_room() const
     return queue_.size() < kMaxQueuedJobs && queued_bytes_ < kMaxQueuedBytes;
 }
 
-std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input,
-                                     bool now)
+std::shared_ptr<Job> Service::in_flight(uint64_t key)
 {
-    std::unique_lock lock(mutex_);
-    if (stopping_)
-        return nullptr;
     if (auto it = in_flight_.find(key); it != in_flight_.end())
         if (auto job = it->second.lock(); job && !job->cancelled)
         {
             ++job->holders; // the same contents are already being transcoded
             return job;
         }
+    return nullptr;
+}
+
+std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, bool bc, std::vector<uint8_t> input, bool now)
+{
+    std::unique_lock lock(mutex_);
+    if (stopping_)
+        return nullptr;
+    if (auto job = in_flight(key))
+        return job;
     if (!now && (queue_.size() >= kMaxQueuedJobs || queued_bytes_ >= kMaxQueuedBytes))
         return nullptr;
     auto job = std::make_shared<Job>();
     job->layout = layout;
     job->key = key;
-    job->format = format;
+    job->bc = bc;
     job->input = std::move(input);
+    return enqueue(lock, std::move(job));
+}
+
+std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, bool bc,
+                                     std::shared_ptr<const FileSource> file)
+{
+    std::unique_lock lock(mutex_);
+    if (stopping_)
+        return nullptr;
+    if (auto job = in_flight(key))
+        return job;
+    auto job = std::make_shared<Job>();
+    job->layout = layout;
+    job->key = key;
+    job->bc = bc;
+    job->file = std::move(file);
+    return enqueue(lock, std::move(job));
+}
+
+std::shared_ptr<Job> Service::enqueue(std::unique_lock<std::mutex> &lock, std::shared_ptr<Job> job)
+{
     job->holders = 1;
     queued_bytes_ += job->input.size();
     queue_.push_back(job);
-    in_flight_[key] = job;
+    in_flight_[job->key] = job;
     if (workers_.empty())
         start_workers();
     lock.unlock();
     wake_.notify_all();
     return job;
+}
+
+void Service::promote(const std::shared_ptr<Job> &job)
+{
+    std::lock_guard lock(mutex_);
+    if (const auto it = std::find(queue_.begin(), queue_.end(), job); it != queue_.end())
+        std::rotate(queue_.begin(), it, it + 1);
+}
+
+std::shared_ptr<const Blob> Service::result(const Job &job) const
+{
+    if (job.result)
+        return job.result;
+    auto blob = read_cache_file(config_.directory, job.key, output_layout(job.layout));
+    return blob ? std::make_shared<const Blob>(std::move(*blob)) : nullptr;
 }
 
 void Service::post(std::function<void()> task, std::function<void()> dropped, Order order)
@@ -329,6 +401,23 @@ void Service::run(Job &job)
         return;
     }
     job.state = Job::Running;
+    if (job.file)
+    {
+        job.input = job.file->read();
+        job.lost = job.input.empty();
+        if (!job.lost && payload_key(job.layout, job.bc, job.input) != job.key)
+        {
+            render::Log().error("texture {}: its file changed while the game ran", job.file->path.string());
+            job.lost = true;
+        }
+        if (job.lost)
+        {
+            std::vector<uint8_t>().swap(job.input);
+            job.state = Job::Failed;
+            return;
+        }
+    }
+    job.format = choose_gpu_format(job.layout.format, job.input.data(), job.input.size(), job.bc);
     const auto start = std::chrono::steady_clock::now();
     Blob blob = transcode_to_ktx(job.layout, job.input.data(), job.format);
     const auto elapsed = std::chrono::steady_clock::now() - start;
@@ -338,15 +427,27 @@ void Service::run(Job &job)
         pixels += uint64_t(out.level_width(level)) * out.level_height(level);
     encoded_pixels_ += pixels * job.layout.faces;
     encode_nanoseconds_ += std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
+    bool stored = false;
     if (!config_.directory.empty())
         if (const uint64_t written = write_cache_file(config_.directory, job.key, out, job.format, blob))
         {
+            stored = true;
             cache_bytes_ += written;
             if (++writes_ % kEvictEveryWrites == 0 || cache_bytes_ > cache_limit_)
                 evict_requested_ = true;
         }
     std::vector<uint8_t>().swap(job.input);
-    job.result = std::make_shared<const Blob>(std::move(blob));
+    // A job without a file cannot be made again if its cache file goes: its result stays.
+    const uint64_t size = blob.size;
+    if (!stored || !job.file || *result_bytes_ + size <= kMaxResultBytes)
+    {
+        *result_bytes_ += size;
+        job.result =
+            std::shared_ptr<const Blob>(new Blob(std::move(blob)), [size, held = result_bytes_](const Blob *b) {
+                *held -= size;
+                delete b;
+            });
+    }
     ++transcoded_;
     job.state = Job::Done;
 }

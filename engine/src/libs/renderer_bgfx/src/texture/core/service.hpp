@@ -5,6 +5,7 @@
 #pragma once
 
 #include "cache.hpp"
+#include "texture_file.hpp"
 
 #include <atomic>
 #include <condition_variable>
@@ -53,9 +54,13 @@ struct Job
     };
     Layout layout;
     uint64_t key = 0;
-    GpuFormat format = GpuFormat::Etc2Rgb8; // `layout` is the input's; output_layout() of it is the result's
+    bool bc = false;                        // the BC tier (else ETC2)
+    GpuFormat format = GpuFormat::Etc2Rgb8; // of the result, chosen from the payload; set before state becomes Done
     std::vector<uint8_t> input;             // D3D payload, released once encoded
-    std::shared_ptr<const Blob> result;     // set before state becomes Done
+    std::shared_ptr<const FileSource> file; // instead of `input`: read by the worker that transcodes it
+    bool lost = false;                      // Failed: `file` cannot be read, or holds other texels than it did
+    // Set before state becomes Done; null: the cache file has it (Service::result).
+    std::shared_ptr<const Blob> result;
     std::atomic<int> state{Queued};
     // Set by the service only, when the last holder releases the job (see Service::release); a
     // deduplicated job is shared by every texture with the same contents.
@@ -85,6 +90,8 @@ struct Lookahead
     Layout layout;
     bool bc = false;
     std::vector<std::span<const uint8_t>> levels; // the texture's own memory: unchanged until settled()
+    bool key_only = false;                        // `blob` stays empty: the texture reads the file when it is drawn
+    std::function<void()> work;                   // sets the results below
     std::atomic<int> state{Queued};
     // Once Done:
     uint64_t key = 0;
@@ -93,6 +100,10 @@ struct Lookahead
     // Main thread. No thread reads the texture's memory any more: a lookup not begun yet is dropped, one under way
     // is waited for.
     void settle();
+    // Makes it Done now: one not begun yet is looked up on the calling thread.
+    void finish();
+    // Runs `work` unless another thread has begun it or it was dropped.
+    void run();
 };
 
 class Service
@@ -117,12 +128,20 @@ class Service
                                std::shared_ptr<Lookahead> &ahead, uint64_t &key);
     // Main thread. Begins that lookup on the workers, before their transcodes: a loading place asks for hundreds at
     // once. Null where there is no cache.
-    std::shared_ptr<Lookahead> look_ahead(const Layout &layout, bool bc, std::vector<std::span<const uint8_t>> levels);
+    std::shared_ptr<Lookahead> look_ahead(const Layout &layout, bool bc, std::vector<std::span<const uint8_t>> levels,
+                                          bool key_only = false);
     // Main thread. Returns nullptr when the queue is full (try again later), unless `now`: the caller completes the
     // job at once (complete_now), so it is not held back by the queue's bounds.
     // Returns a job the caller holds until it calls release(); identical contents share one job.
-    std::shared_ptr<Job> submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input,
+    std::shared_ptr<Job> submit(const Layout &layout, uint64_t key, bool bc, std::vector<uint8_t> input,
                                 bool now = false);
+    // Main thread. The same for a texture whose payload its file still holds: the job holds no texels while it waits,
+    // so the queue takes it whatever its length.
+    std::shared_ptr<Job> submit(const Layout &layout, uint64_t key, bool bc, std::shared_ptr<const FileSource> file);
+    // Main thread. A queued job goes before the others: its texture is on screen.
+    void promote(const std::shared_ptr<Job> &job);
+    // Main thread. The result of a Done job; null when the cache file it was left in is gone.
+    std::shared_ptr<const Blob> result(const Job &job) const;
     // A holder that needs the result now: returns once `job` is Done or Failed. A job still queued is taken out of
     // the queue and transcoded on the calling thread instead of waiting behind a scene's queue; one a worker runs
     // already is waited for.
@@ -175,6 +194,8 @@ class Service
     static unsigned worker_count();
 
   private:
+    std::shared_ptr<Job> enqueue(std::unique_lock<std::mutex> &lock, std::shared_ptr<Job> job);
+    std::shared_ptr<Job> in_flight(uint64_t key); // under mutex_; held for the caller
     void start_workers();
     void worker(unsigned index);
     // Under mutex_: whether the queue's first transcode may start beside the running ones (kMaxRunningBytes).
@@ -222,6 +243,8 @@ class Service
     std::atomic<uint64_t> cache_limit_{UINT64_MAX}; // known after the first scan, which configure() asks for
     std::atomic<uint32_t> writes_{0};
     std::atomic<int64_t> fallback_bytes_{0};
+    // Results made and not taken yet (Job::result).
+    std::shared_ptr<std::atomic<uint64_t>> result_bytes_ = std::make_shared<std::atomic<uint64_t>>(0);
     std::atomic<int> running_{0};
     uint64_t reported_transcoded_ = UINT64_MAX;
 };

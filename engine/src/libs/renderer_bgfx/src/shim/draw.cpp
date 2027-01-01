@@ -1271,31 +1271,7 @@ void Device::skip_draw(const char *reason)
 
 bool Device::sync_sampled(TexStore &store, bool scene)
 {
-    const bool pending = store.realize_pending();
-    if (!pending && !store.any_dirty)
-    {
-        store.sync(); // nothing to copy or upload: not timed
-        return true;
-    }
-    RealizeBudget &budget = realize_budget();
-    const bool budgeted = scene && pending;
-    if (budgeted && !budget.admit(storm::loading::active || effects::ScenePreparing()))
-    {
-        if (bgfx::isValid(store.handle))
-        {
-            budget.postponed(); // a finished transcode: its interim copy draws until a later frame swaps it in
-            return true;
-        }
-        budget.left_out();
-        return false;
-    }
-    const auto start = std::chrono::steady_clock::now();
-    store.sync();
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    perf().shim_realize_ms += ms;
-    if (budgeted)
-        budget.made(ms);
-    return true;
+    return store.sync_within_budget(scene, storm::loading::active || effects::ScenePreparing());
 }
 
 // Every D3D draw call: the colour draw, and the caster entry for what may cast into the frame's shadow volumes. Inside

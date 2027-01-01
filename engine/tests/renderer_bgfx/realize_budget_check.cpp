@@ -1,13 +1,13 @@
 // The in-play texture realize budget (src/shim/realize_budget.hpp).
 //
 // The budget itself: a frame of play makes textures while it has spent less than kFrameMs on them and always at least
-// one; past that, draws are left out (swaps postponed) and counted; frames that prepare a scene have no budget and are
-// not frames of play; every frame starts over and the window keeps the totals and the worst frame.
+// one; past that, draws are left out (swaps postponed) and counted; frames that prepare a scene have one of bytes
+// and are not frames of play; every frame starts over and the window keeps the totals and the worst frame.
 //
 // Through the device (bgfx Noop backend): kTextures new textures appear in one frame of play, one 3D scene draw each.
 // The frame spends about the budget on them and leaves the other draws out, counted and marked incomplete
 // (storm::render::LastIncompleteFrame); later frames make the rest, all are drawn within a few frames. New textures
-// while a scene is prepared (storm::loading::active) are all made in their first frame. Prints the game-thread time of
+// while a scene is prepared (storm::loading::active) go by kPreparingBytes a frame. Prints the game-thread time of
 // the worst frame both ways.
 #include "device.hpp"
 #include "loading_transaction.hpp"
@@ -52,7 +52,7 @@ void budget_alone()
     RealizeBudget::Window window;
 
     require(budget.admit(false), "a frame of play makes its first texture");
-    budget.made(kOver);
+    budget.made(kOver, 1);
     require(!budget.admit(false), "past the budget the next texture waits");
     budget.left_out();
     budget.left_out();
@@ -62,20 +62,21 @@ void budget_alone()
             "the frame's totals");
     window.add(frame);
 
-    // A scene prepared behind its loading screen: no budget, and not a frame of play.
-    budget.made(kOver * 10);
-    require(budget.admit(true), "a scene being prepared has no budget");
-    budget.made(kOver * 10);
+    // A scene prepared behind its loading screen: a budget of bytes, not of time, and not a frame of play.
+    budget.made(kOver * 10, RealizeBudget::kPreparingBytes - 1);
+    require(budget.admit(true), "a scene being prepared has no budget of time");
+    budget.made(kOver * 10, 1);
+    require(!budget.admit(true), "past the bytes of a frame its next texture waits");
     frame = budget.end_frame();
     require(frame.preparing && frame.made == 2, "the preparing frame says so");
     window.add(frame);
     require(window.made == 1, "the window leaves preparing frames out");
 
     require(budget.admit(false), "the next frame starts over");
-    budget.made(RealizeBudget::kFrameMs / 4);
+    budget.made(RealizeBudget::kFrameMs / 4, 1);
     require(budget.admit(false), "under the budget another one goes");
-    budget.made(RealizeBudget::kFrameMs / 4);
-    budget.made(RealizeBudget::kFrameMs);
+    budget.made(RealizeBudget::kFrameMs / 4, 1);
+    budget.made(RealizeBudget::kFrameMs, 1);
     require(!budget.admit(false), "until the frame has spent the budget");
     frame = budget.end_frame();
     require(frame.made == 3 && frame.left_out == 0 && frame.postponed == 0, "three made, none waited");
@@ -85,7 +86,7 @@ void budget_alone()
     for (int i = 0; i < 3; ++i)
     {
         require(budget.admit(false), "one texture per frame at least");
-        budget.made(kOver * 3);
+        budget.made(kOver * 3, RealizeBudget::kPreparingBytes * 2);
         window.add(budget.end_frame());
     }
     window.add(budget.end_frame()); // a frame that made nothing
@@ -189,7 +190,7 @@ Pass appear(shim::Device &device, bool preparing)
         if (f.texture_realizes == 0 || pass.frames > kTextures)
             fail(pass.frames, "no texture made", double(made), kTextures);
         // A draw is left out only once the frame has spent the budget.
-        if (f.texture_realize_waits && f.texture_realize_ms < RealizeBudget::kFrameMs)
+        if (!preparing && f.texture_realize_waits && f.texture_realize_ms < RealizeBudget::kFrameMs)
             fail(pass.frames, "draws left out under the budget", f.texture_realize_ms, RealizeBudget::kFrameMs);
     }
     // Every draw goes in once all are made.
@@ -226,8 +227,9 @@ int main()
                     "%llu draws left out; while a scene is prepared %u frame, %.1f ms\n",
                     kTextures, kSize, kSize, play.frames, play.worst_ms, static_cast<unsigned long long>(play.left_out),
                     preparing.frames, preparing.worst_ms);
-        require(preparing.frames == 1 && preparing.left_out == 0 && !preparing.incomplete,
-                "while a scene is prepared every texture is made in its first frame, no draw left out");
+        // 32 textures of 4 MB against 64 MB a frame, the one that crosses it included.
+        require(preparing.frames == 2 && preparing.left_out == kTextures / 2,
+                "while a scene is prepared a frame uploads no more than its bytes");
         require(play.frames > 1 && play.left_out > 0, "in play the textures are spread over frames");
         require(play.incomplete, "a frame that left a draw out is marked incomplete");
         require(play.worst_ms < preparing.worst_ms, "in play the worst frame spends less on textures");

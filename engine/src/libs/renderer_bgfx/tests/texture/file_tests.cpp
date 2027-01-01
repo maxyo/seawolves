@@ -10,6 +10,8 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <unistd.h>
+#include <numeric>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -414,6 +416,23 @@ int corpus()
     std::printf("%zu texture names, %d resolved otherwise than by the name rule\n", names.size(), moved);
     return bad || moved ? 1 : 0;
 }
+
+// Levels read again from their file, some of them left out; a file that shrank gives nothing.
+void test_source()
+{
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / ("storm_file_source_" + std::to_string(getpid()));
+    std::vector<char> bytes(100);
+    std::iota(bytes.begin(), bytes.end(), char(0));
+    std::ofstream(path, std::ios::binary).write(bytes.data(), 100);
+    const FileSource source{path, {{24, 10}, {50, 5}}};
+    CHECK(source.bytes() == 15);
+    CHECK((source.read() == std::vector<uint8_t>{24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 50, 51, 52, 53, 54}));
+    std::filesystem::resize_file(path, 54);
+    CHECK(source.read().empty());
+    std::filesystem::remove(path);
+    CHECK(source.read().empty());
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -428,6 +447,7 @@ int main(int argc, char **argv)
     test_txx();
     test_decode();
     test_names();
+    test_source();
     if (failures)
         std::printf("%d check(s) failed\n", failures);
     return failures ? 1 : 0;

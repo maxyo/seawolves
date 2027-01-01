@@ -61,6 +61,18 @@ inline uint64_t PhysicalMemoryBytes()
 #error "platform/system.hpp: no implementation for this platform"
 #endif
 
+// The device's memory as the engine's budgets take it: the machine's, or the one a check stands for (engine.ini
+// device_memory_mb, set before the renderer starts).
+inline uint64_t &AssumedMemoryBytes()
+{
+    static uint64_t bytes = 0;
+    return bytes;
+}
+inline uint64_t DeviceMemoryBytes()
+{
+    return AssumedMemoryBytes() ? AssumedMemoryBytes() : PhysicalMemoryBytes();
+}
+
 // `time` in the local time zone; unlike std::localtime, safe on any thread.
 inline std::tm LocalTime(std::time_t time)
 {

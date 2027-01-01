@@ -4,7 +4,15 @@
 
 **Русский**
 
+- Игра больше не закрывается от нехватки памяти при загрузке больших городов Caribbean Legend. Загрузка занимает меньше
+  памяти, а если текстуры места не помещаются в память телефона, самые крупные из них показываются чуть менее
+  подробными. Где помещаются, картинка прежняя.
+
 **English**
+
+- The game no longer closes for want of memory while a large town of Caribbean Legend loads. Loading takes less memory,
+  and where a place's textures do not fit in the phone's memory the largest of them are shown in slightly less detail.
+  Where they fit, the picture is as before.
 
 ## 1.0.0-beta.2 — 2026-12-31
 

@@ -285,6 +285,39 @@ std::optional<Blob> read_cache_file(const fs::path &directory, uint64_t key, con
     return read_file(directory, key, [&](const FileHeader &header) { return header_valid(header, key, layout); });
 }
 
+Blob cut_ktx(const Blob &ktx, uint32_t cut)
+{
+    bimg::ImageContainer image;
+    bx::Error error;
+    if (!bimg::imageParse(image, ktx.data.get(), uint32_t(ktx.size), &error) || cut >= image.m_numMips)
+        render::Fatal("texture cache: {} levels cannot be cut from a container of {}", cut, image.m_numMips);
+    std::vector<uint8_t> levels;
+    const uint16_t faces = image.m_cubeMap ? 6 : 1;
+    for (uint8_t level = uint8_t(cut); level < image.m_numMips; ++level)
+        for (uint16_t face = 0; face < faces; ++face)
+        {
+            bimg::ImageMip mip;
+            if (!bimg::imageGetRawData(image, face, level, ktx.data.get(), uint32_t(ktx.size), mip))
+                render::Fatal("texture cache: a container without its level {}", level);
+            levels.insert(levels.end(), mip.m_data, mip.m_data + mip.m_size);
+        }
+    const auto write = [&](bx::WriterI *writer) {
+        return bimg::imageWriteKtx(writer, image.m_format, image.m_cubeMap, std::max(1u, image.m_width >> cut),
+                                   std::max(1u, image.m_height >> cut), 0, uint8_t(image.m_numMips - cut), 1, false,
+                                   levels.data(), &error);
+    };
+    bx::SizerWriter sizer;
+    Blob out;
+    out.size = size_t(write(&sizer));
+    out.data = std::make_unique<uint8_t[]>(out.size);
+    bx::StaticMemoryBlockWriter writer(out.data.get(), uint32_t(out.size));
+    write(&writer);
+    if (!error.isOk())
+        render::Fatal("bimg KTX write failed: {}",
+                      std::string_view(error.getMessage().getCPtr(), error.getMessage().getLength()));
+    return out;
+}
+
 uint64_t write_derived_file(const fs::path &directory, uint64_t key, const DerivedShape &shape, const uint8_t *data,
                             size_t size)
 {

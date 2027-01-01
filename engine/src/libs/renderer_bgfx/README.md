@@ -710,11 +710,29 @@ frame at a render scale in one scene pass with the traffic worked out by hand.
 ### Texture realize budget (`realize_budget.hpp`)
 
 A texture's first draw makes its GPU copy on the game thread (cache key, file read, `bgfx::createTexture`), up to tens
-of milliseconds on a phone. Behind a loading screen nothing is budgeted. In play the 3D scene draws make textures only
+of milliseconds on a phone. Behind a loading screen a frame goes by bytes: it uploads no more than `kPreparingBytes`,
+and the scene is revealed when the last texture has its copy. In play the 3D scene draws make textures only
 while the frame has spent less than `kFrameMs` on them, and always at least one: a draw past the budget whose texture
 has no copy yet is left out of the frame (the frame counts as incomplete), and a finished transcode past the budget is
 swapped in later. Everything is counted (`tex_realizes`, `tex_realize_ms`, `tex_realize_waits`) and logged every 30 s
 (`kSummaryPeriod`) while it happens (`texture realize (play): ...`).
+
+### A place's texture memory (`texture/core/place_budget.hpp`)
+
+A place of a newer game has over two gigabytes of textures, and a phone's GPU shares its memory with everything else.
+Three bounds hold a load:
+
+- **Texels are not kept.** A texture made from a file remembers where its levels are in it (`SetTextureSource`). Past
+  128 MB of levels in memory the oldest loaded textures drop theirs, and the first upload or the transcode reads them
+  again. A transcode in the queue holds no texels, and 64 MB of finished ones wait in memory, the rest in the cache
+  files. A texture without a file (a cube map, one made of memory) keeps its levels until it is uploaded.
+- **Uploads go in portions** (the realize budget, above).
+- **What stays on the GPU fits a budget**: an eighth of the device's memory. While a place loads its textures are summed
+  up; if they are over it, the largest go without their top levels, one level at a time and of two equal ones a
+  material's map before a colour, until the sum fits (nothing under 256 texels a side is cut). A place that fits is drawn whole. `place
+  textures:` in the log says what the place weighs, what was cut and to what.
+
+`engine.ini device_memory_mb` (developer key) takes the budgets of a device with that much memory.
 
 ### Texture fades (`texture_fade.hpp`)
 

@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -81,6 +82,22 @@ struct TextureFile
     std::vector<uint8_t> bytes;
 
     std::span<const uint8_t> level(uint32_t face, uint32_t level) const;
+};
+
+// Where the levels a texture was made from lie in its file, so that they can be read again instead of being kept: the
+// ranges one after another are the payload (face-major, level-minor).
+struct FileSource
+{
+    struct Range
+    {
+        uint64_t offset = 0, bytes = 0;
+    };
+    std::filesystem::path path;
+    std::vector<Range> ranges;
+
+    uint64_t bytes() const;
+    // The payload; empty when the file cannot be read (logged).
+    std::vector<uint8_t> read() const;
 };
 
 // Why a file cannot be used: a variant the renderer does not read (any format other than BC1-4, volumes, arrays) or a

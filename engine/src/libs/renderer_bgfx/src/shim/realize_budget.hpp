@@ -13,15 +13,19 @@ class RealizeBudget
   public:
     // Of a 33 ms (30 fps) frame; a single texture over it still goes through, alone in its frame.
     static constexpr double kFrameMs = 4.0;
+    // Of a frame that prepares a scene: every byte uploaded lives three times until the GPU has finished the frame
+    // (handed to the render thread, staged, in the texture), and a place has over a gigabyte of textures.
+    static constexpr uint64_t kPreparingBytes = 64ull << 20;
 
-    // Whether a texture may be made now (and timed with made()). Unlimited while a scene is prepared.
+    // Whether a texture may be made now (and counted with made()): by time in play, by bytes while a scene is prepared.
     bool admit(bool preparing)
     {
         frame_.preparing |= preparing;
-        return preparing || frame_.made == 0 || frame_.ms < kFrameMs;
+        return preparing ? frame_.bytes < kPreparingBytes : frame_.made == 0 || frame_.ms < kFrameMs;
     }
-    void made(double ms)
+    void made(double ms, uint64_t bytes)
     {
+        frame_.bytes += bytes;
         frame_.ms += ms;
         ++frame_.made;
     }
@@ -39,6 +43,7 @@ class RealizeBudget
     struct Frame
     {
         double ms = 0;          // spent making textures
+        uint64_t bytes = 0;     // uploaded of them
         uint32_t made = 0;      // textures made
         uint32_t left_out = 0;  // draws left out
         uint32_t postponed = 0; // transcode swaps postponed
