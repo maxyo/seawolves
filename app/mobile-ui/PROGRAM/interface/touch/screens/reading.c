@@ -47,7 +47,7 @@ void TouchReading_Sum(aref actions, string amount)
 	if (amount == "") return;
 	aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
 	pay.sub = TouchReading_Signed(amount);
-	if (!TouchLib_StartsWith(amount, "-")) pay.sub = "+" + pay.sub;
+	if (!TouchLib_StartsWith(amount, "-") && !TouchLib_StartsWith(amount, "+")) pay.sub = "+" + pay.sub;
 }
 
 // A sum of the game's account, a minus sign for its hyphen.
