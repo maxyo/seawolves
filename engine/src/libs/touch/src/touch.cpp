@@ -461,7 +461,10 @@ float TOUCH::Touch(int32_t idx, int32_t skip_idx, glm::vec3 *vPos, glm::vec3 *vA
 
     CurDepth++;
     if (CurDepth >= 10)
+    {
+        CurDepth--;
         return fPower;
+    }
     if (MaxDepth < CurDepth)
         MaxDepth = CurDepth;
 
@@ -470,7 +473,10 @@ float TOUCH::Touch(int32_t idx, int32_t skip_idx, glm::vec3 *vPos, glm::vec3 *vA
     auto fSin = sinf(-pShips[idx]->TP[1].vAng.y + PI);
 
     if (IsSinked(idx))
+    {
+        CurDepth--;
         return 0.0f;
+    }
 
     // apply blow power if exist
     if (vPos && vAng && fPower != 0.0f)
@@ -612,9 +618,9 @@ BOOL TOUCH::FakeTouch()
                         pOur->State.vAng.y -= fAng;
                         pOur->State.vPos.x -= (vDV.x * fMul);
                         pOur->State.vPos.z -= (vDV.z * fMul);
-                        iCycleIndex++;
                     }
-                    if (iCycleIndex == 1024)
+                    // the ships' branch moves nothing when they sit on one point, so both count
+                    if (++iCycleIndex == 1024)
                         break;
                 }
             }
