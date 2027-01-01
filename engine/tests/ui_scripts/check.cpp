@@ -1620,6 +1620,57 @@ TEST_CASE("an officer is appointed only once the game holds them")
     CHECK(tap() == Sent{"send ACCEPT_ADD_OFFICER press ", "hold"});
 }
 
+// The points put into a skill are those of the person who took them, whoever the window shows next.
+TEST_CASE("skill points: a person's own")
+{
+    Vm vm;
+    vm.Start();
+    storm::ui_scripts::VmPort port(vm.attacher);
+    const Json fixture = Json::parse(ReadText(Environment("STORM_UI_TESTS") + "/cases/character.json"));
+    storm::ui::InterfaceModel parsed;
+    REQUIRE(storm::ui::ParseInterfaceModel(fixture.at("cases").at(0).at("model").dump(), parsed));
+    const auto spec = PackScreen("hero");
+    const auto &screen = Screen(vm, "character");
+    Calls calls(*spec);
+    // The game shows `person` with `free` points and holds the Rapiers row.
+    const auto show = [&](const char *person, const char *free) {
+        calls.widgets = parsed.widgets;
+        for (auto &widget : calls.widgets)
+        {
+            if (widget.node == "HERO_NAME")
+                widget.label = person;
+            if (widget.node == "FREE_SKILL")
+                widget.label = free;
+            if (widget.node == "TABLE_SKILL_1")
+                widget.value = widget.row_id == "FencingL" ? "1" : "0";
+        }
+        calls.calls.clear();
+        port.Build(screen, calls.Admitted(screen), calls);
+        calls.first = false;
+    };
+    const auto added = [&] {
+        for (const Json &column : calls.props.at("skills").at("columns"))
+            for (const Json &cell : column.at("cells"))
+                if (cell.at("id") == "personal:FencingL")
+                    return cell.at("added").get<std::string>();
+        FAIL("the Rapiers are not shown");
+        return std::string();
+    };
+    show("Anne Bonny", "2");
+    port.Event(screen, "skills", "row", "personal:FencingL", calls);
+    calls.calls.clear();
+    port.Event(screen, "skill-points", "inc", "", calls);
+    CHECK(calls.calls == std::vector<std::string>{"send B_SKILLUP press ", "hold"});
+    show("Anne Bonny", "1");
+    CHECK(added() == "+1");
+    // Another person's card has none of them; going back, the first person's are still there.
+    show("Jack Rackham", "3");
+    CHECK(added().empty());
+    CHECK(calls.props.at("spend").at("down") == false);
+    show("Anne Bonny", "1");
+    CHECK(added() == "+1");
+}
+
 TEST_CASE("the trade book's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("tradebook", "tradebook");

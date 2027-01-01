@@ -8,8 +8,8 @@
 
 // The move the game answers in several steps, until it is complete: kind "skill" (row id of table, then its arrow
 // up), "post" (slot: selected, then opened), "assign" (candidate of the chooser for character on post: selected,
-// then accepted), "section" (the window open closed first); stage "open" once the row was opened. added.<row id>:
-// the points put in this visit.
+// then accepted), "section" (the window open closed first); stage "open" once the row was opened. added.c<person>.<row
+// id>: the points put into that person in this visit.
 object TouchLegCharacter;
 
 string TouchLegCharacter_Node(string table)
@@ -192,6 +192,20 @@ int TouchLegCharacter_Base(aref ui, int value, int bonus)
 	return value;
 }
 
+// The attribute holding the points put into the person shown, whoever the window shows next.
+string TouchLegCharacter_PersonKey()
+{
+	return "c" + TouchLegCharacter.character;
+}
+
+// The points put into skill `id` of the person shown in this visit.
+int TouchLegCharacter_Added(string id)
+{
+	string person = TouchLegCharacter_PersonKey();
+	if (!CheckAttribute(&TouchLegCharacter, "added." + person + "." + id)) return 0;
+	return sti(TouchLegCharacter.added.(person).(id));
+}
+
 void TouchLegCharacter_Table(aref ui, string table, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -210,8 +224,7 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 		entry.name = TouchLib_Trim(TouchLegLib_Cell(row, 1));
 		entry.icon = "";
 		if (!special) entry.icon = TouchAdpSkillIcon_Of(id);
-		entry.added = 0;
-		if (CheckAttribute(&TouchLegCharacter, "added." + id)) entry.added = TouchLegCharacter.added.(id);
+		entry.added = TouchLegCharacter_Added(id);
 		if (special)
 		{
 			entry.experience = "";
@@ -543,11 +556,11 @@ bool TouchLegCharacter_Arrow(string id, bool up)
 	if (up) node = "B_SKILLUP";
 	if (!UiOffers(node, "press")) return false;
 	UiSend(node, "press", "");
-	int added = 0;
-	if (CheckAttribute(&TouchLegCharacter, "added." + id)) added = sti(TouchLegCharacter.added.(id));
+	int added = TouchLegCharacter_Added(id);
 	if (up) added++;
 	else added--;
-	TouchLegCharacter.added.(id) = added;
+	string person = TouchLegCharacter_PersonKey();
+	TouchLegCharacter.added.(person).(id) = added;
 	return true;
 }
 
