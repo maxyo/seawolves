@@ -47,6 +47,13 @@
 - Свечи на столах и бра в помещениях больше не светят сквозь столешницу и стену, а лампы погреба не отнимают свет и тени у
   зала над ним.
 - Caribbean Legend: очень длинный архив журнала больше не может уронить игру при открытии.
+- Исправлены вылеты: когда от убитого на суше уходят стоявшие рядом, когда противник исчезает посреди схватки, когда
+  горит корабль, который взорвался или остаётся позади при «плыть к», и при выходе из игры во время смерча.
+- В море с большим числом кораблей снасти части из них больше не превращаются в толстые кривые полосы.
+- Карта мира: подписи островов и городов больше не съезжают к центру карты.
+- При ускорении времени на суше персонажи действуют и восстанавливаются в том же темпе, что и всё вокруг.
+- Caribbean Legend: смерч вредит кораблям там, где его видно, а прицельная камера после пересадки на другой корабль
+  смотрит с него.
 
 **English**
 
@@ -94,6 +101,14 @@
 - Candles on tables and wall sconces indoors no longer shine through the table top or the wall, and cellar lamps no longer
   take light and shadows from the hall above.
 - Caribbean Legend: a very long archive of the journal can no longer crash the game when it is opened.
+- Crashes fixed: when those who stood by a dead character on land go away, when an opponent disappears in the middle
+  of a fight, when a ship burns that has blown up or is left behind on a "sail to", and on leaving the game under a
+  tornado.
+- At sea with many ships the ropes of some of them no longer turn into thick crooked bars.
+- World map: the names of islands and towns no longer slide to the middle of the map.
+- With time sped up on land, characters act and recover at the same pace as everything around them.
+- Caribbean Legend: a tornado harms ships where it is seen, and after you change to another ship the aiming camera
+  looks from that ship.
 
 ## 1.0.0-beta.2 — 2026-12-31
 
