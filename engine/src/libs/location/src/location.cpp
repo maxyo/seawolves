@@ -767,12 +767,13 @@ void Location::Update(uint32_t delta_time)
     if (!isPause)
     {
         routeBudget_ = {};
-        supervisor.PreUpdate(dltTime);
+        const float frameTime = dltTime;
+        supervisor.PreUpdate(frameTime);
         for (; dltTime > maxDltTime; dltTime -= maxDltTime)
             supervisor.Update(maxDltTime);
         if (dltTime > 0.0f)
             supervisor.Update(dltTime);
-        supervisor.PostUpdate(dltTime);
+        supervisor.PostUpdate(frameTime);
     }
     else
         supervisor.Update(0.0f);

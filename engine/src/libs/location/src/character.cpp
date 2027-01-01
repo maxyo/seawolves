@@ -5549,10 +5549,8 @@ void Character::FindNearCharacters(MESSAGE &message)
         // Determine visibility
         if (visTest && !VisibleTest(fc.c))
             continue;
-        // update the quantity
-        nn++;
-        // Array element
-        auto *e = (VDATA *)array->GetArrayElement(i);
+        // Array element: the found ones stand in a row, without places for those skipped
+        auto *e = (VDATA *)array->GetArrayElement(nn++);
         // Setting fields
         e->Set("index", fc.c->AttributesPointer->GetAttribute("index"));
         sprintf_s(buf, "%f", sqrtf(fc.d2));
