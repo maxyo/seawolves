@@ -2,7 +2,8 @@
 """The scene sweep's picture and renderer checks (tools/scene_sweep/run.py frame_reasons, check_renderer) on
 synthetic frames and log lines: a scene with its lower part not drawn or without its HUD fails, every variant is
 judged, dark interiors, dialogues and the boot scenes pass; a sweep on the GPU refuses OpenGL ES, lavapipe or a
-missing renderer line, and each --render mode refuses the others."""
+missing renderer line, and each --render mode refuses the others; a load over --memory-limit fails, and so does one
+whose engine does not say what it took."""
 
 import importlib.util
 from pathlib import Path
@@ -146,4 +147,16 @@ renderer('no renderer line before the first capture', 'vulkan', log('Vulkan', nv
 renderer('llvmpipe on llvmpipe', 'llvmpipe', log('OpenGL ES 3.0', mesa), False)
 renderer('llvmpipe on the GPU', 'llvmpipe', log('Vulkan', nvidia), True)
 renderer('llvmpipe on OpenGL ES on the GPU', 'llvmpipe', log('OpenGL ES 3.2', nvidia_gl), True)
-print('PASS scene sweep picture and renderer checks')
+
+def memory(name, lines, limit, wanted):
+    peak = sweep.load_memory([('system.log', line) for line in lines])
+    expect(name, sweep.memory_reasons(peak, limit), wanted)
+
+
+said = '[2026-01-01 00:00:00.000] [fact.memory] [info] load memory{}: 9 s, peak_total_mb={} at_s=8.5 (anon_mb=1 swap_mb=0)'
+load = [said.format('', 4000), 'memory: rss_mb=9000', said.format(' (final)', 5001)]
+memory('a load over the memory limit', load, 5000, ['took 5001 MB, over the limit of 5000 MB'])
+memory('a load within the memory limit', load, 5001, [])
+memory('a load without a limit', load, None, [])
+memory('a load whose engine says no memory', ['memory: rss_mb=100'], 5000, ['did not log'])
+print('PASS scene sweep picture, renderer and memory checks')

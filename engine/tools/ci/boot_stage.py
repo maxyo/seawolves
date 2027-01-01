@@ -55,9 +55,24 @@ def run(command, **kwargs):
     return subprocess.run([str(c) for c in command], cwd=root, **kwargs)
 
 
-def build(directory):
-    """Configures the sanitizer build once (it reconfigures itself when an input of its configure changes, the pins
-    among them) and builds the engine."""
+def run_sweep(command, budget, env=None):
+    """The exit code of a scene sweep; None when it took more than `budget` seconds: it and its engine are ended."""
+    sweep = subprocess.Popen([str(c) for c in command], cwd=root, env=env, start_new_session=True)
+    try:
+        return sweep.wait(timeout=budget)
+    except subprocess.TimeoutExpired:
+        os.killpg(sweep.pid, signal.SIGTERM)
+        try:
+            sweep.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            os.killpg(sweep.pid, signal.SIGKILL)
+            sweep.wait()
+        return None
+
+
+def build(directory, sanitize=True):
+    """Configures the build once, with sanitizers unless told otherwise (it reconfigures itself when an input of its
+    configure changes, the pins among them), and builds the engine."""
     if not (directory / 'CMakeCache.txt').exists():
         launcher = root / 'tools/ccache/launcher'
         command = [
@@ -74,12 +89,15 @@ def build(directory):
             '-DCMAKE_CXX_COMPILER=clang++',
             f'-DCMAKE_C_COMPILER_LAUNCHER={launcher}',
             f'-DCMAKE_CXX_COMPILER_LAUNCHER={launcher}',
-            f'-DCMAKE_C_FLAGS={SANITIZE}',
-            f'-DCMAKE_CXX_FLAGS={SANITIZE}',
-            '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined',
-            '-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined',
             '-DSTORM_SCENE_SWEEP=ON',
         ]
+        if sanitize:
+            command += [
+                f'-DCMAKE_C_FLAGS={SANITIZE}',
+                f'-DCMAKE_CXX_FLAGS={SANITIZE}',
+                '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined',
+                '-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined',
+            ]
         if run(command).returncode:
             fail(f'configuring {directory} failed')
     command = ['ninja', '-C', directory, 'engine', 'storm_relief_model_files']
@@ -163,16 +181,8 @@ def main():
     ]
     report = args.out / 'report.json'
     report.unlink(missing_ok=True)  # a failed launch must never reuse a previous successful report
-    sweep = subprocess.Popen([str(c) for c in command], cwd=root, env=env, start_new_session=True)
-    try:
-        code = sweep.wait(timeout=args.budget)
-    except subprocess.TimeoutExpired:
-        os.killpg(sweep.pid, signal.SIGTERM)
-        try:
-            sweep.wait(timeout=20)
-        except subprocess.TimeoutExpired:
-            os.killpg(sweep.pid, signal.SIGKILL)
-            sweep.wait()
+    code = run_sweep(command, args.budget, env)
+    if code is None:
         fail(f'over its time budget: the sweep took more than {args.budget} s (--budget, STORM_BOOT_BUDGET)')
     swept = time.monotonic()
     if report.exists():

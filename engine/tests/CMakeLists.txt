@@ -734,7 +734,8 @@ storm_script_check(torrent torrent/run.py --build-dir ${work}/torrent LABELS nat
     ${STORM_ROOT}/tools/android/pinned_sources.py ${STORM_ROOT}/android/archive/volume_names.hpp)
 # The tools of the gate's boot stage and of the scene sweep.
 storm_script_check(ci_affected ci_affected/run.py --work ${CMAKE_BINARY_DIR} LABELS tools INPUTS ${STORM_ROOT}/tools/ci/affected.py)
-storm_script_check(ci_boot ci_boot/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/ci/boot_stage.py)
+storm_script_check(ci_boot ci_boot/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/ci/boot_stage.py
+    ${STORM_ROOT}/tools/ci/memory_stage.py)
 storm_script_check(ci_boot_sweep ci_boot_sweep/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)
 storm_script_check(scene_sweep_links scene_sweep_links/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)
 storm_script_check(scene_sweep_pictures scene_sweep_pictures/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)

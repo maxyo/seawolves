@@ -231,7 +231,9 @@ def stage_game_checks(names):
 
 
 def stage_boot():
-    return run_logged('boot', [[sys.executable, root / 'tools/ci/boot_stage.py']])
+    return run_logged(
+        'boot', [[sys.executable, root / 'tools/ci/boot_stage.py'], [sys.executable, root / 'tools/ci/memory_stage.py']]
+    )
 
 
 def stage_android():
@@ -392,15 +394,16 @@ def main():
                 print(tail(name), flush=True)
     failed = [name for name, (ok, _) in results.items() if not ok]
     total = time.monotonic() - started
-    # A host check that could not run here (tools/ci/run_host_tests.py: exit 77) is no pass: named in the summary.
-    not_run = []
-    if 'host_checks' in results:
-        not_run = [
-            line.split()[1]
-            for line in (logs / 'host_checks.log').read_text(errors='replace').splitlines()
-            if line.startswith('NOT_RUN ')
-        ]
-    unrun = f'; NOT_RUN (not passes): {", ".join(not_run)} (build/gate/host_checks.log)' if not_run else ''
+    # A check that could not run here (run_host_tests.py: exit 77; memory_stage.py: a game not set) is no pass: named in
+    # the summary.
+    not_run = [
+        line.split()[1].rstrip(':')
+        for name in ('host_checks', 'boot')
+        if name in results
+        for line in (logs / f'{name}.log').read_text(errors='replace').splitlines()
+        if line.startswith('NOT_RUN ')
+    ]
+    unrun = f'; NOT_RUN (not passes): {", ".join(not_run)} (build/gate/*.log)' if not_run else ''
     if failed:
         sys.exit(f'GATE FAILED ({total:.0f}s): {", ".join(failed)}{unrun}')
     print(

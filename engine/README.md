@@ -236,6 +236,7 @@ what the change can affect. The checks live in five places:
 | Variable | Used by | What |
 | --- | --- | --- |
 | `STORM_GAME_DIR` | game checks, boot stage, scene sweep, `tests/video` (game videos) | an installed copy of the game |
+| `STORM_CL_GAME_DIR` | boot stage (its memory part) | an installed copy of Caribbean Legend |
 | `STORM_BOOT_SAVE` | boot stage | a save whose hero stands in the town of Martinique |
 | `STORM_VIRTUALGL` | boot stage, scene sweep, `tests/renderer_bgfx` (multisampled checks) | an unpacked VirtualGL, to render with the host GPU |
 | `STORM_CI_WORK` | Android build, gate, boot stage | the dependency directory (default `build/android-ci`) |

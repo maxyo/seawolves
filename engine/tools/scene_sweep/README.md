@@ -70,6 +70,9 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
   `scenario:NAME` waits until it has saved its game, copied to `<out>/saves/` ([scenarios/README.md](scenarios/README.md),
   `scenarios.py sweep` runs several).
 - `--texture-cache DIR` keeps the transcoded textures and baked maps between runs (engines may share it).
+- `--device-memory MB`: the budgets (textures, ×2 upscaling) of a device with that much memory, not of this computer.
+- `--memory-limit MB`: a scene whose load takes more, the process and the GPU together until 30 s after it, fails (with
+  `--settle 30000`; `load_memory_mb` in the report).
 - `--program-cache DIR`, `--script-cache DIR` keep the program/pipeline and compiled-script caches between runs
   (`--jobs 1`).
 - `--relief-models DIR` relief networks (default: `relief_models_path.txt` beside `--engine`, made by

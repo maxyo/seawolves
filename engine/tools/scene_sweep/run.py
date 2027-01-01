@@ -80,6 +80,9 @@ LOG_RULES = [
     (r'.', r'ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error: ', 'sanitizer'),
 ]
 FATAL = re.compile(r'Engine stopped: (.*)')
+# The engine's memory while a place loads and for 30 s after: the process's own and the GPU's together
+# (platform/process_memory.hpp LoadMemory).
+LOAD_MEMORY = re.compile(r'\bload memory(?: \(final\))?: .*?\bpeak_total_mb=(\d+)')
 # The renderer each engine runs, from its log: the bgfx backend and the device the program cache is for.
 RENDER_BACKEND = re.compile(r'\[storm-bgfx\] bgfx renderer=(Vulkan|OpenGL ES)')
 RENDER_DEVICE = re.compile(
@@ -243,6 +246,19 @@ def parse_arguments():
         'parallel courses)',
     )
     parser.add_argument(
+        '--device-memory',
+        type=int,
+        metavar='MB',
+        help='the engines take their memory budgets as on a device with this much memory (engine.ini device_memory_mb)',
+    )
+    parser.add_argument(
+        '--memory-limit',
+        type=int,
+        metavar='MB',
+        help='a scene fails when its load takes more: the process and the GPU together, until 30 s after the load '
+        '(give --settle 30000 to see them all; not with --render llvmpipe)',
+    )
+    parser.add_argument(
         '--texture-cache',
         type=Path,
         help="keep the engine's transcoded textures and baked maps between runs in this directory",
@@ -278,6 +294,9 @@ def parse_arguments():
     arguments = parser.parse_args()
     if arguments.single_session and arguments.jobs not in (None, 1):
         parser.error('--single-session requires --jobs 1')
+    if arguments.memory_limit and arguments.render == 'llvmpipe':
+        # llvmpipe's textures are the process's memory and would be counted twice; lavapipe's are known to be.
+        parser.error('--memory-limit does not work with --render llvmpipe')
     if arguments.single_session:
         arguments.jobs = 1
     if not arguments.list and not (arguments.engine and arguments.out):
@@ -503,6 +522,20 @@ def log_reasons(lines, game=None):
                 reasons[f'{reason}: {text[:200]}' + (f' [function {function}]' if function else '')] += 1
                 break
     return [text if count == 1 else f'{text} (x{count})' for text, count in reasons.items()]
+
+
+def load_memory(lines):
+    """The largest "load memory" of a scene's log lines, in MB; None without one."""
+    return max((int(found[1]) for _, line in lines if (found := LOAD_MEMORY.search(line))), default=None)
+
+
+def memory_reasons(peak, limit):
+    """--memory-limit: a scene over it fails, and so does one whose engine did not say what its load took."""
+    if limit is None:
+        return []
+    if peak is None:
+        return ['memory: the engine did not log what the load took ("load memory:")']
+    return [f'memory: the load took {peak} MB, over the limit of {limit} MB'] if peak > limit else []
 
 
 def read_frame(path, size):
@@ -771,6 +804,7 @@ class Shard(threading.Thread):
             ('stall_watchdog_seconds', 60),
             ('render_backend', 'vulkan' if self.arguments.render in ('vulkan', 'lavapipe') else 'gles'),
             *((('relief_models', self.arguments.relief_models.resolve()),) if self.arguments.relief_models else ()),
+            *((('device_memory_mb', self.arguments.device_memory),) if self.arguments.device_memory else ()),
             *((('diagnostics_detailed', 1), ('render_metrics', 1)) if self.arguments.detailed_diagnostics else ()),
         ):
             settings, count = re.subn(rf'(?mi)^{key}\s*=.*$', f'{key} = {value}', settings)
@@ -912,7 +946,11 @@ class Shard(threading.Thread):
 
         def close(scene, reasons):
             nonlocal current, pending, ended
-            reasons = reasons + metrics.pop('capture_reasons', []) + log_reasons(pending, self.arguments.game)
+            peak = load_memory(pending)
+            if peak is not None:
+                metrics['load_memory_mb'] = peak
+            reasons = memory_reasons(peak, self.arguments.memory_limit) + reasons
+            reasons += metrics.pop('capture_reasons', []) + log_reasons(pending, self.arguments.game)
             self.record(scene, reasons, seconds=round(time.monotonic() - begun, 2), **metrics)
             pending = []
             current = None

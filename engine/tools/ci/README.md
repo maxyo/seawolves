@@ -81,7 +81,7 @@ and prints one line per stage, `RUN` or `SKIP` with the reason (skipped host che
 - **ui_host**: `build/ui-host` (src/libs/ui) build + ctest;
 - **android**: `build/android-engine`, arm64 Release (LTO) `engine`, with the SDK, NDK and dependencies that
   `tools/android/ci_dependencies.sh` prepares in `$STORM_CI_WORK` (default `build/android-ci`);
-- **boot** (`--boot auto|on|off`, off by default): `boot_stage.py`.
+- **boot** (`--boot auto|on|off`, off by default): `boot_stage.py`, then `memory_stage.py`.
 
 A selected stage whose input is missing stops the gate and names the variable to set; `--skip STAGE` leaves it out
 explicitly. Nothing is skipped silently.
@@ -105,6 +105,14 @@ Needs, else it fails loudly:
 | `STORM_CI_WORK` | the dependency sources, default `build/android-ci` |
 
 Log: `build/gate/boot.log`, the sweep's report in `build/gate/boot/`.
+
+### Its memory part (`memory_stage.py`)
+
+An engine without sanitizers (`build/boot-memory`), with the memory budgets of a phone with 12 GB and an empty texture
+cache, loads `loc:FortFrance_town` of To Each His Own (`STORM_GAME_DIR`) and `loc:BasTer_town` of Caribbean Legend
+(`STORM_CL_GAME_DIR`) with Vulkan on the host's GPU. It fails when the process and the GPU together take more than such
+a phone can give during the load or within 30 s after it; the limit and its reasons are in the script. `--device 8gb`
+takes another phone. A game that is not set is NOT_RUN, named in the gate's summary.
 
 ## Before a release build
 

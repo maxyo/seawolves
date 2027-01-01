@@ -121,6 +121,7 @@ xvfb-run -a -s -noreset ctest --test-dir build/ui-host --output-on-failure   # �
 | Переменная | Где | Что |
 | --- | --- | --- |
 | `STORM_GAME_DIR` | проверки на данных игры, boot stage, обход сцен, `tests/video` (видео игры) | установленная копия игры |
+| `STORM_CL_GAME_DIR` | boot stage (проверка памяти) | установленная копия Caribbean Legend |
 | `STORM_BOOT_SAVE` | boot stage | сохранение, в котором герой стоит в городе на Мартинике |
 | `STORM_VIRTUALGL` | boot stage, обход сцен, `tests/renderer_bgfx` (проверки с мультисэмплингом) | распакованный VirtualGL, чтобы рисовать на GPU хоста |
 | `STORM_CI_WORK` | сборка Android, gate, boot stage | каталог зависимостей (по умолчанию `build/android-ci`) |
