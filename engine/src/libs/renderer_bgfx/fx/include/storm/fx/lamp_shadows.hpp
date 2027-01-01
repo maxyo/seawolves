@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -33,6 +34,7 @@ inline constexpr int kMaxLampSlots = kMaxShadowLamps + kMaxPlainLamps;
 inline constexpr float kLampShadowNear = 0.01f;
 // Metres around the flame in which the still geometry casts nothing (the wick and the flame's own glow). The lamp's
 // fixture (FindFixtures) casts nothing whatever its size; for a lamp whose fixture is not found this sphere is all.
+// It ends before what the lamp stands on or hangs by (Fixture::clear).
 inline constexpr float kLampHolderRadius = 0.12f;
 inline constexpr int kLampGridCapacity = 8;    // lamps per cell of the lamp grid
 inline constexpr float kLampFaceGuard = 1.05f; // field of view scale over 90°: the face's border texels
@@ -107,6 +109,11 @@ LampChoice ChooseLamps(std::span<const float> score, std::span<const int> held, 
 // slim pieces touching those (within kFixtureGap) join, while the fixture stays at most kFixtureWide across in x and z
 // and kFixtureTall high. A table under a candle, a wall behind a sconce, a beam over a lamp are no fixture: they are
 // wide. `flames`: per lamp the positions of its flames.
+//
+// What is no fixture casts right up to the flame: `clear` is how far the flames are from the nearest such piece. A
+// sphere around the flame that is left out of the shadows must end before it: through the hole it would cut in a
+// table top 10 cm under a candle, the light falls on the floor at the table's legs and the rest of the top shadows
+// the floor beyond.
 inline constexpr float kFixtureEnclose = 0.05f;
 inline constexpr float kFixtureEnclosing = 2.0f;
 inline constexpr float kFixtureSlim = 0.4f;
@@ -119,6 +126,8 @@ struct Fixture
     std::vector<uint32_t> triangles; // triangle numbers (index triple t is indices[3 t .. 3 t + 2]), ascending
     int pieces = 0;
     glm::vec3 lo{0.0f, 0.0f, 0.0f}, hi{0.0f, 0.0f, 0.0f}; // its box (pieces > 0)
+    // Metres from its flames to the nearest piece too wide for a fixture (max: none within kFixtureTouch).
+    float clear = std::numeric_limits<float>::max();
 };
 std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::span<const uint32_t> indices,
                                   std::span<const std::vector<glm::vec3>> flames);

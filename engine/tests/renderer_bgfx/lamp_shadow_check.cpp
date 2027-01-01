@@ -27,6 +27,8 @@
 //     included.
 //   * a plate whose material casts no lamp shadows (render::EffectsSurfaceMaterial::point_shadow false: a lamp's own
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
+//   * a candle 6 cm over a table shadows the floor round the table, whether the table is a draw (a still model without
+//     collision) or still geometry: the sphere spared around the flame does not cut a hole in the table top;
 //   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
 //     the world's origin, as the renderer hands it over: the device's world is relative to the camera; it is as strong
 //     as the light's body is seen past a wall;
@@ -433,6 +435,53 @@ int main()
                            "a plate whose material casts no lamp shadows is drawn into no face", detail);
                 bright();
                 harness.render(false);
+            }
+
+            // A candle on a table: the plate is the table top.
+            {
+                const render::EffectsPointLight candle{
+                    {0.0f, 1.06f, 0.0f}, {4.0f, 3.6f, 3.0f}, 15.0f, 0.5f, 0.0f, 0.1f};
+                const auto lit = [&] { host_check::SetLamps(std::span(&candle, 1)); };
+                const std::vector<glm::vec3> top = {
+                    {-1.0f, 1.0f, -1.0f}, {1.0f, 1.0f, -1.0f}, {1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}};
+                std::vector<glm::vec3> with_top = positions;
+                with_top.insert(with_top.end(), top.begin(), top.end());
+                const std::vector<std::array<float, 2>> with_top_uvs(with_top.size(), {0.0f, 0.0f});
+                const std::vector<uint32_t> with_top_colors(with_top.size(), 0xFF909090u),
+                    with_top_indices = {0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7};
+                render::EffectsLocationGeometry room{
+                    "lamp_shadow_check table", positions,         colors, uvs, indices, {}, true,
+                    {-3.0f, -0.2f, -3.0f},     {3.0f, 3.5f, 3.0f}};
+                render::SetEffectsLocationGeometry(room);
+                settle(harness, lit);
+                lit();
+                const float open_floor = floor_at(harness.render(false), -1.2f, 0.0f);
+                room.loose_positions = top;
+                room.loose_indices = indices;
+                render::SetEffectsLocationGeometry(room);
+                settle(harness, lit);
+                lit();
+                const float under_draw = floor_at(harness.render(true), -1.2f, 0.0f);
+                room.loose_positions = {};
+                room.loose_indices = {};
+                room.positions = with_top;
+                room.uvs = with_top_uvs;
+                room.colors = with_top_colors;
+                room.indices = with_top_indices;
+                render::SetEffectsLocationGeometry(room);
+                settle(harness, lit);
+                lit();
+                const float under_still = floor_at(harness.render(false), -1.2f, 0.0f);
+                std::snprintf(detail, sizeof(detail), "floor by the table %.1f drawn, %.1f still, %.1f without it",
+                              under_draw, under_still, open_floor);
+                expect(under_draw < 0.85f * open_floor, "a table that is a draw shadows the floor from its candle",
+                       detail);
+                expect(under_still < 0.85f * open_floor, "a table of the still geometry does too", detail);
+                room.positions = positions;
+                room.uvs = uvs;
+                room.colors = colors;
+                room.indices = indices;
+                render::SetEffectsLocationGeometry(room);
             }
 
             // Reach: a dim lamp lights its whole radius, but its light counts only near it. Its colour and

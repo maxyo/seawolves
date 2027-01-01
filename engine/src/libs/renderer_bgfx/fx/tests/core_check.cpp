@@ -43,6 +43,7 @@
 #include <cmath>
 #include <cstdio>
 #include <optional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -2766,6 +2767,25 @@ void CheckFixtures()
         // The gallows: the arm the lantern hangs from and its post.
         CHECK(f[4].pieces >= 1 && f[4].triangles.size() == 24 && box_of(f[4].triangles.front()) == 7 &&
               box_of(f[4].triangles.back()) == 8);
+        constexpr float kNothing = std::numeric_limits<float>::max();
+        // How far each flame is from what is no fixture: the table top, nothing near, the wall, nothing, nothing.
+        CHECK(Near(f[0].clear, 0.35f, 1e-4f) && f[1].clear == kNothing && Near(f[2].clear, 0.25f, 1e-4f) &&
+              f[3].clear == kNothing && f[4].clear == kNothing);
+    }
+    // A table without a candlestick: a flame low over it, one past its edge, a fixture of two flames, a lamp without
+    // one.
+    {
+        constexpr float kNothing = std::numeric_limits<float>::max();
+        std::vector<glm::vec3> table;
+        std::vector<uint32_t> table_idx;
+        AddBox(table, table_idx, {0.0f, 0.75f, 0.0f}, {2.4f, 0.8f, 0.8f});
+        const std::vector<Fixture> on =
+            FindFixtures(table, table_idx,
+                         std::vector<std::vector<glm::vec3>>{
+                             {{1.0f, 0.9f, 0.4f}}, {{2.7f, 1.1f, 0.4f}}, {{1.0f, 1.2f, 0.4f}, {1.2f, 1.0f, 0.4f}}, {}});
+        CHECK(Near(on[0].clear, 0.1f, 1e-4f) && Near(on[1].clear, std::hypot(0.3f, 0.3f), 1e-4f) && Near(on[2].clear, 0.2f, 1e-4f) &&
+              on[3].clear == kNothing);
+        CHECK(on[0].pieces == 0 && on[2].pieces == 0);
     }
     // Left out of the lamp's casters: TrianglesInSphere skips them.
     const TriangleGrid grid = BuildTriangleGrid(p, idx, 4.0f);

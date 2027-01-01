@@ -341,6 +341,8 @@ void Location::ReportGeometry()
     std::vector<std::array<float, 2>> uvs;
     std::vector<uint32_t> colors, indices;
     std::vector<storm::render::EffectsLocationGeometry::Surface> surfaces;
+    std::vector<glm::vec3> loose_positions; // the still models without collision
+    std::vector<uint32_t> loose_indices;
     std::vector<glm::vec3> local;
     std::vector<uint32_t> local_indices;
     GEOS::SurfaceData local_surface;
@@ -354,15 +356,25 @@ void Location::ReportGeometry()
             NODE *node = m->GetNode(n);
             if (!node)
                 break;
-            if (!node->geo || !node->geo->HasCollision())
+            if (!node->geo)
                 continue;
+            const bool solid = node->geo->HasCollision();
             local.clear();
             local_indices.clear();
             local_surface = {};
-            if (!node->geo->AppendTriangles(local, local_indices, &local_surface))
+            if (!node->geo->AppendTriangles(local, local_indices, solid ? &local_surface : nullptr))
             {
-                core.Trace("ERROR: Location %s: the buffers of model %s cannot be read: it casts no lamp shadows and occludes nothing",
+                core.Trace("ERROR: Location %s: the buffers of model %s cannot be read: the lamps' shadows and the occlusion go without it",
                            id ? id : "?", model.GetModelName(i));
+                continue;
+            }
+            if (!solid)
+            {
+                const auto first = static_cast<uint32_t>(loose_positions.size());
+                for (const glm::vec3 &p : local)
+                    loose_positions.push_back(storm::math::transformPoint(node->glob_mtx, p));
+                for (const uint32_t index : local_indices)
+                    loose_indices.push_back(first + index);
                 continue;
             }
             const auto base = static_cast<uint32_t>(positions.size());
@@ -425,7 +437,8 @@ void Location::ReportGeometry()
         }
     const std::optional<storm::fx::InteriorLight> interior_light = LoadInteriorLight(model.ModelsPath(), rays);
     storm::render::SetEffectsLocationGeometry({id ? id : "", positions, colors, uvs, indices, surfaces, interior, lo, hi,
-                                               walk, interior_light ? &*interior_light : nullptr, ground});
+                                               walk, interior_light ? &*interior_light : nullptr, ground,
+                                               loose_positions, loose_indices});
 }
 
 namespace

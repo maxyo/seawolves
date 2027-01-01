@@ -194,6 +194,9 @@ class LampShadows
         fx::Lamp at{};       // the lamp its faces were drawn for (range = its radius)
         float reach = 0.0f;  // metres its light counts (fx::LampReach with the flicker's headroom)
         float holder = 0.0f; // metres around it in which the still geometry casts nothing
+        // ... and the most of what a draw of the dynamic faces is spared: it ends before the surface the lamp stands
+        // on (fx::Fixture::clear); a light that moves has none.
+        float clear = std::numeric_limits<float>::max();
         bool ready = false;  // its static faces are drawn
         bool edges = false;  // ... and their edge maps
         bool redraw = false; // a moving light has moved, a ship's geometry came: its still faces are drawn again
@@ -305,6 +308,7 @@ class LampShadows
     std::vector<fx::Lamp> lamps_;   // merged, this frame's colours; range = the radius it lights
     std::vector<glm::vec3> placed_; // per merged lamp: where it stood when the slots were laid out
     std::vector<float> holder_;     // per merged lamp: the size of its fixture
+    std::vector<float> clear_;      // per merged lamp: how far it is from what it stands on or hangs by
     std::vector<float> score_;      // per merged lamp: its fx::LampScore this frame
     std::vector<Slot> slot_;
     // Slots without faces, u_fxLamps' slots kMaxShadowLamps.. (colour w 1: no shadow is looked up): a lamp without a
@@ -322,11 +326,13 @@ class LampShadows
     std::vector<glm::vec3> positions_;
     std::vector<uint32_t> colors_;
     std::vector<std::array<float, 2>> uvs_;
-    std::vector<uint32_t> indices_; // every triangle (the room light)
-    std::vector<uint32_t> solid_;   // the triangles that cast whole
-    fx::TriangleGrid solid_grid_;   // ... by where they are
-    std::vector<uint32_t> seen_;    // scratch of fx::TrianglesInSphere
-    struct CutOut                   // the triangles of one texture whose alpha cuts holes
+    std::vector<uint32_t> indices_;          // every triangle (the room light)
+    std::vector<glm::vec3> loose_positions_; // the still models without collision (find_fixtures)
+    std::vector<uint32_t> loose_indices_;
+    std::vector<uint32_t> solid_; // the triangles that cast whole
+    fx::TriangleGrid solid_grid_; // ... by where they are
+    std::vector<uint32_t> seen_;  // scratch of fx::TrianglesInSphere
+    struct CutOut                 // the triangles of one texture whose alpha cuts holes
     {
         std::shared_ptr<shim::TexStore> store; // held while these triangles can be drawn
         std::vector<uint32_t> indices;

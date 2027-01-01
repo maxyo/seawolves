@@ -176,6 +176,25 @@ struct Piece
     }
 };
 
+// Metres from `p` to the triangle a, b, c (one without an area: to its edges).
+float TriangleDistance(const glm::vec3 &p, const glm::vec3 &a, const glm::vec3 &b, const glm::vec3 &c)
+{
+    const glm::vec3 normal = glm::cross(b - a, c - a);
+    const float area = glm::length(normal);
+    const auto inside = [&](const glm::vec3 &from, const glm::vec3 &to) {
+        return glm::dot(glm::cross(to - from, p - from), normal) >= 0.0f;
+    };
+    if (area > 0.0f && inside(a, b) && inside(b, c) && inside(c, a))
+        return std::fabs(glm::dot(p - a, normal)) / area;
+    const auto edge = [&](const glm::vec3 &from, const glm::vec3 &to) {
+        const glm::vec3 d = to - from;
+        const float square = glm::dot(d, d);
+        const float t = square > 0.0f ? glm::clamp(glm::dot(p - from, d) / square, 0.0f, 1.0f) : 0.0f;
+        return glm::distance(p, from + d * t);
+    };
+    return std::min({edge(a, b), edge(b, c), edge(c, a)});
+}
+
 uint32_t Root(std::vector<uint32_t> &parent, uint32_t v)
 {
     while (parent[v] != v)
@@ -262,14 +281,24 @@ std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::spa
             lo = glm::min(lo, pieces[p].lo);
             hi = glm::max(hi, pieces[p].hi);
         };
+        Fixture &fixture = fixtures[l];
         for (uint32_t p = 0; p < pieces.size(); ++p)
-            for (const glm::vec3 &flame : flames[l])
-                if ((pieces[p].across() <= kFixtureEnclosing && pieces[p].holds(flame, kFixtureEnclose)) ||
-                    (pieces[p].slim() && pieces[p].holds(flame, kFixtureTouch)))
-                {
-                    take(p);
-                    break;
-                }
+        {
+            const Piece &piece = pieces[p];
+            const bool slim = piece.slim();
+            if (std::any_of(flames[l].begin(), flames[l].end(), [&](const glm::vec3 &flame) {
+                    return (piece.across() <= kFixtureEnclosing && piece.holds(flame, kFixtureEnclose)) ||
+                           (slim && piece.holds(flame, kFixtureTouch));
+                }))
+                take(p);
+            else if (!slim)
+                for (const glm::vec3 &flame : flames[l])
+                    if (piece.holds(flame, std::min(fixture.clear, kFixtureTouch)))
+                        for (const uint32_t t : piece.triangles)
+                            fixture.clear = std::min(fixture.clear, TriangleDistance(flame, positions[indices[3 * t]],
+                                                                                     positions[indices[3 * t + 1]],
+                                                                                     positions[indices[3 * t + 2]]));
+        }
         // What carries it: slim pieces touching it (a post, an arm, a chain), while the fixture stays within its size.
         for (bool grew = !taken.empty(); grew;)
         {
@@ -290,7 +319,6 @@ std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::spa
                 }
             }
         }
-        Fixture &fixture = fixtures[l];
         fixture.pieces = static_cast<int>(taken.size());
         for (const uint32_t p : taken)
             fixture.triangles.insert(fixture.triangles.end(), pieces[p].triangles.begin(), pieces[p].triangles.end());

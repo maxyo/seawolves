@@ -428,7 +428,10 @@ once each.
 
 The location's lamps (the static lights of `lights.ini` at its locators, with their flicker) relight it per pixel,
 each with its own shadow maps. Candles of one fixture are merged; every lamp lights within its shape's radius
-(`fx/light_falloff.hpp`), and its own fixture (`fx::FindFixtures`) casts no shadow of it. A draw whose material says it casts no
+(`fx/light_falloff.hpp`), and its own fixture (`fx::FindFixtures`) casts no shadow of it. Neither does
+what is within a small sphere round the flame (the candle, the glass of a lantern), and that sphere ends before the
+nearest piece too wide for a fixture (`Fixture::clear`): a table top 10 cm under a candle, a wall behind a sconce
+shadow whole, also where they are draws without collision (`EffectsLocationGeometry::loose_positions`). A draw whose material says it casts no
 point lights' shadows (`EffectsSurfaceMaterial::point_shadow` false: Caribbean Legend's `"point_shadow": false`, which
 every lamp fixture of that game carries) is drawn into no lamp face, of any lamp. The lamps that weigh most in the
 picture, up to `Settings::lamp_shadows`, take a slot. A lamp's weight (`fx::LampScore`) is nearness and strength in

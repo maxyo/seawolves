@@ -556,6 +556,10 @@ struct EffectsLocationGeometry
     // Outdoors: the ground one walks on (the walk patch), three corners a triangle. The place's probes are laid over
     // it: the geometry may be a whole island, one part of which is the town.
     std::span<const glm::vec3> ground;
+    // The still models without collision (triangle list): the lamps ask what their flames stand on, a tavern's tables
+    // among it. They cast as the draws they are, every frame; nothing is baked from them.
+    std::span<const glm::vec3> loose_positions;
+    std::span<const uint32_t> loose_indices;
 };
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry);
 // The loaded location's geometry is reported and one walks in it under the open sky, whatever the scripts call it.

@@ -40,9 +40,12 @@ constexpr float kFadeSeconds = 0.3f;
 // A carried lantern is in its carrier's hand: what is nearer to it than this (the lantern's own model, the hand and
 // forearm) casts nothing. The carrier's body does: the dark side of a lantern is behind whoever holds it. The
 // lantern's model is a draw of the carrier, not still geometry with a fixture (fx::FindFixtures): this sphere is the
-// rule for every light's dynamic faces (characters, props) and for the still faces of a ship's lantern whose
-// fixture was not found.
+// rule for every light's dynamic faces (characters, props; a still lamp's ends before the table it stands on) and for
+// the still faces of a ship's lantern whose fixture was not found.
 constexpr float kLanternHolder = 0.3f;
+// The sphere a lamp is spared ends this far before the surface it stands on or hangs by: the faces' texels and depth
+// do not tell the two apart any closer.
+constexpr float kSurfaceMargin = 0.005f;
 // A moving light's still faces are drawn again once it has moved this far.
 constexpr float kMovingStep = 0.02f;
 // Cells of the triangle grids, metres.
@@ -227,20 +230,24 @@ void LampShadows::place_lamps(std::vector<fx::Lamp> merged, std::vector<fx::Lamp
     lamps_ = std::move(merged);
     raw_ = std::move(raw);
     raw_lamp_ = std::move(membership);
-    holder_.assign(lamps_.size(), fx::kLampHolderRadius);
+    if (positions_.empty())
+        clear_.assign(lamps_.size(), std::numeric_limits<float>::max());
+    else if (fixtures_dirty_)
+        find_fixtures();
+    holder_.resize(lamps_.size());
+    for (size_t i = 0; i < holder_.size(); ++i)
+        holder_[i] = std::min(fx::kLampHolderRadius, clear_[i]);
     for (size_t j = 0; j < raw_.size(); ++j)
         if (raw_lamp_[j] >= 0)
         {
             const size_t i = static_cast<size_t>(raw_lamp_[j]);
             // Exact compounds retain FindFixtures' per-original-flame triangle exclusions. A sphere enclosing
             // the entire chandelier would also erase unrelated blockers/characters inside the source bound.
-            holder_[i] =
-                lamps_[i].aggregate.get() && lamps_[i].aggregate.get()->count > 1
-                    ? 0.0f
-                    : std::max(holder_[i], glm::distance(raw_[j].position, lamps_[i].position) + fx::kLampHolderRadius);
+            holder_[i] = lamps_[i].aggregate.get() && lamps_[i].aggregate.get()->count > 1
+                             ? 0.0f
+                             : std::max(holder_[i], glm::distance(raw_[j].position, lamps_[i].position) +
+                                                        std::min(fx::kLampHolderRadius, clear_[i]));
         }
-    if (fixtures_dirty_ && !positions_.empty())
-        find_fixtures();
 }
 
 void LampShadows::find_fixtures()
@@ -252,12 +259,18 @@ void LampShadows::find_fixtures()
         if (raw_lamp_[j] >= 0)
             flames[raw_lamp_[j]].push_back(raw_[j].position);
     std::vector<fx::Fixture> found = fx::FindFixtures(positions_, indices_, flames);
+    // What has no collision (a tavern's tables, lecterns) is not among the still casters, but a flame stands on it all
+    // the same. Its fixtures there are draws like any other.
+    const std::vector<fx::Fixture> loose = fx::FindFixtures(loose_positions_, loose_indices_, flames);
     fixtures_.assign(found.size(), {});
     size_t triangles = 0;
-    int held = 0, pieces = 0;
+    int held = 0, pieces = 0, trimmed = 0;
     std::string without;
+    clear_.resize(found.size());
     for (size_t i = 0; i < found.size(); ++i)
     {
+        clear_[i] = std::max(0.0f, std::min(found[i].clear, loose[i].clear) - kSurfaceMargin);
+        trimmed += clear_[i] < kLanternHolder ? 1 : 0;
         fixtures_[i] = std::move(found[i].triangles);
         triangles += fixtures_[i].size();
         pieces += found[i].pieces;
@@ -270,12 +283,13 @@ void LampShadows::find_fixtures()
         }
     }
     render::Log().info("effects: lamps: fixtures of {} of {} lamps found ({} pieces, {} triangles cast no shadow of "
-                       "their own lamp) in {:.0f} ms",
-                       held, lamps_.size(), pieces, triangles,
+                       "their own lamp); {} stand so near a table or a wall that the sphere around the flame ends "
+                       "before it; {:.0f} ms",
+                       held, lamps_.size(), pieces, triangles, trimmed,
                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
     if (held < static_cast<int>(lamps_.size()))
         render::Log().info("effects: lamps: FALLBACK: {} lamps without a fixture in the still geometry: their own "
-                           "shadow spares only {:.2f} m around the flame;{}{}",
+                           "shadow spares at most {:.2f} m around the flame;{}{}",
                            lamps_.size() - static_cast<size_t>(held), fx::kLampHolderRadius, without,
                            lamps_.size() - static_cast<size_t>(held) > 8 ? " ..." : "");
 }
@@ -295,7 +309,8 @@ void LampShadows::set_geometry(const render::EffectsLocationGeometry &geometry)
                 surfaces.push_back({surface.first_index, surface.index_count, store, store->cutout});
         }
     if (same(positions_, geometry.positions) && same(indices_, geometry.indices) && same(colors_, geometry.colors) &&
-        same(uvs_, geometry.uvs) && cut_surfaces_ == surfaces && geometry.interior == interior_ &&
+        same(uvs_, geometry.uvs) && same(loose_positions_, geometry.loose_positions) &&
+        same(loose_indices_, geometry.loose_indices) && cut_surfaces_ == surfaces && geometry.interior == interior_ &&
         geometry.room_lo == room_lo_ && geometry.room_hi == room_hi_ &&
         (geometry.interior && geometry.interior_light) == plain_room_)
         return;
@@ -308,6 +323,8 @@ void LampShadows::set_geometry(const render::EffectsLocationGeometry &geometry)
     colors_.assign(geometry.colors.begin(), geometry.colors.end());
     uvs_.assign(geometry.uvs.begin(), geometry.uvs.end());
     indices_.assign(geometry.indices.begin(), geometry.indices.end());
+    loose_positions_.assign(geometry.loose_positions.begin(), geometry.loose_positions.end());
+    loose_indices_.assign(geometry.loose_indices.begin(), geometry.loose_indices.end());
     interior_ = geometry.interior;
     room_lo_ = geometry.room_lo;
     room_hi_ = geometry.room_hi;
@@ -501,6 +518,7 @@ void LampShadows::choose_slots()
         free->at = lamps_[lamp];
         free->reach = reach_of(free->at);
         free->holder = holder_[lamp];
+        free->clear = clear_[lamp];
         // What lies beyond its reach shadows only light the picture cannot show.
         const auto buffer = [&](const fx::TriangleGrid &grid, const std::vector<uint32_t> &triangles,
                                 const std::vector<uint32_t> &skip) {
@@ -1093,7 +1111,7 @@ void LampShadows::publish_dynamic_faces(ShadowCasters &volumes)
         // shadow of it: only a caster that reaches into that sphere takes the shader that discards there.
         // A light compound of several sources has no single holder: nothing inside it is left out.
         const bool compound = l.aggregate.get() && l.aggregate.get()->count > 1;
-        const float holder = compound ? 0.0f : std::max(slot.holder, kLanternHolder);
+        const float holder = compound ? 0.0f : std::max(slot.holder, std::min(kLanternHolder, slot.clear));
         volume.holder = glm::vec4(l.position, holder);
         volume.uniform = u_caster_;
         volume.uniform_value = {static_cast<float>(dynamic_face_size_), 0.0f, holder, fx::kLampFaceGuard};
