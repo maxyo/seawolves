@@ -567,7 +567,8 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         SetViewMode(message.String());
         return 1;
     case -8: // turn the follow camera to the character's direction
-        if (wmode == cwm_follow && character)
+        // The target may have been set a moment ago: its character is taken now, not at the next frame.
+        if (wmode == cwm_follow && Set())
             cf.camay = character->GetAY();
         return 1;
     case -9: // whether the camera looks from the character's eyes
