@@ -56,6 +56,13 @@
 - При ускорении времени корабль держится на волнах, море больше не заливает палубу.
 - Круг с картой в море больше не сереет на большой волне.
 - Caribbean Legend: в строке о полученном опыте виден значок навыка.
+- На экране персонажа очки умений, вложенные в одного человека, больше не показываются у другого, а «−» и «+» горят,
+  только когда игра даёт их нажать.
+- Обмен: если в трюме кончилось место, игра говорит, сколько перенесено.
+- Поле ввода: Backspace стирает один символ, а не весь текст после курсора.
+- Исправлены редкие зависания: при столкновении кораблей и на некоторых текстах с цветными словами.
+- Caribbean Legend: в день жалованья видны и доходы, а не только расходы; «Готово» в настройках сохраняет их, только
+  когда игра закрыла окно.
 - Caribbean Legend: смерч вредит кораблям там, где его видно, а прицельная камера после пересадки на другой корабль
   смотрит с него.
 
@@ -115,6 +122,13 @@
 - With time sped up the ship rides the waves; the sea no longer floods the deck.
 - The sea minimap no longer goes grey in a heavy swell.
 - Caribbean Legend: the line about gained experience shows the skill's picture.
+- Character screen: skill points put into one person no longer show on another, and "−" and "+" light only when the game
+  lets you press them.
+- Exchange: when a hold runs out of room, the game says how much was moved.
+- Text fields: Backspace erases one character, not everything after the cursor.
+- Rare freezes fixed: when ships collide, and on some texts with coloured words.
+- Caribbean Legend: pay day lists the incomes, not the expenses alone; "Done" in the settings saves them only once the
+  game has closed the window.
 - Caribbean Legend: a tornado harms ships where it is seen, and after you change to another ship the aiming camera
   looks from that ship.
 
