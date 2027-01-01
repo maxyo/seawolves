@@ -8,6 +8,8 @@
   памяти, а если текстуры места не помещаются в память телефона, самые крупные из них показываются чуть менее
   подробными. Где помещаются, картинка прежняя.
 - «Высокая» и «Средняя»: лучи солнца и прозрачная вода меньше нагружают видеочип телефона; картинка та же.
+- На телефонах солнце больше не светит сквозь крышу: пол в тавернах, магазинах и церквях не белый и без чёрной полосы.
+- Caribbean Legend 2.0.5: ночь на суше снова светлее, как с прежними сборками игры.
 - В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
 - Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
@@ -24,6 +26,9 @@
   and where a place's textures do not fit in the phone's memory the largest of them are shown in slightly less detail.
   Where they fit, the picture is as before.
 - High and Medium: the sun's rays and the clear water load the phone's GPU less; the picture is the same.
+- On phones the sun no longer shines through a roof: the floors of taverns, stores and churches are not white and have no
+  black band.
+- Caribbean Legend 2.0.5: the night on land is brighter again, as with the game's earlier builds.
 - In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
 - Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
