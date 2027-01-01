@@ -52,6 +52,9 @@
 - В море с большим числом кораблей снасти части из них больше не превращаются в толстые кривые полосы.
 - Карта мира: подписи островов и городов больше не съезжают к центру карты.
 - При ускорении времени на суше персонажи действуют и восстанавливаются в том же темпе, что и всё вокруг.
+- При ускорении времени корабль держится на волнах, море больше не заливает палубу.
+- Круг с картой в море больше не сереет на большой волне.
+- Caribbean Legend: в строке о полученном опыте виден значок навыка.
 - Caribbean Legend: смерч вредит кораблям там, где его видно, а прицельная камера после пересадки на другой корабль
   смотрит с него.
 
@@ -107,6 +110,9 @@
 - At sea with many ships the ropes of some of them no longer turn into thick crooked bars.
 - World map: the names of islands and towns no longer slide to the middle of the map.
 - With time sped up on land, characters act and recover at the same pace as everything around them.
+- With time sped up the ship rides the waves; the sea no longer floods the deck.
+- The sea minimap no longer goes grey in a heavy swell.
+- Caribbean Legend: the line about gained experience shows the skill's picture.
 - Caribbean Legend: a tornado harms ships where it is seen, and after you change to another ship the aiming camera
   looks from that ship.
 
