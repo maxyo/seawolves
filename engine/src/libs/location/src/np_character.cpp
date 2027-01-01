@@ -1806,7 +1806,8 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
                 if (chr->liveValue < 0 || chr->deadName || fc.d2 <= 0.0f || chr == this)
                     continue;
                 const int32_t grp = chrGroup->FindGroupIndex(chr->group);
-                if (chrGroup->FindRelation(grpIndex, grp).curState != CharactersGroups::rs_enemy)
+                if (grpIndex < 0 || grp < 0 ||
+                    chrGroup->FindRelation(grpIndex, grp).curState != CharactersGroups::rs_enemy)
                     continue;
                 if (chr->isFireState)
                 {

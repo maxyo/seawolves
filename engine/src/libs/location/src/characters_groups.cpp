@@ -369,8 +369,7 @@ bool CharactersGroups::RemoveInvalidTargets(Character *chr, Character *check)
             {
                 // The character exists and is remembered
                 const auto gc = GetCharacterGroup(c);
-                auto &r = FindRelation(gi, gc);
-                if (r.curState == rs_enemy)
+                if (gc >= 0 && FindRelation(gi, gc).curState == rs_enemy)
                 {
                     isDelete = false;
                     if (check == c)
@@ -698,8 +697,8 @@ void CharactersGroups::MsgAddTarget(MESSAGE &message)
             if (!chr->VisibleTest(c))
                 continue;
             // Found character group
-            auto &r = FindRelation(g1, GetCharacterGroup(c));
-            if (r.curState != rs_friend)
+            const auto group = GetCharacterGroup(c);
+            if (group < 0 || FindRelation(g1, group).curState != rs_friend)
                 continue;
             AddEnemyTarget(c, enemy);
         }

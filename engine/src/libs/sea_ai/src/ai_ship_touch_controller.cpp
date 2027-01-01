@@ -240,6 +240,7 @@ void AIShipTouchController::Save(CSaveLoad *pSL)
 void AIShipTouchController::Load(CSaveLoad *pSL)
 {
     const auto dwNum = pSL->LoadCount();
+    aTouchRays.clear(); // the constructor's
     for (uint32_t i = 0; i < dwNum; i++)
         aTouchRays.push_back(ray_t{pSL->LoadFloat(), pSL->LoadFloat(), pSL->LoadFloat()});
     fLeftRaysFree = pSL->LoadFloat();

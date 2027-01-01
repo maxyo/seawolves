@@ -510,7 +510,8 @@ void SHIP_CAMERA::Load(CSaveLoad *pSL)
     vCenter = pSL->LoadVector();
     vAng = pSL->LoadVector();
     fModelAy = pSL->LoadFloat();
-    lIlsInitCnt = pSL->LoadLong();
+    pSL->LoadLong(); // lIlsInitCnt of the saving session: this one has its island to find yet
+    lIlsInitCnt = 0;
 
     SetOn(pSL->LoadDword() != 0);
     SetActive(pSL->LoadDword() != 0);

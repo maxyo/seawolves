@@ -2328,7 +2328,7 @@ void SAIL::DoRandomsSailsDmg(int chrIdx, int gn, float fDmg)
         if (fDoDmg == 0.f)
         {
             _sailsQnt--;
-            _sailsIdx[sn] = _sailsIdx[_sailsQnt];
+            _sailsIdx[tmp] = _sailsIdx[_sailsQnt];
         }
         else
         {

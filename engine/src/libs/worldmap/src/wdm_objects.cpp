@@ -159,6 +159,7 @@ GEOS *WdmObjects::CreateGeometry(const char *path)
     gs->SetTexturePath("");
     // Add to the table
     models.push_back(Model{geo, path, hash, -1});
+    i = static_cast<int32_t>(models.size()) - 1;
     int32_t index = hash & (sizeof(entryModels) / sizeof(entryModels[0]) - 1);
     if (entryModels[index] < 0)
     {

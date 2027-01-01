@@ -297,7 +297,7 @@ void LocationEffects::ProcessedChrSplash(float dltTime)
             spl.prt[j].pos += spl.prt[j].dir * dltTime;
             spl.prt[j].alpha = aprt;
             spl.prt[j].dir.y -= 9.8f * dltTime;
-            spl.prt[i].angle += spl.prt[i].dAng * dltTime;
+            spl.prt[j].angle += spl.prt[j].dAng * dltTime;
         }
         // increase the life time
         spl.time += dltTime * spl.kTime;
@@ -549,7 +549,7 @@ void LocationEffects::SGFirePrt(const glm::vec3 &pos, const glm::vec3 &ndir)
             smoke[numSmoke].dang -= 0.1f;
         }
         smoke[numSmoke].size = 0.001f;
-        blood[numBlood].alpha = 0.0f;
+        smoke[numSmoke].alpha = 0.0f;
         smoke[numSmoke].time = 0.0f;
         smoke[numSmoke].ktime = 1.0f + (rand() & 15) * 0.2f / 15.0f;
         numSmoke++;
