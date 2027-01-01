@@ -8,6 +8,9 @@
   памяти, а если текстуры места не помещаются в память телефона, самые крупные из них показываются чуть менее
   подробными. Где помещаются, картинка прежняя.
 - «Высокая» и «Средняя»: лучи солнца и прозрачная вода меньше нагружают видеочип телефона; картинка та же.
+- «Высокая»: сглаживание 2x вместо 4x, вода и прибрежный лес рисуются экономнее.
+- Caribbean Legend: выстрелы пушек и пистолетов больше не останавливают игру на мгновение.
+- Отчёт диагностики называет причину долгих кадров.
 - На телефонах солнце больше не светит сквозь крышу: пол в тавернах, магазинах и церквях не белый и без чёрной полосы.
 - Caribbean Legend 2.0.5: ночь на суше снова светлее, как с прежними сборками игры.
 - В море след корабля держится у кормы, не дёргается и не раздувается при ускорении времени и низкой частоте кадров.
@@ -34,6 +37,9 @@
   and where a place's textures do not fit in the phone's memory the largest of them are shown in slightly less detail.
   Where they fit, the picture is as before.
 - High and Medium: the sun's rays and the clear water load the phone's GPU less; the picture is the same.
+- High: 2x anti-aliasing instead of 4x; water and shore forests are drawn more economically.
+- Caribbean Legend: shots of cannon and pistols no longer stall the game for a moment.
+- The diagnostics report names what made frames long.
 - On phones the sun no longer shines through a roof: the floors of taverns, stores and churches are not white and have no
   black band.
 - Caribbean Legend 2.0.5: the night on land is brighter again, as with the game's earlier builds.
