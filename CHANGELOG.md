@@ -9,6 +9,8 @@
   подробными. Где помещаются, картинка прежняя.
 - «Высокая» и «Средняя»: лучи солнца и прозрачная вода меньше нагружают видеочип телефона; картинка та же.
 - «Высокая»: сглаживание 2x вместо 4x, вода и прибрежный лес рисуются экономнее.
+- Caribbean Legend: в тавернах, магазинах и ночных городах тени от ламп стоят намного дешевле: неподвижная мебель и
+  утварь больше не рисуется в них заново в каждом кадре.
 - Caribbean Legend: выстрелы пушек и пистолетов больше не останавливают игру на мгновение.
 - Звуки, эффекты и текстуры, которые место обычно требует посреди игры, готовятся на экране загрузки. Игра запоминает,
   что понадобилось, и в следующий раз готовит это заранее.
@@ -82,6 +84,8 @@
   Where they fit, the picture is as before.
 - High and Medium: the sun's rays and the clear water load the phone's GPU less; the picture is the same.
 - High: 2x anti-aliasing instead of 4x; water and shore forests are drawn more economically.
+- Caribbean Legend: in taverns, stores and towns at night the lamps' shadows cost far less: furniture and crockery that
+  stand still are no longer drawn into them in every frame.
 - Caribbean Legend: shots of cannon and pistols no longer stall the game for a moment.
 - The sounds, effects and textures a place usually asks for in the middle of play are prepared on the loading screen. The
   game remembers what was needed and prepares it ahead the next time.
