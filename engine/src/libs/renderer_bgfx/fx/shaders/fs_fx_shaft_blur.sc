@@ -60,7 +60,7 @@ void main()
         weight *= ratio;
         uv += stride;
     }
-    // Over the sky the even glow is taken out (the rays between the clouds stay); over what stands in front of the
+    // Over the sky the even glow is taken out; over what stands in front of the
     // sky all the gathered light shows: its silhouette's rays.
     float open = texture2D(s_fxScene, v_uv).g;
     float shown = fxUnpack16(texelFetch(s_fxShaftShare, ivec2(0, 0), 0).rg);

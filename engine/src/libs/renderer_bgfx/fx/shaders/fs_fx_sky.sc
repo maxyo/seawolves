@@ -726,7 +726,6 @@ void main()
         sky = mix(sky, u_fxSky[9].rgb + u_fxSky[31].rgb, min(1.0 - exp(-depth), fog.w));
     }
 
-    // Alpha: what the clouds let through here of the clear sky, its disc and its halo (the sun shafts' source,
-    // fs_fx_shaft_mask.sc).
+    // Alpha: what the clouds let through here of the clear sky, its disc and its halo.
     gl_FragColor = vec4(fxEncode(fxSceneCompress(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), clamp(passed, 0.0, 1.0));
 }

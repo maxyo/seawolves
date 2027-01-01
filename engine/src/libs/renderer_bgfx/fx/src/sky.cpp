@@ -378,14 +378,14 @@ void Sky::EnsureResources()
     blank_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, 0, bgfx::copy(&black, sizeof black));
 }
 
-void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
+bool Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
                const std::array<float, 4> &scene_out)
 {
     EnsureResources();
     EnsureGenerated();
     FollowDrift();
     if (!bgfx::isValid(program_))
-        return;
+        return false;
     // The share of each generated layer's new cubes (upper, base, rain) while they fade in over the ones before them.
     const std::array<float, 3> fade = {Textured() ? 1.0f : Fade(0), Textured() ? 1.0f : Fade(1),
                                        Textured() ? 1.0f : Fade(2)};
@@ -482,8 +482,9 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
                              ? old_cubes_[i]
                              : bgfx::TextureHandle{clouds.base.positive},
                          kClampLinear);
-    SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL,
-                         flip_y, &corners);
+    return SubmitScreenTriangle(view, program_,
+                                BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL, flip_y,
+                                &corners);
 }
 
 void Sky::BindAerial(const std::array<float, 16> &view)

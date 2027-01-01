@@ -585,8 +585,8 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     if (shaft_sky_submit_ != submits_ || !bgfx::isValid(shaft_sky_.fb))
     {
         if (render::Once(reported_sky_))
-            render::Log().warn("fx: the sun shafts need the sky copied after it was drawn into the scene, which this "
-                               "frame did not do: none drawn");
+            render::Log().warn("fx: the sun shafts need the sky drawn into their own target, which this frame did not "
+                               "do: none drawn");
         return false;
     }
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
@@ -653,19 +653,11 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     return true;
 }
 
-bgfx::TextureHandle PostChain::CaptureSky(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
-                                          uint16_t width, uint16_t height)
+PostChain::ShaftSky PostChain::PrepareShaftSky(const Settings &settings, uint16_t width, uint16_t height)
 {
-    EnsureUniforms();
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
-    EnsureTarget(shaft_sky_, width / divisor, height / divisor, bgfx::TextureFormat::RGBA8);
-    SetupView(view, "fx shaft sky", shaft_sky_.fb, shaft_sky_.width, shaft_sky_.height, true);
-    bgfx::setTexture(0, s_scene_, scene, kClampLinear);
-    if (!SubmitScreenTriangle(view, Program(kCopy), kWriteColor))
-        return BGFX_INVALID_HANDLE;
-    // For the next Submit: CaptureSky runs while the game draws the frame, Submit after it.
-    shaft_sky_submit_ = submits_ + 1;
-    return bgfx::getTexture(shaft_sky_.fb);
+    EnsureTarget(shaft_sky_, width / divisor, height / divisor);
+    return {shaft_sky_.fb, bgfx::getTexture(shaft_sky_.fb), shaft_sky_.width, shaft_sky_.height};
 }
 
 bgfx::TextureHandle PostChain::CaptureWorld(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,

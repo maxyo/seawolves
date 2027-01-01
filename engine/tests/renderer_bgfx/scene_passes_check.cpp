@@ -14,11 +14,14 @@
 //   its cause, and the pass after it loads the samples the one before stored.
 // - Draws count by class; with STORM_VK_PIPELINE_STATISTICS=1 (the test sets it) the fragment shader invocations per
 //   target pixel: a quad over the whole scene once, an alpha-tested one over its left half.
+// - The sky behind it with the sun in view and its shafts on: the small sky they start from is a pass of its own ahead
+//   of the scene, which stays one pass.
 // - 3D drawn after the scene boundary is depth-tested against the carried depth: a quad between the two scene quads
 //   shows only where the nearer one is not, with the nearer one moved from half to half between frames.
 #include "check_backend.hpp"
 #include "device.hpp"
 #include "effects/effects.hpp"
+#include "environment.hpp"
 #include "gpu_passes.hpp"
 #include "storm/render/effects.hpp"
 
@@ -33,6 +36,7 @@ uint32_t getVkPipelinesPending();             // patches/bgfx-vulkan-pipeline-ca
 const char *getVkDepthResolve(bool *_inPass); // patches/bgfx-vulkan-resolve-in-pass.patch
 } // namespace bgfx
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -78,6 +82,8 @@ struct Vertex
 class Frames
 {
   public:
+    bool sky = false; // the sky is drawn first, a low sun ahead
+
     explicit Frames(Device &device) : d_(device)
     {
         check(d_.GetRenderTarget(0, &back_), "GetRenderTarget");
@@ -93,6 +99,14 @@ class Frames
     // pixels, BGRA).
     std::vector<uint8_t> render(bool cut, bool late = false, bool near_right = false)
     {
+        environment::State state = SunlitEnvironment(glm::normalize(glm::vec3(0.0f, 0.15f, 1.0f)));
+        state.sky = sky;
+        state.sun_light = glm::vec3(1.0f);
+        state.shaft_intensity = 1.2f;
+        state.shaft_length = 1.0f;
+        state.shaft_falloff = 2.0f;
+        state.shaft_radius = 0.06f;
+        render::SetSceneEnvironment(state);
         check(d_.BeginScene(), "BeginScene");
         check(d_.SetRenderTarget(0, back_), "SetRenderTarget");
         check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, 0xFF2050A0, 1.0f, 0),
@@ -108,6 +122,11 @@ class Frames
         d_.SetTransform(D3DTS_WORLD, &identity);
         d_.SetTransform(D3DTS_VIEW, &identity);
         d_.SetTransform(D3DTS_PROJECTION, &projection);
+        if (sky)
+        {
+            render::SetEffectsCameraView(glm::mat4(1.0f), glm::vec3(0.0f));
+            render::DrawSky();
+        }
         d_.SetRenderState(D3DRS_ZENABLE, TRUE);
         d_.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
         d_.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -371,6 +390,25 @@ int main()
                                "overwrites and stores the single-sample depth (" +
                                    std::to_string(pass.loaded[1]) + " / " + std::to_string(pass.stored[1]) + " bytes)");
             ok &= expect(count_kind(passes, bgfx::VkPassKind::ResolveCopy) == 0, "no colour is resolved by a copy");
+
+            // The opaque quad covers the sun from behind: only what the sky is drawn into counts here.
+            frames.sky = true;
+            asked = configure({{"fx_msaa", 4}, {"fx_sun_shafts", 1}});
+            passes = traffic_after(frames, false, shim::Context::instance().last_frame());
+            print(passes);
+            scene = scene_passes(passes);
+            const auto named = [&](const char *name) {
+                return std::count_if(passes.begin(), passes.end(), [&](const bgfx::VkPassTraffic &pass) {
+                    return std::strcmp(pass.name, name) == 0;
+                });
+            };
+            ok &= expect(effects::Host::instance().settings().sun_shafts && named("fx shaft sky") == 1,
+                         "the sun shafts' sky is drawn in a pass of its own");
+            ok &= expect(scene.size() == 1 && scene[0]->loaded[0] == 0 && scene[0]->stored[0] == 0,
+                         "the scene with the sky and the sun shafts is one render pass that loads nothing (" +
+                             std::to_string(scene.size()) + " passes)");
+            frames.sky = false;
+            asked = configure({{"fx_msaa", 4}});
 
             // A viewport change in the middle of the scene cuts it.
             passes = traffic_after(frames, true, shim::Context::instance().last_frame());

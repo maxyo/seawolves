@@ -52,8 +52,8 @@ class Sky
     // sun's and the moon's discs, the clouds, the haze band at the horizon and the height fog. `corners`: the world
     // directions through the view's bottom-left, bottom-right and top-left corners as D3D orients them; `flip_y`: the
     // backend's clip space is upside down to D3D's; `scene_out`: shim::Device::scene_out, whose range the light is
-    // written in (fx_scene_out.sh).
-    void Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
+    // written in (fx_scene_out.sh). False: nothing was submitted.
+    bool Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
               const std::array<float, 4> &scene_out);
 
     void Shutdown();

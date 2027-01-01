@@ -136,7 +136,7 @@ plane behind what the scene has drawn, in the scene before its geometry and in t
   sky's distance in it.
 - The sum times the exposure is compressed into the 8-bit picture as the material programs' light is
   (`fxSceneCompress`); the post chain's tone curve follows. Its alpha is the share of the sky behind the clouds left in
-  the picture (the sun shafts' source, below). The sky state keeps, under the rain clouds' cover, the horizon's colour
+  the picture. The sky state keeps, under the rain clouds' cover, the horizon's colour
   on the display's scale (the aerial fog, fog that takes the sky's colour), the clear atmosphere's cosine-weighted
   mean above the horizon (the fill on the clouds), and the same with the cloud layers composed over it, each by its
   means measured once from its cube (`CloudMeans`): the light the sky gives an upward face, as the game's irradiance
@@ -386,25 +386,25 @@ On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post ch
 
 ### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 
-One technique for every game: the rays of the sun or the moon through the gaps in palms, rigging and clouds.
+One technique for every game: the rays of the sun or the moon through the gaps in palms and rigging.
 
-- **The sky as drawn.** `PostChain::CaptureSky` copies the scene target right after the sky is drawn into it, before
-  any world draw, at the shafts' size. Its colour is the reference for what is still open sky later; its alpha is what
-  the clouds let through there of the clear sky, its disc and its halo (`fs_fx_sky`: the share of the sky behind the
-  clouds left in the picture, 1 clear, 0 under a solid cloud).
+- **The sky as drawn.** The sky is drawn a second time, into a target of the shafts' size (`PostChain::
+  PrepareShaftSky`, a view ahead of the scene's: the scene's pass is not cut for it), in the frames whose light is on
+  the screen. Its colour is the reference for what is still open sky later. Its alpha (`fs_fx_sky`: the share of the
+  sky behind the clouds left in the picture, 1 clear, 0 under a solid cloud) is not used.
 - **The source** (`fs_fx_shaft_mask`, the scene's size over `sun_shaft_divisor`): the light's own, not how bright a
   game draws its disc and halo. Its shape is e^(-2 r^2) fading out by r^2 = 4 (r the angle to the light over the
-  source's radius), only above the world's horizon, times the copy's alpha: a cloud over the light gives no source, a
-  gap between clouds does. Its strength is the light's luminance in the scene's units (the disc's light times the
-  exposure, effects.cpp `Host::shafts`), the whole source at the picture's white or above: the sun by day gives all of
+  source's radius), only above the world's horizon; a cloud over the light does not weaken it. Its strength is the
+  light's luminance in the scene's units (the disc's light times the exposure, effects.cpp `Host::shafts`), the whole source at the picture's white or above: the sun by day gives all of
   it in every game, a dim moon next to nothing. Times the open share of the sky: every world draw comes after the sky,
-  so a texel is open where the world is as bright as the copy there (a sixth darker counts as covered),
+  so a texel is open where the world is as bright as that sky there (a sixth darker counts as covered),
   whatever covered it, with depth or without, opaque or blended; the four scene texels under each mask texel are
   averaged, so a rope or a leaf thinner than a mask texel takes its part. A glow sprite drawn over the sky only
   brightens it and keeps it open. The world is the scene where it ends: at the first screen-space draw into the
   scene after its 3D (the marks and bars a game draws over characters before it asks for the post chain; the shim's
   `Device::end_world` copies the scene there, `PostChain::CaptureWorld`) or where the post chain runs, whichever
-  comes first; an interface over the sky throws no ray.
+  comes first; an interface over the sky throws no ray. That copy cuts the scene's pass: the world is whole only
+  there, and what follows is drawn over it into the same samples. It is made only in the frames that show the shafts.
 - **The rays** (`fs_fx_shaft_blur`): the source smeared towards the light's place over `length` of the way in
   `sun_shaft_samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the first
   `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even

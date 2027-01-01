@@ -188,10 +188,10 @@ class Host
         bgfx::TextureHandle temporal_depth = BGFX_INVALID_HANDLE;
     };
     uint16_t submit_post(const PostTargets &targets);
-    std::optional<fx::PostChain::Frame::Shafts> shafts(const PostTargets &targets) const;
+    std::optional<fx::PostChain::Frame::Shafts> shafts(const std::array<float, 16> &projection) const;
     // The scene light (env_.light_dir) on the screen: its direction in view space and its position in clip space
     // (x, y in -1..1). False when it is behind the camera.
-    bool light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const;
+    bool light_on_screen(const std::array<float, 16> &projection, glm::vec3 &in_view, float &x, float &y) const;
     // Bookkeeping after bgfx::frame(): `scene_frame` = this presented frame had a 3D scene. A frame without one
     // (loading screen) makes the next scene a cut: its grade is applied at once, not blended in.
     void end_frame(bool scene_frame, uint32_t frame);

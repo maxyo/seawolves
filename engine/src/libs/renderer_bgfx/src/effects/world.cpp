@@ -106,26 +106,34 @@ void Host::draw_sky()
             world[j] = eye[0] * v.m[j][0] + eye[1] * v.m[j][1] + eye[2] * v.m[j][2];
         return world;
     };
-    sky_.Draw(device->effects_view(false), {corner(-1.0f, -1.0f), corner(1.0f, -1.0f), corner(-1.0f, 1.0f)},
-              shim::Context::instance().flip_y(), device->scene_out());
-    // The game draws its sky first: the scene target holds only the sky now, which the sun shafts compare the finished
-    // scene with. The sky drawn into a reflection is not the scene's.
-    if (settings_.sun_shafts && device->rt && device->view_color &&
-        device->lane_of(*device->view_color) == shim::ViewSchedule::Lane::Scene)
-    {
-        shim::TexStore *color = device->rt->store.get();
-        color->sync();
-        const bgfx::ViewId copy = device->effects_target_view("fx shaft sky", {}, {color->handle.idx});
-        const bgfx::TextureHandle sky = post_.CaptureSky(
-            settings_, copy, color->handle, static_cast<uint16_t>(color->width), static_cast<uint16_t>(color->height));
-        if (bgfx::isValid(sky))
-            device->schedule.write(copy, sky.idx);
-    }
+    const std::array<glm::vec3, 3> corners = {corner(-1.0f, -1.0f), corner(1.0f, -1.0f), corner(-1.0f, 1.0f)};
+    const bool flip_y = shim::Context::instance().flip_y();
+    const bgfx::ViewId view = device->effects_view(false);
+    const std::array<float, 4> out = device->scene_out();
+    sky_.Draw(view, corners, flip_y, out);
+    // The sun shafts compare the finished scene with the sky alone: drawn again into their own small target, ahead of
+    // the scene, so nothing reads the scene while it is drawn. The sky drawn into a reflection is not the scene's.
+    std::array<float, 16> projection;
+    std::memcpy(projection.data(), &p.m[0][0], sizeof(projection));
+    if (!settings_.sun_shafts || !device->view_color ||
+        device->lane_of(*device->view_color) != shim::ViewSchedule::Lane::Scene || !shafts(projection))
+        return;
+    const shim::TexStore &color = *device->view_color;
+    const fx::PostChain::ShaftSky sky =
+        post_.PrepareShaftSky(settings_, static_cast<uint16_t>(color.width), static_cast<uint16_t>(color.height));
+    const bgfx::ViewId small = device->side_view("fx shaft sky", sky.colour.idx);
+    if (small == UINT16_MAX)
+        return; // the view budget is spent: side_view said so
+    bgfx::setViewFrameBuffer(small, sky.target);
+    bgfx::setViewRect(small, 0, 0, sky.width, sky.height);
+    bgfx::setViewClear(small, BGFX_CLEAR_COLOR, 0x00000000); // a tile GPU does not load the last frame's
+    if (sky_.Draw(small, corners, flip_y, out))
+        post_.ShaftSkyDrawn();
 }
 
 bool Host::capture_world(shim::Device &device)
 {
-    if (!settings_.sun_shafts || !device.rt || !device.view_color ||
+    if (!post_.HasShaftSky() || !device.rt || !device.view_color ||
         device.lane_of(*device.view_color) != shim::ViewSchedule::Lane::Scene)
         return false;
     shim::TexStore *color = device.rt->store.get();

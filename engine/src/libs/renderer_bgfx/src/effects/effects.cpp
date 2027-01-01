@@ -657,9 +657,8 @@ fx::WeatherInput Host::weather_input() const
     return input;
 }
 
-bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const
+bool Host::light_on_screen(const std::array<float, 16> &p, glm::vec3 &in_view, float &x, float &y) const
 {
-    const auto &p = targets.projection;
     in_view = glm::vec3(environment_view(camera_view_) * glm::vec4(env_.light_dir, 0.0f));
     float clip[4];
     for (int c = 0; c < 4; ++c)
@@ -676,13 +675,12 @@ bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float
 // exposure, the whole source at the picture's white or above), faded as the light leaves the screen (fully off 0.1 of
 // the picture past its edge, full 0.02 inside) and as it nears the horizon. A low sun's shafts redden toward (1, 0.52,
 // 0.22); the moon's are cold. None without the hour's shafts or with the light behind the camera.
-std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targets) const
+std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const std::array<float, 16> &p) const
 {
-    const auto &p = targets.projection;
     const glm::vec3 &d = env_.light_dir;
     glm::vec3 light;
     float x = 0.0f, y = 0.0f;
-    if (env_.shaft_intensity <= 0.0f || p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(targets, light, x, y))
+    if (env_.shaft_intensity <= 0.0f || p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(p, light, x, y))
         return std::nullopt;
     fx::PostChain::Frame::Shafts g;
     const glm::mat4 view = environment_view(camera_view_);
@@ -744,7 +742,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
         // Sun on the screen (lens flare, shafts): the direction through the camera rotation and the projection.
         glm::vec3 in_view;
         float x = 0.0f, y = 0.0f;
-        if (light_on_screen(targets, in_view, x, y))
+        if (light_on_screen(targets.projection, in_view, x, y))
         {
             // fx takes the uv with the origin at the top-left of the picture on a top-left-origin backend; the
             // shim's targets keep D3D's row order on every backend, which on GL is fx's flipped convention.
@@ -759,7 +757,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.sun_ghosts = sun_ghosts_;
     }
     if (weather && settings_.sun_shafts)
-        frame.shafts = shafts(targets);
+        frame.shafts = shafts(targets.projection);
     // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
     if (env_.grade)
     {
