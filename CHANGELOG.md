@@ -7,12 +7,18 @@
 - Игра больше не закрывается от нехватки памяти при загрузке больших городов Caribbean Legend. Загрузка занимает меньше
   памяти, а если текстуры места не помещаются в память телефона, самые крупные из них показываются чуть менее
   подробными. Где помещаются, картинка прежняя.
+- «Высокая» и «Средняя»: лучи солнца и прозрачная вода меньше нагружают видеочип телефона; картинка та же.
+- В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
+  куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
 
 **English**
 
 - The game no longer closes for want of memory while a large town of Caribbean Legend loads. Loading takes less memory,
   and where a place's textures do not fit in the phone's memory the largest of them are shown in slightly less detail.
   Where they fit, the picture is as before.
+- High and Medium: the sun's rays and the clear water load the phone's GPU less; the picture is the same.
+- In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
+  A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
 
 ## 1.0.0-beta.2 — 2026-12-31
 
