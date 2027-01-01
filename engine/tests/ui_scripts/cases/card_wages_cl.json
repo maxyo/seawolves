@@ -213,6 +213,480 @@
    "calls": [
     "send BUTTON3 press "
    ]
+  },
+  {
+   "name": "the salary card of a month with an income: the incomes first, then the expenses, each with its sign",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "salary",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "  xxxx xxxxxxxx  ",
+      "index": -1
+     },
+     {
+      "node": "HELP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpLight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 31,
+        "imageRevision": 31,
+        "source": {
+         "group": "BIG_BARS",
+         "image": "pointer",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 32,
+        "imageRevision": 32,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "commerce skill icon",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_INFO",
+      "type": "text",
+      "label": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.",
+      "index": -1
+     },
+     {
+      "node": "STAMP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "group": "LE_ICONS",
+         "image": "stamp_0",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_CURRENT_MONEY",
+      "type": "text",
+      "label": " 500 xxxx",
+      "index": -1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "TABLE_BUDGET",
+      "type": "choice",
+      "label": "\txxxxxxx\t+1  200\txxxxxxxxxx\t-25  883",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxx"
+       },
+       {
+        "text": "+1  200"
+       },
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "-25  883"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_BUDGET",
+      "type": "choice",
+      "label": "\txxxxx\t+300\t\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx"
+       },
+       {
+        "text": "+300"
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TEXT_OVERALL",
+      "type": "text",
+      "label": "xxxxx: -24  383 xxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON1",
+      "type": "button",
+      "label": "xxxxxxxxx xxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "BUTTON3",
+      "type": "button",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "answer-a1",
+     "click",
+     ""
+    ]
+   ],
+   "capability": "card_wages",
+   "folder": "reading",
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "answer-a1",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a0",
+      "label": "xxxxxxxxx xxx",
+      "reason": "",
+      "sub": "−24 383 xxxx",
+      "variant": "primary"
+     }
+    ],
+    "icon": "crew",
+    "mode": "card",
+    "purse": "500",
+    "text": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.\nxxxxxxx  +1 200\nxxxxx  +300\nxxxxxxxxxx  −25 883",
+    "title": "xxxx xxxxxxxx"
+   },
+   "modals": [
+    "card "
+   ],
+   "calls": [
+    "send BUTTON3 press "
+   ]
+  },
+  {
+   "name": "the salary card of a month with incomes alone: their lines are shown",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "salary",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "  xxxx xxxxxxxx  ",
+      "index": -1
+     },
+     {
+      "node": "HELP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpLight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 31,
+        "imageRevision": 31,
+        "source": {
+         "group": "BIG_BARS",
+         "image": "pointer",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 32,
+        "imageRevision": 32,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "commerce skill icon",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_INFO",
+      "type": "text",
+      "label": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.",
+      "index": -1
+     },
+     {
+      "node": "STAMP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "group": "LE_ICONS",
+         "image": "stamp_0",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_CURRENT_MONEY",
+      "type": "text",
+      "label": " 500 xxxx",
+      "index": -1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "TABLE_BUDGET",
+      "type": "choice",
+      "label": "\txxxxxxx\t+1  200\t\t",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxx"
+       },
+       {
+        "text": "+1  200"
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_BUDGET",
+      "type": "choice",
+      "label": "\txxxxx\t+300\t\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx"
+       },
+       {
+        "text": "+300"
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TEXT_OVERALL",
+      "type": "text",
+      "label": "xxxxx: 1  500 xxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON1",
+      "type": "button",
+      "label": "xxxxxxxxx xxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "BUTTON3",
+      "type": "button",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "answer-a1",
+     "click",
+     ""
+    ]
+   ],
+   "capability": "card_wages",
+   "folder": "reading",
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "answer-a1",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a0",
+      "label": "xxxxxxxxx xxx",
+      "reason": "",
+      "sub": "+1 500 xxxx",
+      "variant": "primary"
+     }
+    ],
+    "icon": "crew",
+    "mode": "card",
+    "purse": "500",
+    "text": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.\nxxxxxxx  +1 200\nxxxxx  +300",
+    "title": "xxxx xxxxxxxx"
+   },
+   "modals": [
+    "card "
+   ],
+   "calls": [
+    "send BUTTON3 press "
+   ]
   }
  ]
 }

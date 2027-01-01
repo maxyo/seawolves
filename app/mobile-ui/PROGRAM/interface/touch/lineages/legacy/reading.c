@@ -6,7 +6,7 @@
 // and does not write how much we have), picture with its ornament (the window's own frame texture, no picture of the
 // moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
 // (its text nodes in order, in place of INFO_TEXT…), facts {node,
-// label: the label's column, the value the next}, answers (its other answer buttons in order), main (the one of them that
+// label: the label's column, the value the next; columns of a table of several sides are named in order, "0 2"}, answers (its other answer buttons in order), main (the one of them that
 // is the way on) and turn {back, next}
 // (its ‹ › switch), roll (the node of a roll of names under their headings), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
 
@@ -134,7 +134,14 @@ void TouchAdpReading_State(aref ui, aref out)
 	if (CheckAttribute(data, "roll")) TouchLegReading_Roll(model, data.roll, roll);
 	aref facts;
 	makearef(facts, out.facts);
-	if (CheckAttribute(data, "facts")) TouchLegLib_Facts(model, data.facts.node, sti(data.facts.label), facts);
+	if (CheckAttribute(data, "facts"))
+	{
+		// A table of two sides (the salary's incomes, then its expenses) names the label's column of each.
+		object sides;
+		TouchLib_Words(data.facts.label, &sides);
+		for (k = 0; k < GetAttributesNum(&sides); k++)
+			TouchLegLib_Facts(model, data.facts.node, sti(GetAttributeN(&sides, k).text), facts);
+	}
 	object picture;
 	if (TouchLegLib_NodeImage(model, data.picture, &picture))
 	{

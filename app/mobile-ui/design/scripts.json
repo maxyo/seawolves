@@ -1567,7 +1567,7 @@
           ],
           "data": {
             "title": "TITLE", "amount": "TEXT_OVERALL", "signed": true, "purse": "TEXT_CURRENT_MONEY", "picture": "",
-            "lines": "TEXT_INFO", "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3", "main": "BUTTON1"
+            "lines": "TEXT_INFO", "facts": {"node": "TABLE_BUDGET", "label": "0 2"}, "answers": "BUTTON1 BUTTON2 BUTTON3", "main": "BUTTON1"
           }
         },
         {
