@@ -1,5 +1,6 @@
 #include "template.h"
 #include "component_spec.h"
+#include "range_scale.h"
 #include "text_utf8.h"
 
 #include <RmlUi/Core/StringUtilities.h>
@@ -320,7 +321,8 @@ enum class Function : uint8_t
     Json,
     Tr,
     ImageKind,
-    Pick
+    Pick,
+    Along
 };
 
 const std::vector<std::pair<std::string_view, Function>> &Functions()
@@ -353,7 +355,8 @@ const std::vector<std::pair<std::string_view, Function>> &Functions()
                                                                                  {"json", Function::Json},
                                                                                  {"tr", Function::Tr},
                                                                                  {"image_kind", Function::ImageKind},
-                                                                                 {"pick", Function::Pick}};
+                                                                                 {"pick", Function::Pick},
+                                                                                 {"along", Function::Along}};
     return functions;
 }
 
@@ -978,6 +981,13 @@ class Evaluator
             return Own(std::min(std::max(ToNumber(arg(0)), ToNumber(arg(1))), ToNumber(arg(2))));
         case Function::Abs:
             return Own(std::fabs(ToNumber(arg(0))));
+        case Function::Along: { // along(value, min, max, floor, ceiling, origin): 0…1 along a slider's track
+            const auto optional = [&arg](size_t i) {
+                return arg(i).is_null() ? std::nullopt : std::optional<double>(ToNumber(arg(i)));
+            };
+            return Own(RangeScale::Of(ToNumber(arg(1)), ToNumber(arg(2)), optional(3), optional(4), optional(5))
+                           .Along(ToNumber(arg(0))));
+        }
         case Function::IsObject:
             return Own(arg(0).is_object());
         case Function::IsArray:

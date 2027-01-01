@@ -19,7 +19,9 @@
 //           answered the last one, and ends when the finger slides off the part.
 //           data-ask: a tap asks the platform's keypad for a number, written over the part (data-value: what it
 //           shows now); the answer sets the prop within its limits.
-//   range   data-range="prop" on the track (props min, max, step)
+//   range   data-range="prop" on the track (props min, max, step; floor, ceiling narrow what is reachable; with the
+//           props zones and origin the origin stands in the track's middle and each half spans its way to the reach's
+//           end, see range_scale.h)
 //   stick   data-stick="x|xy" on the travel area, data-knob on the knob; prop `floating`:
 //           the component's box is the zone, the travel area goes under the finger (atX, atY);
 //           prop `floatAxis` "y": it moves only up to the finger's height, its left stays where
@@ -65,6 +67,7 @@
 #include "components.h"
 #include "elements.h"
 #include "numbers.h"
+#include "range_scale.h"
 #include "touch_motion.h"
 
 #include <RmlUi/Core/EventListener.h>
@@ -153,6 +156,21 @@ std::pair<double, double> Reach(ComponentElement &self, double low, double high)
     const double lo = std::min(low, high), hi = std::max(low, high);
     const double floor = std::clamp(Number(self.Prop("floor"), lo), lo, hi);
     return {floor, std::clamp(Number(self.Prop("ceiling"), hi), floor, hi)};
+}
+
+// The track of a slider over min…max: linear, or (a deal, prop `zones`) split at the prop `origin` into the way down
+// to the floor and the way up to the ceiling, each across its half.
+RangeScale ScaleOf(ComponentElement &self)
+{
+    const double low = Number(self.Prop("min"), 0.0), high = Number(self.Prop("max"), 100.0);
+    const auto optional = [&self](const char *prop) -> std::optional<double> {
+        const Json &value = self.Prop(prop);
+        return value.is_number() ? std::optional<double>(value.get<double>()) : std::nullopt;
+    };
+    std::optional<double> origin;
+    if (self.Flag("zones"))
+        origin = optional("origin");
+    return RangeScale::Of(low, high, optional("floor"), optional("ceiling"), origin);
 }
 
 void AllWith(Rml::Element *root, const char *attribute, std::vector<Rml::Element *> &out)
@@ -674,15 +692,14 @@ class RangeBehavior final : public Behavior
   private:
     void Apply(ComponentElement &self, float x, bool active)
     {
-        const double low = Number(self.Prop("min"), 0.0);
-        const double high = Number(self.Prop("max"), 100.0);
+        const RangeScale scale = ScaleOf(self);
         const double step = std::max(1e-6, Number(self.Prop("step"), 1.0));
-        const auto [reach_low, reach_high] = Reach(self, low, high);
         // The finger past a floor or a ceiling holds the knob there.
-        const double span = high != low ? high - low : 1.0;
-        const double t = std::clamp(double((x - left_) / width_), (reach_low - low) / span, (reach_high - low) / span);
-        const double value = std::clamp(low + std::round(t * (high - low) / step) * step, reach_low, reach_high);
-        const bool changed = Number(self.Prop(prop_), low - 1.0) != value;
+        const double t = std::clamp(double((x - left_) / width_), scale.Along(scale.floor), scale.Along(scale.ceiling));
+        const double anchor = scale.Anchor();
+        const double value =
+            std::clamp(anchor + std::round((scale.At(t) - anchor) / step) * step, scale.floor, scale.ceiling);
+        const bool changed = Number(self.Prop(prop_), scale.low - 1.0) != value;
         at_ = float(t);
         if (self.Flag("active") != active)
             self.SetByFinger(Json{{prop_, value}, {"active", active}});
@@ -707,9 +724,8 @@ class RangeBehavior final : public Behavior
         Rml::Element *knob = active_ ? Knob(self) : nullptr;
         if (!knob)
             return;
-        const double low = Number(self.Prop("min"), 0.0), high = Number(self.Prop("max"), 100.0);
-        const double value = std::clamp(Number(self.Prop(prop_), low), std::min(low, high), std::max(low, high));
-        const float value_at = high != low ? float((value - low) / (high - low)) : 0.0f;
+        const RangeScale scale = ScaleOf(self);
+        const float value_at = float(scale.Along(Number(self.Prop(prop_), scale.low)));
         knob->SetProperty(
             Rml::PropertyId::Transform,
             Rml::Transform::MakeProperty({Rml::Transforms::TranslateX{(at_ - value_at) * width_, Rml::Unit::PX}}));

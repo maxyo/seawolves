@@ -249,6 +249,25 @@ static void AddSliders(const fs::path &pack, Json &components)
     Write(pack / "live-slide.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                                    "height: 400dp; }</style></head><body>"
                                    "<c-live-slide id=\"live\" value=\"10\"/></body></rml>");
+    // A deal's slider: the origin (what is held) in the middle, each half going its way to the floor and the ceiling.
+    components["components"].push_back(Json::parse(R"({
+        "tag": "c-deal-slide", "behaviors": ["range"],
+        "props": {"value": {"type": "int", "default": 0}, "min": {"type": "int", "default": 0}, "max": {"type": "int", "default": 100},
+                  "zones": {"type": "bool", "default": false}, "origin": {"type": "int", "default": 0},
+                  "floor": {"type": "json", "default": null, "shape": {"$null": "int"}},
+                  "ceiling": {"type": "json", "default": null, "shape": {"$null": "int"}},
+                  "active": {"type": "bool", "default": false}},
+        "template": "<div data-range=\"value\" style=\"position: absolute; left: 100dp; top: 100dp; width: 400dp; height: 40dp;\"><div id=\"deal-knob\" data-range-knob=\"\" style=\"position: absolute; left: {{ along(value, min, max, floor, ceiling, zones ? origin : null) * 100 }}%; top: 0; width: 0; height: 40dp;\"></div></div>"})"));
+    // held 40 of 0…140, of which the purse allows 100 and all 40 may be sold
+    Write(pack / "deal-slide.rml",
+          "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
+          "height: 400dp; }</style></head><body><c-deal-slide id=\"deal\" value=\"40\" max=\"140\" "
+          "zones=\"1\" origin=\"40\" ceiling=\"100\"/></body></rml>");
+    // nothing to sell: held 40 is the least, and the most
+    Write(pack / "deal-slide-one-way.rml",
+          "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
+          "height: 400dp; }</style></head><body><c-deal-slide id=\"deal\" value=\"40\" "
+          "max=\"140\" zones=\"1\" origin=\"40\" floor=\"40\" ceiling=\"100\"/></body></rml>");
     // The slider on a page that scrolls vertically (a settings page).
     Write(pack / "slide-list.rml", "<rml><head><style>body { font-family: LatoLatin; font-size: 16dp; width: 800dp; "
                                    "height: 400dp; }</style></head><body>"
@@ -1468,6 +1487,49 @@ struct PressRun
         }
     }
 
+    // A deal's slider has what is held in the middle and each way across its half, up to the most that can be given or
+    // taken; a way with nothing to go is a half the knob does not enter.
+    void DealSlider()
+    {
+        const auto knob_x = [&]() {
+            Rml::Context *context = Rml::GetContext("storm-ui");
+            Rml::Element *knob = context->GetDocument(0)->GetElementById("deal-knob");
+            float x = knob ? knob->GetAbsoluteOffset(Rml::BoxArea::Border).x : -1.0f;
+            if (knob)
+                if (const Rml::Property *property = knob->GetLocalProperty(Rml::PropertyId::Transform))
+                    if (const Rml::TransformPtr transform = property->Get<Rml::TransformPtr>())
+                        for (const Rml::TransformPrimitive &primitive : transform->GetPrimitives())
+                            if (primitive.type == Rml::TransformPrimitive::TRANSLATEX)
+                                x += primitive.translate_x.values[0].number;
+            return x;
+        };
+        const auto at = [&](float x) {
+            clicks.clear();
+            host->Touch(TouchPhase::Down, 1, x, 120);
+            Frames(0.05);
+            host->Touch(TouchPhase::Up, 1, x, 120);
+            Frames(0.05);
+            return clicks.empty() ? std::string("nothing") : clicks.back();
+        };
+        Expect(host->LoadDocument("deal-slide.rml"), "the deal slider loads");
+        Frames(0.1);
+        Expect(std::abs(knob_x() - 300.0f) < 0.01f, "held 40 of 0…140: the knob rests in the middle, not at 40/140");
+        ExpectEqual(at(100.0f), "deal commit 0", "the left end is all that can be sold");
+        ExpectEqual(at(200.0f), "deal commit 20", "the left half spans 0…40: its middle is 20");
+        ExpectEqual(at(400.0f), "deal commit 70", "the right half spans 40…100 (the purse): its middle is 70");
+        ExpectEqual(at(500.0f), "deal commit 100", "the right end is the most that can be bought, not the stock's 140");
+        Expect(std::abs(knob_x() - 500.0f) < 0.01f, "released at the right end, the knob is drawn there");
+        ExpectEqual(at(300.0f), "deal commit 40", "the middle is what is held");
+
+        Expect(host->LoadDocument("deal-slide-one-way.rml"), "the one-way deal slider loads");
+        Frames(0.1);
+        Expect(std::abs(knob_x() - 300.0f) < 0.01f, "nothing to sell: the knob still rests in the middle");
+        ExpectEqual(at(100.0f), "deal commit 40",
+                    "nothing to sell: a finger on the left half leaves the amount as held");
+        Expect(std::abs(knob_x() - 300.0f) < 0.01f, "nothing to sell: the knob does not enter the left half");
+        ExpectEqual(at(500.0f), "deal commit 100", "the right half still goes to the most that can be bought");
+    }
+
     // An amount's − and + (data-repeat): the first unit with the finger, then faster and faster to the limit, not past
     // it; what a swipe, a finger that slides off and a tap on the number do.
     void HeldSteps()
@@ -2065,6 +2127,7 @@ int main(int argc, char **argv)
     run.PassedOnValue();
     run.SliderKnob();
     run.SliderSteps();
+    run.DealSlider();
     run.HeldSteps();
     run.ScrollDirection();
     run.FrameSamples();
