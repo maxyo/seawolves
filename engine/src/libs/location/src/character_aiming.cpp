@@ -27,6 +27,15 @@ bool Character::IsShotAction(const char *name) const
                     (!quickShotName.empty() && storm::iEquals(name, quickShotName.c_str())));
 }
 
+bool Character::MoveGun(const char *eventName)
+{
+    const bool hand = storm::iEquals(eventName, "To hand");
+    if (!hand && !storm::iEquals(eventName, "To belt"))
+        return false;
+    core.Send_Message(blade, "l", hand ? MSG_BLADE_GUNHAND : MSG_BLADE_GUNBELT);
+    return true;
+}
+
 bool Character::CanAim() const
 {
     return (isGunSet || isMusketSet) && IsFight() && liveValue >= 0 && !deadName && ScriptsAllowFire();
@@ -109,7 +118,7 @@ void Character::PlayAimClip(AimClip clip)
     if (!SetPriorityAction(AimActionName(clip, dir).c_str()))
     {
         core.Trace("Character animation: not set aiming action: \"%s\"", AimActionName(clip, dir).c_str());
-        aim.reset();
+        DropAim();
         return;
     }
     aimClip = clip;
@@ -154,7 +163,7 @@ void Character::UpdateAiming(float dltTime)
 {
     aim.update(dltTime);
     if (aim.step() != AimStep::none && aimClip == AimClip::none)
-        aim.reset(); // another action took over
+        DropAim(); // another action took over
     if (!IsFight() || isJump)
         PlayAimClip(aim.interrupt());
     const bool shot = aimShotPending;
@@ -182,11 +191,18 @@ void Character::AimClipEnded(Animation *animation)
     PlayAimClip(aim.clipEnded(CanAim()));
 }
 
+// No clip lowers the gun: it is on the belt at once.
+void Character::DropAim()
+{
+    aim.reset();
+    core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
+}
+
 void Character::ResetAim()
 {
     if (aimClip != AimClip::none)
         priorityAction.SetName(nullptr);
-    aim.reset();
+    DropAim();
     aimClip = AimClip::none;
     aimWalkDir = MoveDir::none;
     aimHeld = aimShotPending = false;

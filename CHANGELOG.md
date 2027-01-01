@@ -20,6 +20,7 @@
   палец уходит дальше за круг джойстика, и отмечается щелчком вибрации.
 - Caribbean Legend: герой идёт точно туда, куда отклонён джойстик, а не по восьми направлениям.
 - Caribbean Legend: вода у корпуса и за кормой больше не встаёт острыми пиками.
+- Caribbean Legend: при прицеливании пистолет снова в руке, а не на поясе, и герой держит прицел, пока вы его держите.
 - Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
 - Caribbean Legend: урок ускорения времени в прологе подходит к одной кнопке экрана: одно нажатие выключает ускорение,
   когда урок этого просит. Задание, за которым вы следите, теперь показывается справа вверху, а не поверх джойстика.
@@ -77,6 +78,7 @@
   ring, with a click of vibration.
 - Caribbean Legend: the hero walks exactly where the stick points, not in one of eight directions.
 - Caribbean Legend: the water at the hull and astern no longer stands up in sharp spikes.
+- Caribbean Legend: an aimed pistol is in the hand again, not on the belt, and the aim lasts as long as you hold it.
 - Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
 - Caribbean Legend: the prologue's lesson of the time acceleration fits the screen's one button: one tap switches the
   acceleration off when the lesson asks for it. The quest you follow is shown at the top right, not over the stick.

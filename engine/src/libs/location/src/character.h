@@ -689,8 +689,11 @@ class Character : public Entity
     void UpdateAimWalk();
     void UpdateAiming(float dltTime);
     void AimClipEnded(Animation *animation);
+    void DropAim();
     void ResetAim();
     bool IsShotAction(const char *name) const;
+    // A clip's event that moves the pistol to the hand or back to the belt.
+    bool MoveGun(const char *eventName);
     std::string FirearmItem() const;
     void StartShot(bool aimed, float aimTimeOfShot);
     void UpdatePendingShot(float dltTime);

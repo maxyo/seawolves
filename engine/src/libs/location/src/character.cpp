@@ -30,7 +30,6 @@
 #define CHARACTER_WAIT_AFTER_DEAD 6.0f //
 
 
-#define CHARACTER_FIGHT_GUNBELT "To belt"
 #define CHARACTER_FIGHT_GUNHAND "To hand"
 #define CHARACTER_FIGHT_GUNFIRE "Fire"
 
@@ -3065,18 +3064,16 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
             {
                 if (modeClip != storm::location::ModeClip::none)
                     ModeClipEvent(false, animation);
+                else if (aimClip != storm::location::AimClip::none)
+                    MoveGun(eventName); // the aim machine fires the shot, not the clip's event
                 else if (IsShotAction(priorityAction.name))
                 {
                     if (eventName)
                     {
-                        if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNBELT))
+                        if (MoveGun(eventName))
                         {
-                            core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
-                        }
-                        else if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNHAND))
-                        {
-                            core.Send_Message(blade, "l", MSG_BLADE_GUNHAND);
-                            isFireState = true;
+                            if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNHAND))
+                                isFireState = true;
                         }
                         else if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNFIRE))
                         {
@@ -3102,15 +3099,7 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
                     {
                         if (eventName)
                         {
-                            if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNBELT))
-                            {
-                                core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
-                            }
-                            else if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNHAND))
-                            {
-                                core.Send_Message(blade, "l", MSG_BLADE_GUNHAND);
-                            }
-                            else if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNFIRE))
+                            if (!MoveGun(eventName) && storm::iEquals(eventName, CHARACTER_FIGHT_GUNFIRE))
                             {
                                 core.Send_Message(blade, "l", MSG_BLADE_GUNFIRE);
                                 core.Event("ActorMakeShot", "i", GetId());
