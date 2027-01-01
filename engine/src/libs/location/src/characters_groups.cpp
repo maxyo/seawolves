@@ -546,6 +546,14 @@ bool CharactersGroups::MsgGetOptimalTarget(MESSAGE &message) const
     auto *vd = message.ScriptVariablePointer();
     if (!vd)
         return false;
+    // the targets are refreshed in turns: some may have been deleted since
+    for (int32_t i = 0; i < c->numTargets;)
+    {
+        if (core.GetEntityPointer(c->grpTargets[i].chr))
+            i++;
+        else
+            c->grpTargets[i] = c->grpTargets[--c->numTargets];
+    }
     if (c->numTargets <= 0)
         return false;
     int32_t s = 0;
@@ -562,8 +570,6 @@ bool CharactersGroups::MsgGetOptimalTarget(MESSAGE &message) const
         {
             // Character pointer
             auto *nc = static_cast<NPCharacter *>(core.GetEntityPointer(c->grpTargets[i].chr));
-            if (!nc)
-                continue;
             if (!nc->IsSetBlade())
                 continue;
             // collect the number of characters fighting with this guy
