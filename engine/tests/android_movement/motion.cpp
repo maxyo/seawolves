@@ -108,6 +108,7 @@ struct Motion
     // A character walking by heading: no directional actions.
     const void *directional = nullptr;
     storm::location::Stride stride;
+    storm::location::StickStep stickStep;
     float DirectionalPace() const
     {
         return 1.0f;
@@ -764,6 +765,39 @@ TEST_CASE("under directional locomotion the stick walks, then runs, in a game wi
     CHECK(hero.intent->dir == storm::location::MoveDir::forward);
     PlayerMotion::directionalStick(hero, movementAxes(600, 800, noRunKey), hero.dltTime);
     CHECK(hero.intent->dir == storm::location::MoveDir::forwardRight);
+    fake.Controls = nullptr;
+}
+
+TEST_CASE("under directional locomotion the travel follows the stick's angle, not the legs' eight directions")
+{
+    fake.Controls = &controls;
+    const auto travelled = [](Player &hero) {
+        hero.androidMotion = false;
+        hero.ay = 0.3f;
+        hero.curPos = {};
+        hero.step();
+        return std::atan2(hero.curPos.x, hero.curPos.z) - hero.ay;
+    };
+    Player hero;
+    hero.directional = &hero;
+    hero.strafeVel = 0.0f;
+    hero.androidCameraRelative = false;
+    for (int degrees = -170; degrees <= 170; ++degrees)
+    {
+        const float angle = float(degrees) * 0.01745329f;
+        PlayerMotion::directionalStick(hero, {std::sin(angle), std::cos(angle), 1, false}, hero.dltTime);
+        INFO(degrees);
+        // The legs take the new direction a frame later: on either frame the hero goes where the stick points.
+        if (degrees > -170)
+            CHECK(std::fabs(std::remainder(travelled(hero) - angle, 6.2831853f)) < 1e-3f);
+        hero.stride.dir = hero.intent->dir;
+        CHECK(std::fabs(std::remainder(travelled(hero) - angle, 6.2831853f)) < 1e-3f);
+    }
+    // The script's or the keys' step goes straight along its direction again.
+    hero.task.task = 1;
+    hero.release(std::nullopt);
+    hero.stride.dir = storm::location::MoveDir::back;
+    CHECK(std::fabs(std::fabs(travelled(hero)) - 3.1415927f) < 1e-3f);
     fake.Controls = nullptr;
 }
 

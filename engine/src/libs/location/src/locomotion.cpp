@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <cmath>
+#include <numbers>
 
 namespace storm::location
 {
@@ -16,6 +17,35 @@ MoveDir directionFromLocal(float right, float forward)
         return MoveDir::none;
     return directionFromKeys(forward > 0.0f && f > r * kOctant, forward < 0.0f && f > r * kOctant,
                              right > 0.0f && r > f * kOctant, right < 0.0f && r > f * kOctant);
+}
+
+namespace
+{
+constexpr float kSector = std::numbers::pi_v<float> / 4.0f;
+
+float turnBetween(MoveDir from, float angle)
+{
+    const auto way = localVector(from);
+    return std::remainder(angle - std::atan2(way.right, way.forward), 2.0f * std::numbers::pi_v<float>);
+}
+} // namespace
+
+StickStep stepFromStick(float right, float forward, MoveDir held)
+{
+    const MoveDir nearest = directionFromLocal(right, forward);
+    if (nearest == MoveDir::none)
+        return {};
+    const float angle = std::atan2(right, forward);
+    const bool keep = held != MoveDir::none && std::fabs(turnBetween(held, angle)) <= kSector / 2.0f + kHeldDirection;
+    return {keep ? held : nearest, angle};
+}
+
+float turnToStick(const StickStep &step, MoveDir walked)
+{
+    if (step.dir == MoveDir::none || walked == MoveDir::none)
+        return 0.0f;
+    const float turn = turnBetween(walked, step.angle);
+    return std::fabs(turn) <= kSector * 1.5f + kHeldDirection ? turn : 0.0f;
 }
 
 LocalVector localVector(MoveDir dir)

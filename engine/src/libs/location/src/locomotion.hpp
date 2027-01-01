@@ -154,6 +154,19 @@ struct SprintStart
 // A travel vector in the mover's own frame (right, forward): the nearest of the eight directions (none for zero).
 MoveDir directionFromLocal(float right, float forward);
 
+// A stick's step: the legs have clips for eight directions only, the travel goes exactly where the stick points.
+struct StickStep
+{
+    MoveDir dir = MoveDir::none;
+    float angle = 0.0f; // of the stick from straight ahead, clockwise from above
+};
+// A thumb between two directions does not flicker: the `held` one is kept a little past the middle.
+inline constexpr float kHeldDirection = 0.12f; // radians
+StickStep stepFromStick(float right, float forward, MoveDir held);
+// From the direction the legs walk to the stick. They take a new direction a frame after the thumb, so the next one
+// counts too; farther off another clip carries the legs its own way: 0.
+float turnToStick(const StickStep &step, MoveDir walked);
+
 // The unit travel of a direction in the mover's frame.
 struct LocalVector
 {

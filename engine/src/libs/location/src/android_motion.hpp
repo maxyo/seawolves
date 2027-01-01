@@ -73,7 +73,9 @@ struct CharacterMotion
         if (self.directional)
         {
             // The clip's speed along the stride's direction turned by the heading; the speed's sign means nothing.
-            const auto travel = worldTravel(self.TravelDir(), self.ay);
+            const MoveDir dir = self.TravelDir();
+            const float turn = self.isSwim ? 0.0f : turnToStick(self.stickStep, dir);
+            const auto travel = worldTravel(dir, self.ay + turn);
             const float step = dltTime * std::fabs(self.speed) * k * self.DirectionalPace();
             self.curPos += glm::vec3(travel.x, 0.0f, travel.z) * step;
         }
@@ -213,8 +215,10 @@ struct PlayerMotion
             return;
         if (core.Controls->GetControlState("ChrSwitchWalk", cs) && cs.state == CST_ACTIVATED)
             self.walkToggled = !self.walkToggled;
-        self.StartMove(MoveIntent{directionFromKeys(keys.forward, keys.back, keys.right, keys.left),
-                                  self.alwaysRun() != self.walkToggled, self.sprintKey.held});
+        const MoveDir dir = directionFromKeys(keys.forward, keys.back, keys.right, keys.left);
+        if (dir != MoveDir::none)
+            self.stickStep = {};
+        self.StartMove(MoveIntent{dir, self.alwaysRun() != self.walkToggled, self.sprintKey.held});
     }
 
     // The sprint key (ChrSprint) with the walk's direction, keys or the touch stick alike: the sprint's hold, and in a
@@ -234,15 +238,19 @@ struct PlayerMotion
     }
 
 #ifdef STORM_TOUCH_UI
-    // The held touch stick under directional locomotion: the nearest of the eight directions, relative to the camera,
-    // which the hero turns to while he walks.
+    // The held touch stick under directional locomotion: the legs take the nearest of the eight directions, the travel
+    // goes where the stick points, relative to the camera, which the hero turns to while he walks.
     template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
         if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
             return;
         // Directional locomotion has no run key to ask for: how far the stick is pushed is the gait.
         self.androidRunTier = storm::android::movementRuns(axes.magnitude, true, self.androidRunTier);
-        const MoveIntent intent{directionFromLocal(axes.x, axes.y), self.androidRunTier, self.sprintKey.held};
+        // A stop clip ends the last step on its way.
+        if (const auto step = stepFromStick(axes.x, axes.y, self.stickStep.dir); step.dir != MoveDir::none)
+            self.stickStep = step;
+        const MoveIntent intent{axes.x == 0.0f && axes.y == 0.0f ? MoveDir::none : self.stickStep.dir,
+                                self.androidRunTier, self.sprintKey.held};
         self.androidMotionStop = intent.dir == MoveDir::none;
         if (intent.dir != MoveDir::none && self.androidCameraRelative && self.locCam && self.locCam->IsMovementCamera())
         {
@@ -269,6 +277,7 @@ struct PlayerMotion
         {
             self.androidMotionStop = false;
             self.androidRunTier = false;
+            self.stickStep = {};
             if (androidAxes)
                 storm::android::movementInput.resetActivity();
         }

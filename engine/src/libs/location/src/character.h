@@ -791,6 +791,7 @@ class Character : public Entity
     };
     std::unique_ptr<DirectionalActions> directional;
     storm::location::MoveDir wantDir = storm::location::MoveDir::none;
+    storm::location::StickStep stickStep; // the held stick's own angle within the direction the legs walk
     storm::location::Stride stride;
     bool sprinting = false; // granted by SetSprint
     // Attacks

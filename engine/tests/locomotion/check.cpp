@@ -76,6 +76,24 @@ TEST_CASE("locomotion.local")
     }
 }
 
+TEST_CASE("a thumb between two directions keeps the one it walks")
+{
+    const auto at = [](float degrees, MoveDir held) {
+        const float angle = degrees * 0.01745329f;
+        return stepFromStick(std::sin(angle), std::cos(angle), held).dir;
+    };
+    REQUIRE(at(20, MoveDir::none) == MoveDir::forward);
+    REQUIRE(at(25, MoveDir::none) == MoveDir::forwardRight);
+    REQUIRE(at(25, MoveDir::forward) == MoveDir::forward);
+    REQUIRE(at(20, MoveDir::forwardRight) == MoveDir::forwardRight);
+    REQUIRE(at(31, MoveDir::forward) == MoveDir::forwardRight);
+    REQUIRE(at(-175, MoveDir::back) == MoveDir::back);
+    REQUIRE(stepFromStick(0, 0, MoveDir::forward).dir == MoveDir::none);
+    // A clip that carries the legs another way keeps its way.
+    REQUIRE(turnToStick(stepFromStick(0, 1, MoveDir::none), MoveDir::back) == 0.0f);
+    REQUIRE(turnToStick({}, MoveDir::forward) == 0.0f);
+}
+
 TEST_CASE("locomotion.world")
 {
     const auto near = [](WorldVector v, float x, float z) {
