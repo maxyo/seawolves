@@ -771,8 +771,9 @@ void ZoneTouches(ComponentElement &self, const char *attribute)
 // stick floats on, the finger's landing point is the middle it is pushed from; along an axis it
 // does not float on (x with floatAxis "y", both on a stick that does not float or is `fixed`),
 // the middle is the travel area's own, so a finger that lands right of it turns right at once.
-// With the prop `outer` a thumb pushed past the ring is told apart from one at its edge: "x,y,1" (its bounds are
-// `data-outer` and `data-inner`, dp from the middle: it comes back in nearer than it went out).
+// With the prop `outer` a thumb pushed past the ring is told apart from one at its edge: "x,y,1". The bounds, dp from
+// the middle: `data-ahead` for a push ahead, `data-aside` for any other (0: none); it comes back in nearer than it went
+// out (`data-ahead-back`, `data-aside-back`).
 class StickBehavior final : public Behavior
 {
   public:
@@ -793,8 +794,11 @@ class StickBehavior final : public Behavior
         const float knob = area->GetAttribute<float>("data-knob-size", 52.0f) * self.Host().Density();
         centre_ = box.Center();
         reach_ = {std::max(1.0f, (box.Width() - knob) * 0.5f), std::max(1.0f, (box.Height() - knob) * 0.5f)};
-        outer_ = area->GetAttribute<float>("data-outer", 0.0f) * self.Host().Density();
-        inner_ = area->GetAttribute<float>("data-inner", 0.0f) * self.Host().Density();
+        const auto bound = [&](const char *name) {
+            return area->GetAttribute<float>(name, 0.0f) * self.Host().Density();
+        };
+        ahead_ = {bound("data-ahead"), bound("data-ahead-back")};
+        aside_ = {bound("data-aside"), bound("data-aside-back")};
         out_ = false;
         if (Floats(self))
         {
@@ -847,7 +851,6 @@ class StickBehavior final : public Behavior
     void Apply(ComponentElement &self, Rml::Vector2f at)
     {
         Rml::Vector2f offset = {(at.x - centre_.x) / reach_.x, both_ ? (at.y - centre_.y) / reach_.y : 0.0f};
-        const bool out = both_ && outer_ > 0.0f && (at - centre_).Magnitude() >= (out_ ? inner_ : outer_);
         if (both_)
         {
             const float length = offset.Magnitude();
@@ -857,11 +860,16 @@ class StickBehavior final : public Behavior
         else
             offset.x = std::clamp(offset.x, -1.0f, 1.0f);
         const double x = std::round(offset.x * 100.0f), y = std::round(offset.y * 100.0f);
+        const Side side = y < -kStickAhead ? Side::ahead : Side::aside;
+        const Bound &bound = side == Side::ahead ? ahead_ : aside_;
+        // A thumb already out on the other side has yet to go out on this one.
+        const bool was_out = out_ && side == side_;
+        const bool out = both_ && bound.out > 0.0f && (at - centre_).Magnitude() >= (was_out ? bound.back : bound.out);
+        side_ = side;
         if (Number(self.Prop("value")) == x && Number(self.Prop("valueY")) == y && self.Flag("active") && out == out_)
             return;
         out_ = out;
-        const bool lit = out && (y < -kStickAhead || ToText(self.Prop("outer")) == "any");
-        self.SetProps(Json{{"value", x}, {"valueY", y}, {"active", true}, {"running", lit}});
+        self.SetProps(Json{{"value", x}, {"valueY", y}, {"active", true}, {"running", out}});
         self.Emit("change", (both_ ? ToText(Json(x)) + "," + ToText(Json(y)) : ToText(Json(x))) + (out ? ",1" : ""));
     }
 
@@ -870,7 +878,17 @@ class StickBehavior final : public Behavior
     int pointer_ = -1;
     Rml::Vector2f centre_;
     Rml::Vector2f reach_ = {1.0f, 1.0f};
-    float outer_ = 0.0f, inner_ = 0.0f; // where the thumb goes out past the ring and where it is back, pixels
+    struct Bound
+    {
+        float out = 0.0f, back = 0.0f; // where the thumb goes out past the ring (0: nowhere) and is back, pixels
+    };
+    enum class Side
+    {
+        ahead,
+        aside,
+    };
+    Bound ahead_, aside_;
+    Side side_ = Side::ahead;
     bool out_ = false;
 };
 

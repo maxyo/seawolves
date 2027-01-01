@@ -1225,7 +1225,7 @@ struct LandTouches
                "the travel button opens the transitions: " + run.Last());
     }
 
-    // The ring is 112 dp: past 73 dp from where the thumb landed he sprints, until it is back within 62 dp.
+    // The ring is 112 dp: 100 dp ahead of where the thumb landed he sprints, until it is back within 84 dp.
     void Sprinting()
     {
         Json gameplay = State("gameplay-explore");
@@ -1240,21 +1240,38 @@ struct LandTouches
             return said;
         };
         host.Touch(TouchPhase::Down, 1, 200, 380);
-        host.Touch(TouchPhase::Move, 1, 200, 310);
+        host.Touch(TouchPhase::Move, 1, 200, 282);
         run.Frame();
-        ExpectEqual(holds(), "", "70 dp up: the ring's edge still runs");
-        host.Touch(TouchPhase::Move, 1, 200, 305);
+        ExpectEqual(holds(), "", "98 dp up, well past the ring: still a run");
+        host.Touch(TouchPhase::Move, 1, 200, 279);
         run.Frame();
-        ExpectEqual(holds(), "1", "75 dp up: the sprint");
-        host.Touch(TouchPhase::Move, 1, 200, 314);
+        ExpectEqual(holds(), "1", "101 dp up: the sprint");
+        host.Touch(TouchPhase::Move, 1, 200, 294);
         run.Frame();
-        ExpectEqual(holds(), "1", "66 dp: a thumb on the border does not flicker");
-        host.Touch(TouchPhase::Move, 1, 200, 320);
+        ExpectEqual(holds(), "1", "86 dp: a thumb on the border does not flicker");
+        host.Touch(TouchPhase::Move, 1, 200, 298);
         run.Frame();
-        ExpectEqual(holds(), "10", "60 dp: back to a run");
-        host.Touch(TouchPhase::Move, 1, 200, 300);
-        host.Touch(TouchPhase::Up, 1, 200, 300);
+        ExpectEqual(holds(), "10", "82 dp: back to a run");
+        host.Touch(TouchPhase::Move, 1, 200, 270);
+        host.Touch(TouchPhase::Up, 1, 200, 270);
         ExpectEqual(holds(), "1010", "lifted: the sprint ends with the finger");
+        // In a fight a dodge keeps its shorter push, and a thumb out for it does not sprint when it turns ahead.
+        gameplay["mode"] = "melee";
+        Expect(host.SetState("gameplay", gameplay.dump()), "a fight");
+        run.Feed("combat", "combat-melee");
+        run.Frame();
+        host.Touch(TouchPhase::Down, 1, 200, 380);
+        host.Touch(TouchPhase::Move, 1, 275, 380);
+        run.Frame();
+        ExpectEqual(holds(), "101010", "75 dp aside: one dodge");
+        host.Touch(TouchPhase::Move, 1, 200, 290);
+        run.Frame();
+        ExpectEqual(holds(), "101010", "turned 90 dp ahead: a run");
+        host.Touch(TouchPhase::Move, 1, 200, 275);
+        run.Frame();
+        ExpectEqual(holds(), "1010101", "105 dp ahead: the sprint");
+        host.Touch(TouchPhase::Up, 1, 200, 275);
+        run.Feed("combat", "combat-explore");
         run.Feed("gameplay", "gameplay-explore");
         run.Frame();
     }

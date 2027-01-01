@@ -8,9 +8,9 @@
 <div class="knob" style="left: {{ size / 2 - spec.helmKnob / 2 + clamp(value, -100, 100) / 100 * (size / 2 - spec.helmKnob / 2 - spec.helmInset) }}dp;"><c-icon icon="helm" size="{{spec.helmKnob}}" tone="brass"/></div>
 </div>
 <t-else/>
-<div class="ring" data-stick?="{{ kind == 'move' ? 'xy' : '' }}" data-knob-size="{{ round(size * spec.moveKnobShare) }}" data-outer="{{ outer == 'none' ? 0 : size * spec.outerShare }}" data-inner="{{ outer == 'none' ? 0 : size * spec.innerShare }}" style="width: {{ size }}dp; height: {{ size }}dp;">
+<div class="ring" data-stick?="{{ kind == 'move' ? 'xy' : '' }}" data-knob-size="{{ round(size * spec.moveKnobShare) }}" data-ahead="{{ outer == 'none' ? 0 : spec.sprintAt }}" data-ahead-back="{{ spec.sprintBack }}" data-aside="{{ outer == 'any' ? spec.dodgeAt : 0 }}" data-aside-back="{{ spec.dodgeBack }}" style="width: {{ size }}dp; height: {{ size }}dp;">
 <div class="inner" style="left: {{ round(size * 0.2) }}dp; top: {{ round(size * 0.2) }}dp; right: {{ round(size * 0.2) }}dp; bottom: {{ round(size * 0.2) }}dp;"></div>
-<t-if test="running"><div class="gone"><c-icon icon="run" size="36" tone="brass"/></div><t-else/><t-if test="outer == 'ahead' && (active || onboarding)"><div class="go"><c-icon icon="run" size="20" tone="brass"/></div></t-if></t-if>
+<t-if test="running"><div class="gone"><c-icon icon="run" size="36" tone="brass"/></div><t-else/><t-if test="outer == 'ahead' && (active || onboarding)"><div class="go" style="top: {{ round(size / 2) - spec.sprintAt - 10 }}dp;"><c-icon icon="run" size="20" tone="brass"/></div></t-if></t-if>
 <t-if test="kind == 'move'"><div class="knob" style="width: {{ round(size * spec.moveKnobShare) }}dp; height: {{ round(size * spec.moveKnobShare) }}dp; left: {{ (size - round(size * spec.moveKnobShare)) / 2 * (1 + clamp(value, -100, 100) / 100) - 1 }}dp; top: {{ (size - round(size * spec.moveKnobShare)) / 2 * (1 + clamp(valueY, -100, 100) / 100) - 1 }}dp;"></div></t-if>
 <t-if test="kind == 'look'"><c-icon icon="eye" size="{{ round(size * 0.36) }}" tone="paper"/></t-if>
 </div>
