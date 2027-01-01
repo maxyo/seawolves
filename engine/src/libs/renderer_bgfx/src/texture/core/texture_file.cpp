@@ -111,8 +111,9 @@ bool IsScreenPicture(std::string_view name)
     if (!path.starts_with(kTextures))
         return false;
     const std::string_view inside = std::string_view(path).substr(kTextures.size());
-    return std::ranges::any_of(std::array<std::string_view, 4>{"interfaces\\", "battle_interface\\", "fonts\\", "loading\\"},
-                               [inside](std::string_view folder) { return inside.starts_with(folder); });
+    return std::ranges::any_of(
+        std::array<std::string_view, 4>{"interfaces\\", "battle_interface\\", "fonts\\", "loading\\"},
+        [inside](std::string_view folder) { return inside.starts_with(folder); });
 }
 
 std::optional<std::string> ResolveTextureFile(std::string_view name,

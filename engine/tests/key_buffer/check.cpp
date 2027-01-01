@@ -19,8 +19,8 @@ TEST_CASE("text confirmed at once is as many keys as it has characters")
 {
     ControlKeyBuffer buffer;
     buffer.AddText("a\xD0\xB4\xE4\xBD\xA0\xE5\xA5\xBD\xE4\xB8\x96\xE7\x95\x8C\xF0\x9F\x98\x80");
-    CHECK(Characters(buffer) == std::vector<std::string>{"a", "\xD0\xB4", "\xE4\xBD\xA0", "\xE5\xA5\xBD", "\xE4\xB8\x96",
-                                                         "\xE7\x95\x8C", "\xF0\x9F\x98\x80"});
+    CHECK(Characters(buffer) == std::vector<std::string>{"a", "\xD0\xB4", "\xE4\xBD\xA0", "\xE5\xA5\xBD",
+                                                         "\xE4\xB8\x96", "\xE7\x95\x8C", "\xF0\x9F\x98\x80"});
     for (const KeyDescr &key : buffer.pcBuffer_)
         CHECK_FALSE(key.bSystem);
     CHECK(buffer.pcBuffer_[0].ucVKey.c == 'a');

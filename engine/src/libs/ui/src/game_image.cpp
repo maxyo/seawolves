@@ -14,8 +14,8 @@
 // texture="portrait:7" is the game's portrait of face 7 in the largest size its files have: the lists name the
 // 128-pixel one (FACE128_7), the larger ones lie beside it in folders named by their size.
 // fit="contain|cover" keeps the picture's proportions (see OnRender).
-// Its `border-radius` rounds the picture itself and `picture-grey` (0...1, inherited) takes its colours away, both in the
-// one draw of the picture: a rounded clip (overflow) costs a stencil pass and a filter an offscreen layer, each for
+// Its `border-radius` rounds the picture itself and `picture-grey` (0...1, inherited) takes its colours away, both in
+// the one draw of the picture: a rounded clip (overflow) costs a stencil pass and a filter an offscreen layer, each for
 // every picture of a list in every frame that moves it.
 #include "elements.h"
 #include "../../core/include/game_profile.hpp"
@@ -456,11 +456,12 @@ class GameImageElement final : public ShadowedElement
                 const float most = std::min(half.x, half.y);
                 shader_ = manager->CompileShader(
                     "ui-picture",
-                    Rml::Dictionary{{"map", Rml::Variant(Rml::Vector4f(scale.x, scale.y, offset.x, offset.y))},
-                                    {"box", Rml::Variant(Rml::Vector4f(centre.x, centre.y, half.x, half.y))},
-                                    {"radii", Rml::Variant(Rml::Vector4f(std::min(radii[0], most), std::min(radii[1], most),
-                                                                         std::min(radii[2], most), std::min(radii[3], most)))},
-                                    {"grey", Rml::Variant(Rml::Vector4f(grey, 0.0f, 0.0f, 0.0f))}});
+                    Rml::Dictionary{
+                        {"map", Rml::Variant(Rml::Vector4f(scale.x, scale.y, offset.x, offset.y))},
+                        {"box", Rml::Variant(Rml::Vector4f(centre.x, centre.y, half.x, half.y))},
+                        {"radii", Rml::Variant(Rml::Vector4f(std::min(radii[0], most), std::min(radii[1], most),
+                                                             std::min(radii[2], most), std::min(radii[3], most)))},
+                        {"grey", Rml::Variant(Rml::Vector4f(grey, 0.0f, 0.0f, 0.0f))}});
             }
             built_size_ = size;
             built_opacity_ = opacity;
@@ -507,9 +508,8 @@ bool AtlasCell(int cell, int grid, float uv[4])
 
 void RegisterGameImageElement()
 {
-    g_grey = Rml::StyleSheetSpecification::RegisterProperty("picture-grey", "0", true, false)
-                 .AddParser("number")
-                 .GetId();
+    g_grey =
+        Rml::StyleSheetSpecification::RegisterProperty("picture-grey", "0", true, false).AddParser("number").GetId();
     static Rml::ElementInstancerGeneric<GameImageElement> instancer;
     Rml::Factory::RegisterElementInstancer("ui-game-image", &instancer);
 }
