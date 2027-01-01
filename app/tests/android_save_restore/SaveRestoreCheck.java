@@ -87,7 +87,7 @@ public final class SaveRestoreCheck {
     private static List<String> restore(
             File source, String name, File root, File options, SaveRestore.Choice choice)
             throws IOException {
-        return SaveRestore.commit(inspect(source, name, root, options), root, choice, DURABLE);
+        return SaveRestore.commit(inspect(source, name, root, options), choice, DURABLE);
     }
 
     private static void refused(String reason, File source, String name, File root, File options)
@@ -188,13 +188,13 @@ public final class SaveRestoreCheck {
         if (again.conflicts().size() != 1 || !again.conflicts().get(0).existing.equals("A"))
             throw new AssertionError("conflict not found");
         try {
-            SaveRestore.commit(again, freshRoot, null, DURABLE);
+            SaveRestore.commit(again, null, DURABLE);
             throw new AssertionError("a conflict written without an answer");
         } catch (IllegalStateException expected) {
         }
         if (!tree(freshRoot, true).equals(original))
             throw new AssertionError("an unanswered conflict wrote");
-        if (!SaveRestore.commit(again, freshRoot, SaveRestore.Choice.KEEP_BOTH, DURABLE)
+        if (!SaveRestore.commit(again, SaveRestore.Choice.KEEP_BOTH, DURABLE)
                 .equals(Collections.singletonList("Player/A (2)")))
             throw new AssertionError("keep both: a new name");
         if (!restore(one, one.getName(), freshRoot, null, SaveRestore.Choice.KEEP_BOTH)
@@ -207,7 +207,7 @@ public final class SaveRestoreCheck {
         SaveRestore.Plan replace = inspect(lower, "lower.zip", freshRoot, null);
         if (replace.conflicts().size() != 1 || !replace.conflicts().get(0).existing.equals("A"))
             throw new AssertionError("names compare the engine's way");
-        if (!SaveRestore.commit(replace, freshRoot, SaveRestore.Choice.REPLACE, DURABLE)
+        if (!SaveRestore.commit(replace, SaveRestore.Choice.REPLACE, DURABLE)
                 .equals(Collections.singletonList("Player/A")))
             throw new AssertionError("replace keeps the existing folder and name spelling");
         if (!Arrays.equals(Files.readAllBytes(new File(freshRoot, "Player/A").toPath()), a))
@@ -328,7 +328,7 @@ public final class SaveRestoreCheck {
         SaveRestore.Plan plan = inspect(every, "every.zip", r5, null);
         if (!plan.items.get(1).staged.delete()) throw new AssertionError("cannot break the plan");
         try {
-            SaveRestore.commit(plan, r5, null, DURABLE);
+            SaveRestore.commit(plan, null, DURABLE);
             throw new AssertionError("a broken plan committed");
         } catch (SaveRestore.Stopped stopped) {
             if (stopped.restored.size() != 1 || stopped.total != all.size())

@@ -75,10 +75,14 @@ final class SaveRestore {
     }
 
     static final class Plan {
+        /** The saves' folder of the game the plan was made for, whichever game is played when it is answered. */
+        final File root;
+
         final List<Item> items;
         final long bytes;
 
-        Plan(List<Item> items, long bytes) {
+        Plan(File root, List<Item> items, long bytes) {
+            this.root = root;
             this.items = Collections.unmodifiableList(items);
             this.bytes = bytes;
         }
@@ -133,7 +137,7 @@ final class SaveRestore {
             SaveArchive.checkSave(picked);
             String profile = profile(options);
             items.add(item(root, profile, displayName, picked, -1));
-            return new Plan(items, picked.length());
+            return new Plan(root, items, picked.length());
         }
         // Every name is judged before ZipFile opens the archive: Android 14+ ZipFile itself refuses
         // ".." and absolute names (ZipPathValidator) with a ZipException that would read as a
@@ -184,19 +188,18 @@ final class SaveRestore {
                     SaveArchive.Refused.DAMAGED, damaged.getMessage(), 0, damaged);
         }
         if (!picked.delete()) throw new IOException("Cannot delete " + picked);
-        return new Plan(items, bytes);
+        return new Plan(root, items, bytes);
     }
 
     /** Writes the plan's saves; `choice` answers its conflicts (null only when there are none). Returns the keys written. */
-    static List<String> commit(Plan plan, File root, Choice choice, Durable durable)
-            throws IOException {
+    static List<String> commit(Plan plan, Choice choice, Durable durable) throws IOException {
         if (choice == null && !plan.conflicts().isEmpty())
             throw new IllegalStateException("Restore conflicts need an answer");
-        requireSpace(root, plan.bytes);
+        requireSpace(plan.root, plan.bytes);
         List<String> restored = new ArrayList<>();
         for (Item item : plan.items) {
             try {
-                restored.add(write(root, item, choice, durable));
+                restored.add(write(plan.root, item, choice, durable));
             } catch (IOException error) {
                 if (restored.isEmpty()) throw error;
                 throw new Stopped(restored, plan.items.size(), error);

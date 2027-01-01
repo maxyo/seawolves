@@ -440,7 +440,7 @@ final class AboutScreen {
                                             });
                                     return;
                                 }
-                                finish(plan, null, root, staging);
+                                finish(plan, null, staging);
                             } catch (IOException | RuntimeException error) {
                                 failed(error, staging);
                             }
@@ -465,11 +465,11 @@ final class AboutScreen {
                         + " for "
                         + plan.conflicts().size()
                         + " saves already there");
-        final File staging = new File(context.getCacheDir(), "save-restore"), root = root();
+        final File staging = new File(context.getCacheDir(), "save-restore");
         new Thread(
                         () -> {
                             try {
-                                finish(plan, choice, root, staging);
+                                finish(plan, choice, staging);
                             } catch (IOException | RuntimeException error) {
                                 failed(error, staging);
                             }
@@ -499,9 +499,9 @@ final class AboutScreen {
     }
 
     /** Worker thread: writes the plan and publishes the result. */
-    private void finish(SaveRestore.Plan plan, SaveRestore.Choice choice, File root, File staging)
+    private void finish(SaveRestore.Plan plan, SaveRestore.Choice choice, File staging)
             throws IOException {
-        List<String> keys = SaveRestore.commit(plan, root, choice, AboutScreen::syncDirectory);
+        List<String> keys = SaveRestore.commit(plan, choice, AboutScreen::syncDirectory);
         Log.i(TAG, "Restored " + keys);
         clear(staging);
         String first = keys.get(0).substring(keys.get(0).indexOf('/') + 1);
