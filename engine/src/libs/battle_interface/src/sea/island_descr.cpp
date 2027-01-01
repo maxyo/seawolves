@@ -34,6 +34,10 @@ void ISLAND_DESCRIBER::SetIsland(ATTRIBUTES *pAIsland)
         return;
     m_bYesIsland = true;
     m_pIslandAttributes = pAIsland;
+    // a previous island's list points into attributes that are not this island's
+    delete[] m_pLocators;
+    m_pLocators = nullptr;
+    m_nLocators = 0;
     // create a list of locators
     auto *pA = pAIsland->GetAttributeClass("reload");
     if (pA == nullptr)

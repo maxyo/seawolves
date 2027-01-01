@@ -203,6 +203,8 @@ DIALOG::DIALOG()
     m_idIBufBack = -1;
     m_idVBufButton = -1;
     m_idIBufButton = -1;
+    m_BackParams.m_idBackTex = -1;
+    m_ButtonParams.m_idTexture = -1;
 
     m_dwButtonState = 0; // no buttons
 
@@ -231,9 +233,13 @@ DIALOG::~DIALOG()
     if (m_idVBufButton != -1)
         RenderService->ReleaseVertexBuffer(m_idVBufButton);
     m_idVBufButton = -1;
-    if (m_idIBufButton == -1)
+    if (m_idIBufButton != -1)
         RenderService->ReleaseIndexBuffer(m_idIBufButton);
     m_idIBufButton = -1;
+
+    // the button texture is the same id as the back one, so it is released once
+    TEXTURE_RELEASE(RenderService, m_BackParams.m_idBackTex);
+    m_ButtonParams.m_idTexture = -1;
 
     if (m_nCharNameTextFont != -1)
         RenderService->UnloadFont(m_nCharNameTextFont);

@@ -804,9 +804,6 @@ void CXI_TABLE::LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, const c
         }
     }
 
-    if (ReadIniString(ini1, name1, ini2, name2, "fontcell", param, sizeof(param), ""))
-        m_nFontCellID = m_rs->LoadFont(param);
-
     // cell font
     if (ReadIniString(ini1, name1, ini2, name2, "fontcell", param, sizeof(param), ""))
         m_nFontCellID = m_rs->LoadFont(param);

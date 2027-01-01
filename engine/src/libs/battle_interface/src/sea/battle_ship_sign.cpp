@@ -504,6 +504,7 @@ void BIShipIcon::Release()
     VERTEX_BUFFER_RELEASE(m_pRS, m_nVBufID);
     INDEX_BUFFER_RELEASE(m_pRS, m_nIBufID);
     FONT_RELEASE(m_pRS, m_idSailorFont);
+    FONT_RELEASE(m_pRS, m_idShipNameFont);
 
     m_nMaxSquareQ = 0;
     m_nBackSquareQ = 0;

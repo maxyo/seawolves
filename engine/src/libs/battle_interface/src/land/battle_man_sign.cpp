@@ -480,6 +480,10 @@ void BIManSign::Release()
     TEXTURE_RELEASE(m_pRS, m_nBackTextureID);
     TEXTURE_RELEASE(m_pRS, m_nManStateTextureID);
     TEXTURE_RELEASE(m_pRS, m_nGunChargeTextureID);
+    TEXTURE_RELEASE(m_pRS, m_nGunReloadTextureID);
+    TEXTURE_RELEASE(m_pRS, m_nAlarmTextureID);
+    for (auto &man : m_Man)
+        TEXTURE_RELEASE(m_pRS, man.nTexture);
     VERTEX_BUFFER_RELEASE(m_pRS, m_nVBufID);
     INDEX_BUFFER_RELEASE(m_pRS, m_nIBufID);
 
