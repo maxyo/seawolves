@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "cannon_aim.hpp"
 #include "math_inlines.h"
 #include "sea_script_protocol.hpp"
 #include "shared/sea_ai/script_defines.h"
@@ -281,15 +282,7 @@ float AICannon::GetRechargePercent()
 
 float AICannon::CalcMaxFireDistance(float fFireHeight, float fSpeedV0, float fAngle)
 {
-    const auto a = -AIHelper::fGravity / 2.0f;
-    const auto b = fSpeedV0 * sinf(fAngle);
-    const auto c = fFireHeight;
-    const auto d = b * b - 4.0f * a * c;
-    const auto t1 = (-b - sqrtf(d)) / (2.0f * a);
-
-    const auto fDistance = fSpeedV0 * t1 * cosf(fAngle);
-
-    return fDistance;
+    return storm::sea_ai::aim::FireRange(fFireHeight, fSpeedV0, fAngle, AIHelper::fGravity);
 }
 
 void AICannon::Init(AIAttributesHolder *_pAHolder, const entid_t eid, GEOS::LABEL &lbl, std::string board,

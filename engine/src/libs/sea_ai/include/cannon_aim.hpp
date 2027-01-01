@@ -24,6 +24,16 @@ inline float WrapPi(float angle)
     return std::remainder(angle, 2.0f * std::numbers::pi_v<float>);
 }
 
+// How far a ball flies before it meets the plane of the calm sea: fired `height` over it with `speed` at the elevation
+// `angle`. A ship down in the trough of a swell has its guns under that plane: a ball too flat to rise to it counts to
+// the top of its arc, where it comes nearest, and one fired downwards has no range.
+inline float FireRange(float height, float speed, float angle, float gravity)
+{
+    const float climb = speed * std::sin(angle);
+    const float time = (climb + std::sqrt(std::max(0.0f, climb * climb + 2.0f * gravity * height))) / gravity;
+    return speed * std::cos(angle) * std::max(0.0f, time);
+}
+
 // The farthest aim of a board that reaches `maxFireDistance`.
 inline float AimRange(float maxFireDistance)
 {

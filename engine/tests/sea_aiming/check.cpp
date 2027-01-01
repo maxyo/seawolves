@@ -80,6 +80,19 @@ TEST_CASE("the target arc spans the ship's scaled beam before its hull, bending 
     REQUIRE_FALSE(TargetArcFor(m, own, own, 0.0f, 10.0f, 50.0f));
 }
 
+TEST_CASE("a ball's range is a number for a gun under the calm sea's plane too")
+{
+    constexpr float g = 9.81f;
+    const auto level = storm::sea_ai::aim::FireRange(0.0f, 72.0f, 0.28f, g);
+    CHECK(level == Approx(72.0f * 72.0f * std::sin(0.56f) / g));
+    CHECK(storm::sea_ai::aim::FireRange(3.0f, 72.0f, 0.28f, g) > level);
+    CHECK(storm::sea_ai::aim::FireRange(3.0f, 72.0f, -0.05f, g) > 0.0f);
+    // a ship 5.5 m down in a trough and rolled: the ball does not rise to the plane, its range is the top of its arc
+    const float trough = storm::sea_ai::aim::FireRange(1.9f - 5.5f, 72.4f, 0.28f - 0.168f, g);
+    CHECK(trough == Approx(0.5f * storm::sea_ai::aim::FireRange(0.0f, 72.4f, 0.28f - 0.168f, g)));
+    CHECK(storm::sea_ai::aim::FireRange(-3.6f, 72.4f, -0.1f, g) == 0.0f);
+}
+
 TEST_CASE("the aiming camera keeps within the aimed board's zone, through the bow")
 {
     using namespace storm::sea_cameras;
