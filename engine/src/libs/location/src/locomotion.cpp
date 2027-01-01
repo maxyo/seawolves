@@ -148,27 +148,21 @@ float ease(Easing easing, float t)
 
 void Stride::want(MoveDir wanted, bool hasStart, bool hasStop)
 {
+    // The gait may drop under a start or a stop clip (an eased thumb, an overload, deeper water) to one without them.
     if (wanted == MoveDir::none)
     {
-        if (phase == StridePhase::starting || phase == StridePhase::moving)
-        {
+        if (phase != StridePhase::still)
             phase = hasStop ? StridePhase::stopping : StridePhase::still;
-            if (!hasStop)
-                dir = MoveDir::none;
-        }
+        if (phase == StridePhase::still)
+            dir = MoveDir::none;
         return;
     }
+    // A turn in the loop changes the loop at once; a turn during a start clip starts the new direction's.
+    dir = wanted;
     if (phase == StridePhase::still || phase == StridePhase::stopping)
-    {
-        dir = wanted;
-        phase = hasStart ? StridePhase::starting : StridePhase::moving;
-    }
-    else if (wanted != dir)
-    {
-        // A turn in the loop changes the loop at once; a turn during a start clip starts the new direction's.
-        dir = wanted;
-        phase = phase == StridePhase::starting && hasStart ? StridePhase::starting : StridePhase::moving;
-    }
+        phase = StridePhase::starting;
+    if (phase == StridePhase::starting && !hasStart)
+        phase = StridePhase::moving;
 }
 
 ClipEntry clipEntry(const StrideClip &replaced, const StrideClip &next)

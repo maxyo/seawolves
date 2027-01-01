@@ -262,6 +262,20 @@ TEST_CASE("locomotion.sprint")
     REQUIRE(sprintGoesOn(false, true, false));
 }
 
+TEST_CASE("locomotion.stride_gait_drop")
+{
+    // A walk has no start and no stop clip: slowing to it under a run's leaves that clip at once.
+    Stride s;
+    s.want(MoveDir::forward, true, true);
+    s.want(MoveDir::forward, false, false);
+    CHECK(s.phase == StridePhase::moving);
+    s.want(MoveDir::none, true, true);
+    REQUIRE(s.phase == StridePhase::stopping);
+    s.want(MoveDir::none, false, false);
+    CHECK(s.phase == StridePhase::still);
+    CHECK(s.dir == MoveDir::none);
+}
+
 TEST_CASE("locomotion.carried_stride")
 {
     // A mode change on the move carries the legs at full pace: no start clip after it, none when turning under it.
