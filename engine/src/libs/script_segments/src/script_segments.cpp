@@ -139,6 +139,7 @@ storm::ui::ScriptScreen ParseBinding(const Json &entry, const NodeSets &sets, co
     binding.nodes = ParseNodes(entry.at("nodes"), sets, at);
     binding.data = ParseTree("data", entry.contains("data") ? entry.at("data") : Json::object(), at);
     binding.engine = entry.value("engine", false);
+    binding.openedBy = entry.value("openedBy", std::string());
     return binding;
 }
 
@@ -389,12 +390,22 @@ std::string Unbound(const GameSurface &surface, const storm::ui::ScriptScreen &b
 {
     if (binding.engine)
         return {};
-    if (std::string unmet = Unmet(surface, {Requirement::Kind::Interface, binding.interface}); !unmet.empty())
+    const std::string &listed = binding.openedBy.empty() ? binding.interface : binding.openedBy;
+    if (std::string unmet = Unmet(surface, {Requirement::Kind::Interface, listed}); !unmet.empty())
         return unmet;
+    // A layout beside the listed interface's own is looked up as an interface of that file.
+    GameSurface beside;
+    if (!binding.openedBy.empty())
+    {
+        const std::string &own = surface.interfaces.at(AsciiLower(binding.openedBy));
+        beside.interfaces.emplace(AsciiLower(binding.interface),
+                                  own.substr(0, own.find_last_of("\\/") + 1) + binding.interface + ".ini");
+    }
     std::string reason;
     for (const storm::ui::ScriptNode &node : binding.nodes)
         if (node.required)
-            if (const std::string unmet = Unmet(surface, {Requirement::Kind::Node, binding.interface, node.node});
+            if (const std::string unmet = Unmet(binding.openedBy.empty() ? surface : beside,
+                                                {Requirement::Kind::Node, binding.interface, node.node});
                 !unmet.empty())
                 reason += (reason.empty() ? "" : "; ") + unmet;
     return reason;

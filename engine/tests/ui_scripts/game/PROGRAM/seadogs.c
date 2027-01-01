@@ -852,6 +852,11 @@ bool GetOfficersPerkUsing(ref chr, string perk)
 	return perk == "Tireless";
 }
 
+string GetItemDescribe(int item)
+{
+	return "what the game says of item " + item;
+}
+
 string GetConvertStr(string key, string file)
 {
 	return key + " (" + file + ")";

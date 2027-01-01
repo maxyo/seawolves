@@ -1473,6 +1473,7 @@ TEST_CASE("Caribbean Legend's own reading and exchange windows give the pack scr
     CheckCases("reading", "story_cl", "story");
     CheckCases("reading", "wardrobe_cl", "wardrobe");
     CheckCases("trade", "trade_exchange_cl");
+    CheckCases("trade", "trade_body_cl");
 }
 
 // Another person: the game puts its lists on their first row but fills its amount window only for a row selected, so

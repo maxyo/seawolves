@@ -94,6 +94,7 @@
     {"file": "interface/touch/contracts/goods_sections.c"},
     {"file": "interface/touch/contracts/map_supplies.c"},
     {"file": "interface/touch/contracts/cargo_weight.c"},
+    {"file": "interface/touch/contracts/item_text.c"},
     {"file": "interface/touch/contracts/skill_icon.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
@@ -153,12 +154,21 @@
       "requires": ["fn:GetGoodWeightByType/2", "fn:XI_CargoWeightExact/1", "fn:XI_ConvertString/1"]
     },
     {
+      "file": "interface/touch/lineages/legacy/item_text.c", "provides": ["adapter:item_text"],
+      "requires": ["fn:GetItemDescribe/1"]
+    },
+    {
+      "file": "interface/touch/lineages/cl/item_text.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/item_text.c", "provides": ["adapter:item_text"],
+      "requires": ["fn:GetItemDescr/1"]
+    },
+    {
       "file": "interface/touch/lineages/legacy/trade.c",
       "requires": [
         "fn:GetGoodWeightByType/2", "fn:GetGoodQuantityByWeight/2", "var:GameInterface", "var:Items", "var:Goods"
       ],
       "provides": ["adapter:trade"],
-      "uses": ["adapter:cargo_weight"]
+      "uses": ["adapter:cargo_weight", "adapter:item_text"]
     },
     {
       "file": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
@@ -1498,8 +1508,23 @@
           "data": {
             "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
             "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
-            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT",
+            "carry": "MAIN_CHARACTER_WEIGHT", "held": "OTHER_WEIGHT", "locks": true, "reselect": true,
             "tabIcons": {"TABBTN_1": "chest", "TABBTN_2": "swords", "TABBTN_3": "potion", "TABBTN_4": "c-amulet", "TABBTN_5": "sack"},
+            "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
+          }
+        },
+        {
+          "capability": "trade_body",
+          "interface": "itemsboxd",
+          "openedBy": "itemsbox",
+          "nodes": [
+            ["TABLE_LIST2", "choice|table", true], ["MAIN_CHARACTER_WEIGHT", "text"], ["GET_BUTTON", "button"], ["GETALL_BUTTON", "button"],
+            ["DELBODY_BUTTON", "button"], ["CLOSE_BUTTON", "button"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"], "@qty-window"
+          ],
+          "data": {
+            "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
+            "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL", "carry": "MAIN_CHARACTER_WEIGHT",
+            "locks": true, "reselect": true, "unseen": true,
             "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
           }
         }
@@ -1510,6 +1535,14 @@
           "component": "s-trade",
           "look": {
             "title": "trade.exchange", "small": true, "quick": true, "carryIcon": "weight",
+            "own": "trade.yours", "ownHead": "trade.yours", "other": "trade.theirs", "otherHead": "trade.theirs"
+          }
+        },
+        {
+          "capability": "trade_body",
+          "component": "s-trade",
+          "look": {
+            "title": "trade.body", "small": true, "quick": true, "carryIcon": "weight",
             "own": "trade.yours", "ownHead": "trade.yours", "other": "trade.theirs", "otherHead": "trade.theirs"
           }
         }

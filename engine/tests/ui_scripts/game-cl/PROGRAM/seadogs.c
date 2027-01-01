@@ -231,6 +231,11 @@ ref GetRealShip(int type)
 	return &RealShips[type];
 }
 
+string GetItemDescr(ref item)
+{
+	return "what the game says of item " + item;
+}
+
 string GetConvertStr(string key, string file)
 {
 	return key + " (" + file + ")";

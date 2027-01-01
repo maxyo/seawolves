@@ -46,7 +46,7 @@ inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTR
 // The windows that move one person's items (CHARACTERS_SCROLL), not a ship's goods.
 inline bool PersonalItemsScreen(std::string_view screen)
 {
-    return screen == "itemstrade" || screen == "itemsbox" || screen == "items_exchange";
+    return screen == "itemstrade" || screen == "itemsbox" || screen == "itemsboxd" || screen == "items_exchange";
 }
 
 // Stock commerce TABLE_LIST rows identify goods/items through `index`, not

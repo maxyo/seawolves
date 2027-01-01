@@ -746,7 +746,7 @@
        "word": "<trade.theirs>"
       }
      ],
-     "text": ""
+     "text": "what the game says of item 1"
     },
     "deal": {
      "all": true,
@@ -1665,7 +1665,7 @@
        "word": "<trade.theirs>"
       }
      ],
-     "text": ""
+     "text": "what the game says of item 1"
     },
     "deal": {
      "all": true,
@@ -2672,7 +2672,7 @@
        "word": "<trade.theirs>"
       }
      ],
-     "text": ""
+     "text": "what the game says of item 9"
     },
     "deal": {
      "all": true,
@@ -2967,7 +2967,7 @@
       {"off": false, "price": "500", "word": "<trade.yours>"},
       {"off": false, "price": "0", "word": "<trade.theirs>"}
      ],
-     "text": ""
+     "text": "what the game says of item 1"
     },
     "deal": {
      "all": true,

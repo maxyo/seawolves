@@ -96,6 +96,9 @@ struct ScriptScreen
     // The engine makes the interface's model itself (the death screen of the game's death picture): the game's
     // interface table has no such window, so a binding of it is not looked up there.
     bool engine = false;
+    // The interface whose script opens this one with a layout (an ini file beside its own) the game's interface table
+    // does not list; empty for an interface of the table.
+    std::string openedBy;
 };
 
 // A deal of a quantity control (screens::AmountDraft), as a script asks for it in a build: our side holds `origin`

@@ -100,10 +100,14 @@ int TouchLegTrade_Theirs(aref ui, int k)
 	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.other), "the other amount column");
 }
 
-// What our side holds of row k: none of a good only the second list has.
+// What our side holds of row k; of a good only the second list has, none or what our list says unseen (Hidden).
 int TouchLegTrade_Ours(aref ui, int k)
 {
-	if (!TouchLegTrade_InOwn(k)) return 0;
+	if (!TouchLegTrade_InOwn(k))
+	{
+		aref at = TouchLegTrade_At(k);
+		return sti(at.hidden);
+	}
 	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.own), "the own amount column");
 }
 
@@ -211,6 +215,32 @@ void TouchLegTrade_Rows(aref data, aref model, aref out)
 		makearef(columns, data.second);
 		if (CheckAttribute(model, columns.node + ".rows")) TouchLegTrade_List(data, columns, columns.node, model, list, &goods);
 		TouchLegTrade_OneSelected(list);
+		if (CheckAttribute(data, "unseen")) TouchLegTrade_Hidden(data, list);
+	}
+}
+
+// A window that does not show our list (the binding's data.unseen, Caribbean Legend's search of a body): the game fills
+// it all the same, and its amount window counts from what it says.
+void TouchLegTrade_Hidden(aref data, aref list)
+{
+	string cell = "td" + (sti(data.own) + 1);
+	string good;
+	object held; // g<good>: what we hold of it, as the game writes it
+	for (int n = 1; CheckAttribute(&GameInterface, "TABLE_LIST.tr" + n + ".index"); n++)
+	{
+		string tr = "tr" + n;
+		good = "g" + GameInterface.TABLE_LIST.(tr).index;
+		held.(good) = GameInterface.TABLE_LIST.(tr).(cell).str;
+	}
+	for (int k = 0; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+	{
+		aref place = TouchLegTrade_At(k);
+		good = "g" + place.good;
+		if (!CheckAttribute(&held, good)) continue;
+		aref row = GetAttributeN(list, k);
+		row.ownText = held.(good);
+		row.own = UiAmount(row.ownText, "the own amount column");
+		place.hidden = row.own;
 	}
 }
 
@@ -270,6 +300,7 @@ void TouchLegTrade_List(aref data, aref columns, string node, aref model, aref l
 			place = TouchLib_Add(places, "r");
 			place.own = -1;
 			place.theirs = -1;
+			place.hidden = 0;
 			place.good = TouchLegTrade_Good(node, row);
 			at = TouchLegTrade_Fresh(data, columns, node, headers, row, list);
 			if (GetAttributesNum(types) > 0) TouchLegTrade_Type(types, row, at);
@@ -366,31 +397,42 @@ string TouchLegTrade_Whole[5] = {"SELL_ALL_BUTTON", "SELL_GOODS_BUTTON", "LOOT_A
                                  "DROP_ITEMS_BUTTON"};
 
 // The place's buttons, and its take-all: a chest's is hidden by the game, and the engine runs it in one script call.
-void TouchLegTrade_Places(aref model, aref out)
+void TouchLegTrade_Places(aref data, aref model, aref out)
 {
+	bool locked = CheckAttribute(data, "locks") && CheckAttribute(model, "QTY_CANCEL_BUTTON") && UiOffers("QTY_CANCEL_BUTTON", "press");
 	aref buttons;
 	makearef(buttons, out.buttons);
 	for (int i, string node: TouchLegTrade_Buttons)
-		if (CheckAttribute(model, node)) TouchLegTrade_Button(model, node, buttons, false);
+		if (CheckAttribute(model, node)) TouchLegTrade_Button(model, node, buttons, false, locked);
 	for (int w, string whole: TouchLegTrade_Whole)
-		if (CheckAttribute(model, whole)) TouchLegTrade_Button(model, whole, buttons, true);
+		if (CheckAttribute(model, whole)) TouchLegTrade_Button(model, whole, buttons, true, locked);
 	string all = "GETALL_BUTTON";
 	if (!CheckAttribute(model, all)) all = "ANDROID_TAKE_ALL";
 	if (!CheckAttribute(model, all)) return;
 	aref take;
 	makearef(take, out.takeAll);
 	take.node = all;
-	TouchLegLib_Button(model, all, take);
+	TouchLegTrade_Unlock(model, all, take, locked);
 	if (all != "GETALL_BUTTON") take.label = "";
 }
 
-void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole)
+// A button of the window. Caribbean Legend's chests and bodies lock theirs while the amount window is open (the
+// binding's data.locks): `locked`, a press closes that window first (Press, TakeAll), so the button is there to be used.
+void TouchLegTrade_Unlock(aref model, string node, aref at, bool locked)
+{
+	TouchLegLib_Button(model, node, at);
+	if (!locked) return;
+	at.can = true;
+	at.reason = "";
+}
+
+void TouchLegTrade_Button(aref model, string node, aref buttons, bool whole, bool locked)
 {
 	aref at = TouchLib_Add(buttons, "b");
 	at.node = node;
 	at.whole = whole;
 	at.supplies = node == "SELL_ALL_BUTTON"; // the game's other sale leaves the ship her supplies
-	TouchLegLib_Button(model, node, at);
+	TouchLegTrade_Unlock(model, node, at, locked);
 	// Caribbean Legend's «Сбросить» of a chest puts there every item of ours the chest already holds some of
 	if (node == "DROP_ITEMS_BUTTON") at.label = UiText("trade.put_same");
 }
@@ -470,6 +512,12 @@ aref TouchLegTrade_Figure(aref figures, string kind, string label, string value)
 	return at;
 }
 
+string TouchLegTrade_ItemText(int k)
+{
+	aref at = TouchLegTrade_At(k);
+	return TouchAdpItemText_Of(sti(at.good));
+}
+
 void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 {
 	aref row = TouchLib_Item(out, "rows", open);
@@ -481,6 +529,8 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 		aref place = TouchLegTrade_At(open);
 		deal.text = TouchLegTrade_WithoutLine(deal.text, TouchAdpCargoWeight_Line(sti(place.good), sti(row.pack)));
 	}
+	// a window without room for it does not say what the item is
+	if (sti(data.items) && !CheckAttribute(model, "QTY_GOODS_INFO")) deal.text = TouchLegTrade_ItemText(open);
 	string ok = TouchLegLib_Ok(model);
 	if (ok != "")
 	{
@@ -731,7 +781,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	TouchLegTrade_Strays(data, out);
 	TouchLegTrade_Figures(data, model, out);
 	if (open >= 0) TouchLegTrade_Reasons(out);
-	TouchLegTrade_Places(model, out);
+	TouchLegTrade_Places(data, model, out);
 	out.foot = UiOneLine(TouchLegLib_Label(model, "FOOD_SHIP"));
 	out.footOf = "food";
 	if (sti(data.goods)) out.footOf = TouchLegTrade_FootOf();
@@ -811,9 +861,13 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 }
 
 // A row opened as the player's tap opens it (step "open" for its window); true when a window comes.
+// Caribbean Legend's barrels and bodies open it on the first good of their list (the binding's data.reselect): the row
+// chosen once more, with the window open, gives it the row's good.
 bool TouchLegTrade_Activate(aref ui, int k)
 {
 	if (!TouchLegLib_Open(TouchLegLib_Model(ui), TouchLegTrade_Node(ui, k), TouchLegTrade_Position(k))) return false;
+	if (CheckAttribute(ui, "data.reselect"))
+		TouchLegLib_Choose(TouchLegLib_Model(ui), TouchLegTrade_Node(ui, k), TouchLegTrade_Position(k));
 	TouchLegTrade_Step("open", TouchLegTrade_Key(ui, k), "", -1);
 	return true;
 }
@@ -941,7 +995,10 @@ void TouchAdpTrade_Press(aref ui, int button)
 {
 	object state;
 	aref model = TouchLegLib_Model(ui);
-	TouchLegTrade_Places(model, &state);
+	if (CheckAttribute(ui, "data.locks")) TouchLegTrade_Cancel(ui);
+	aref data;
+	makearef(data, ui.data);
+	TouchLegTrade_Places(data, model, &state);
 	aref at = TouchLib_Item(&state, "buttons", button);
 	UiSend(at.node, "press", "");
 }
@@ -951,7 +1008,9 @@ void TouchAdpTrade_TakeAll(aref ui)
 	TouchLegTrade_Cancel(ui);
 	object state;
 	aref model = TouchLegLib_Model(ui);
-	TouchLegTrade_Places(model, &state);
+	aref data;
+	makearef(data, ui.data);
+	TouchLegTrade_Places(data, model, &state);
 	UiSend(state.takeAll.node, "press", "");
 }
 

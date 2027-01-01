@@ -140,7 +140,7 @@ int main()
             rows->CreateAttribute("tr1", nullptr)->SetAttribute("index", "42");
         }
         window.GetAttributeClass("TABLE_LIST2")->SetAttribute("select", "1");
-        for (const std::string screen : {"itemstrade", "itemsbox", "items_exchange"})
+        for (const std::string screen : {"itemstrade", "itemsbox", "itemsboxd", "items_exchange"})
         {
             const std::string id = "commerce:" + screen + ":item:42:owner:7:role:0";
             for (const auto *list : {"TABLE_LIST", "TABLE_LIST2"})

@@ -75,6 +75,8 @@ is provided, else `"0"` with a warning at attach, and the segment attaches eithe
   `"engine": true` is of an interface whose model the engine makes itself (`game_over`, of the game's death
   picture; `dialogue`, of the game's dialogue: a reply is a widget action of that model, answered like any other):
   it is not looked up in the game's interface table.
+  A binding with `openedBy` is of a window the script of that interface opens with a layout of its own (an ini file
+  beside that interface's), which the game's interface table does not list (Caribbean Legend's search of a body).
 - a screen's `screens`: `{capability, component, look}`; `look` is the screen's presentation per capability (title
   key, icons, captions). A screen takes the interface, nodes and data of its capability's attached binding; a
   capability no segment of the running set binds is a window that game does not have, and its screen is not offered,
