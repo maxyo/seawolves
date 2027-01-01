@@ -110,7 +110,8 @@ LampChoice ChooseLamps(std::span<const float> score, std::span<const int> held, 
 // and kFixtureTall high. A table under a candle, a wall behind a sconce, a beam over a lamp are no fixture: they are
 // wide. `flames`: per lamp the positions of its flames.
 //
-// What is no fixture casts right up to the flame: `clear` is how far the flames are from the nearest such piece. A
+// What is no fixture casts right up to the flame: `clear` is how far the flames are from the nearest such piece (but
+// for a dish or a brazier, at most kFixtureDish across, that a flame burns over the middle of). A
 // sphere around the flame that is left out of the shadows must end before it: through the hole it would cut in a
 // table top 10 cm under a candle, the light falls on the floor at the table's legs and the rest of the top shadows
 // the floor beyond.
@@ -121,6 +122,7 @@ inline constexpr float kFixtureTouch = 0.5f;
 inline constexpr float kFixtureWide = 1.5f;
 inline constexpr float kFixtureTall = 6.0f;
 inline constexpr float kFixtureGap = 0.03f;
+inline constexpr float kFixtureDish = 1.0f;
 struct Fixture
 {
     std::vector<uint32_t> triangles; // triangle numbers (index triple t is indices[3 t .. 3 t + 2]), ascending
@@ -131,6 +133,32 @@ struct Fixture
 };
 std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::span<const uint32_t> indices,
                                   std::span<const std::vector<glm::vec3>> flames);
+
+// How far the light of a lamp gets in every direction before the still geometry stops it: kLampSightFace x
+// kLampSightFace directions per cube face, coarse and on the generous side. A lamp of the cellar lights nothing in the
+// hall over it: told so, the lamp grid gives its first places in a cell to the lamps that do, and the slots go to the
+// lamps whose light the camera can see.
+class Occluders;
+inline constexpr int kLampSightFace = 16;
+struct LampSight
+{
+    glm::vec3 position{0.0f, 0.0f, 0.0f};
+    // Metres to where the light ends, each the farthest of a direction and the ones around it.
+    std::array<float, 6 * kLampSightFace * kLampSightFace> far{};
+    // Points its light falls on, a little off their surfaces, and the lamp itself: the camera sees the light when it
+    // sees one of them.
+    static constexpr int kPoints = 25;
+    std::array<glm::vec3, kPoints> lit{};
+    // Bit k: the camera sees lit[k] (all: nobody has looked).
+    uint32_t seen = (1u << kPoints) - 1;
+};
+// A lamp none of whose light the camera sees weighs this share of its score: it takes the slots and the places in the
+// grid's cells that the others leave.
+inline constexpr float kLampUnseen = 1e-3f;
+// `ignore`: the triangles of its own fixture (ascending); `radius`: where the light ends by itself.
+LampSight SeeFromLamp(const Occluders &still, glm::vec3 position, float radius, std::span<const uint32_t> ignore);
+// The light may get to some point of the box lo..hi.
+bool LightGetsTo(const LampSight &sight, glm::vec3 lo, glm::vec3 hi);
 
 // Which lamps reach which part of the room: a grid of `cell`-sized cells over lo..hi holding up to kLampGridCapacity
 // lamp numbers (index + 1, 0 = none; strongest at the cell first) per cell. `rgba` is a 3D RGBA8 image of
@@ -145,9 +173,10 @@ struct LampGrid
     int max_lamps = 0;      // the most lamps over one cell
 };
 // `lamps`: range = the radius of its falloff; `reach`: per lamp, how far its light counts (LampReach; 0 = it is in
-// no cell). Cells are at least `cell` metres and at most max_cells per axis (larger rooms get larger cells).
+// no cell); `sight`: per lamp, where its light gets (null or none: everywhere within its reach) and whether
+// it is seen at all. Cells are at least `cell` metres and at most max_cells per axis (larger rooms get larger cells).
 LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach, glm::vec3 lo, glm::vec3 hi,
-                       float cell, int max_cells_xz, int max_cells_y);
+                       float cell, int max_cells_xz, int max_cells_y, std::span<const LampSight *const> sight = {});
 
 // The light of a place around a point, from its baked vertex colours: a grid of cells over lo..hi, each holding the
 // mean colour of the surfaces in and around it (cells without a surface take their neighbours'). It is the light a

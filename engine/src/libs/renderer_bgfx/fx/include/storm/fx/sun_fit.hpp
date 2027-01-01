@@ -73,7 +73,8 @@ class Occluders
         uint32_t triangle = 0;
         float u = 0.0f, v = 0.0f;
     };
-    std::optional<Hit> Closest(const glm::vec3 &origin, const glm::vec3 &dir, float reach) const;
+    std::optional<Hit> Closest(const glm::vec3 &origin, const glm::vec3 &dir, float reach,
+                               std::span<const uint32_t> ignore = {}) const;
 
   private:
     struct Tree;

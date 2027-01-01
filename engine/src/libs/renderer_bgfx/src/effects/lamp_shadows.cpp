@@ -43,6 +43,8 @@ constexpr float kFadeSeconds = 0.3f;
 // rule for every light's dynamic faces (characters, props; a still lamp's ends before the table it stands on) and for
 // the still faces of a ship's lantern whose fixture was not found.
 constexpr float kLanternHolder = 0.3f;
+// Points of the lamps' light the camera looks for in a frame (look_for_lamps): forty lamps in a second.
+constexpr size_t kSightRays = 16;
 // The sphere a lamp is spared ends this far before the surface it stands on or hangs by: the faces' texels and depth
 // do not tell the two apart any closer.
 constexpr float kSurfaceMargin = 0.005f;
@@ -294,6 +296,51 @@ void LampShadows::find_fixtures()
                            lamps_.size() - static_cast<size_t>(held) > 8 ? " ..." : "");
 }
 
+void LampShadows::find_sights()
+{
+    sights_.clear();
+    // Outdoors no storey hides a lamp from the ones above it, and a town's rays are tens of megabytes.
+    if (!interior_ || lamps_.empty() || solid_.empty())
+        return;
+    const auto started = std::chrono::steady_clock::now();
+    if (!still_)
+        still_ = std::make_unique<fx::Occluders>(positions_, solid_);
+    std::vector<uint32_t> own;
+    for (size_t i = 0; i < lamps_.size(); ++i)
+    {
+        own.clear();
+        if (i < fixtures_.size())
+            for (const uint32_t t : fixtures_[i])
+                if (list_of_[t] < 0)
+                    own.push_back(local_of_[t]);
+        sights_.push_back(fx::SeeFromLamp(*still_, lamps_[i].position, lamps_[i].range, own));
+    }
+    next_lit_ = 0;
+    render::Log().info(
+        "effects: lamps: where the light of {} lamps gets in this interior found in {:.0f} ms ({:.1f} MB "
+        "of rays kept)",
+        lamps_.size(), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
+        static_cast<double>(still_->Bytes()) / (1024.0 * 1024.0));
+}
+
+void LampShadows::look_for_lamps(const glm::vec3 &eye, bool all)
+{
+    constexpr size_t points = fx::LampSight::kPoints;
+    const size_t total = sights_.size() * points;
+    for (size_t k = all ? total : std::min<size_t>(total, kSightRays); k > 0; --k)
+    {
+        next_lit_ = (next_lit_ + 1) % total;
+        const size_t lamp = next_lit_ / points, point = next_lit_ % points;
+        const glm::vec3 to = sights_[lamp].lit[point] - eye;
+        const float distance = glm::length(to);
+        const bool seen = distance < 1e-3f || !still_->Occluded(eye, to / distance, distance);
+        uint32_t &bits = sights_[lamp].seen;
+        const bool was = bits != 0;
+        bits = seen ? bits | 1u << point : bits & ~(1u << point);
+        grid_dirty_ |= was != (bits != 0);
+    }
+}
+
 void LampShadows::set_geometry(const render::EffectsLocationGeometry &geometry)
 {
     const auto same = [](const auto &kept, const auto &given) {
@@ -363,6 +410,8 @@ void LampShadows::set_geometry(const render::EffectsLocationGeometry &geometry)
     // By where they are: a lamp that takes a slot, and a carried lantern every time it moves, ask for the ones around
     // it.
     solid_grid_ = fx::BuildTriangleGrid(positions_, solid_, kTriangleCell);
+    still_.reset();
+    sights_.clear();
     for (CutOut &cut : cut_)
         cut.grid = fx::BuildTriangleGrid(positions_, cut.indices, kTriangleCell);
     geometry_lo_ = geometry_hi_ = positions_.empty() ? glm::vec3{} : positions_.front();
@@ -845,6 +894,8 @@ void LampShadows::upload_grid()
     // Grid number = u_fxLamps slot + 1: the shadow slots, then the plain ones from kMaxShadowLamps.
     std::vector<fx::Lamp> lit(fx::kMaxLampSlots);
     std::vector<float> reach(fx::kMaxLampSlots, 0.0f);
+    std::vector<const fx::LampSight *> sight(fx::kMaxLampSlots, nullptr);
+    const auto sight_of = [&](int lamp) { return sights_.empty() ? nullptr : &sights_[static_cast<size_t>(lamp)]; };
     // The grid covers the place where a lamp with drawn faces reaches it with light the picture can show.
     glm::vec3 lo = geometry_hi_, hi = geometry_lo_;
     for (size_t s = 0; s < slot_.size(); ++s)
@@ -854,6 +905,7 @@ void LampShadows::upload_grid()
             !slot_[s].ready) // free, a moving light (the receivers take those without the grid) or not drawn yet
             continue;
         reach[s] = slot_[s].reach;
+        sight[s] = sight_of(slot_[s].lamp);
         lo = glm::min(lo, glm::max(geometry_lo_, lit[s].position - reach[s]));
         hi = glm::max(hi, glm::min(geometry_hi_, lit[s].position + reach[s]));
     }
@@ -864,13 +916,14 @@ void LampShadows::upload_grid()
         if (plain_[i].lamp < 0)
             continue;
         reach[s] = plain_[i].reach;
+        sight[s] = sight_of(plain_[i].lamp);
         lo = glm::min(lo, glm::max(geometry_lo_, lit[s].position - reach[s]));
         hi = glm::max(hi, glm::min(geometry_hi_, lit[s].position + reach[s]));
     }
     for (int k = 0; k < 3; ++k)
         if (hi[k] <= lo[k])
             hi[k] = lo[k] + 1.0f;
-    grid_ = fx::BuildLampGrid(lit, reach, lo, hi, 1.0f, 64, 16);
+    grid_ = fx::BuildLampGrid(lit, reach, lo, hi, 1.0f, 64, 16, sight);
     if (bgfx::isValid(grid_map_))
         bgfx::destroy(grid_map_);
     grid_map_ = bgfx::createTexture3D(static_cast<uint16_t>(2 * grid_.nx), static_cast<uint16_t>(grid_.ny),
@@ -933,6 +986,16 @@ bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &cast
     score_.resize(lamps_.size());
     for (size_t i = 0; i < lamps_.size(); ++i)
         score_[i] = fx::LampScore(lamps_[i], reach_of(lamps_[i]), view);
+    if (all)
+        find_sights();
+    // More lamps than slots or than light a pixel: first those whose light the camera can see (not the ones of the
+    // cellar under its floor).
+    if (!sights_.empty() && lamps_.size() > static_cast<size_t>(std::min(static_slots(), per_pixel_)))
+    {
+        look_for_lamps(view.eye, all);
+        for (size_t i = 0; i < score_.size(); ++i)
+            score_[i] *= sights_[i].seen != 0 ? 1.0f : fx::kLampUnseen;
+    }
     choose_slots();
     choose_moving(view);
     choose_plain();

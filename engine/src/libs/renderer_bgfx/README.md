@@ -441,7 +441,9 @@ share of its lit sphere inside the room's box (interiors; 1 outdoors) and view t
 a lamp whose light begins farther than 40 m weighs nothing. A merged fixture's E sums its members'. The tenth that
 does not depend on where the camera looks keeps the lamps around the camera through its turns. A lamp takes a held
 slot only when it weighs `fx::kLampTakeOver` (4) times the weakest holder (`fx::ChooseLamps`): each trade draws six
-still faces again. The same weight orders the room's plain lamps and the lights that move. Each slot holds:
+still faces again. In an interior rays from every lamp over the still geometry tell where its light gets
+(`fx::SeeFromLamp`, once a place) and, a few a frame, whether the camera sees any of it; a lamp of which it sees
+nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its weight. The same weight orders the room's plain lamps and the lights that move. Each slot holds:
 
 - a row of six cube faces in two depth atlases (D24, else D32F) holding the hardware depth of each face's perspective
   projection. The static atlas holds the still geometry around the lamp, drawn once when the lamp takes the slot (a
@@ -463,7 +465,11 @@ still faces again. The same weight orders the room's plain lamps and the lights 
   texture unit of their own (the lit programs use all sixteen): they take the sun map's in the draws that do not
   read the sun map, the others filter. A device is asked once whether a compare between two texels is their mean
   (`check_pair_read`): where it is not, or it has no such array, no maps are drawn and the log says so;
-- its number in the lamp grid, a small 3D texture of which slots reach which cell of the place.
+- its number in the lamp grid, a small 3D texture of which slots reach which cell of the place, strongest first: in an
+  interior it comes after the others in a cell its light does not get to (`fx::LightGetsTo`), and everywhere when the
+  camera sees none of its light. The pixel takes only the first of them (below), so a lamp under the floor would push
+  the one over it out. It stays in the cells of its shadow: a baked surface there gives back what its colours hold of
+  the lamp.
 
 A lamp counts only as far as its light can show (`fx::LampReach`, `fx::kLampNegligible`). The strongest lamp of a
 pixel takes the 5x5 or 3x3 filter, up to `Settings::lamp_filtered` lamps take a filter, the rest one hardware-filtered

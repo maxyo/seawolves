@@ -29,6 +29,8 @@
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
 //   * a candle 6 cm over a table shadows the floor round the table, whether the table is a draw (a still model without
 //     collision) or still geometry: the sphere spared around the flame does not cut a hole in the table top;
+//   * brighter lamps close under the floor take neither the slots nor the places a pixel has from the weaker lamp over
+//     it, whose light the camera sees: with them the floor is lit as without them;
 //   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
 //     the world's origin, as the renderer hands it over: the device's world is relative to the camera; it is as strong
 //     as the light's body is seen past a wall;
@@ -482,6 +484,60 @@ int main()
                 room.colors = colors;
                 room.indices = indices;
                 render::SetEffectsLocationGeometry(room);
+            }
+
+            // A cellar full of lamps under the floor: one pixel takes three lamps, four slots hold still lamps. The
+            // floor is a slab 0.4 m thick, so the cellar's lamps light no side of it, and wide: nothing of their light
+            // shows round its edges.
+            {
+                std::vector<glm::vec3> slab;
+                for (const float y : {0.0f, -0.4f})
+                    for (const glm::vec3 &p : positions)
+                        slab.push_back({10.0f * p.x, y, 10.0f * p.z});
+                const std::vector<std::array<float, 2>> slab_uvs(slab.size(), {0.0f, 0.0f});
+                const std::vector<uint32_t> slab_colors(slab.size(), 0xFF909090u),
+                    slab_indices = {0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7};
+                render::SetEffectsLocationGeometry({"lamp_shadow_check cellar",
+                                                    slab,
+                                                    slab_colors,
+                                                    slab_uvs,
+                                                    slab_indices,
+                                                    {},
+                                                    true,
+                                                    {-3.0f, -2.5f, -3.0f},
+                                                    {3.0f, 3.5f, 3.0f}});
+                std::vector<render::EffectsPointLight> lights{
+                    {{0.0f, 2.0f, 0.0f}, {1.5f, 1.3f, 1.0f}, 15.0f, 0.5f, 0.0f, 0.1f}};
+                const auto floor_lit = [&](int shadow_lamps) {
+                    render::ConfigureEffects(2, {{"fx_ao_volume", 0},
+                                                 {"fx_lamp_shadows", shadow_lamps},
+                                                 {"fx_lamp_moving", 0},
+                                                 {"fx_shadows", 0}});
+                    const auto lit = [&] { host_check::SetLamps(lights); };
+                    settle(harness, lit);
+                    lit();
+                    return floor_at(harness.render(false), 1.5f, 1.5f);
+                };
+                const float alone = floor_lit(8);
+                for (const auto &[x, z] : {std::pair{1.0f, 1.0f}, {2.0f, 1.0f}, {1.0f, 2.0f}, {2.0f, 2.0f}})
+                    lights.push_back({{x, -0.6f, z}, {8.0f, 7.2f, 6.0f}, 15.0f, 0.5f, 0.0f, 0.1f});
+                const float places = floor_lit(8), slots = floor_lit(4);
+                std::snprintf(detail, sizeof(detail),
+                              "the floor %.1f under its lamp alone, %.1f with four in the cellar, %.1f and four slots",
+                              alone, places, slots);
+                expect(std::fabs(places - alone) < 2.0f,
+                       "lamps under a floor take no pixel's place from the one over it", detail);
+                expect(std::fabs(slots - alone) < 2.0f, "nor its slot", detail);
+                render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 8}, {"fx_shadows", 0}});
+                render::SetEffectsLocationGeometry({"lamp_shadow_check",
+                                                    positions,
+                                                    colors,
+                                                    uvs,
+                                                    indices,
+                                                    {},
+                                                    true,
+                                                    {-3.0f, -0.2f, -3.0f},
+                                                    {3.0f, 3.5f, 3.0f}});
             }
 
             // Reach: a dim lamp lights its whole radius, but its light counts only near it. Its colour and

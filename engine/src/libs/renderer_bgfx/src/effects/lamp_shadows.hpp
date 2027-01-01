@@ -6,12 +6,14 @@
 #include "effects/shadow_casters.hpp"
 #include "storm/fx/lamp_shadows.hpp"
 #include "storm/fx/settings.hpp"
+#include "storm/fx/sun_fit.hpp"
 #include "storm/render/effects.hpp"
 
 #include <bgfx/bgfx.h>
 
 #include <array>
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <span>
 #include <utility>
@@ -219,6 +221,11 @@ class LampShadows
                                   glm::vec3 lamp, float holder);
     static void free_faces(FaceBuffer &faces);
     float reach_of(const fx::Lamp &lamp) const;
+    // Where the lamps of an interior shine (sights_), after the lamps or the geometry changed.
+    void find_sights();
+    // Which lamps' light the camera at `eye` can see (LampSight::seen): every point of it, or the next few of the
+    // round.
+    void look_for_lamps(const glm::vec3 &eye, bool all);
     // The lamps' slots by their score_ (fx::ChooseLamps).
     void choose_slots();
     // The room's lamps without a shadow slot that light it all the same (plain_).
@@ -309,7 +316,11 @@ class LampShadows
     std::vector<glm::vec3> placed_; // per merged lamp: where it stood when the slots were laid out
     std::vector<float> holder_;     // per merged lamp: the size of its fixture
     std::vector<float> clear_;      // per merged lamp: how far it is from what it stands on or hangs by
-    std::vector<float> score_;      // per merged lamp: its fx::LampScore this frame
+    // Interiors: the solid still geometry for rays, and per merged lamp where its light gets (find_sights).
+    std::unique_ptr<fx::Occluders> still_;
+    std::vector<fx::LampSight> sights_;
+    size_t next_lit_ = 0;      // the next point to ask for, over all lamps
+    std::vector<float> score_; // per merged lamp: its fx::LampScore this frame
     std::vector<Slot> slot_;
     // Slots without faces, u_fxLamps' slots kMaxShadowLamps.. (colour w 1: no shadow is looked up): a lamp without a
     // shadow lights only the room it stands in, so only a place that ships its game's interior light (plain_room_,

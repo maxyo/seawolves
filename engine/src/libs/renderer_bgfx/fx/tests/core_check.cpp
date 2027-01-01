@@ -2721,6 +2721,67 @@ void AddBox(std::vector<glm::vec3> &p, std::vector<uint32_t> &i, glm::vec3 lo, g
             i.push_back(base + t);
 }
 
+// A hall over a cellar: the cellar's lamps are in no cell of the hall, but where the stairs' hole lets their light up.
+void CheckLampSight()
+{
+    std::vector<glm::vec3> p;
+    std::vector<uint32_t> idx;
+    AddBox(p, idx, {0.0f, -3.0f, 0.0f}, {12.0f, -2.9f, 6.0f}); // the cellar's floor
+    AddBox(p, idx, {0.0f, -0.2f, 0.0f}, {9.0f, 0.0f, 6.0f});   // the hall's floor: none past x 9, the stairs
+    const Occluders still(p, idx);
+    const Lamp cellar{{2.5f, -0.6f, 3.0f}, {1.0f, 1.0f, 1.0f}, 6.0f},
+        stairs{{8.5f, -0.6f, 3.0f}, {1.0f, 1.0f, 1.0f}, 6.0f};
+    LampSight down = SeeFromLamp(still, cellar.position, cellar.range, {}),
+              by_stairs = SeeFromLamp(still, stairs.position, stairs.range, {});
+    const glm::vec3 table_lo{2.0f, 0.5f, 3.0f}, table_hi{3.0f, 1.5f, 4.0f};
+    CHECK(!LightGetsTo(down, table_lo, table_hi));
+    CHECK(LightGetsTo(down, {2.0f, -3.0f, 4.0f}, {3.0f, -2.0f, 5.0f})); // the cellar's floor
+    CHECK(LightGetsTo(by_stairs, {10.0f, 0.5f, 3.0f}, {11.0f, 1.5f, 4.0f}));
+    CHECK(!LightGetsTo(by_stairs, {5.0f, 0.5f, 3.0f}, {6.0f, 1.5f, 4.0f}));
+    // Its own fixture does not stop it.
+    std::vector<uint32_t> floor;
+    for (uint32_t t = 12; t < 24; ++t)
+        floor.push_back(t);
+    CHECK(LightGetsTo(SeeFromLamp(still, cellar.position, cellar.range, floor), table_lo, table_hi));
+    for (const glm::vec3 &lit : down.lit)
+        CHECK(lit.y < -0.2f && lit.y > -2.95f);
+    // The grid: the same two lamps, with and without what they see.
+    const Lamp lamps[] = {cellar, stairs};
+    const float reach[] = {6.0f, 6.0f};
+    const LampSight *const sight[] = {&down, &by_stairs};
+    const auto held = [&](const LampGrid &grid, int x, int y, int z) {
+        const uint8_t *cell = &grid.rgba[((static_cast<size_t>(z) * grid.ny + y) * 2 * grid.nx + x) * 4];
+        return std::count_if(cell, cell + 4, [](uint8_t id) { return id != 0; });
+    };
+    const glm::vec3 lo{0.0f, -3.0f, 0.0f}, hi{12.0f, 2.0f, 6.0f};
+    const LampGrid blind = BuildLampGrid(lamps, reach, lo, hi, 1.0f, 64, 16),
+                   grid = BuildLampGrid(lamps, reach, lo, hi, 1.0f, 64, 16, sight);
+    // No lamp leaves a cell it is in the shadow of: what is baked there gives its part of that lamp back.
+    CHECK(held(blind, 3, 4, 3) == 2 && held(grid, 3, 4, 3) == 2 && held(grid, 3, 0, 3) == 2);
+    // But where only the stairs' lamp shines it is the first, also where the cellar's is the stronger by distance.
+    int passed = 0;
+    for (int z = 0; z < 6; ++z)
+        for (int y = 0; y < 5; ++y)
+            for (int x = 0; x < 12; ++x)
+            {
+                const glm::vec3 a = lo + glm::vec3(x, y, z);
+                const size_t at = ((static_cast<size_t>(z) * grid.ny + y) * 2 * grid.nx + x) * 4;
+                if (held(blind, x, y, z) != 2 || LightGetsTo(down, a, a + 1.0f) || !LightGetsTo(by_stairs, a, a + 1.0f))
+                    continue;
+                CHECK(grid.rgba[at] == 2);
+                passed += blind.rgba[at] == 1;
+            }
+    CHECK(passed > 0);
+    // The cell right over the cellar's lamp: it lights the floor's underside there, and comes after the stairs' lamp
+    // once the camera sees nothing of it.
+    const auto first = [&] {
+        return BuildLampGrid(lamps, reach, lo, hi, 1.0f, 64, 16, sight).rgba[((3 * 5 + 2) * 2 * 12 + 2) * 4];
+    };
+    CHECK(first() == 1);
+    down.seen = 0;
+    CHECK(first() == 2);
+}
+
 void CheckFixtures()
 {
     // A tavern table with a candlestick, a street lantern on its post by a house wall, a sconce's arm on that wall; the
@@ -2783,9 +2844,16 @@ void CheckFixtures()
             FindFixtures(table, table_idx,
                          std::vector<std::vector<glm::vec3>>{
                              {{1.0f, 0.9f, 0.4f}}, {{2.7f, 1.1f, 0.4f}}, {{1.0f, 1.2f, 0.4f}, {1.2f, 1.0f, 0.4f}}, {}});
-        CHECK(Near(on[0].clear, 0.1f, 1e-4f) && Near(on[1].clear, std::hypot(0.3f, 0.3f), 1e-4f) && Near(on[2].clear, 0.2f, 1e-4f) &&
-              on[3].clear == kNothing);
+        CHECK(Near(on[0].clear, 0.1f, 1e-4f) && Near(on[1].clear, std::hypot(0.3f, 0.3f), 1e-4f) &&
+              Near(on[2].clear, 0.2f, 1e-4f) && on[3].clear == kNothing);
         CHECK(on[0].pieces == 0 && on[2].pieces == 0);
+        // A brazier: the fire over its middle is its own, a candle at its rim stands on it.
+        std::vector<glm::vec3> bowl;
+        std::vector<uint32_t> bowl_idx;
+        AddBox(bowl, bowl_idx, {0.0f, 0.6f, 0.0f}, {0.7f, 0.8f, 0.7f});
+        const std::vector<Fixture> fire = FindFixtures(
+            bowl, bowl_idx, std::vector<std::vector<glm::vec3>>{{{0.35f, 0.87f, 0.35f}}, {{0.1f, 0.87f, 0.35f}}});
+        CHECK(fire[0].clear == kNothing && Near(fire[1].clear, 0.07f, 1e-4f));
     }
     // Left out of the lamp's casters: TrianglesInSphere skips them.
     const TriangleGrid grid = BuildTriangleGrid(p, idx, 4.0f);
@@ -4547,6 +4615,7 @@ int main()
     CheckReliefMaterial();
     CheckReliefRules();
     CheckFixtures();
+    CheckLampSight();
     CheckLampShadows();
     CheckInteriorLight();
     CheckHaloShape();

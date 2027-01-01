@@ -178,10 +178,11 @@ bool Occluders::Occluded(const glm::vec3 &origin, const glm::vec3 &dir, float re
     return triangles_ != 0 && tree_->Trace<true>(origin, dir, reach, ignore, hit);
 }
 
-std::optional<Occluders::Hit> Occluders::Closest(const glm::vec3 &origin, const glm::vec3 &dir, float reach) const
+std::optional<Occluders::Hit> Occluders::Closest(const glm::vec3 &origin, const glm::vec3 &dir, float reach,
+                                                 std::span<const uint32_t> ignore) const
 {
     Hit hit;
-    if (triangles_ == 0 || !tree_->Trace<false>(origin, dir, reach, {}, hit))
+    if (triangles_ == 0 || !tree_->Trace<false>(origin, dir, reach, ignore, hit))
         return std::nullopt;
     return hit;
 }

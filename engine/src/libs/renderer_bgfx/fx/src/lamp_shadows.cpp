@@ -1,6 +1,7 @@
 #include "storm/fx/lamp_shadows.hpp"
 #include "fnv_hash.hpp"
 #include "storm/fx/color_lut.hpp"
+#include "storm/fx/sun_fit.hpp"
 
 #include <glm/gtc/constants.hpp>
 
@@ -160,6 +161,12 @@ struct Piece
     {
         return std::max({hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]});
     }
+    // A dish round the flame: its middle is under it to a tenth of its width.
+    bool dish(const glm::vec3 &flame) const
+    {
+        const glm::vec3 size = hi - lo, off = glm::abs(flame - 0.5f * (lo + hi));
+        return std::max(size[0], size[2]) <= kFixtureDish && off[0] <= 0.1f * size[0] && off[2] <= 0.1f * size[2];
+    }
     bool touches(const Piece &other, float margin) const
     {
         for (int k = 0; k < 3; ++k)
@@ -293,7 +300,7 @@ std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::spa
                 take(p);
             else if (!slim)
                 for (const glm::vec3 &flame : flames[l])
-                    if (piece.holds(flame, std::min(fixture.clear, kFixtureTouch)))
+                    if (!piece.dish(flame) && piece.holds(flame, std::min(fixture.clear, kFixtureTouch)))
                         for (const uint32_t t : piece.triangles)
                             fixture.clear = std::min(fixture.clear, TriangleDistance(flame, positions[indices[3 * t]],
                                                                                      positions[indices[3 * t + 1]],
@@ -332,8 +339,77 @@ std::vector<Fixture> FindFixtures(std::span<const glm::vec3> positions, std::spa
     return fixtures;
 }
 
+namespace
+{
+// Metres a surface's own cell may lie behind it, and a lit point before it.
+constexpr float kSightMargin = 0.05f;
+} // namespace
+
+LampSight SeeFromLamp(const Occluders &still, glm::vec3 position, float radius, std::span<const uint32_t> ignore)
+{
+    constexpr int n = kLampSightFace;
+    LampSight sight;
+    sight.position = position;
+    std::array<float, 6 * n * n> far{};
+    int point = 0;
+    for (int face = 0; face < 6; ++face)
+    {
+        const CubeFace &axes = CubeFaces()[static_cast<size_t>(face)];
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+            {
+                const glm::vec3 dir =
+                    glm::normalize(axes.forward + axes.right * ((2.0f * static_cast<float>(x) + 1.0f) / n - 1.0f) +
+                                   axes.up * ((2.0f * static_cast<float>(y) + 1.0f) / n - 1.0f));
+                // From the faces' near plane on, as they see it: a flame just under a surface shines through it.
+                const auto hit = still.Closest(position + dir * kLampShadowNear, dir, radius, ignore);
+                const float end = hit ? kLampShadowNear + hit->t : radius;
+                far[static_cast<size_t>((face * n + y) * n + x)] = end;
+                if (x % (n / 2) == n / 4 && y % (n / 2) == n / 4)
+                    sight.lit[static_cast<size_t>(point++)] =
+                        position + dir * (hit ? std::max(end - kSightMargin, 0.0f) : 0.5f * radius);
+            }
+    }
+    sight.lit[static_cast<size_t>(point)] = position;
+    for (int face = 0; face < 6; ++face)
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+            {
+                float most = 0.0f;
+                for (int v = std::max(y - 1, 0); v <= std::min(y + 1, n - 1); ++v)
+                    for (int u = std::max(x - 1, 0); u <= std::min(x + 1, n - 1); ++u)
+                        most = std::max(most, far[static_cast<size_t>((face * n + v) * n + u)]);
+                sight.far[static_cast<size_t>((face * n + y) * n + x)] = most;
+            }
+    return sight;
+}
+
+bool LightGetsTo(const LampSight &sight, glm::vec3 lo, glm::vec3 hi)
+{
+    constexpr int n = kLampSightFace;
+    const float nearest = glm::distance(sight.position, glm::clamp(sight.position, lo, hi)) - kSightMargin;
+    // Around the lamp the box is wider than what its points below tell.
+    if (nearest < 0.5f)
+        return true;
+    for (int k = 0; k < 27; ++k)
+    {
+        const glm::vec3 part{static_cast<float>(k % 3), static_cast<float>(k / 3 % 3), static_cast<float>(k / 9)};
+        const glm::vec3 to = lo + (hi - lo) * (0.5f * part) - sight.position;
+        const glm::vec3 size = glm::abs(to);
+        const int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+        const int face = 2 * axis + (to[axis] < 0.0f ? 1 : 0);
+        const CubeFace &axes = CubeFaces()[static_cast<size_t>(face)];
+        const auto texel = [&](const glm::vec3 &along) {
+            return std::clamp(static_cast<int>((glm::dot(to, along) / size[axis] + 1.0f) * 0.5f * n), 0, n - 1);
+        };
+        if (sight.far[static_cast<size_t>((face * n + texel(axes.up)) * n + texel(axes.right))] >= nearest)
+            return true;
+    }
+    return false;
+}
+
 LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach_of, glm::vec3 lo, glm::vec3 hi,
-                       float cell, int max_cells_xz, int max_cells_y)
+                       float cell, int max_cells_xz, int max_cells_y, std::span<const LampSight *const> sight)
 {
     LampGrid grid;
     grid.lo = lo;
@@ -366,6 +442,7 @@ LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach
         const float radius = std::min(lamp.range, reach_of[i]);
         if (!(radius > 0.0f))
             continue;
+        const LampSight *const shines = i < static_cast<int>(sight.size()) ? sight[i] : nullptr;
         int first[3], last[3];
         for (int k = 0; k < 3; ++k)
         {
@@ -391,10 +468,10 @@ LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach
                     const float distance = std::sqrt(square[0][x] + square[1][y] + square[2][z]);
                     if (distance >= radius)
                         continue;
+                    const glm::vec3 a = corner(x, y, z);
                     float score = 0.0f;
                     if (const auto *g = lamp.aggregate.get())
                     {
-                        const glm::vec3 a = corner(x, y, z);
                         for (uint32_t j = 0; j < g->count; ++j)
                         {
                             const auto &m = lamp.aggregate.snapshot->members[g->first + j];
@@ -407,6 +484,9 @@ LampGrid BuildLampGrid(std::span<const Lamp> lamps, std::span<const float> reach
                         score = glm::dot(lamp.color, kLumaRec601) * LightFalloffGammaAt(ShapeOf(lamp), distance);
                     if (!(score > 0.0f))
                         continue;
+                    // It stays in the cell: a baked surface in its shadow gives back what its colours hold of the lamp.
+                    if (shines && (shines->seen == 0 || !LightGetsTo(*shines, a, a + grid.cell)))
+                        score *= kLampUnseen;
                     Cell &cell = cells[(static_cast<size_t>(z) * grid.ny + y) * grid.nx + x];
                     int at = std::min(cell.count++, kLampGridCapacity);
                     for (; at > 0 && cell.score[at - 1] < score; --at)
