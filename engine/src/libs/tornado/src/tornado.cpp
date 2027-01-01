@@ -94,6 +94,12 @@ void Tornado::Execute(uint32_t delta_time)
     debris.Update(dltTime);
     eventCounter += dltTime;
     const bool events = storm::sea_ai::seaScriptProtocol().tornado_events;
+    // Without the event the scripts read the tornado's place from its attributes
+    if (!events && AttributesPointer)
+    {
+        AttributesPointer->SetAttributeUseFloat("x", pillar.GetX(0.0f));
+        AttributesPointer->SetAttributeUseFloat("z", pillar.GetZ(0.0f));
+    }
     if (events && eventCounter > 1.0f)
         core.Event("TornadoDamage", "fff", eventCounter, pillar.GetX(0.0f), pillar.GetZ(0.0f));
     if (liveTime < 0.0f)
