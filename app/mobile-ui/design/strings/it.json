@@ -276,6 +276,7 @@
   "nations.ally": "Amichevoli",
   "nations.neutral": "Neutrali",
   "nations.war": "Ostili",
+  "nations.none": "nessuna",
   "nations.flag": "Bandiera della nave",
   "nations.flag_flown": "Questa bandiera è già issata",
   "nations.refusal_wait": "La bandiera si sta ancora cambiando",

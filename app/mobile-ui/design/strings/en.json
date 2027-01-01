@@ -276,6 +276,7 @@
   "nations.ally": "Friendly",
   "nations.neutral": "Neutral",
   "nations.war": "Hostile",
+  "nations.none": "none",
   "nations.flag": "Ship’s flag",
   "nations.flag_flown": "This flag is already flown",
   "nations.refusal_wait": "The flag is still being changed",

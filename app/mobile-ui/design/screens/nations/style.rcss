@@ -20,45 +20,57 @@ s-nations .na-title c-label { flex: 1 1 0; min-width: 0; width: auto; overflow: 
 s-nations .na-title c-icon-button { flex: 0 0 auto; margin: -11dp -8dp -11dp 0; }
 s-nations .na-reps { flex: 0 0 auto; display: flex; flex-direction: column; }
 s-nations .na-rep { flex: 0 0 auto; height: 22dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
-s-nations .na-rep-name { flex: 0 0 auto; min-width: 108dp; white-space: nowrap; font-size: @{type.body}dp; color: @{color.text}; }
-s-nations .na-rep-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.body}dp; color: @{color.textSecond}; }
+s-nations .na-rep-pic { flex: 0 0 auto; width: 20dp; }
+s-nations .na-rep-name { flex: 0 1 104dp; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: @{type.body}dp; color: @{color.text}; }
+s-nations .na-rep-value { flex: 0 0 auto; min-width: 104dp; text-align: right; white-space: nowrap; font-size: @{type.body}dp; color: @{color.textSecond}; }
+/* more than the four nations: all of them stay in sight */
+s-nations .na-side.many { min-width: 348dp; }
+s-nations .many .na-rep { height: 20dp; }
+s-nations .many .na-rep-name { flex-basis: 118dp; font-size: @{type.small}dp; }
+s-nations .many .na-rep-value { font-size: @{type.small}dp; }
 s-nations .na-side-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.xs}dp; margin-right: -10dp; padding-right: 10dp; }
-s-nations .na-side-scroll.long { padding-right: 6dp; } /* the bar beside further figures takes the other 4 */
 /* the flags stand by the button that raises the chosen one */
 s-nations .na-flag { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; }
 s-nations .na-apply { flex: 0 0 auto; width: 100%; }
 s-nations .na-note { flex: 0 0 auto; padding: 0 @{space.md}dp @{space.sm}dp @{space.md}dp; }
-s-nations .na-rep-bar { flex: 1 1 0; min-width: 48dp; }
+s-nations .na-rep-bar { flex: 1 1 0; min-width: 20dp; }
 s-nations .na-rep-value.tone-ok { color: @{color.ok}; }
 s-nations .na-rep-value.tone-danger { color: @{color.danger}; }
-s-nations .na-fact-value { flex: 0 0 auto; white-space: nowrap; font-size: @{type.small}dp; color: @{color.textSecond}; }
-s-nations .na-fact-value.warn { color: @{color.danger}; }
-s-nations .na-fact-bar { flex: 0 0 auto; padding: @{space.xs}dp 0; }
-s-nations .na-fact-items { flex: 0 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; gap: @{space.sm}dp; }
-s-nations .na-fact-item { display: flex; flex-direction: column; align-items: center; min-width: 48dp; }
-s-nations .na-fact-label { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
-s-nations .na-fact-text { flex: 0 0 auto; white-space: pre-line; font-size: @{type.caption}dp; color: @{color.textSecond}; }
+/* the further figures: a cell each, in the order the game's window gives them */
+s-nations .na-facts { flex: 0 0 auto; display: flex; flex-direction: row; border-top: 1dp @{color.brassLine/.35}; padding: @{space.xs}dp 0; }
+s-nations .na-fact { flex: 1 1 0; min-width: 0; min-height: 40dp; display: flex; flex-direction: row; align-items: flex-start; padding: 0 @{space.md}dp; }
+s-nations .na-fact.told { flex-grow: 1.8; } /* a line of words and its button */
+s-nations .na-fact-in { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2dp; }
+s-nations .na-fact-title { font-size: @{type.caption}dp; color: @{color.brass}; }
+s-nations .na-fact-line { min-height: 18dp; display: flex; flex-direction: row; align-items: center; gap: @{space.xs}dp; }
+s-nations .na-fact-bar { flex: 1 1 0; min-width: 32dp; }
+s-nations .na-fact-value { flex: 0 1 auto; min-width: 0; font-size: @{type.small}dp; color: @{color.textSecond}; }
+s-nations .na-fact-warning { font-size: @{type.caption}dp; color: @{color.danger}; }
+s-nations .na-fact c-icon-button { flex: 0 0 auto; margin: -4dp -8dp -4dp 0; }
 
-/* a phone: the standing with the four nations stands clear of the fade over what follows it */
-@media (max-height: 400dp) {
-    s-nations .na-side-scroll { gap: 0; }
-    s-nations .na-side-scroll.long .na-rep { height: 20dp; } /* alone the four have the room of the usual line */
-}
 /* a narrow screen: a nation is its flag, the legend takes two lines */
 @media (max-width: 700dp) {
+    s-nations .na-side.many { min-width: 312dp; }
     s-nations .na-axis { flex-grow: 0.7; }
     s-nations .na-name { display: none; }
     s-nations .na-legend { flex-wrap: wrap; justify-content: center; column-gap: @{space.lg}dp; padding: @{space.xs}dp @{space.lg}dp; }
     s-nations .na-key-text { white-space: nowrap; }
+    s-nations .na-matrix.with-facts .na-legend { display: none; } /* the figures stand where it stood */
+    s-nations .na-facts { flex-wrap: wrap; row-gap: @{space.xs}dp; }
+    s-nations .na-fact { flex-basis: 34%; min-height: 0; }
+    /* the thing with words has a line of its own, its violations before its days */
+    s-nations .na-fact.told { flex: 1 1 100%; align-items: center; }
+    s-nations .na-fact.told .na-fact-in { flex-direction: row; align-items: center; gap: @{space.xs}dp; }
+    s-nations .na-fact.told .na-fact-title, s-nations .na-fact-warning { white-space: nowrap; }
+    s-nations .na-fact.told c-icon-button { margin: -11dp -8dp -11dp -12dp; }
+    s-nations .na-fact.warned .na-fact-line { display: none; }
 }
-/* a low screen (a large interface on a phone): the whole table without its legend, the four reputations two in a
-   row */
+/* a low screen (a large interface on a phone): the whole table without its legend, the reputations without
+   their gauges */
 @media (max-height: 320dp) {
     s-nations .na-head { min-height: 38dp; }
     s-nations .na-row { min-height: 30dp; }
     s-nations .na-legend, s-nations .na-flag .na-title { display: none; }
-    s-nations .na-reps { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-    s-nations .na-rep { width: auto; min-width: 48%; gap: @{space.xs}dp; } /* a price on the head takes a row of its own */
     s-nations .na-rep-bar { display: none; } /* the word and its tone say it */
-    s-nations .na-rep-value { font-size: @{type.small}dp; }
+    s-nations .na-rep-name { flex-grow: 1; }
 }

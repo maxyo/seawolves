@@ -276,6 +276,7 @@
   "nations.ally": "Дружественные",
   "nations.neutral": "Нейтральные",
   "nations.war": "Враждебные",
+  "nations.none": "нет",
   "nations.flag": "Флаг на корабле",
   "nations.flag_flown": "Этот флаг уже поднят",
   "nations.refusal_wait": "Флаг ещё меняется",

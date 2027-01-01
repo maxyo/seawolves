@@ -1,6 +1,6 @@
 {
   "tag": "s-nations",
-  "doc": "Hero section «Нации» (interface nationrelation), filled by the script interface/touch/screens/hero/nations.c through the shapes of its json props: relations matrix with its legend, the hero's reputation, the flag the ship raises. A nation's picture is our flag `icon`, else the game's `image`.",
+  "doc": "Hero section «Нации» (interface nationrelation), filled by the script interface/touch/screens/hero/nations.c through the shapes of its json props: relations matrix with its legend and under it the window's further figures (facts, a cell each), the hero's reputation, the flag the ship raises. A nation's picture is our flag `icon`, else the game's `image`.",
   "props": {
     "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
@@ -17,7 +17,7 @@
     "flags": {"type": "json", "default": [], "shape": {"$of": "s-flags.flags"}},
     "apply": {"type": "json", "default": null,
               "shape": {"$null": {"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
-    "facts": {"type": "json", "default": [], "shape": [{"title": "text", "value": "text", "warn": "bool", "bar": "int", "text": "text", "items": [{"label": "text", "image": {"$of": "c-row-image.image"}}]}]},
+    "facts": {"type": "json", "default": [], "shape": [{"title": "text", "value": "text", "warning": "text", "bar": "int", "read": "text", "flags": [{"label": "text", "icon": "text", "image": {"$of": "c-row-image.image"}}]}]},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

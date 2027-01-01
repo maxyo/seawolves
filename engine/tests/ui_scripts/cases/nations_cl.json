@@ -419,74 +419,42 @@
     "facts": [
      {
       "bar": 60,
-      "items": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "interfaces/le/ships/pinnace2"
-        },
-        "label": "5"
-       },
-       {
-        "image": null,
-        "label": "4"
-       }
-      ],
-      "text": "",
+      "flags": [],
+      "read": "",
       "title": "SquadPower",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
       "bar": 35,
-      "items": [
+      "flags": [
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "England"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat1"
-        },
+        "icon": "nation-france",
+        "image": null,
         "label": "France"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat3"
-        },
+        "icon": "nation-spain",
+        "image": null,
         "label": "Spain"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat2"
-        },
+        "icon": "nation-pirates",
+        "image": null,
         "label": "Pirate"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "Holland"
        }
       ],
-      "text": "",
+      "read": "",
       "title": "Threat",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
-      "items": [],
-      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "flags": [],
+      "read": "fact-2",
       "title": "TradeLicense",
-      "value": "Нарушения: 2 / 3",
-      "warn": true
+      "value": "Осталось дней: 42",
+      "warning": "Нарушения: 2 / 3"
      }
     ],
     "flag": {
@@ -782,6 +750,11 @@
      "flag-apply",
      "click",
      ""
+    ],
+    [
+     "fact-2",
+     "click",
+     ""
     ]
    ],
    "calls": [
@@ -791,7 +764,8 @@
     "send RIGHTCHANGE_NATION press ",
     "await",
     "send CHANGEFLAG press ",
-    "hold"
+    "hold",
+    "read TradeLicense: Нарушения: 2 / 3\nИстекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг"
    ],
    "after": {
     "apply": {
@@ -832,74 +806,42 @@
     "facts": [
      {
       "bar": 60,
-      "items": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "interfaces/le/ships/pinnace2"
-        },
-        "label": "5"
-       },
-       {
-        "image": null,
-        "label": "4"
-       }
-      ],
-      "text": "",
+      "flags": [],
+      "read": "",
       "title": "SquadPower",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
       "bar": 35,
-      "items": [
+      "flags": [
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "England"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat1"
-        },
+        "icon": "nation-france",
+        "image": null,
         "label": "France"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat3"
-        },
+        "icon": "nation-spain",
+        "image": null,
         "label": "Spain"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat2"
-        },
+        "icon": "nation-pirates",
+        "image": null,
         "label": "Pirate"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "Holland"
        }
       ],
-      "text": "",
+      "read": "",
       "title": "Threat",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
-      "items": [],
-      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "flags": [],
+      "read": "fact-2",
       "title": "TradeLicense",
-      "value": "Нарушения: 2 / 3",
-      "warn": true
+      "value": "Осталось дней: 42",
+      "warning": "Нарушения: 2 / 3"
      }
     ],
     "flag": {
@@ -1568,74 +1510,42 @@
     "facts": [
      {
       "bar": 60,
-      "items": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "interfaces/le/ships/pinnace2"
-        },
-        "label": "5"
-       },
-       {
-        "image": null,
-        "label": "4"
-       }
-      ],
-      "text": "",
+      "flags": [],
+      "read": "",
       "title": "SquadPower",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
       "bar": 35,
-      "items": [
+      "flags": [
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "England"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat1"
-        },
+        "icon": "nation-france",
+        "image": null,
         "label": "France"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat3"
-        },
+        "icon": "nation-spain",
+        "image": null,
         "label": "Spain"
        },
        {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat2"
-        },
+        "icon": "nation-pirates",
+        "image": null,
         "label": "Pirate"
-       },
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:message_icons/threat0"
-        },
-        "label": "Holland"
        }
       ],
-      "text": "",
+      "read": "",
       "title": "Threat",
       "value": "",
-      "warn": false
+      "warning": ""
      },
      {
-      "items": [],
-      "text": "Истекает: 15 марта 1654\nОсталось дней: 42\nИмея торговую лицензию, можно посещать любые колонии архипелага, поднимая соответствующий флаг",
+      "flags": [],
+      "read": "fact-2",
       "title": "TradeLicense",
-      "value": "",
-      "warn": false
+      "value": "<nations.none>",
+      "warning": ""
      }
     ],
     "flag": {
@@ -1910,6 +1820,11 @@
    "modals": [],
    "events": [
     [
+     "fact-2",
+     "click",
+     ""
+    ],
+    [
      "header-back",
      "click",
      ""
@@ -1919,6 +1834,7 @@
     "send RIGHTCHANGE_NATION press ",
     "hold",
     "await",
+    "read TradeLicense: TradeLicenseInfo",
     "back "
    ]
   }

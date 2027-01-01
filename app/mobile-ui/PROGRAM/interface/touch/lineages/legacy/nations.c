@@ -4,9 +4,11 @@
 // window's: SetNewNation moves the candidate FlagPic over them one press of › at a time.
 // data: help.<part>.{title, text} (the game's string and text keys of the window's help); raise (the candidates of
 // the window's flag button, the first it has); standing (the suffixes after a nation's short name of its standing node);
-// facts.f<k>.{title (a string key), gauge (a gauge the window fills), table (a table whose cells are its items), pictures
-// (the suffix after a nation's short name of a picture of it), text (a text node), count.{checks (the prefix of the marks
-// <checks><n> the window ticks), node, line (the text node whose line <line> names them)}}, each part optional;
+// facts.f<k>.{title (a string key), gauge (a gauge the window fills), nations.{pictures (the suffix after a nation's
+// short name of its picture), none (the picture of a nation it does not hold for)}, text (a text node), brief (the line
+// of it that says the most), about (a string key: what the thing is, read while the hero has none), count.{checks (the
+// prefix of the marks <checks><n> the window ticks while the hero has the thing), node, line (the text node whose line
+// <line> names them)}}, each part optional;
 // people.p<k>.{title (a string key), text (the node of the game's word), gauge}.
 
 // The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; walk: the cycle
@@ -247,6 +249,7 @@ void TouchLegNations_Count(aref model, aref fact, aref out)
 		if (model.(node).rows.r0.value == "1") now++;
 		node = data.checks + (most + 1);
 	}
+	out.held = most > 0;
 	if (most == 0) return;
 	string names = data.node;
 	aref rows;
@@ -267,17 +270,47 @@ void TouchLegNations_Facts(aref ui, aref model, aref out)
 	for (int k = 0; k < GetAttributesNum(facts); k++)
 	{
 		aref fact = GetAttributeN(facts, k);
-		object at = {title = XI_ConvertString(fact.title), text = ""};
-		aref items;
-		makearef(items, at.items);
+		object at = {title = XI_ConvertString(fact.title), brief = "", text = ""};
 		if (CheckAttribute(fact, "gauge")) TouchLegNations_Gauge(fact.gauge, &at);
-		if (CheckAttribute(fact, "text")) at.text = TouchLegLib_Text(model, fact.text);
 		if (CheckAttribute(fact, "count")) TouchLegNations_Count(model, fact, &at);
-		if (CheckAttribute(fact, "table")) TouchLegNations_Cells(model, fact.table, items);
-		if (CheckAttribute(fact, "pictures")) TouchLegNations_Pictures(model, fact.pictures, items);
-		if (!CheckAttribute(&at, "bar") && at.text == "" && GetAttributesNum(items) == 0) continue;
+		if (CheckAttribute(fact, "text")) TouchLegNations_Written(model, fact, &at);
+		if (CheckAttribute(fact, "nations")) TouchLegNations_Holds(model, fact, &at);
+		if (!CheckAttribute(&at, "bar") && at.text == "" && !CheckAttribute(&at, "nations")) continue;
 		aref shown = TouchLib_Add(list, "f");
 		CopyAttributes(shown, &at);
+	}
+}
+
+// What the window writes of a thing the hero has; of one the hero has not its text is a form left blank, and what the
+// thing is stands for it.
+void TouchLegNations_Written(aref model, aref fact, aref out)
+{
+	string node = fact.text;
+	if (!CheckAttribute(model, node)) return; // a window without it
+	if (CheckAttribute(out, "held") && !sti(out.held))
+	{
+		out.text = XI_ConvertString(fact.about);
+		return;
+	}
+	out.text = TouchLegLib_Text(model, node);
+	string line = "r" + fact.brief;
+	if (CheckAttribute(model, node + ".rows." + line)) out.brief = TouchLib_Trim(model.(node).rows.(line).label);
+}
+
+// The nations whose picture of the fact is another than the one of none.
+void TouchLegNations_Holds(aref model, aref fact, aref out)
+{
+	aref list;
+	bool shown = false;
+	for (int n = 0; n < MAX_NATIONS; n++)
+	{
+		object image;
+		if (!TouchLegLib_NodeImage(model, NationShortName(n) + fact.nations.pictures, &image)) continue;
+		if (!shown) { out.nations = ""; makearef(list, out.nations); }
+		shown = true;
+		if (image.image == fact.nations.none) continue;
+		aref at = TouchLib_Add(list, "n");
+		at.nation = n;
 	}
 }
 
@@ -295,47 +328,6 @@ void TouchLegNations_Gauge(string bar, aref out)
 	if (full < 0) full = 0;
 	if (full > 100) full = 100;
 	out.bar = full;
-}
-
-// The cells of a table that show something, each an item (its text, its picture).
-void TouchLegNations_Cells(aref model, string table, aref items)
-{
-	for (int r = 0; r < TouchLib_Count(model, table + ".rows"); r++)
-	{
-		aref row = TouchLib_Item(model, table + ".rows", r);
-		aref cells;
-		makearef(cells, row.cells);
-		for (int c = 0; c < GetAttributesNum(cells); c++)
-		{
-			aref cell = GetAttributeN(cells, c);
-			object image;
-			bool pictured = TouchLegLib_Image(cell, &image);
-			if (!pictured && cell.text == "") continue;
-			aref at = TouchLib_Add(items, "i");
-			at.label = cell.text;
-			if (pictured) TouchLegNations_Picture(at, &image);
-		}
-	}
-}
-
-// A picture per nation (<short name><suffix>), labelled with the nation.
-void TouchLegNations_Pictures(aref model, string suffix, aref items)
-{
-	for (int n = 0; n < MAX_NATIONS; n++)
-	{
-		object image;
-		if (!TouchLegLib_NodeImage(model, NationShortName(n) + suffix, &image)) continue;
-		aref at = TouchLib_Add(items, "i");
-		at.label = XI_ConvertString(GetNationNameByType(n));
-		TouchLegNations_Picture(at, &image);
-	}
-}
-
-void TouchLegNations_Picture(aref at, aref image)
-{
-	aref picture;
-	makearef(picture, at.image);
-	CopyAttributes(picture, image);
 }
 
 // The game's candidate moves one press of › at a time; State presses on until it is the asked flag.

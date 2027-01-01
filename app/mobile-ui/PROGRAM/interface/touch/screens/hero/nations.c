@@ -123,7 +123,7 @@ void TouchNations_Flags(aref game, aref view)
 	CopyAttributes(at, &apply);
 }
 
-// The window's further figures, as the adapter gives them (title, bar, items, text).
+// The window's further figures, each a cell under the table: its gauge, the flags of the nations it holds for, its line.
 void TouchNations_Facts(aref game, aref view)
 {
 	aref list;
@@ -132,19 +132,39 @@ void TouchNations_Facts(aref game, aref view)
 	{
 		aref fact = TouchLib_Item(game, "facts", k);
 		aref at = TouchLib_Add(list, "f");
-		CopyAttributes(at, fact);
-		DeleteAttribute(at, "count");
-		for (int i = 0; i < TouchLib_Count(at, "items"); i++)
+		at.title = fact.title;
+		at.value = fact.brief;
+		at.warning = "";
+		at.read = "";
+		if (fact.text != "") at.read = "fact-" + k;
+		if (CheckAttribute(fact, "bar")) at.bar = fact.bar;
+		aref flags;
+		makearef(flags, at.flags);
+		for (int n = 0; n < TouchLib_Count(fact, "nations"); n++)
 		{
-			aref item = TouchLib_Item(at, "items", i);
-			if (!CheckAttribute(item, "image")) item.image = "";
+			aref held = TouchLib_Item(fact, "nations", n);
+			aref nation = TouchLib_Item(game, "nations", sti(held.nation));
+			aref flag = TouchLib_Add(flags, "n");
+			flag.label = nation.label;
+			TouchNations_Picture(flag, nation);
 		}
-		at.value = "";
-		at.warn = false;
-		if (!CheckAttribute(fact, "count")) continue;
-		at.value = fact.count.label + ": " + fact.count.now + " / " + fact.count.most;
-		at.warn = sti(fact.count.now) > 0;
+		bool none = CheckAttribute(fact, "nations") && TouchLib_Count(fact, "nations") == 0;
+		if (CheckAttribute(fact, "held")) none = !sti(fact.held);
+		if (none) at.value = UiText("nations.none");
+		if (CheckAttribute(fact, "count") && sti(fact.count.now) > 0) at.warning = TouchNations_Counted(fact);
 	}
+}
+
+string TouchNations_Counted(aref fact)
+{
+	return fact.count.label + ": " + fact.count.now + " / " + fact.count.most;
+}
+
+void TouchNations_ReadFact(aref fact)
+{
+	string text = fact.text;
+	if (CheckAttribute(fact, "count")) text = TouchNations_Counted(fact) + TouchLib_Newline() + text;
+	UiRead(fact.title, text);
 }
 
 void TouchNations_Show(aref game)
@@ -179,6 +199,7 @@ void TouchNations_Build()
 	UiOn("flag-apply", "");
 	UiOn("help-reputation", "");
 	UiOn("help-flag", "");
+	for (int k = 0; k < TouchLib_Count(game, "facts"); k++) UiOn("fact-" + k, "");
 	UiShow(&TouchNations_View);
 }
 
@@ -206,6 +227,12 @@ void TouchNations_Tap()
 	}
 	aref game;
 	makearef(game, TouchNations.game);
+	for (int f = 0; f < TouchLib_Count(game, "facts"); f++)
+	{
+		if (id != "fact-" + f) continue;
+		TouchNations_ReadFact(TouchLib_Item(game, "facts", f));
+		return;
+	}
 	if (id == "flag-apply")
 	{
 		if (!CheckAttribute(game, "apply")) return;

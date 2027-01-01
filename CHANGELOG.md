@@ -10,6 +10,12 @@
 - «Высокая» и «Средняя»: лучи солнца и прозрачная вода меньше нагружают видеочип телефона; картинка та же.
 - В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
+- Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
+  «Качестве текстур».
+- Caribbean Legend: экран «Нации» стал понятнее. Отношения всех шести сторон видны сразу, мощь эскадры, угроза и торговая
+  лицензия стоят под таблицей, у угрозы — флаги тех, кто за вами охотится.
+- Caribbean Legend: в списке сохранений у некоторых записей вместо имени, места и даты был служебный текст. Сами
+  сохранения были целы.
 
 **English**
 
@@ -19,6 +25,12 @@
 - High and Medium: the sun's rays and the clear water load the phone's GPU less; the picture is the same.
 - In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
+- Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
+  quality.
+- Caribbean Legend: the Nations screen is clearer. All six parties' standing is in sight at once; the fleet's power, the
+  threat and the trade licence stand under the table, the threat with the flags of those who hunt you.
+- Caribbean Legend: some entries of the saves list showed internal text instead of the name, the place and the date. The
+  saves themselves were whole.
 
 ## 1.0.0-beta.2 — 2026-12-31
 

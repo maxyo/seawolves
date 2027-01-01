@@ -276,6 +276,7 @@
   "nations.ally": "Befreundet",
   "nations.neutral": "Neutral",
   "nations.war": "Feindlich",
+  "nations.none": "keine",
   "nations.flag": "Schiffsflagge",
   "nations.flag_flown": "Diese Flagge weht bereits",
   "nations.refusal_wait": "Die Flagge wird noch gewechselt",

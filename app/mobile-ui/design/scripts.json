@@ -304,10 +304,10 @@
           "data": {
             "raise": "FLAGS CHANGEFLAG", "standing": "_Text _REP",
             "facts": {
-              "f0": {"title": "SquadPower", "gauge": "BAR_POWER", "table": "TABLE_SQUADRON"},
-              "f1": {"title": "Threat", "gauge": "BAR_THREAT", "pictures": "_THR"},
+              "f0": {"title": "SquadPower", "gauge": "BAR_POWER"},
+              "f1": {"title": "Threat", "gauge": "BAR_THREAT", "nations": {"pictures": "_THR", "none": "threat0"}},
               "f2": {
-                "title": "TradeLicense", "text": "LICENSE_TEXT",
+                "title": "TradeLicense", "text": "LICENSE_TEXT", "brief": 1, "about": "TradeLicenseInfo",
                 "count": {"checks": "LICENSE_VIOLATION_", "node": "STR_TITLES", "line": 7}
               }
             },

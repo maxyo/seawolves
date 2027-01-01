@@ -14,8 +14,10 @@
 //   apply (absent: none).{label, can, reason}: raising the chosen flag
 //   help.{standing, flag}: the game has a help text of that part
 //   said (why the game refused the last tap, told in this State only; "" nothing)
-//   facts.f<k>.{title, count (absent: none).{label, now, most}, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,
-//     image.{kind, group, image}}}: the window's further figures as it shows them (the squadron's power, the threat)
+//   facts.f<k>.{title, bar (absent: none; how full the game's gauge is, 0..100), nations.n<j>.nation (absent: not a fact
+//     of nations; the k of those it holds for), held (absent: always; whether the hero has the thing at all), brief (its
+//     line, "" none), count (absent: none).{label, now, most}, text (to read in full, "" none)}: the window's further
+//     figures (the squadron's power, who hunts the hero, the trade licence)
 extern void TouchAdpNations_State(aref ui, aref out);
 extern void TouchAdpNations_Pick(aref ui, int nation);              // the flag of nation k chosen
 extern void TouchAdpNations_Raise(aref ui);                         // the chosen flag raised

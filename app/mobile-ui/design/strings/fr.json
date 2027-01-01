@@ -276,6 +276,7 @@
   "nations.ally": "Amicales",
   "nations.neutral": "Neutres",
   "nations.war": "Hostiles",
+  "nations.none": "aucune",
   "nations.flag": "Pavillon du navire",
   "nations.flag_flown": "Ce pavillon est déjà hissé",
   "nations.refusal_wait": "Le pavillon est encore en train de changer",
