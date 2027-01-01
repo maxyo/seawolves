@@ -258,8 +258,14 @@ across the cube's texels rather than in steps of them.
   «Низкая»), in place of its own hull wakes (`fx::SeaWakes`): the vertex shader raises the water by their height, the
   pixel shader adds their slope to the waves' before the normal and lays their crest and contact foam through the
   lace pattern where a place's surf is drawn (the whitecaps' pattern elsewhere) at the hour's opacity in its fresh
-  foam colour. `WaveXZ` leaves the raised height out: what floats rides the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the
-  mesh's step (the raised height faded where the mesh is coarser than four texels).
+  foam colour. A ridge narrower than the target carries (half widths
+  under 1.5 texels; a revision of the settings gives half widths of a few centimetres and heights of metres) is
+  drawn that wide and as much lower (`sea_wakes_math.sh` `shipWakeCarried`): at its own width it fell between the
+  texels and stood on the water as a row of separate spikes. `WaveXZ` leaves the raised height out: what floats rides
+  the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the mesh's step
+  (the raised height faded where the mesh is coarser than four texels), and the water pushed by the hulls as a wave
+  simulation (`fft_ship_wake.simulated` with its `contact*`, `outset`, `bowLead`, `bowSpan`, `bowGain`, `sternGain`
+  and `pressureHold`), for which the arms stand in.
 - The water's look (the settings' "appearance" per period and `fft_deep_opacity` ..
   `fft_horizon_sea_*`), drawn in linear scene units times the scene's exposure
   like the lit materials: the body in the hour's deep colour, its opacity by the water behind (the depth capture),

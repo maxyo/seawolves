@@ -2,11 +2,13 @@ $input v_texcoord0
 // A game's FFT ship wake (src/effects/ship_wake.cpp): per texel of the square around the player's ship,
 // the waves of every hull's emitter summed (the sea's storm::sea::BuildShipWakeEmitter: the bow's V, the stern's
 // arms, the keel's wash) and the foam on their crests and along the hull's waterline, the strongest of them. Each
-// ridge has a cubed parabola across it and rises, holds and decays along its arm, as that game's engine shapes them;
-// the contact foam fades out within its radius of the waterline. RG the surface's rise along world x and z (central
-// differences over the neighbouring texels), B the foam, A the height (metres, times the waves' height scale), all
+// ridge has a cubed parabola across it, its waves no narrower than the target carries (sea_wakes_math.sh
+// shipWakeCarried), and rises, holds and decays along its arm, as that game's engine shapes them; the contact foam
+// fades out within its radius of the waterline. RG the surface's rise along world x and z (central differences over
+// the neighbouring texels), B the foam, A the height (metres, times the waves' height scale), all
 // faded out towards the square's border: what the sea reads (sea_wakes.sh seaShipWake).
 #include "storm_common.sh"
+#include "sea_wakes_math.sh"
 
 #define SHIP_WAKE_EMITTERS 16
 // [0] xy the target's centre from the emitters' origin (metres), z metres a side, w the emitters; [1] x the waves'
@@ -17,14 +19,6 @@ $input v_texcoord0
 uniform vec4 u_shipWake[5 + 13 * SHIP_WAKE_EMITTERS];
 
 #define WAKE(i, k) u_shipWake[5 + 13 * (i) + (k)]
-
-// Across a ridge: (1 - q^2)^3 inside its width, 0 beyond.
-float wakeRidge(float distance, float width)
-{
-    float q = distance / width;
-    float crest = max(1.0 - q * q, 0.0);
-    return crest * crest * crest;
-}
 
 // Along an arm `aft` metres behind its start: risen over its first width (or 15 % of its length), faded over its
 // last fifth, decaying exponentially by `decay` over its length.
@@ -88,10 +82,12 @@ vec2 wakeEmitter(int i, vec2 p, float texel)
         float flareSlope = flareBlend + flare * 6.0 * flareT * (1.0 - flareT) / geometry.z;
         float arm = mix(aft * bow.w, hullSide + flare * flareBlend * bow.w, hull.w);
         float slope = mix(bow.w, hullSlope + flareSlope * bow.w, hull.w) * tipSlope;
-        float width = max(bow.y * mix(1.0, widths.x, aft / geometry.x), minimumWidth);
+        float own = bow.y * mix(1.0, widths.x, aft / geometry.x);
+        float carried = shipWakeCarried(own, texel), width = max(own, minimumWidth);
         float across = (side - arm) * inversesqrt(1.0 + slope * slope);
-        height += bow.x * wakeRidge(across, width) * wakeEnvelope(aft, geometry.x, width, decay.x);
-        crest = bowFoam.x * wakeRidge(across, max(width * bowFoam.y, minimumWidth)) *
+        height += bow.x * shipWakeCarriedHeight(own, texel) * shipWakeRidge(across, carried) *
+                  wakeEnvelope(aft, geometry.x, carried, decay.x);
+        crest = bowFoam.x * shipWakeRidge(across, max(width * bowFoam.y, minimumWidth)) *
                 wakeEnvelope(aft, geometry.x, width, decay.x + bowFoam.z) * smoothstep(0.0, foam.w, bow.x * foam.x);
     }
 
@@ -100,10 +96,12 @@ vec2 wakeEmitter(int i, vec2 p, float texel)
     if (stern.x > 0.0 && aft > 0.0 && aft < stern.z)
     {
         float arm = halfBeam * shape.y + aft * stern.w;
-        float width = max(stern.y * mix(1.0, widths.y, aft / stern.z), minimumWidth);
+        float own = stern.y * mix(1.0, widths.y, aft / stern.z);
+        float carried = shipWakeCarried(own, texel), width = max(own, minimumWidth);
         float across = (side - arm) * inversesqrt(1.0 + stern.w * stern.w);
-        height += stern.x * wakeRidge(across, width) * wakeEnvelope(aft, stern.z, width, decay.y);
-        crest = max(crest, sternFoam.x * wakeRidge(across, max(width * sternFoam.y, minimumWidth)) *
+        height += stern.x * shipWakeCarriedHeight(own, texel) * shipWakeRidge(across, carried) *
+                  wakeEnvelope(aft, stern.z, carried, decay.y);
+        crest = max(crest, sternFoam.x * shipWakeRidge(across, max(width * sternFoam.y, minimumWidth)) *
                                wakeEnvelope(aft, stern.z, width, decay.y + sternFoam.z) *
                                smoothstep(0.0, foam.w, stern.x * foam.x));
     }
@@ -113,11 +111,18 @@ vec2 wakeEmitter(int i, vec2 p, float texel)
     if (keel.x > 0.0 && aft > 0.0 && aft < keel.z)
     {
         float t = aft / keel.z;
-        float width = max(keel.y * mix(1.0, widths.z, t) + aft * keel.w, minimumWidth);
-        float wash = wakeRidge(t - shape.z, widths.w) - shape.w * wakeRidge(t - shape.z - 0.3, geometry.w);
-        height += keel.x * wash * wakeRidge(side, width) * wakeEnvelope(aft, keel.z, width, decay.z);
-        crest = max(crest, bowFoam.w * wakeRidge(t - shape.z, widths.w) *
-                               wakeRidge(side, max(width * sternFoam.y, minimumWidth)) *
+        float own = keel.y * mix(1.0, widths.z, t) + aft * keel.w;
+        float carried = shipWakeCarried(own, texel), width = max(own, minimumWidth);
+        // the crest and the trough lie across the way: their lengths are shares of the arm's, and so is the texel
+        float texelShare = texel / keel.z;
+        float wash = shipWakeCarriedHeight(widths.w, texelShare) *
+                         shipWakeRidge(t - shape.z, shipWakeCarried(widths.w, texelShare)) -
+                     shape.w * shipWakeCarriedHeight(geometry.w, texelShare) *
+                         shipWakeRidge(t - shape.z - 0.3, shipWakeCarried(geometry.w, texelShare));
+        height += keel.x * wash * shipWakeCarriedHeight(own, texel) * shipWakeRidge(side, carried) *
+                  wakeEnvelope(aft, keel.z, carried, decay.z);
+        crest = max(crest, bowFoam.w * shipWakeRidge(t - shape.z, widths.w) *
+                               shipWakeRidge(side, max(width * sternFoam.y, minimumWidth)) *
                                wakeEnvelope(aft, keel.z, width, decay.z + sternFoam.z) *
                                smoothstep(0.0, foam.w, keel.x * foam.x));
     }

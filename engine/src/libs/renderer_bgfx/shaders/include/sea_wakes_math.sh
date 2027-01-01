@@ -1,5 +1,5 @@
-// The arithmetic of the hulls' wakes on the Sea2 pixel shader (sea_wakes.sh, ports/fs_port_sea2.sc) that needs no
-// texture. Scalar arithmetic only: shared with the CPU check (fx/tests/sea_wakes_math_check.cpp).
+// The arithmetic of the hulls' wakes on the Sea2 pixel shader (sea_wakes.sh, ports/fs_port_sea2.sc) and in the FFT ship
+// wake's pass (fs_ship_wake.sc) that needs no texture. Scalar arithmetic only: shared with the CPU check (fx/tests/sea_wakes_math_check.cpp).
 #ifndef SEA_WAKES_MATH_SH
 #define SEA_WAKES_MATH_SH
 
@@ -44,6 +44,29 @@ float seaWakeAerated(float foam)
 float seaFoamLight(float sky, float sky_grey, float sun)
 {
     return kSeaFoamAlbedo * min(mix(sky_grey, sky, 0.15) + sun, 1.0);
+}
+
+// A game's FFT ship wake (fs_ship_wake.sc). Across a ridge: (1 - q^2)^3 inside its half width, 0 beyond.
+float shipWakeRidge(float away, float half_width)
+{
+    float q = away / half_width;
+    float crest = max(1.0 - q * q, 0.0);
+    return crest * crest * crest;
+}
+
+// The narrowest ridge the wake's target carries, in texels of half width: read between its texels, its crest keeps
+// 70 % of its height wherever it passes them, whatever its slant (at 1 texel 42 %; at half a texel nothing between
+// some of them: the ridge falls apart into a row of separate spikes).
+#define kShipWakeRidgeTexels 1.5
+// The half width a ridge is drawn with in a target of `texel` metres.
+float shipWakeCarried(float half_width, float texel)
+{
+    return max(half_width, kShipWakeRidgeTexels * texel);
+}
+// And its height's share: a ridge drawn wider is as much lower, so it raises as much water.
+float shipWakeCarriedHeight(float half_width, float texel)
+{
+    return half_width / shipWakeCarried(half_width, texel);
 }
 
 #endif
