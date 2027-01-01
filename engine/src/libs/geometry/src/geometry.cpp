@@ -382,14 +382,14 @@ std::string GEOM_SERVICE_R::TextureFile(const char *fname) const
     return modelTextures.folder + fname;
 }
 
-int32_t GEOM_SERVICE_R::LoadTexture(const char *file, const char *requester)
+int32_t GEOM_SERVICE_R::LoadTexture(const char *file, const char *requester, bool map)
 {
     if (const auto model = composed_.find(requester); model != composed_.end())
         if (const auto density = model->second.uv_density.find(storm::geometry::TextureBaseName(file));
             density != model->second.uv_density.end() && density->second > 0.0f)
             return RenderService->TextureCreateFar(file, storm::foliage::kPixelsPerMetre / model->second.nearest /
-                                                             density->second);
-    return RenderService->TextureCreate(file);
+                                                             density->second, map);
+    return RenderService->TextureCreate(file, map);
 }
 
 GEOS::ID GEOM_SERVICE_R::CreateTexture(const char *fname, const char *requester)
@@ -564,7 +564,7 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
 {
     if (!RenderService)
         return INVALID_TEXTURE_ID;
-    const int32_t texture = LoadTexture(name, requester);
+    const int32_t texture = LoadTexture(name, requester, map);
     if (texture < 0)
     {
         if (const char *namedBy = storm::render::KnownMissingGameTexture(name))
@@ -580,8 +580,6 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
             spdlog::error("materials: {} of {} cannot be loaded: drawn without it", name, requester);
         return INVALID_TEXTURE_ID;
     }
-    if (map)
-        storm::render::DeclareMaterialMap(RenderService->GetTextureFromID(texture));
     return texture;
 }
 

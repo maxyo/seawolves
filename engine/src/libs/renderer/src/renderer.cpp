@@ -1610,11 +1610,15 @@ bool Renderer::Init()
         throw std::runtime_error("Cannot initialize renderer: could not allocate vertex buffers");
     }
 
+    texturePreload_ = std::make_unique<storm::render::TexturePreload>(*this, storm::preload::Kind::Texture);
+    mapPreload_ = std::make_unique<storm::render::TexturePreload>(*this, storm::preload::Kind::MaterialMap);
     return true;
 }
 
 Renderer::~Renderer()
 {
+    texturePreload_.reset();
+    mapPreload_.reset();
     storm::loading::screen = nullptr;
     ReleaseProgressView(); // teardown/cancel must not defer behind an unfinished scene
     storm::render::ShutdownRelief();
@@ -2000,20 +2004,21 @@ bool Renderer::DrawFrameStats()
 
 static int totSize = 0;
 
-int32_t Renderer::TextureCreate(const char *fname)
+int32_t Renderer::TextureCreate(const char *fname, bool map)
 {
-    return CreateNamedTexture(fname, 0);
+    return CreateNamedTexture(fname, 0, map);
 }
 
-int32_t Renderer::TextureCreateFar(const char *fname, float pixels)
+int32_t Renderer::TextureCreateFar(const char *fname, float pixels, bool map)
 {
     constexpr float kLargest = 65536.0f; // no texture has more
     return CreateNamedTexture(fname, pixels > 0.0f && pixels < kLargest
                                          ? std::bit_ceil(static_cast<uint32_t>(std::ceil(pixels)))
-                                         : 0u);
+                                         : 0u,
+                              map);
 }
 
-int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels)
+int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels, bool map)
 {
     if (fname == nullptr)
     {
@@ -2024,6 +2029,7 @@ int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels)
     if (!bLoadTextureEnabled)
         return -1;
 
+    const auto kind = map ? storm::preload::Kind::MaterialMap : storm::preload::Kind::Texture;
     for (int32_t i = 3; i >= -1; i--)
     {
         const std::optional<std::string> variant = TextureVariantName(fname, i);
@@ -2042,7 +2048,11 @@ int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels)
         if (t >= 0)
         {
             Textures[t].ref++;
+            if (map)
+                storm::render::DeclareMaterialMap(Textures[t].d3dtex);
             storm::render::RequireSceneTexture(Textures[t].d3dtex);
+            if (!pixels)
+                storm::preload::Used(kind, _fname);
             return t;
         }
 
@@ -2060,8 +2070,17 @@ int32_t Renderer::CreateNamedTexture(const char *fname, uint32_t pixels)
         Textures[t].isCubeMap = false;
         Textures[t].loaded = false;
         Textures[t].ref++;
+        const auto started = std::chrono::steady_clock::now();
         if (TextureLoad(t)) {
+            if (map)
+                storm::render::DeclareMaterialMap(Textures[t].d3dtex);
             storm::render::RequireSceneTexture(Textures[t].d3dtex);
+            if (!pixels) // a far tree's picture is asked for by its size too
+            {
+                const std::chrono::duration<float, std::milli> took = std::chrono::steady_clock::now() - started;
+                storm::preload::Used(kind, _fname);
+                storm::preload::Read(kind, _fname, {Textures[t].dwSize, took.count()});
+            }
             return t;
         }
         Textures[t].ref--;

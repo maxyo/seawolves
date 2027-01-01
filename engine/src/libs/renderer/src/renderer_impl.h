@@ -4,6 +4,7 @@
 #include "clip_planes.hpp"
 #include "game_pictures.hpp"
 #include "progress_tips.hpp"
+#include "texture_preload.hpp"
 #ifdef __ANDROID__
 #include "android_render_resolution.hpp"
 #endif
@@ -184,8 +185,8 @@ class Renderer : public VRenderer
     bool SetCurrentMatrix(D3DMATRIX *mtx) override;
 
     // Renderer: Textures Section
-    int32_t TextureCreate(const char *fname) override;
-    int32_t TextureCreateFar(const char *fname, float pixels) override;
+    int32_t TextureCreate(const char *fname, bool map = false) override;
+    int32_t TextureCreateFar(const char *fname, float pixels, bool map = false) override;
     int32_t TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes, uint32_t skip_levels) override;
     std::vector<std::string> TextureFileCandidates(const char *fname) override;
     std::optional<std::string> TextureFilePath(const char *fname) override;
@@ -407,6 +408,7 @@ class Renderer : public VRenderer
     int32_t progressFramesCountX;
     int32_t progressFramesCountY;
     storm::render::ProgressTips progressTips;
+    std::unique_ptr<storm::render::TexturePreload> texturePreload_, mapPreload_;
 
     // new renderer settings
     bool vSyncEnabled;
@@ -656,5 +658,5 @@ private:
     // The slot of a loaded texture of that name (TextureVariantName), or -1.
     // `pixels`: STEXTURE's; a whole one serves any.
     int32_t FindLoadedTexture(const std::string &name, uint32_t hash, uint32_t pixels = 0) const;
-    int32_t CreateNamedTexture(const char *fname, uint32_t pixels);
+    int32_t CreateNamedTexture(const char *fname, uint32_t pixels, bool map);
 };

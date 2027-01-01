@@ -233,10 +233,11 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     virtual bool SetCurrentMatrix(D3DMATRIX *mtx) = 0;
 
     // Renderer: Textures Section
-    virtual int32_t TextureCreate(const char *fname) = 0;
+    // `map`: its texels are numbers (a normal map), not colours.
+    virtual int32_t TextureCreate(const char *fname, bool map = false) = 0;
     // The same for what is only seen from afar: a side of the texture never takes more than `pixels` of the screen, so
     // its top mip levels that hold twice as many texels or more are left out (one already loaded whole is taken).
-    virtual int32_t TextureCreateFar(const char *fname, float pixels) = 0;
+    virtual int32_t TextureCreateFar(const char *fname, float pixels, bool map = false) = 0;
     // The texture path of `level` (0..3): a folder TextureCreate looks in below a name's own one, the highest level
     // first, before it takes the name as it is; "" is none.
     virtual void SetTexturePath(int32_t level, const std::string &folder) = 0;

@@ -244,7 +244,8 @@ bool WdmMapSea::Load(const storm::worldmap::MapSeaModel &model)
     for (size_t i = 0; i < files.size(); ++i)
     {
         const std::optional<std::string> name = storm::scene_data::MaterialTextureName(*files[i]);
-        textures_[i] = name ? rs->TextureCreate(name->c_str()) : -1;
+        // The mask and the normal maps are numbers: their mips are averaged as such.
+        textures_[i] = name ? rs->TextureCreate(name->c_str(), true) : -1;
         if (textures_[i] < 0)
         {
             spdlog::error("World map: the sea's map '{}' of {}.json cannot be loaded: the sea is not drawn", *files[i],
@@ -252,8 +253,6 @@ bool WdmMapSea::Load(const storm::worldmap::MapSeaModel &model)
             complete = false;
             continue;
         }
-        // The mask and the normal maps are numbers: their mips are averaged as such.
-        storm::render::DeclareMaterialMap(rs->GetTextureFromID(textures_[i]));
     }
     return complete;
 }

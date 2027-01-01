@@ -96,7 +96,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     };
     GEOM_FILE Compose(const std::string &file, ComposedParts &composed);
     // The texture `file` for the model `requester`: whole, or as sharp as a composed model shows it.
-    int32_t LoadTexture(const char *file, const char *requester);
+    int32_t LoadTexture(const char *file, const char *requester, bool map = false);
     std::map<std::string, ComposedParts> composed_;
     // The materials of the composed model opened last, until it asks for them.
     std::pair<std::string, storm::scene_data::ModelSidecar> composed_materials_;

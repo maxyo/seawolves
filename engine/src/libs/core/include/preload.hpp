@@ -14,11 +14,13 @@ enum class Kind : uint8_t
 {
     Sound,
     Effect,
+    Texture,
+    MaterialMap, // a texture of numbers: what it is must be known before it is uploaded
 };
-inline constexpr std::string_view kKindNames[] = {"sound", "effect"};
+inline constexpr std::string_view kKindNames[] = {"sound", "effect", "texture", "material map"};
 // What a millisecond of reading in the middle of play is worth: a sound's only delays that sound, the others' hold the
 // frame.
-inline constexpr double kKindWeights[] = {0.25, 1};
+inline constexpr double kKindWeights[] = {0.25, 1, 1, 1};
 
 struct Cost
 {

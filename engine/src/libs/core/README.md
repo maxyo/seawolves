@@ -146,8 +146,9 @@ The game profile's `state_model` says what the script state holds besides variab
 What the game would first read or build in the middle of play, a cannon's sound or the smoke of its shot, is prepared
 while a place loads (`preload.hpp`). There is one list for every kind of resource; a kind is a `Provider` its library
 registers: sounds (`sound_service`, on the mixer's worker, behind everything that is to be heard now), Effekseer effects
-(`effects`) on the game thread, a few milliseconds of each frame of the loading
-screen, which stays until they are done. A new kind is a provider, a value of `Kind`, and `Used` / `Read` where the game takes the resource.
+(`effects`), textures and material maps (`renderer`); all but the sounds on the game thread, a few milliseconds of each
+frame of the loading screen, which stays until they are done. A new kind is a provider, a value of `Kind`, and `Used` /
+`Read` where the game takes the resource.
 
 - **A place is a path**: `mainmenu`, `worldmap`, `sea`, `land/<the location's type>/<its id>`. What a place used counts
   for it, for each part of its path, and for every place at once: so a tavern never visited gets what taverns use, and
