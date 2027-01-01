@@ -89,6 +89,9 @@ include("${STORM_ROOT}/cmake/zstd.cmake")
 storm_host_check(android_auto_preset INCLUDES ${src}/libs/renderer/src ${fmt_headers} DEFINES FMT_HEADER_ONLY
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(control_bindings INCLUDES ${src}/libs/pcs_controls/src OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(key_buffer SOURCES check.cpp ${src}/libs/pcs_controls/src/key_buffer.cpp
+    INCLUDES ${src}/libs/pcs_controls/include ${src}/libs/core/include ${src}/libs/shared_headers/include ${util_include}
+    OPTIONS ${asan_strict} CATCH2)
 storm_host_check(bi_image_source INCLUDES ${src}/libs/battle_interface/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(passing_lines INCLUDES ${src}/libs/battle_interface/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(game_task INCLUDES ${src}/libs/battle_interface/src ${src}/libs/ui/include

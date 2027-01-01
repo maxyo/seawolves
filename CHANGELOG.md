@@ -24,6 +24,7 @@
   лицензия стоят под таблицей, у угрозы — флаги тех, кто за вами охотится.
 - Caribbean Legend: в списке сохранений у некоторых записей вместо имени, места и даты был служебный текст. Сами
   сохранения были целы.
+- На компьютере: игра больше не вылетает, если ввести сразу несколько символов, например иероглифы или составное эмодзи.
 
 **English**
 
@@ -48,6 +49,8 @@
   threat and the trade licence stand under the table, the threat with the flags of those who hunt you.
 - Caribbean Legend: some entries of the saves list showed internal text instead of the name, the place and the date. The
   saves themselves were whole.
+- Desktop: the game no longer crashes when several characters are typed at once, such as an input method's word or a
+  compound emoji.
 
 ## 1.0.0-beta.2 — 2026-12-31
 

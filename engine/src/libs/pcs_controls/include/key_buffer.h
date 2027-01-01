@@ -2,6 +2,7 @@
 
 #include "controls.h"
 
+#include <string_view>
 #include <vector>
 
 struct ControlKeyBuffer
@@ -11,7 +12,10 @@ struct ControlKeyBuffer
     ~ControlKeyBuffer();
 
     void Reset();
-    void AddKey(char *u8_str, int u8_size, bool bSystem);
+    // One character (UTF-8, at most four bytes): of a key (`bSystem`) or of text.
+    void AddKey(std::string_view character, bool bSystem);
+    // Typed text, each character a key of its own: an input method confirms a whole word at once.
+    void AddText(std::string_view text);
     int32_t GetBufferLength()
     {
         return pcBuffer_.size();

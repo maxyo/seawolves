@@ -808,12 +808,11 @@ void PCS_CONTROLS::HandleEvent(const InputEvent &evt)
     {
         char text[5];
         int size = utf8::CodepointToUtf8(text, (uint32_t)std::get<KeyboardKey>(evt.data));
-        m_KeyBuffer.AddKey(text, size, true);
+        m_KeyBuffer.AddKey({text, static_cast<size_t>(size)}, true);
     }
     else if (evt.type == InputEvent::KeyboardText)
     {
-        const auto &text = std::get<std::string>(evt.data);
-        m_KeyBuffer.AddKey((char *)text.c_str(), text.length(), false);
+        m_KeyBuffer.AddText(std::get<std::string>(evt.data));
     }
     else if (evt.type == InputEvent::MouseMove && updateCursor_)
     {
