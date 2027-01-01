@@ -521,7 +521,7 @@ class Character : public Entity
     ActionMove *DirectionalClip(storm::location::Gait &gait);
     bool StepStride();
     void PlayDirectionalClip();
-    bool OnStairs() const;
+    bool WalksStairs() const; // plays a stairs clip
     // The direction of a block held while walking (none: standing), and the clip of such a block.
     storm::location::MoveDir BlockDir() const;
     bool PlayBlockWalk(storm::location::MoveDir dir, bool axe, bool keepPhase);
@@ -612,6 +612,7 @@ class Character : public Entity
     float isTurn;         // Turning around
     bool isNFHit;         // Out of combat mode
     float movecs;         // Cosine of the angle of inclination of the plane
+    glm::vec3 floorNormal = glm::vec3(0.0f, 1.0f, 0.0f);
     const char *deadName; // Death action name
     int32_t jumpSound;    // The sound of clothing when jumping
     int32_t recoilSound;  // The sound of recoil

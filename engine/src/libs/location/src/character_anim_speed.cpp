@@ -49,7 +49,7 @@ float Character::PriorityAnimSpeed() const
 // with the musket, as in Caribbean Legend.
 float Character::MoveAnimSpeed() const
 {
-    if (OnStairs())
+    if (WalksStairs())
         return AnimSpeed("walk");
     const Gait gait = DirectionalGait(stride.dir);
     const bool musket = IsFight() && fightMode == FightMode::musket;

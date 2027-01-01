@@ -81,27 +81,15 @@ std::string stopAttribute(Gait gait, MoveDir dir, size_t step)
     return "stop_" + moveAttribute(false, gait, dir) + std::string(steps[step]);
 }
 
-size_t stairsIndex(MoveDir dir)
+std::string stairsAttribute(bool fight, MoveDir dir, bool up)
 {
-    switch (dir)
-    {
-    case MoveDir::back:
-    case MoveDir::backRight:
-    case MoveDir::backLeft:
-        return 1;
-    case MoveDir::right:
-        return 2;
-    case MoveDir::left:
-        return 3;
-    default:
-        return 0;
-    }
+    return (fight ? "fight_" : "") + std::string(dirName(dir)) + "_walk_stairs_" + (up ? "up" : "down");
 }
 
-std::string stairsAttribute(bool fight, size_t stairsDir, bool up)
+bool stepsUp(MoveDir dir, float ay, float normalX, float normalZ)
 {
-    return (fight ? "fight_" : "") + std::string(dirName(static_cast<MoveDir>(stairsDir + 1))) + "_walk_stairs_" +
-           (up ? "up" : "down");
+    const auto travel = worldTravel(dir, ay);
+    return normalX * travel.x + normalZ * travel.z <= 0.0f;
 }
 
 std::string blockAttribute(bool axe, MoveDir dir)

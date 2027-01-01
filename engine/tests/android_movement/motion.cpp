@@ -727,3 +727,26 @@ TEST_CASE("the touch stick sprints and dodges with the held sprint as the keys d
     CHECK(hero.directionalDodges[0] == Dodge::back);
     controls.sprint = 0;
 }
+
+TEST_CASE("under directional locomotion the stick walks, then runs, in a game without a run key")
+{
+    fake.Controls = &controls;
+    const MovementPermission noRunKey{true, true, true, true, false};
+    Player hero;
+    const auto pushed = [&](int forward) {
+        PlayerMotion::directionalStick(hero, movementAxes(0, forward, noRunKey), hero.dltTime);
+        REQUIRE(hero.intent);
+        CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+        return hero.intent->run;
+    };
+    CHECK_FALSE(pushed(300));
+    CHECK_FALSE(pushed(700));
+    CHECK(pushed(850));
+    CHECK(pushed(1000));
+    CHECK(pushed(700)); // a resting thumb does not flicker between the gaits
+    CHECK_FALSE(pushed(600));
+    pushed(1000);
+    hero.release(std::nullopt);
+    CHECK_FALSE(pushed(700)); // a new push starts from the walk
+    fake.Controls = nullptr;
+}

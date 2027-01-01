@@ -50,8 +50,9 @@ void Character::ReadDirectionalActions(ATTRIBUTES *actions)
     for (size_t d = 0; d < kStairsDirs; d++)
         for (size_t u = 0; u < 2; u++)
         {
-            read(t.stairs[0][d][u], stairsAttribute(false, d, u == 0));
-            readFight(t.stairs[1][d][u], stairsAttribute(true, d, u == 0));
+            const auto dir = static_cast<MoveDir>(d + 1);
+            read(t.stairs[0][d][u], stairsAttribute(false, dir, u == 0));
+            readFight(t.stairs[1][d][u], stairsAttribute(true, dir, u == 0));
         }
     // The axe's block has no musket clips
     for (size_t d = 0; d < kMoveDirs; d++)
@@ -172,8 +173,8 @@ Character::ActionMove *Character::DirectionalClip(Gait &gait)
     const size_t f = IsFight() ? 1 : 0, d = dirIndex(stride.dir);
     size_t g = static_cast<size_t>(DirectionalGait(stride.dir));
     gait = Gait::walk;
-    if (OnStairs())
-        return &t.stairs[f][stairsIndex(stride.dir)][isUp ? 0 : 1];
+    if (WalksStairs())
+        return &t.stairs[f][d][stepsUp(stride.dir, ay, floorNormal.x, floorNormal.z) ? 0 : 1];
     // The scripts name a forward-diagonal sprint that the animation sets do not have: that diagonal runs.
     if (g == static_cast<size_t>(Gait::sprint) && !t.move[f][g][d].inAnimation)
         g = static_cast<size_t>(Gait::run);
@@ -250,9 +251,9 @@ void Character::PlayDirectionalClip()
     }
 }
 
-bool Character::OnStairs() const
+bool Character::WalksStairs() const
 {
-    return movecs <= CHARACTER_COS_STAIR && stride.phase != StridePhase::stopping;
+    return movecs <= CHARACTER_COS_STAIR && stride.phase != StridePhase::stopping && hasStairsClip(IsRun(), stride.dir);
 }
 
 float Character::DirectionalPace() const

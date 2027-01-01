@@ -67,9 +67,8 @@ constexpr MoveDir directionFromKeys(bool forward, bool back, bool right, bool le
     return MoveDir::none;
 }
 
-// A stick (x right, y forward, each -1..1): an axis past the dead zone is a held key; past the run line, a run.
+// A stick's direction (x right, y forward, each -1..1): an axis past the dead zone is a held key.
 inline constexpr float kStickDeadZone = 0.2f;
-inline constexpr float kStickRun = 0.6f;
 struct DirectionKeys
 {
     bool forward = false, back = false, right = false, left = false;
@@ -77,13 +76,6 @@ struct DirectionKeys
 constexpr DirectionKeys keysFromStick(float x, float y)
 {
     return {y > kStickDeadZone, y<-kStickDeadZone, x> kStickDeadZone, x < -kStickDeadZone};
-}
-constexpr MoveIntent intentFromStick(float x, float y)
-{
-    const auto magnitude = [](float v) { return v < 0.0f ? -v : v; };
-    const DirectionKeys keys = keysFromStick(x, y);
-    return {directionFromKeys(keys.forward, keys.back, keys.right, keys.left),
-            magnitude(x) > kStickRun || magnitude(y) > kStickRun};
 }
 
 // The gait of a step: a sprint goes forward or forward-diagonally only (the games' scripts give no other sprint), a
@@ -207,10 +199,16 @@ constexpr size_t stopStepAfter(Foot last)
 }
 std::string stopAttribute(Gait gait, MoveDir dir, size_t step);
 
-// Stairs clips exist for the four straight directions; a diagonal climbs with the straight one of its half.
+// Stairs clips exist for the walk in the four straight directions: a run and a diagonal go over stairs with the clips
+// they have on the flat.
 inline constexpr size_t kStairsDirs = 4;
-size_t stairsIndex(MoveDir dir);
-std::string stairsAttribute(bool fight, size_t stairsDir, bool up);
+constexpr bool hasStairsClip(bool run, MoveDir dir)
+{
+    return !run && dir != MoveDir::none && dirIndex(dir) < kStairsDirs;
+}
+std::string stairsAttribute(bool fight, MoveDir dir, bool up);
+// Whether a step in `dir` by a mover heading `ay` goes up a floor whose normal leans to (normalX, normalZ).
+bool stepsUp(MoveDir dir, float ay, float normalX, float normalZ);
 
 // The block held while walking: attribute "block_back_left" (an axe: "block_axe_back_left").
 std::string blockAttribute(bool axe, MoveDir dir);

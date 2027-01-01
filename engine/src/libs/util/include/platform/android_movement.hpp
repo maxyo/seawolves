@@ -108,15 +108,20 @@ struct MovementPace
     bool run;
     float speed;
 };
-// Two native gait speeds. Enter run at 80% travel and return to walk below
-// 65%; permission changes always take effect immediately. Direction stays analog.
+// The stick's gait: a run from 80% of its travel, a walk again below 65%; permission changes always take effect
+// immediately.
+inline bool movementRuns(float magnitude, bool canRun, bool wasRunning)
+{
+    return canRun && magnitude >= (wasRunning ? .65f : .80f);
+}
+// Two native gait speeds; the direction stays analog.
 inline MovementPace movementPace(float magnitude, float walkSpeed, float runSpeed, bool canRun, bool wasRunning = false)
 {
     if (magnitude <= 0.0f)
         return {false, 0.0f};
     walkSpeed = std::fabs(walkSpeed);
     runSpeed = std::max(walkSpeed, std::fabs(runSpeed));
-    const bool run = canRun && magnitude >= (wasRunning ? .65f : .80f);
+    const bool run = movementRuns(magnitude, canRun, wasRunning);
     return {run, run ? runSpeed : walkSpeed};
 }
 struct MovementDirection

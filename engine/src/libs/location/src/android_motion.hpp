@@ -236,11 +236,13 @@ struct PlayerMotion
     // the hero turns to while he walks.
     template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
-        if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
+        const DirectionKeys keys = keysFromStick(axes.x, axes.y);
+        if (sprintOrDodge(self, keys, dltTime))
             return;
-        auto intent = intentFromStick(axes.x, axes.y);
-        intent.run = intent.run && axes.runAllowed;
-        intent.sprint = self.sprintKey.held;
+        // Directional locomotion has no run key to ask for: how far the stick is pushed is the gait.
+        self.androidRunTier = storm::android::movementRuns(axes.magnitude, true, self.androidRunTier);
+        const MoveIntent intent{directionFromKeys(keys.forward, keys.back, keys.right, keys.left), self.androidRunTier,
+                                self.sprintKey.held};
         self.androidMotionStop = intent.dir == MoveDir::none;
         if (intent.dir != MoveDir::none && self.androidCameraRelative && self.locCam && self.locCam->IsMovementCamera())
         {

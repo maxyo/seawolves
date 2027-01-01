@@ -2593,13 +2593,12 @@ void Character::Update(float dltTime)
     m->mtx = storm::math::eulerMatrix(glm::vec3(0.0f, ay + strafeAngle * 3.1415f * 0.25f * 0.8f, 0.0f), chrPos);
     // Walking up the stairs
     float sn = 0.0f;
-    glm::vec3 nodeNorm;
-    ptc.GetNodeNormal(currentNode, nodeNorm);
+    ptc.GetNodeNormal(currentNode, floorNormal);
     float k = 10.0f * dltTime;
     if (k > 1.0f)
         k = 1.0f;
-    movecs += (nodeNorm.y - movecs) * k;
-    isUp = nodeNorm.x * storm::math::vz(m->mtx).x + nodeNorm.z * storm::math::vz(m->mtx).z <= 0;
+    movecs += (floorNormal.y - movecs) * k;
+    isUp = floorNormal.x * storm::math::vz(m->mtx).x + floorNormal.z * storm::math::vz(m->mtx).z <= 0;
     /*
     if(storm::iEquals(characterID, "Blaze"))
     {

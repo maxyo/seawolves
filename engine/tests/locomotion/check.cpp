@@ -32,13 +32,31 @@ TEST_CASE("locomotion.keys")
 
 TEST_CASE("locomotion.stick")
 {
-    REQUIRE(intentFromStick(0.1f, 0.15f).dir == MoveDir::none); // inside the dead zone
-    REQUIRE(intentFromStick(0.0f, 0.5f).dir == MoveDir::forward);
-    REQUIRE_FALSE(intentFromStick(0.0f, 0.5f).run);
-    REQUIRE(intentFromStick(0.0f, -0.7f).run);
-    REQUIRE(intentFromStick(0.0f, -0.7f).dir == MoveDir::back);
-    REQUIRE(intentFromStick(0.5f, 0.5f).dir == MoveDir::forwardRight);
-    REQUIRE(intentFromStick(-0.9f, 0.1f).dir == MoveDir::left);
+    const auto pushed = [](float x, float y) {
+        const DirectionKeys keys = keysFromStick(x, y);
+        return directionFromKeys(keys.forward, keys.back, keys.right, keys.left);
+    };
+    REQUIRE(pushed(0.1f, 0.15f) == MoveDir::none); // inside the dead zone
+    REQUIRE(pushed(0.0f, 0.5f) == MoveDir::forward);
+    REQUIRE(pushed(0.0f, -0.7f) == MoveDir::back);
+    REQUIRE(pushed(0.5f, 0.5f) == MoveDir::forwardRight);
+    REQUIRE(pushed(-0.9f, 0.1f) == MoveDir::left);
+}
+
+TEST_CASE("locomotion.stairs")
+{
+    // Only the walk along or straight across the stairs has clips of its own; a run goes on up and down them.
+    REQUIRE(hasStairsClip(false, MoveDir::forward));
+    REQUIRE(hasStairsClip(false, MoveDir::left));
+    REQUIRE_FALSE(hasStairsClip(true, MoveDir::forward));
+    REQUIRE_FALSE(hasStairsClip(false, MoveDir::forwardLeft));
+    REQUIRE_FALSE(hasStairsClip(false, MoveDir::none));
+    // Stairs that rise towards +z (their normal leans to -z): up for a step that goes that way, whatever he faces.
+    REQUIRE(stepsUp(MoveDir::forward, 0.0f, 0.0f, -0.6f));
+    REQUIRE_FALSE(stepsUp(MoveDir::back, 0.0f, 0.0f, -0.6f));
+    REQUIRE(stepsUp(MoveDir::back, 3.14159f, 0.0f, -0.6f));
+    REQUIRE(stepsUp(MoveDir::left, 1.5708f, 0.0f, -0.6f)); // facing +x, his left is +z
+    REQUIRE_FALSE(stepsUp(MoveDir::right, 1.5708f, 0.0f, -0.6f));
 }
 
 TEST_CASE("locomotion.local")
@@ -113,9 +131,8 @@ TEST_CASE("locomotion.names")
     REQUIRE(stopAttribute(Gait::run, MoveDir::left, 0) == "stop_left_run");
     REQUIRE(stopAttribute(Gait::run, MoveDir::left, stopStepAfter(Foot::right)) == "stop_left_run_lstep");
     REQUIRE(stopAttribute(Gait::run, MoveDir::left, stopStepAfter(Foot::left)) == "stop_left_run_rstep");
-    REQUIRE(stairsAttribute(true, stairsIndex(MoveDir::backRight), false) == "fight_back_walk_stairs_down");
-    REQUIRE(stairsAttribute(false, stairsIndex(MoveDir::forwardLeft), true) == "forward_walk_stairs_up");
-    REQUIRE(stairsAttribute(false, stairsIndex(MoveDir::left), true) == "left_walk_stairs_up");
+    REQUIRE(stairsAttribute(true, MoveDir::back, false) == "fight_back_walk_stairs_down");
+    REQUIRE(stairsAttribute(false, MoveDir::left, true) == "left_walk_stairs_up");
     REQUIRE(blockAttribute(false, MoveDir::backLeft) == "block_back_left");
     REQUIRE(blockAttribute(true, MoveDir::forward) == "block_axe_forward");
 }
