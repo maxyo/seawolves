@@ -12,6 +12,7 @@
 - Caribbean Legend 2.0.5: ночь на суше снова светлее, как с прежними сборками игры.
 - В магазине и окне обмена ползунок количества всегда начинается посередине: влево продажа, вправо покупка. Сторона,
   куда сейчас нельзя, приглушена, а кнопки не прыгают от товара к товару.
+- Caribbean Legend: вкладки способностей больше не тормозят, пока открыты.
 - Длинные списки со значками, например способности, прокручиваются плавнее. Картинки интерфейса чёткие при любом
   «Качестве текстур».
 - Caribbean Legend: на карте мира снова работает кнопка выхода к острову, в порт и в море; её место занимала другая команда.
@@ -31,6 +32,7 @@
 - Caribbean Legend 2.0.5: the night on land is brighter again, as with the game's earlier builds.
 - In the store and the transfer window the amount slider always starts in the middle: sell to the left, buy to the right.
   A way that cannot be taken is dimmed, and the buttons no longer jump from one good to the next.
+- Caribbean Legend: the abilities' tabs no longer slow the game down while they are open.
 - Long lists of pictures, such as the abilities, scroll more smoothly. The interface's pictures are sharp at any Texture
   quality.
 - Caribbean Legend: the world map's button to an island, a port or the sea works again; another command had taken its place.
