@@ -24,6 +24,7 @@ class Debris
 
     struct Model
     {
+        entid_t id;
         MODEL *mdl;
         float prt;
         float maxSpeed;

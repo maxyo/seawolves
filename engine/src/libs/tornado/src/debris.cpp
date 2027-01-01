@@ -25,7 +25,7 @@ Debris::Debris(Pillar &_pillar) : pillar(_pillar)
 Debris::~Debris()
 {
     for (int32_t i = 0; i < numModels; i++)
-        core.EraseEntity(mdl[i].mdl->GetId());
+        core.EraseEntity(mdl[i].id); // the entity may be gone already: everything goes at the game's end
 }
 
 void Debris::Init()
@@ -179,6 +179,7 @@ void Debris::AddModel(const char *modelName, float prt, float spd)
     if (node)
         node->SetTechnique("TornadoDebris");
     // save
+    mdl[numModels].id = id;
     mdl[numModels].mdl = m;
     mdl[numModels].prt = prt;
     mdl[numModels++].maxSpeed = spd;
