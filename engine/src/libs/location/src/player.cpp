@@ -929,6 +929,11 @@ float Player::GetRotateH()
     return dx;
 }
 
+void Player::SprintStarted()
+{
+    storm::android::haptic(storm::android::Haptic::Sprint);
+}
+
 void Player::HitChild(bool isInBlock)
 {
     NPCharacter::HitChild(isInBlock);

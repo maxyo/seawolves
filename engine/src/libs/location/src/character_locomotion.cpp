@@ -155,6 +155,12 @@ bool Character::IsSprint() const
            (directional && stride.phase != StridePhase::still && DirectionalGait(stride.dir) == Gait::sprint);
 }
 
+// A sprint the legs show: a direction without a sprint clip runs (DirectionalClip).
+bool Character::PlaysSprint() const
+{
+    return SwimSprinting() || (IsSprint() && curStrideClip.gait == Gait::sprint);
+}
+
 // In the water a sprint swims with the scripts' swim_sprint clip, as the game's animation expects
 bool Character::SwimSprinting() const
 {

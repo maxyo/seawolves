@@ -135,6 +135,22 @@ struct SprintKey
     }
 };
 
+// The moment a sprint starts under a held key, once for each hold: not while the game refuses it, nor again when it
+// stops and starts under the same hold.
+struct SprintStart
+{
+    bool told = false;
+    bool update(bool keyDown, bool sprinting)
+    {
+        if (!keyDown)
+            told = false;
+        if (!keyDown || !sprinting || told)
+            return false;
+        told = true;
+        return true;
+    }
+};
+
 // A travel vector in the mover's own frame (right, forward): the nearest of the eight directions (none for zero).
 MoveDir directionFromLocal(float right, float forward);
 

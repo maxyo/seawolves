@@ -189,6 +189,17 @@ struct Player : Motion
     }
     // Directional locomotion's side: the intent it starts, the dodges it makes.
     storm::location::SprintKey sprintKey;
+    storm::location::SprintStart sprintStart;
+    bool playsSprint = false;
+    int sprintStarts = 0;
+    bool PlaysSprint() const
+    {
+        return playsSprint;
+    }
+    void SprintStarted()
+    {
+        ++sprintStarts;
+    }
     std::optional<storm::location::MoveIntent> intent;
     std::vector<storm::location::Dodge> directionalDodges;
     float inputLagShift() const
@@ -748,5 +759,32 @@ TEST_CASE("under directional locomotion the stick walks, then runs, in a game wi
     pushed(1000);
     hero.release(std::nullopt);
     CHECK_FALSE(pushed(700)); // a new push starts from the walk
+    // A thumb a little aside goes straight on, the only way a sprint has; halfway aside it is the diagonal.
+    PlayerMotion::directionalStick(hero, movementAxes(350, 930, noRunKey), hero.dltTime);
+    CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+    PlayerMotion::directionalStick(hero, movementAxes(600, 800, noRunKey), hero.dltTime);
+    CHECK(hero.intent->dir == storm::location::MoveDir::forwardRight);
+    fake.Controls = nullptr;
+}
+
+TEST_CASE("the sprint's start is told once for each push past the ring, and only when he sprints")
+{
+    fake.Controls = &controls;
+    Player hero;
+    const auto frames = [&](int sprintControl, bool sprinting) {
+        controls.sprint = sprintControl;
+        hero.playsSprint = sprinting;
+        for (int i = 0; i < 3; ++i)
+            PlayerMotion::directionalStick(hero, {0, 1, 1, false}, hero.dltTime);
+        return hero.sprintStarts;
+    };
+    CHECK(frames(0, false) == 0);
+    CHECK(frames(1, false) == 0); // the game refuses it: no energy, an overload
+    CHECK(frames(1, true) == 1);
+    CHECK(frames(1, false) == 1); // out of energy under the same push, and on again
+    CHECK(frames(1, true) == 1);
+    CHECK(frames(0, true) == 1); // back in the ring while the sprint runs out
+    CHECK(frames(1, true) == 2); // the next push
+    controls.sprint = 0;
     fake.Controls = nullptr;
 }

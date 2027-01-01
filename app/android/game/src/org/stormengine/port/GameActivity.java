@@ -723,10 +723,14 @@ public final class GameActivity extends SDLActivity {
         if (DebugBuild.on(this)) ui.toast(message, "danger");
     }
 
-    /** «Вибрация»: the fight moments of the engine's android::Haptic, which passes them to onHaptic. */
-    static final int HAPTIC_HIT = 0, HAPTIC_BLOCK = 1, HAPTIC_BROADSIDE = 2, HAPTIC_BOARDING = 3;
+    /** «Вибрация»: the moments of the engine's android::Haptic, which passes them to onHaptic. */
+    static final int HAPTIC_HIT = 0,
+            HAPTIC_BLOCK = 1,
+            HAPTIC_BROADSIDE = 2,
+            HAPTIC_BOARDING = 3,
+            HAPTIC_SPRINT = 4;
 
-    /** A fight moment (HAPTIC_*; the engine already checked the setting), played as the view's haptic feedback,
+    /** A moment (HAPTIC_*; the engine already checked the setting), played as the view's haptic feedback,
      *  which follows the system's touch-feedback setting; API 30's CONFIRM and REJECT where they exist. Engine thread. */
     public void onHaptic(int kind) {
         final boolean modern = Build.VERSION.SDK_INT >= 30;
@@ -749,6 +753,9 @@ public final class GameActivity extends SDLActivity {
                         modern
                                 ? HapticFeedbackConstants.CONFIRM
                                 : HapticFeedbackConstants.LONG_PRESS;
+                break;
+            case HAPTIC_SPRINT:
+                effect = HapticFeedbackConstants.VIRTUAL_KEY; // one crisp click, as a pressed key
                 break;
             default:
                 Log.e("StormHaptics", "unknown haptic moment " + kind);

@@ -96,4 +96,6 @@ class Player : public NPCharacter
     bool aimView = false; // the camera looks along the aim
     bool walkToggled = false; // ChrSwitchWalk flips "alwaysrun"
     storm::location::SprintKey sprintKey;
+    storm::location::SprintStart sprintStart;
+    void SprintStarted();
 };

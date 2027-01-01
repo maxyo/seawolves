@@ -18,4 +18,8 @@ TEST_CASE("haptics")
     CHECK((throttle.Allow(Haptic::Broadside, 5000) && !throttle.Allow(Haptic::Broadside, 5500) &&
            throttle.Allow(Haptic::Broadside, 5600))); // a broadside every 600 ms at most
     CHECK(!throttle.Allow(Haptic::Count, 9000));      // no effect for an unknown kind
+    CHECK((HapticDue(throttle, Haptic::Sprint, 9000) && HapticDue(throttle, Haptic::Sprint, 9001))); // every sprint
+    hapticsOn = false;                                                                               // «Вибрация» off
+    CHECK_FALSE(HapticDue(throttle, Haptic::Sprint, 9100));
+    hapticsOn = true;
 }

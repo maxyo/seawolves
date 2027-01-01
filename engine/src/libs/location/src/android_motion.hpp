@@ -224,6 +224,8 @@ struct PlayerMotion
         CONTROL_STATE cs;
         const bool sprintKey = core.Controls->GetControlState("ChrSprint", cs) && cs.lValue != 0;
         self.sprintKey.update(sprintKey, self.IsFight(), self.inputLagShift(), dltTime);
+        if (self.sprintStart.update(sprintKey, self.PlaysSprint()))
+            self.SprintStarted();
         const auto dodge = dodgeFor(self.IsFight(), sprintKey, keys);
         if (dodge == Dodge::none)
             return false;
@@ -232,17 +234,15 @@ struct PlayerMotion
     }
 
 #ifdef STORM_TOUCH_UI
-    // The held touch stick under directional locomotion: the stick's direction as keys, relative to the camera, which
-    // the hero turns to while he walks.
+    // The held touch stick under directional locomotion: the nearest of the eight directions, relative to the camera,
+    // which the hero turns to while he walks.
     template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
-        const DirectionKeys keys = keysFromStick(axes.x, axes.y);
-        if (sprintOrDodge(self, keys, dltTime))
+        if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
             return;
         // Directional locomotion has no run key to ask for: how far the stick is pushed is the gait.
         self.androidRunTier = storm::android::movementRuns(axes.magnitude, true, self.androidRunTier);
-        const MoveIntent intent{directionFromKeys(keys.forward, keys.back, keys.right, keys.left), self.androidRunTier,
-                                self.sprintKey.held};
+        const MoveIntent intent{directionFromLocal(axes.x, axes.y), self.androidRunTier, self.sprintKey.held};
         self.androidMotionStop = intent.dir == MoveDir::none;
         if (intent.dir != MoveDir::none && self.androidCameraRelative && self.locCam && self.locCam->IsMovementCamera())
         {
