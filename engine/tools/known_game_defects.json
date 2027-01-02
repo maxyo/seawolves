@@ -39,6 +39,13 @@
     {
       "game": "legacy",
       "scene": "*",
+      "file": "RESOURCE/MODELS/Ships/SAILORSPOINTS/Sloop1.ini",
+      "error": "SAILORSPOINTS\\Sloop1.ini: link 3",
+      "reason": "The file says links = 36 and lists link 0 to link 33. The engine reports links 34 and 35, which join no two points, and leaves them out (sailors_way_points.cpp); the sloop's sailors walk the 34 it has. It shows in whatever scene at sea draws this ship."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
       "file": "RESOURCE/MODELS/Locations (sound locators) and PROGRAM/sound.c",
       "error": "Audio load/play failed 'RESOURCE/Sounds/fireplac'",
       "reason": "PROGRAM/sound.c SetStaticSounds plays, for each locator of a location's \"sound\" group, the alias named by the locator's name without its last two characters (strcut(name, 0, len-3)): \"fireplace01\" -> \"fireplace\". These models name their locators with one or three digits or a typo (fireplace1 -> \"fireplac\", fireplace001 -> \"fireplace0\", torch1 -> \"torc\", torchlight101 -> \"torchlight1\", fireplsce01, cavewind001, locator01), or with a name that has no alias in RESOURCE/INI/aliases/sound_alias.ini (nightinsects, poorman, governor). The engine finds no alias and no file of that name and reports it; the original game is silent there too."
