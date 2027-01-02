@@ -54,6 +54,9 @@ struct Model final : MODEL
     {
         return nullptr;
     }
+    void AppendObstacles(std::vector<glm::vec3> &) const override
+    {
+    }
     void ProcessStage(Stage, uint32_t) override
     {
     }
