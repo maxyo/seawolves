@@ -18,7 +18,8 @@ Run by the release workflow's publish job on the tag's checkout. It publishes no
   version, this commit, a clean tree and that platform. A platform comes once.
 
 It stages the assets in --out (seawolves-<version>-arm64.apk, the desktop archives, SHA256SUMS for all of them,
-RELEASE-NOTES.md from the CHANGELOG section with the checksums, the signing certificate and the exact sources) and,
+RELEASE-NOTES.md from the supported game versions the READMEs name and the CHANGELOG section, with the checksums, the
+signing certificate and the exact sources) and,
 unless --dry-run, creates the release of the existing tag, marked latest (an alpha, a beta and an rc too), downloads every
 asset back and compares it. An existing release is never replaced.
 """
@@ -43,6 +44,8 @@ APK = 'seawolves-arm64-release.apk'
 # windows_package.py).
 DESKTOP = {'linux-x86_64': '.tar.gz', 'linux-arm64': '.tar.gz', 'windows-x86_64': '.zip'}
 REPOSITORY = 'maxyo/seawolves'
+# The paragraph of each README that names the supported game versions; the notes of a release open with both.
+GAME_VERSIONS = {'README.ru.md': '**Поддерживаемые версии игр:**', 'README.md': '**Supported game versions:**'}
 
 
 class PublishError(Exception):
@@ -116,8 +119,17 @@ def check_desktop(directory, commit, version):
     return platform, archive, digest
 
 
-def release_notes(section, version, apk_name, digest, certificate, commit, repository, desktop):
-    return (f'{section}\n\n---\n\n'
+def game_versions(root=release_version.ROOT):
+    paragraphs = []
+    for name, heading in GAME_VERSIONS.items():
+        found = [text for text in (root / name).read_text().split('\n\n') if text.startswith(heading)]
+        require(len(found) == 1, f'{name} needs exactly one paragraph "{heading} …", found {len(found)}')
+        paragraphs.append(' '.join(found[0].split()))
+    return '\n\n'.join(paragraphs)
+
+
+def release_notes(games, section, version, apk_name, digest, certificate, commit, repository, desktop):
+    return (f'{games}\n\n{section}\n\n---\n\n'
             f'- APK: `{apk_name}`, versionName `{version.text}`, versionCode `{version.code}`\n'
             f'- SHA-256: `{digest}`\n'
             f'- Signing certificate SHA-256: `{certificate}`\n'
@@ -147,6 +159,7 @@ def main():
         require(release_version.git('rev-parse', 'HEAD') == a.commit, 'the checkout is not the commit being released')
         require(not a.out.exists() or not any(a.out.iterdir()), f'{a.out} is not empty')
         version, section = release_version.check(a.tag, rehearse=a.dry_run)
+        games = game_versions()
         apk, digest = check_artifact(a.artifact, a.commit, version)
         certificate = check_signature(a.apksigner, apk)
         desktop = [check_desktop(directory, a.commit, version) for directory in a.desktop]
@@ -162,7 +175,7 @@ def main():
         (a.out / 'SHA256SUMS').write_text(
             ''.join(f'{asset_digest}  {asset}\n' for asset, (_, asset_digest) in assets.items()))
         notes = a.out / 'RELEASE-NOTES.md'
-        notes.write_text(release_notes(section, version, name, digest, certificate, a.commit, a.repository,
+        notes.write_text(release_notes(games, section, version, name, digest, certificate, a.commit, a.repository,
                                        [(archive.name, archive_digest) for _, archive, archive_digest in desktop]))
         if a.dry_run:
             print(f'Dry run: release {a.tag} staged in {a.out} (versionCode {version.code}, APK SHA-256 {digest}, '

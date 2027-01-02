@@ -80,6 +80,8 @@ rejects(rv.changelog_section, section, '1.0.0-beta.1')
 print('PASS release versions: SemVer only (1.0.0b refused), versionCode scheme and order, bad versions, CHANGELOG sections')
 
 CHANGELOG = '# Changelog\n\n## 1.0.0-beta — {date}\n\nПервая бета. First beta.\n'
+GAME_VERSIONS = {'README.ru.md': '**Поддерживаемые версии игр:**', 'README.md': '**Supported game versions:**'}
+README = '# Seawolves\n\n{heading} Game\n`ver. 1`.\n\nMore.\n'
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, shutil, sys
 from pathlib import Path
@@ -131,6 +133,8 @@ def make_repo(path, version='1.0.0-beta', date='2026-11-20'):
     (path / 'engine').mkdir()
     (path / 'engine/CMakeLists.txt').write_text('project(engine)\n')
     (path / 'CHANGELOG.md').write_text(CHANGELOG.format(date=date))
+    for name, heading in GAME_VERSIONS.items():
+        (path / name).write_text(README.format(heading=heading))
     (path / '.gitignore').write_text('/build/\n__pycache__/\n')
     git(path.parent, 'init', '-q', path.name)
     for key, value in (('user.name', 'test'), ('user.email', 'test@example.invalid'), ('commit.gpgsign', 'false'),
@@ -277,7 +281,16 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     assert sorted(p.name for p in staged.iterdir()) == ['RELEASE-NOTES.md', 'SHA256SUMS', 'seawolves-1.0.0-beta-arm64.apk']
     assert (staged / 'SHA256SUMS').read_text() == f'{digest}  seawolves-1.0.0-beta-arm64.apk\n'
     notes = (staged / 'RELEASE-NOTES.md').read_text()
-    assert notes.startswith('Первая бета. First beta.') and digest in notes and MAIN in notes and git(repo, 'rev-parse', 'HEAD') in notes
+    assert notes.startswith('**Поддерживаемые версии игр:** Game `ver. 1`.\n\n**Supported game versions:** Game `ver. 1`.\n\n'
+                            'Первая бета. First beta.'), notes
+    assert digest in notes and MAIN in notes and git(repo, 'rev-parse', 'HEAD') in notes
+    readme = (repo / 'README.md').read_text()
+    (repo / 'README.md').write_text('# Seawolves\n')
+    git(repo, 'commit', '-q', '-am', 'no versions')
+    result, creates, _ = publish(dry_run=True)
+    assert result.returncode and 'Supported game versions' in result.stderr, 'staged notes without the game versions'
+    (repo / 'README.md').write_text(readme)
+    git(repo, 'commit', '-q', '-am', 'versions again')
     result, creates, _ = publish()
     assert result.returncode and 'untagged' in result.stderr and not creates, 'published from an untagged commit'
     git(repo, 'tag', '-a', '-m', 'beta', 'v1.0.0-beta')

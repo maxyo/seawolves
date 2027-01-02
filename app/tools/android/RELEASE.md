@@ -40,7 +40,9 @@ APK in place and a released APK never updates it: Android refuses an update sign
 
 1. **Prepare on `main`.** VERSION holds the version; its CHANGELOG section is written for players (Russian and
    English) and dated: `## 1.0.0-alpha.1 — 2026-11-20` (the draft says `— unreleased`, which a tag refuses). The
-   section, as written, is the text of the release notes. Merge it and wait for CI.
+   section, as written, is the text of the release notes; above it they repeat the supported game versions, the
+   paragraph near the top of README.md and README.ru.md: name there only versions this port was checked on. Merge it
+   and wait for CI.
 2. **Rehearse that commit** (optional, recommended; nothing is published):
    `gh workflow run release.yml --ref main -f rehearse_tag=v1.0.0-alpha.1`. The run makes exactly the release build
    with the tag's versionName and versionCode, signs it with the release key in the same signing job as a release,
@@ -79,8 +81,8 @@ APK in place and a released APK never updates it: Android refuses an update sign
    package (its checksum, and its build-info.json: the tag's version and commit, a clean tree, its platform), then
    creates the GitHub release of the tag: titled with the version alone (`1.0.0-alpha.1`), marked latest (an alpha,
    a beta and an rc too), with `seawolves-<version>-arm64.apk`, the desktop packages, `SHA256SUMS` and
-   notes made of the CHANGELOG section plus the checksums, the certificate digest and a link to the exact source
-   commit. It downloads every asset back and compares it. An existing release is never replaced.
+   notes made of the supported game versions, the CHANGELOG section, the checksums, the certificate digest and a
+   link to the exact source commit. It downloads every asset back and compares it. An existing release is never replaced.
 7. **After the release**, bump VERSION to the next planned version and open its section as `— unreleased`.
 
 Keep the run's `android-native-debug-symbols` (90 days) for crash
