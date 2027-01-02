@@ -15,6 +15,9 @@ need your own legally obtained copy.
 Caribbean Legend and the desktop builds are newer and less tested. Expect bugs and please
 [report them](#reporting-a-bug). What is new: the [changelog](CHANGELOG.md).
 
+**Supported game versions:** Caribbean Legend `ver. 2.0.5 (31.12.26)`; Sea Dogs: To Each His Own
+`ver. 1.7.3 (26.11.21) x64`.
+
 <p align="center"><b>Sea Dogs: To Each His Own</b></p>
 
 <p align="center">
@@ -57,16 +60,16 @@ licence ([NOTICE](NOTICE)).</sub>
 
 ## Quick start
 
-1. **Get the game**: Sea Dogs: To Each His Own, version `ver. 1.7.3 (26.11.21) x64`, or Caribbean Legend 2.0, installed on
-   a computer or as an archive or installer.
+1. **Get the game**: Sea Dogs: To Each His Own or Caribbean Legend of the [supported version](#seawolves), installed on a
+   computer or as an archive or installer.
 2. **Install the app**: download the APK from [Releases](https://github.com/maxyo/seawolves/releases), open it on
    the phone and allow the installation when Android asks.
 3. **Import the game**: start Seawolves and pick the game's folder, its ZIP, 7z or RAR archive,
    or `setup.exe` together with all its `setup-*.bin` files. A second game goes beside the first: **Add a game**.
 4. **Play.**
 
-Of Caribbean Legend only version 2.0 is supported; the latest build checked is 2.0.5. Other versions of To Each His Own
-start too, but without the script fixes.
+The game shows its version in the main menu. Caribbean Legend older than 2.0 is not supported, and a build newer than the
+one named above has not been checked yet. Other versions of To Each His Own start too, but without the script fixes.
 
 ### On a computer
 
