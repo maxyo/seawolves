@@ -758,7 +758,13 @@ EngineIni ReadEngineIni()
     settings.width = ini->GetInt(nullptr, "screen_x", 1024);
     settings.height = ini->GetInt(nullptr, "screen_y", 768);
     settings.preferred_display = ini->GetInt(nullptr, "display", 0);
+#ifdef __ANDROID__
+    // The games' own engine.ini has full_screen = 0. SDL turns a window on Android into an activity that keeps clear of
+    // the system bars and the cutout, with the theme's background around the picture.
+    settings.fullscreen = true;
+#else
     settings.fullscreen = ini->GetInt(nullptr, "full_screen", false);
+#endif
     settings.show_borders = ini->GetInt(nullptr, "window_borders", false);
     settings.run_in_background = ini->GetInt(nullptr, "run_in_background", false);
     if (settings.run_in_background) {

@@ -8,7 +8,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -61,14 +60,7 @@ abstract class UiScreenActivity extends Activity implements StormUiView.Listener
             finish();
             return;
         }
-        getWindow()
-                .getDecorView()
-                .setSystemUiVisibility(
-                        View.SYSTEM_UI_FLAG_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        FullScreen.enter(getWindow());
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(0x22, 0x20, 0x1c));
         ui = new StormUiView(this, null, gameRoot(), this);
@@ -114,6 +106,12 @@ abstract class UiScreenActivity extends Activity implements StormUiView.Listener
     protected void onResume() {
         super.onResume();
         ui.onResume();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) FullScreen.enter(getWindow());
     }
 
     @Override

@@ -4,10 +4,20 @@
 
 namespace storm
 {
+namespace
+{
+#ifdef __ANDROID__
+// The phone's display has one mode, its own: the window takes it, whatever size was asked for.
+constexpr uint32_t kFullscreen = SDL_WINDOW_FULLSCREEN_DESKTOP;
+#else
+constexpr uint32_t kFullscreen = SDL_WINDOW_FULLSCREEN;
+#endif
+} // namespace
+
 SDLWindow::SDLWindow(int width, int height, int preferred_display, bool fullscreen, bool bordered)
     : fullscreen_(fullscreen)
 {
-    uint32_t flags = (fullscreen ? SDL_WINDOW_FULLSCREEN : 0) | SDL_WINDOW_HIDDEN;
+    uint32_t flags = (fullscreen ? kFullscreen : 0) | SDL_WINDOW_HIDDEN;
     // bgfx creates its own EGL surface on the native window. Without this hint SDL forces
     // SDL_WINDOW_OPENGL on Android and connects its own surface first.
     SDL_SetHint(SDL_HINT_VIDEO_EXTERNAL_CONTEXT, "1");
@@ -92,7 +102,7 @@ std::string SDLWindow::Title() const
 void SDLWindow::SetFullscreen(bool fullscreen)
 {
     fullscreen_ = fullscreen;
-    SDL_SetWindowFullscreen(window_.get(), fullscreen_ ? SDL_WINDOW_FULLSCREEN : 0);
+    SDL_SetWindowFullscreen(window_.get(), fullscreen_ ? kFullscreen : 0);
 }
 
 void SDLWindow::Resize(int width, int height)

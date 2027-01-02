@@ -20,8 +20,6 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
-import android.view.WindowManager;
 import android.widget.RelativeLayout;
 
 import org.json.JSONException;
@@ -328,7 +326,7 @@ public final class GameActivity extends SDLActivity {
                     ui.setSafeArea(left, top, right, bottom);
                     return insets;
                 });
-        immersive();
+        FullScreen.enter(getWindow());
         // The scenario driver of a --test-loop debug build (a no-op otherwise).
         TestLoop.game(this, ui, mSurface == null ? null : (SurfaceView) (View) mSurface);
     }
@@ -367,33 +365,6 @@ public final class GameActivity extends SDLActivity {
         }
     }
 
-    private void immersive() {
-        // Draw under the cutout on every edge, full screen; the UI ignores it.
-        if (Build.VERSION.SDK_INT >= 28) {
-            WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.layoutInDisplayCutoutMode =
-                    Build.VERSION.SDK_INT >= 30
-                            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-                            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            getWindow().setAttributes(attributes);
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.hide(
-                        WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else
-            getWindow()
-                    .getDecorView()
-                    .setSystemUiVisibility(
-                            View.SYSTEM_UI_FLAG_FULLSCREEN
-                                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-    }
-
     @Override
     public void onWindowFocusChanged(boolean focus) {
         windowFocused = focus;
@@ -404,7 +375,7 @@ public final class GameActivity extends SDLActivity {
         // A permanent focus loss (another player took over) is never followed by a
         // gain callback; ask again when the player is back in the game window.
         if (focus && resumed && audioFocus != null) audioFocus.acquire();
-        if (focus) immersive();
+        if (focus) FullScreen.enter(getWindow());
     }
 
     @Override
