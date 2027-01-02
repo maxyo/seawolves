@@ -23,6 +23,7 @@
 - Ночью пена на волнах больше не светится белым: она не ярче лунного света.
 - Тени от свечей и фонарей мягкие: чем дальше от предмета, тем размытее край, а от нескольких свечей рядом он размыт ещё
   сильнее («Средняя» и «Высокая»).
+- Фонарь в руках героя больше не бросает тень героя на него самого, а остальные тени от него мягче.
 - «Средняя»: край тени от солнца больше не ступенчатый.
 - У дальних островов пропала светлая полоска между берегом и водой, отражение начинается у самого берега.
 - Caribbean Legend: вода в канаве Сен-Пьера и в ручьях Сан-Хуана и Исла-Моны тёмная и прозрачная, а не залита одним цветом.
@@ -51,6 +52,7 @@
 - The foam on the waves no longer glows white at night: it is as bright as the moonlight on it.
 - The shadows of candles and lanterns are soft: the farther from the object, the more blurred the edge, and more so where
   several candles stand together (Medium and High).
+- The lantern the hero carries no longer throws the hero's own shadow on the hero, and its other shadows are softer.
 - Medium: the edge of the sun's shadows no longer has steps.
 - The light strip between far islands and the water is gone: the reflection begins at the shore.
 - Caribbean Legend: the water in the ditch of Saint-Pierre and in the streams of San Juan and Isla Mona is dark and clear

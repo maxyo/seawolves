@@ -458,7 +458,8 @@ nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its 
   dynamic one holds what moves (characters and other lit draws within the lamp's reach, on screen or
   not), drawn only in frames that have such a caster. A light that moves keeps no such models: its faces are drawn
   again with every step. The faces that hold a caster this frame are a frame uniform
-  (`u_fxLampFaces`): receivers read the dynamic atlas only there;
+  (`u_fxLampFaces`): receivers read the dynamic atlas only there. A character takes none of it from a carried lantern:
+  that light stands at the carrier's own body, whose arm and belt would throw their shadows over the rest of it;
 - with `Settings::lamp_edges`, its edge maps: a filtered lookup read 9 (5x5) or 4 (3x3) taps of the still face
   although most of them answer "every texel passes" or "none does". The maps are an array of the faces' format, 6 x
   24 by rows x 48 texels, one layer per filter of the preset (the 5x5's with `lamp_soft`, then the 3x3's). A
@@ -481,8 +482,8 @@ nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its 
   the lamp.
 
 A lamp counts only as far as its light can show (`fx::LampReach`, `fx::kLampNegligible`). The strongest lamp of a
-pixel and the next ones up to `Settings::lamp_filtered` take their filter (a merged fixture the 5x5, any other the
-3x3; the still and the moving casters' faces alike), the rest one hardware-filtered tap; at most
+pixel and the next ones up to `Settings::lamp_filtered` take their filter (a merged fixture and a moving light the
+5x5, any other the 3x3; the still and the moving casters' faces alike), the rest one hardware-filtered tap; at most
 `Settings::lamp_per_pixel` grid lamps light one pixel. A lamp fades in once its faces are drawn and out
 before its slot goes to another. The last `Settings::lamp_moving` slots are for lights that move, which only add light
 (no bake holds theirs): carried lanterns and torches, whose still faces are redrawn when they move, and the ships'

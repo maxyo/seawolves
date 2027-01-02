@@ -1629,7 +1629,8 @@ void LampShadows::bind_view(const std::array<float, 16> &view)
     bgfx::setUniform(u_view_, view_to_world_.data());
 }
 
-void LampShadows::bind(bool active, bool room, SunUnit sun, const std::array<float, fx::kMaxShadowLamps> &aggregate,
+void LampShadows::bind(bool active, bool room, bool skinned, SunUnit sun,
+                       const std::array<float, fx::kMaxShadowLamps> &aggregate,
                        const std::array<fx::AggregateRef, fx::kMaxShadowLamps> &overrides)
 {
     ensure_targets();
@@ -1647,6 +1648,8 @@ void LampShadows::bind(bool active, bool room, SunUnit sun, const std::array<flo
             for (int k = 0; k < 3; ++k)
                 lamps[3 + 3 * i][k] = rgb[k] * slot_[i].weight;
         }
+        if (skinned && i < slots_ && slot_[i].lamp == kMovingLamp && !slot_[i].ship)
+            lamps[3 + 3 * i][3] = 3.0f;
     }
     bgfx::setUniform(u_lamps_, on ? lamps.data() : none.data(), static_cast<uint16_t>(uniforms_.size()));
     auto grid = grid_uniforms_;

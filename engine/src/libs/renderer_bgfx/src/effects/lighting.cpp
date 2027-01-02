@@ -1305,6 +1305,7 @@ bool Lighting::begin_variant(DrawPrep &p)
     if (p.lamp_on)
     {
         draw.lamps = true;
+        draw.skinned = p.layout.skinned;
         ++frame_.lamp_lit;
     }
     if (p.wet)
@@ -2359,7 +2360,7 @@ void Lighting::submit(const FfDraw &draw)
         bind_town_wall(draw);
     lamps_.bind_view(draw.world_view);
     if (blocks.lamps)
-        lamps_.bind(draw.lamps, draw.room_light,
+        lamps_.bind(draw.lamps, draw.room_light, draw.skinned,
                     draw.shadow           ? LampShadows::SunUnit::Read
                     : draw.shadow_variant ? LampShadows::SunUnit::Bound
                                           : LampShadows::SunUnit::Free,
