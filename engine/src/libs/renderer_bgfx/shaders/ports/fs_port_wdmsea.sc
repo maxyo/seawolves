@@ -161,7 +161,8 @@ float wdmStrands(vec2 uv, float index)
 }
 
 // The surf's foam: fronts leave the band's sea edge every 1 / 0.95 s and cross it at 0.7 of its width per second;
-// the one before the latest still shows at three quarters.
+// each fades to three quarters as it nears the shore. Its ripple, strands and fade are its own wave's, so nothing of it
+// jumps when the next one leaves.
 float wdmSurf(float surf, vec2 uv, float t, float strength)
 {
     float zone = smoothstep(WDM_SURF_FROM, WDM_SURF_FROM + 0.08, surf) *
@@ -169,17 +170,19 @@ float wdmSurf(float surf, vec2 uv, float t, float strength)
     if (zone <= 0.0)
         return 0.0;
     float index = floor(t * 0.95);
-    float ripple = texture2D(s_tex3, uv * 5.0 + seaCellHash(vec2(index, 5.0))).r - 0.5;
-    float place = clamp((surf + 0.003 * ripple - WDM_SURF_FROM) / (WDM_SURF_TO - WDM_SURF_FROM), 0.0, 1.0);
+    float place = 0.0;
     float foam = 0.0;
     for (int i = 0; i < 2; ++i)
     {
         float wave = index - float(i);
         float front = (t - wave / 0.95) * 0.7;
+        float ripple = texture2D(s_tex3, uv * 5.0 + seaCellHash(vec2(wave, 5.0))).r - 0.5;
+        place = clamp((surf + 0.003 * ripple - WDM_SURF_FROM) / (WDM_SURF_TO - WDM_SURF_FROM), 0.0, 1.0);
+        float shown = mix(1.0, 0.75, smoothstep(0.5, 0.95, front)) * smoothstep(0.08, 0.36, place);
         if (front > -0.1 && front < 1.3)
-            foam = max(foam, (i == 0 ? 1.0 : 0.75) * wdmFrontShape(place, front) * wdmStrands(uv, wave));
+            foam = max(foam, shown * wdmFrontShape(place, front) * wdmStrands(uv, wave));
     }
-    return clamp(foam * zone * smoothstep(0.08, 0.36, place) * strength, 0.0, 1.0);
+    return clamp(foam * zone * strength, 0.0, 1.0);
 }
 
 // ---- light ----
