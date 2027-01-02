@@ -74,6 +74,7 @@ class DeferredGeometry final : public GEOS
     float Trace(VERTEX &src, VERTEX &dst) override;
     bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius,
               ADD_POLYGON_FUNC addpoly) override;
+    void AppendObstacles(std::vector<glm::vec3> &corners) const override;
     bool GetCollisionDetails(TRACE_INFO &ti) const override;
     int32_t FindTexture(int32_t start_index, int32_t name_id) override;
     int32_t GetTexture(int32_t tx) const override;

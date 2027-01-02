@@ -636,6 +636,11 @@ void GEOM::LoadSurfaces(const char *fname)
             const auto found = file.models.find(object[of].name);
             return found == file.models.end() ? nullptr : &found->second;
         };
+        if (const scene::ModelMaterial *const written = find(o); written && written->floor)
+        {
+            floor_.resize(size_t(rhead.nobjects));
+            floor_[size_t(o)] = true;
+        }
         // A level of detail draws as the object it stands in for unless its entry says otherwise.
         const int32_t chain = mesh_lods_.chain[o];
         const bool level_of_detail = chain >= 0 && mesh_lods_.level[o] > 0;
@@ -1089,6 +1094,22 @@ void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
     if (!sway_.empty())
         srv.SetSway(nullptr);
     DrawTexts();
+}
+
+void GEOM::AppendObstacles(std::vector<glm::vec3> &corners) const
+{
+    if (!(rhead.flags & FLAGS_BSP_PRESENT))
+        return;
+    size_t triangle = 0;
+    for (int32_t o = 0; o < rhead.nobjects; ++o)
+    {
+        const size_t end = std::min(static_cast<size_t>(std::max(atriangles[o], 0)), btrg.size());
+        if (!floor_.empty() && floor_[size_t(o)])
+            triangle = std::max(triangle, end);
+        for (; triangle < end; ++triangle)
+            for (size_t corner = 0; corner < 3; ++corner)
+                corners.push_back(vrt[btrg[triangle].getIndex(corner)]);
+    }
 }
 
 bool GEOM::GetCollisionDetails(TRACE_INFO &ti) const

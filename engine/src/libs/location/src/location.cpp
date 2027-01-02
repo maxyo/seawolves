@@ -1466,18 +1466,6 @@ const storm::location::PropCollision &Location::Props()
     return props_;
 }
 
-namespace
-{
-std::vector<storm::location::PropTriangle> *propTriangles = nullptr; // MODEL::Clip takes a plain callback
-
-bool AddPropPolygon(const glm::vec3 *v, int32_t n)
-{
-    for (int32_t k = 1; k + 1 < n; ++k)
-        propTriangles->push_back({v[0], v[k], v[k + 1]});
-    return true;
-}
-} // namespace
-
 void Location::BuildProps()
 {
     propsDirty_ = false;
@@ -1485,18 +1473,21 @@ void Location::BuildProps()
     std::unordered_set<entid_t> placed(createdProps_.begin(), createdProps_.end());
     for (const auto &[name, ids] : objectContainers)
         placed.insert(ids.begin(), ids.end());
-    // The props' collision geometry, as Caribbean Legend takes it: every visible prop that stands still.
+    // The props' collision geometry, as Caribbean Legend takes it: every visible prop that stands still, without
+    // the parts that are a floor.
     std::vector<std::vector<storm::location::PropTriangle>> props;
+    std::vector<glm::vec3> corners;
     for (int32_t i = 0; i < model.Models(); ++i)
     {
         MODEL *m = model[i];
         if (!m || !placed.contains(model.ID(i)) || !model.IsVisible(i) || !model.IsStill(i))
             continue;
         m->Update(); // node matrices from the placement, before the first frame draws it
-        propTriangles = &props.emplace_back();
-        const glm::vec3 centre(m->mtx[3]);
-        m->Clip(nullptr, 0, centre, std::numeric_limits<float>::max(), AddPropPolygon); // all of its collision
-        propTriangles = nullptr;
+        corners.clear();
+        m->AppendObstacles(corners);
+        auto &triangles = props.emplace_back();
+        for (size_t c = 0; c + 2 < corners.size(); c += 3)
+            triangles.push_back({corners[c], corners[c + 1], corners[c + 2]});
         if (props.back().empty())
             props.pop_back();
     }

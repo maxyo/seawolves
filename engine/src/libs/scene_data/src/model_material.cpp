@@ -152,7 +152,6 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
 {
     bool blends = false;
     TerrainBlending blending;
-    std::string collision_class = "object"; // checked only: the game's collision builder reads it, not the blending
     // The game's floors: a blending edge of at least 1 cm and a depth of at least 1 mm.
     const auto blending_number = [&](const Json &value, const std::string &child, float &out, float least) {
         if (reader.Float(value, child, out) && !(out >= least))
@@ -192,9 +191,12 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             blending_number(value, child, blending.preserve_luminance, 0.0f);
         else if (key == "collision_class")
         {
-            if (reader.String(value, child, collision_class) && collision_class != "object" &&
-                collision_class != "terrain")
-                reader.Error(child, "is neither \"object\" nor \"terrain\"");
+            if (std::string collision_class; reader.String(value, child, collision_class))
+            {
+                material.floor = collision_class == "terrain";
+                if (!material.floor && collision_class != "object")
+                    reader.Error(child, "is neither \"object\" nor \"terrain\"");
+            }
         }
         else if (key == "separate_lod_material")
             reader.Bool(value, child, material.separate_lod_material);

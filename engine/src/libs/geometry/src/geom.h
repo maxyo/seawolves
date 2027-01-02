@@ -81,6 +81,7 @@ class GEOM : public GEOS
     // Per object: its material (GEOM_SERVICE::ModelMaterials; empty when the game's models draw without), and the
     // textures their maps hold.
     std::vector<SURFACE> surface_;
+    std::vector<bool> floor_; // per object: its collision is walked on, not an obstacle (empty: none is)
     std::vector<bool> seabed_; // per object: the material file marks it as the sea floor (empty: none is)
     bool Marked(MarkedObjects which, int32_t object) const;
     bool AppendObjects(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices, SurfaceData *surface,
@@ -207,6 +208,7 @@ class GEOM : public GEOS
 
     virtual float Trace(VERTEX &src, VERTEX &dst);
     virtual bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius, ADD_POLYGON_FUNC addpoly);
+    void AppendObstacles(std::vector<glm::vec3> &corners) const override;
     virtual bool GetCollisionDetails(TRACE_INFO &ti) const;
 
     virtual int32_t FindTexture(int32_t start_index, int32_t name_id);

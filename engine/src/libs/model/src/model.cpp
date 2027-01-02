@@ -451,6 +451,11 @@ void MODELR::Update()
     static_cast<NODER *>(root)->Update(mtx, tmp);
 }
 
+void MODELR::AppendObstacles(std::vector<glm::vec3> &corners) const
+{
+    static_cast<const NODER *>(root)->AppendObstacles(corners);
+}
+
 // clip functions
 const PLANE *clip_p;
 const glm::vec3 *clip_c;

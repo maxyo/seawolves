@@ -75,6 +75,7 @@ class NODER : public NODE
     }
     const char *GetName() override;
     bool Clip();
+    void AppendObstacles(std::vector<glm::vec3> &corners) const;
 
     // unlink node to model
     entid_t Unlink2Model() override;
@@ -189,6 +190,7 @@ class MODELR : public MODEL
     NODE *GetNode(int32_t n) override;
     NODE *FindNode(const char *cNodeName) override;
     void Update() override;
+    void AppendObstacles(std::vector<glm::vec3> &corners) const override;
     Animation *GetAnimation() override;
 
     float Trace(const glm::vec3 &src, const glm::vec3 &dst) override;

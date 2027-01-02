@@ -94,6 +94,22 @@ bool NODER::Clip()
     return retval;
 }
 
+void NODER::AppendObstacles(std::vector<glm::vec3> &corners) const
+{
+    if (isReleased)
+        return;
+    if (flags & CLIP_ENABLE)
+    {
+        const size_t first = corners.size();
+        geo->AppendObstacles(corners);
+        for (size_t i = first; i < corners.size(); ++i)
+            corners[i] = storm::math::transformPoint(glob_mtx, corners[i]);
+    }
+    if (flags & CLIP_ENABLE_TREE)
+        for (const auto &child : next)
+            static_cast<const NODER *>(child.get())->AppendObstacles(corners);
+}
+
 float NODER::Update(glm::mat4 &mtx, glm::vec3 &cnt)
 {
     if (deferred_ && !geo->Pending())

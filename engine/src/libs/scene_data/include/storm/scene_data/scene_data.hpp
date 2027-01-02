@@ -88,6 +88,7 @@ struct ModelMaterial
     bool seabed = false;             // the place's sea floor under its water (the colour of the water over it)
     bool shore_wetness = false;      // wetted by the sea where it reaches
     bool characters_wetness = false; // a character's: wet up to where it waded
+    bool floor = false; // "collision_class": "terrain": its collision is walked on (a porch's steps), it blocks no one
     std::string rma_texture, normal_texture,
         emission_texture; // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
     // "material_packing": "aa_nrm": no rma map; the normal map holds the normal's x, y in R, G, the roughness in B and

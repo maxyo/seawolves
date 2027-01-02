@@ -250,6 +250,11 @@ bool DeferredGeometry::Clip(const PLANE *planes, int32_t nplanes, const VERTEX &
 {
     return built_ && built_->Clip(planes, nplanes, center, radius, addpoly);
 }
+void DeferredGeometry::AppendObstacles(std::vector<glm::vec3> &corners) const
+{
+    if (built_)
+        built_->AppendObstacles(corners);
+}
 bool DeferredGeometry::GetCollisionDetails(TRACE_INFO &ti) const
 {
     return built_ && built_->GetCollisionDetails(ti);

@@ -334,6 +334,10 @@ class GEOS
     virtual bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius,
                       ADD_POLYGON_FUNC addpoly) = 0;
 
+    // The collision triangles that block a character, three corners each, appended in the local coord-system: all but
+    // those of the objects whose material file calls their collision a floor ("collision_class": "terrain").
+    virtual void AppendObstacles(std::vector<glm::vec3> &corners) const = 0;
+
     // Get detail info on last ray hit or clip
     virtual bool GetCollisionDetails(TRACE_INFO &ti) const = 0;
 

@@ -121,6 +121,8 @@ class MODEL : public COLLISION_OBJECT
     virtual NODE *GetNode(int32_t n) = 0;
     virtual NODE *FindNode(const char *cNodeName) = 0;
     virtual void Update() = 0;
+    // The world positions of the collision triangles that block a character (GEOS::AppendObstacles), appended.
+    virtual void AppendObstacles(std::vector<glm::vec3> &corners) const = 0;
     virtual Animation *GetAnimation() = 0;
 
     float Trace(const glm::vec3 &src, const glm::vec3 &dst) override = 0;
