@@ -203,6 +203,14 @@ float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, vec2 patternDx, ve
     return cover;
 }
 
+// The ray the reflection cube (`size` texels a side) is read along for `dir`: at least half a texel over the horizon.
+// The cube holds nothing under it (its faces are clipped at the still water), and a filtered read right at the horizon
+// blended half of that in.
+vec3 seaCubeRay(vec3 dir, float size)
+{
+    return vec3(dir.x, max(dir.y, max(abs(dir.x), abs(dir.z)) / size), dir.z);
+}
+
 // The scene reflected towards `dir` from the mirrored camera, as the picture holds it: the mirror where `dir` lands in
 // its frame (it is drawn every frame at a fraction of the scene's size), faded out over its margin into the reflection
 // cube (drawn from the same point by turns, a face 128 texels).
@@ -225,8 +233,9 @@ vec3 seaMirrorAt(vec3 dir)
 vec3 seaReflected(vec3 dir)
 {
     vec3 at = seaMirrorAt(dir);
+    vec3 cubeRay = seaCubeRay(dir, float(textureSize(s_cube3, 0).x));
     if (at.z <= 0.0)
-        return textureCubeLod(s_cube3, dir, 0.0).rgb;
+        return textureCubeLod(s_cube3, cubeRay, 0.0).rgb;
     // The mirrors are cleared to 0: a texel left so (the sky the whole scene's mirror leaves out) takes the cube. The
     // alpha the game's draws write is theirs (a texture's, a material's), not a coverage: it is not a weight. Each of
     // the four texels a filtered read blends is resolved first (drawn: its colour, else the cube's) and the four are
@@ -248,7 +257,7 @@ vec3 seaReflected(vec3 dir)
     // The cube is read only where something of it shows: a cleared texel, the mirror's margin.
     vec3 cube = vec3_splat(0.0);
     if (at.z < 1.0 || dot(drawn, vec4_splat(1.0)) < 4.0)
-        cube = textureCubeLod(s_cube3, dir, 0.0).rgb;
+        cube = textureCubeLod(s_cube3, cubeRay, 0.0).rgb;
     vec3 ra = mix(cube, a.rgb, drawn.x);
     vec3 rb = mix(cube, b.rgb, drawn.y);
     vec3 rc = mix(cube, c.rgb, drawn.z);
@@ -321,6 +330,8 @@ vec4 seaCubeTexel(vec3 dir, float reach, vec3 toward)
 // reflections of hulls, masts and land stood in blocks that jumped as the camera turned.
 vec4 seaCubeJudged(vec3 dir, float reach, vec3 toward)
 {
+    float size = float(textureSize(s_seaReflection, 0).x);
+    dir = seaCubeRay(dir, size);
     vec3 a = abs(dir);
     vec3 major;
     vec3 u;
@@ -345,7 +356,6 @@ vec4 seaCubeJudged(vec3 dir, float reach, vec3 toward)
     }
     // The texel grid of the face along its two other axes (any turn or flip of a face maps texel centres to texel
     // centres); the centres just past an edge lie on the neighbouring face.
-    float size = float(textureSize(s_seaReflection, 0).x);
     vec2 t = (vec2(dot(dir, u), dot(dir, v)) / max(a.x, max(a.y, a.z)) * 0.5 + 0.5) * size - 0.5;
     vec2 i = floor(t);
     vec2 f = t - i;
@@ -741,9 +751,8 @@ float seaFlatShare(float range)
 // The reflections of the near waves (`near`, on the normal n) and of the far flat sea (`flatSea`), each with its reflected objects
 // (seaLookReflection). One loop, so the program holds the reflection's reads once; the still ray, which both share
 // seen from above, is judged once for them and for the haze: `land`, what of the scene the still water reflects here
-// (seaFog; 1 without the reflection's depth). `variance`: the normal's change across the pixel. `close`: 1 where what the
-// still water reflects stands within 120 m of the mirrored camera, 0 from 240 m (its distance: `reach` over the share
-// of it before the water, seaSurfaceJudged).
+// (seaFog; 1 without the reflection's depth). `variance`: the normal's change across the pixel. `close`: the near
+// objects' part of the near waves' (seaLookDepthReflection).
 void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, out vec3 near, out vec4 nearScene,
                     out vec3 flatSea, out vec4 flatScene, out float land,
                     out float close)

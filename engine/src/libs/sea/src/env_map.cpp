@@ -81,7 +81,6 @@ bool SEA::EnvMap_Render()
     rs->SetClipPlane(0, above);
     rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
 
-    uint32_t Colors[6] = {0xd934c8, 0x2FFF1F, 0x0000FF, 0xFF00, 0xb28e11, 0x0};
     for (uint32_t i = 0; i < 6; i++)
     {
         if ((!bUnderSea && i == D3DCUBEMAP_FACE_NEGATIVE_Y) || !(cubeFaces_ & (1u << i)))
@@ -89,7 +88,7 @@ bool SEA::EnvMap_Render()
 
         rs->BeginScene();
         bool bCool = rs->SetRenderTarget(envMap, 0, i, zStencil);
-        bCool = D3D_OK != rs->Clear(0, nullptr, D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET, Colors[i] /*0x0*/, 1.0f, 0);
+        bCool = D3D_OK != rs->Clear(0, nullptr, D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET, 0x0, 1.0f, 0);
 
         glm::mat4 mView;
         EnvMap_GetSideMatrix(static_cast<D3DCUBEMAP_FACES>(i), mView);
