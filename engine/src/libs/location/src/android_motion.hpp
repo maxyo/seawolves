@@ -218,7 +218,9 @@ struct PlayerMotion
         const MoveDir dir = directionFromKeys(keys.forward, keys.back, keys.right, keys.left);
         if (dir != MoveDir::none)
             self.stickStep = {};
-        self.StartMove(MoveIntent{dir, self.alwaysRun() != self.walkToggled, self.sprintKey.held});
+        // A stop ends the gait he goes at: a stick's walk let go is not a run's stop.
+        const bool run = dir == MoveDir::none ? self.IsRun() : self.alwaysRun() != self.walkToggled;
+        self.StartMove(MoveIntent{dir, run, self.sprintKey.held});
     }
 
     // The sprint key (ChrSprint) with the walk's direction, keys or the touch stick alike: the sprint's hold, and in a
@@ -238,26 +240,42 @@ struct PlayerMotion
     }
 
 #ifdef STORM_TOUCH_UI
-    // The held touch stick under directional locomotion: the legs take the nearest of the eight directions, the travel
-    // goes where the stick points, relative to the camera, which the hero turns to while he walks.
+    // The held touch stick under directional locomotion. Out of a fight the stick is relative to the camera: the travel
+    // goes that way at once, with the legs' direction nearest to it from where the hero faces, while he turns to the
+    // camera's view. In a fight it is relative to the fighter, whom the drag turns. A swimmer only swims ahead, so the
+    // stick turns him.
     template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
         if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
             return;
+        const bool held = axes.x != 0.0f || axes.y != 0.0f;
+        self.androidMotionStop = !held;
+        if (!held)
+        {
+            // The stop clip ends the last step on its way, at its gait.
+            self.androidRunTier = false;
+            self.StartMove(MoveIntent{MoveDir::none, self.IsRun(), self.sprintKey.held});
+            return;
+        }
         // Directional locomotion has no run key to ask for: how far the stick is pushed is the gait.
         self.androidRunTier = storm::android::movementRuns(axes.magnitude, true, self.androidRunTier);
-        // A stop clip ends the last step on its way.
-        if (const auto step = stepFromStick(axes.x, axes.y, self.stickStep.dir); step.dir != MoveDir::none)
-            self.stickStep = step;
-        const MoveIntent intent{axes.x == 0.0f && axes.y == 0.0f ? MoveDir::none : self.stickStep.dir,
-                                self.androidRunTier, self.sprintKey.held};
-        self.androidMotionStop = intent.dir == MoveDir::none;
-        if (intent.dir != MoveDir::none && self.androidCameraRelative && self.locCam && self.locCam->IsMovementCamera())
+        float angle = std::atan2(axes.x, axes.y); // the stick's, from where the hero faces
+        if (self.androidCameraRelative && !self.IsFight() && self.locCam && self.locCam->IsMovementCamera())
         {
             const glm::vec3 view = self.locCam->MovementViewDirection();
-            self.Turn(view.x, view.z);
+            const float heading = std::atan2(view.x, view.z);
+            angle += heading - self.ay;
+            if (!self.isSwim)
+                self.Turn(view.x, view.z);
         }
-        self.StartMove(intent);
+        if (self.isSwim)
+        {
+            self.Turn(std::sin(self.ay + angle), std::cos(self.ay + angle));
+            self.stickStep = {MoveDir::forward, 0.0f};
+        }
+        else
+            self.stickStep = stepFromStick(std::sin(angle), std::cos(angle), self.stickStep.dir);
+        self.StartMove(MoveIntent{self.stickStep.dir, self.androidRunTier, self.sprintKey.held});
     }
 
     template <class P> static void StopAndroidMovement(P &self)

@@ -210,6 +210,16 @@ struct Player : Motion
     void StartMove(storm::location::MoveIntent asked)
     {
         intent = asked;
+        SetRunMode(asked.run);
+    }
+    bool IsRun() const
+    {
+        return lastRun;
+    }
+    bool walkToggled = false;
+    bool alwaysRun() const
+    {
+        return true;
     }
     void Dodge(storm::location::Dodge dodge)
     {
@@ -798,6 +808,73 @@ TEST_CASE("under directional locomotion the travel follows the stick's angle, no
     hero.release(std::nullopt);
     hero.stride.dir = storm::location::MoveDir::back;
     CHECK(std::fabs(std::fabs(travelled(hero)) - 3.1415927f) < 1e-3f);
+    fake.Controls = nullptr;
+}
+
+TEST_CASE("under directional locomotion the travel follows the camera at once, while the hero still turns to it")
+{
+    fake.Controls = &controls;
+    Camera view;
+    Player hero;
+    hero.directional = &hero;
+    hero.locCam = &view;
+    hero.androidCameraRelative = true;
+    hero.strafeVel = 0.0f;
+    const auto push = [&](float heading, float camera, float stick) {
+        hero.androidMotion = false;
+        hero.ay = heading;
+        hero.curPos = {};
+        view.movementForward = {std::sin(camera), 0.0f, std::cos(camera)};
+        PlayerMotion::directionalStick(hero, {std::sin(stick), std::cos(stick), 1, false}, hero.dltTime);
+        hero.stride.dir = hero.intent->dir;
+        hero.step();
+        return std::remainder(std::atan2(hero.curPos.x, hero.curPos.z) - camera - stick, 6.2831853f);
+    };
+    for (const float camera : {0.0f, 1.0f, 3.1f, -2.0f})
+        for (const float stick : {0.0f, 0.5f, -1.5f, 3.0f})
+        {
+            INFO(camera << " " << stick);
+            CHECK(std::fabs(push(0.4f, camera, stick)) < 1e-3f);
+            same({hero.turnX, 0, hero.turnZ}, view.movementForward);
+        }
+    // He backs away from a camera he faces, and walks ahead once he has turned.
+    push(0.0f, 3.14f, 0.0f);
+    CHECK(hero.intent->dir == storm::location::MoveDir::back);
+    push(3.14f, 3.14f, 0.0f);
+    CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+    // In a fight the drag turns him, and the stick is relative to him.
+    hero.fight = true;
+    hero.turns = 0;
+    CHECK(std::fabs(push(0.4f, 1.4f, 0.0f) + 1.0f) < 1e-3f);
+    CHECK(hero.turns == 0);
+    // In the water he swims ahead only: the stick turns him.
+    hero.fight = false;
+    hero.isSwim = true;
+    push(0.4f, 1.0f, 1.5f);
+    CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+    same({hero.turnX, 0, hero.turnZ}, {std::sin(2.5f), 0, std::cos(2.5f)});
+    fake.Controls = nullptr;
+}
+
+TEST_CASE("under directional locomotion the stick let go ends the gait it had")
+{
+    fake.Controls = &controls;
+    const auto letGo = [](float magnitude, bool centred) {
+        Player hero;
+        PlayerMotion::directionalStick(hero, {0, 1, magnitude, false}, hero.dltTime);
+        if (centred)
+            PlayerMotion::directionalStick(hero, {}, hero.dltTime);
+        hero.release(std::nullopt);
+        PlayerMotion::directionalGait(hero, hero.dltTime);
+        REQUIRE(hero.intent);
+        CHECK(hero.intent->dir == storm::location::MoveDir::none);
+        return hero.intent->run;
+    };
+    for (const bool centred : {false, true})
+    {
+        CHECK_FALSE(letGo(0.5f, centred)); // the walk stops at once: not with the run's stop clip at the run's speed
+        CHECK(letGo(1.0f, centred));
+    }
     fake.Controls = nullptr;
 }
 
