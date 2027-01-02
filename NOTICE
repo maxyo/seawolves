@@ -41,10 +41,12 @@ copy of the game; the app copies it from a folder, archive or installer the
 player chooses, or downloads it from a torrent file or magnet link the player
 provides, on the player's own device.
 
-The one exception: the three screenshots in docs/screenshots (interior.jpg,
-sea.jpg, hero.jpg) show the game running in the app. The game's graphics in
-them belong to the game's rights holders, are shown for illustration only and
-are not covered by the licence of this repository.
+The one exception: the six screenshots in docs/screenshots show the games
+running in the app: «Корсары: Каждому своё» (interior.jpg, sea.jpg, hero.jpg)
+and Caribbean Legend (caribbean-legend-town.jpg, caribbean-legend-sea.jpg,
+caribbean-legend-items.jpg). The games' graphics in them belong to the games'
+rights holders, are shown for illustration only and are not covered by the
+licence of this repository.
 
 Apart from those screenshots, the only game-related material here comes from
 what the developers published under GPL-3.0 in storm-devs/sd-teho-public

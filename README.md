@@ -15,6 +15,8 @@ legally obtained copy.
 Legend support and the desktop builds are new and the least tested.
 Expect bugs and please [report them](#reporting-a-bug).
 
+<p align="center"><b>Sea Dogs: To Each His Own</b></p>
+
 <p align="center">
   <img src="docs/screenshots/interior.jpg" width="800" alt="The captain in the tavern of Saint-Pierre: the tavern keeper behind the bar and a visitor at a table with candles; on screen the movement stick, the action buttons and the location name">
 </p>
@@ -25,7 +27,19 @@ Expect bugs and please [report them](#reporting-a-bug).
   <img src="docs/screenshots/hero.jpg" width="800" alt="The character window on its Skills tab: the hero's portrait, health and energy, his attributes, and his personal and ship skills with their experience bars">
 </p>
 
-<sub>The game's graphics in the screenshots belong to its rights holders and are not covered by this repository's
+<p align="center"><b>Caribbean Legend</b></p>
+
+<p align="center">
+  <img src="docs/screenshots/caribbean-legend-town.jpg" width="800" alt="Charles de Maure running down a sunlit street of Port Royal: a thatched shed, the church behind its fence, a passer-by; on screen the movement stick, the action buttons and the location name">
+</p>
+<p align="center">
+  <img src="docs/screenshots/caribbean-legend-sea.jpg" width="800" alt="A sloop under full sail off the green hills of Guadeloupe, a stone fort on the shore behind it; on screen the ship's portrait, the minimap with the date and time, the helm, the sail lever and the fire button">
+</p>
+<p align="center">
+  <img src="docs/screenshots/caribbean-legend-items.jpg" width="800" alt="The items window: the equipment slots, a grid of the hero's things and the card of the chosen sword with its weight and damage">
+</p>
+
+<sub>The games' graphics in the screenshots belong to their rights holders and are not covered by this repository's
 licence ([NOTICE](NOTICE)).</sub>
 
 ## Quick start

@@ -26,7 +26,7 @@ when a notice there is not packaged).
 
 **No game content, ever.** Do not add game files, saves, or text, images and sounds taken from the game, to the
 repository, to an issue or to a pull request. Tests that need the game read your own copy from `$STORM_GAME_DIR`.
-The one exception is the three README screenshots in `docs/screenshots`, labelled as such in [NOTICE](NOTICE).
+The one exception is the six README screenshots in `docs/screenshots`, labelled as such in [NOTICE](NOTICE).
 
 ## Building
 

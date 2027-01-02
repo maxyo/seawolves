@@ -19,7 +19,8 @@ packaging_suffixes = {'.gradle', '.apk', '.aar', '.dex', '.keystore', '.jks'}
 ROOT_FILES = {'.gitattributes', '.gitignore', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'LICENSE',
               'NOTICE', 'PRIVACY.md', 'README.md', 'README.ru.md', 'SECURITY.md', 'VERSION'}
 ROOT_DIRECTORIES = {'.github', 'LICENSES', 'app', 'docs', 'engine'}
-SCREENSHOTS = {'docs/screenshots/interior.jpg', 'docs/screenshots/sea.jpg', 'docs/screenshots/hero.jpg'}
+SCREENSHOTS = {f'docs/screenshots/{name}.jpg' for name in (
+    'interior', 'sea', 'hero', 'caribbean-legend-town', 'caribbean-legend-sea', 'caribbean-legend-items')}
 README_ICON = 'docs/icon.png'
 native, packaging, links, stray = [], [], [], []
 for line in filter(None, subprocess.check_output(['git', '-C', str(repo), 'ls-files', '--stage', '-z']).decode().split('\0')):
