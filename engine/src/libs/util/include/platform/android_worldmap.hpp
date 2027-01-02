@@ -210,7 +210,7 @@ class WorldMapHud
     {
         return labelCompassOwner_ == owner() && frame_.available ? labelCompass_ : std::nullopt;
     }
-    // The box the HUD's compass covers, for this revision of the map: the engine keeps its labels out of it.
+    // The box the HUD's compass covers, for this revision of the map: the map's names fade out under it.
     bool offer(const storm::ui::hud::MapLabelArea &label)
     {
         if (label.revision != revision_ || !frame_.available)

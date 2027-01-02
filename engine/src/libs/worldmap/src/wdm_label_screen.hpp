@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,12 +36,18 @@ struct MapLabel
     int32_t font;            // The renderer's font id
     int32_t icon;            // Image index
     uint32_t weight;         // Which of two colliding labels shows (the heavier)
-    bool placed;             // Shows in this frame (on the screen, a name to show)
+    bool placed;             // Shows in this frame (on the screen, a name to show, no HUD over it)
     LabelSide side;          // Where it lies by its point (wdm_label_layout.hpp)
     std::string id;          // Label ID
     uint32_t idHash;         // Hash value of identifier
     int32_t next;            // Next label on the list
     std::string locatorName; // The name of the locator in which it is located
+};
+
+// A box on the screen, px.
+struct ScreenBox
+{
+    float left, top, right, bottom;
 };
 
 class LabelScreen
@@ -52,9 +59,12 @@ class LabelScreen
     }
 
     // Places the labels for the view-projection `mtx` on a w x h target, `scale` their size at the camera's own
-    // height; the indices of those that show, lighter first (one without a free side lies under the heavier).
+    // height; the indices of those on the screen, lighter first (one without a free side lies under the heavier).
+    // A name stays by its point and is not placed (it fades out) while it touches `hud`, the box of the screen's own
+    // text over the map: the two would be unreadable together.
     const std::vector<int32_t> &Place(std::vector<MapLabel> &labels, const glm::mat4 &mtx, float w, float h,
-                                      float scale, float pxPerDp, float cameraHeight)
+                                      float scale, float pxPerDp, float cameraHeight,
+                                      const std::optional<ScreenBox> &hud = {})
     {
         // Projecting to the screen; the labels that may show take part in the layout
         order_.clear();
@@ -74,7 +84,7 @@ class LabelScreen
                 label.side = LabelSide::None;
                 continue;
             }
-            // At a side of its world point (wdm_label_layout.hpp); screen HUD never displaces the name.
+            // At a side of its world point (wdm_label_layout.hpp); the screen's HUD never displaces the name.
             label.scale = scale * HeightScale(label.heightView, cameraHeight, kLabelFarScale);
             const float width = label.width * label.scale, height = label.height * label.scale;
             // Under the point until the layout picks its side
@@ -101,7 +111,8 @@ class LabelScreen
             const LabelBox &box = boxes_[i];
             label.l = box.left, label.t = box.top, label.r = box.right, label.b = box.bottom;
             label.side = box.side;
-            label.placed = true;
+            label.placed =
+                !hud || label.l >= hud->right || label.r <= hud->left || label.t >= hud->bottom || label.b <= hud->top;
         }
         // Lighter names first: one without a free side lies under the heavier
         std::stable_sort(order_.begin(), order_.end(),

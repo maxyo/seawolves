@@ -251,3 +251,22 @@ TEST_CASE("the labels that show come lighter first: a covered one lies under the
     const auto &shown = screen.screen.Place(screen.labels, projection, 960, 540, 1, 1, 1);
     CHECK(shown == std::vector<int32_t>{1, 0});
 }
+
+TEST_CASE("a name that touches the HUD's text over the map fades, in its place, and does not push the others")
+{
+    Screen screen;
+    auto &label = screen.labels[0];
+    const auto projection = storm::math::projectionMatrix(1.2f, 960, 540, 1, 10000);
+    label.pos = {0, 0, 500}; // under the middle: 405..555 x 270..300
+    const auto placed = [&](storm::worldmap::ScreenBox hud) {
+        screen.screen.Place(screen.labels, projection, 960, 540, 1, 1, 1, hud);
+        RequireAnchored(label, 480, 270);
+        CHECK(label.onScreen);
+        return label.placed;
+    };
+    CHECK(!placed({550, 15, 940, 280}));
+    CHECK(!placed({440, 280, 460, 290}));
+    CHECK(placed({556, 15, 940, 280}));
+    CHECK(placed({300, 15, 700, 269}));
+    CHECK(placed({300, 301, 700, 400}));
+}

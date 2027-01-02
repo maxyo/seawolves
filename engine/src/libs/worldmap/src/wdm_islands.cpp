@@ -17,6 +17,9 @@
 #include "v_file_service.h"
 
 #include "storm/render/frame_owner.hpp"
+#ifdef STORM_TOUCH_UI
+#include "platform/android_worldmap.hpp"
+#endif
 
 #include <spdlog/spdlog.h>
 
@@ -716,7 +719,16 @@ void WdmIslands::LRender(VRenderer *rs)
     // The height of the camera: above a kind's own height (heightView) its labels shrink, never hide
     const float cameraHeight = wdmObjects->camera->realHeight;
     const float seconds = core.GetDeltaTime() * 0.001f;
-    const std::vector<int32_t> &shown = labelScreen.Place(labels, mtx, w, h, scale, pxPerDp, cameraHeight);
+    std::optional<storm::worldmap::ScreenBox> hud; // the compass with its date and days
+#ifdef STORM_TOUCH_UI
+    if (const auto area = storm::android::worldMapHud.labelCompass())
+    {
+        const auto &[screenW, screenH, x, y, width, height] = *area;
+        const float sx = w / screenW, sy = h / screenH;
+        hud = {x * sx, y * sy, (x + width) * sx, (y + height) * sy};
+    }
+#endif
+    const std::vector<int32_t> &shown = labelScreen.Place(labels, mtx, w, h, scale, pxPerDp, cameraHeight, hud);
     // Draw icons and write text
     const float rate = kLabelFade * 255.0f * seconds;
     for (Label &label : labels)
