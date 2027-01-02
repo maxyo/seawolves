@@ -133,8 +133,9 @@
         {"id": "attack", "component": "c-hud-button", "anchor": "right-bottom", "right": 84, "bottom": 12, "width": 64, "height": 64, "props": {"icon": "swords", "size": 64, "label": "Атаковать", "variant": "combat"}, "gallery": false},
         {"id": "storm", "component": "c-hud-button", "anchor": "right-bottom", "right": 156, "bottom": 16, "width": 56, "height": 56, "props": {"plate": true, "icon": "wind", "size": 56, "label": "Войти в шторм"}, "gallery": false}
       ]},
-    "menu": {"backdrop": "land", "$comment": "Where no scene draws the HUD (a cut-scene, a blocked game): only the game-menu button, where the land scene has it.", "elements": [
-        {"id": "pause", "component": "c-hud-button", "anchor": "right-top", "right": 4, "top": 6, "width": 48, "height": 48, "props": {"icon": "menu", "size": 48, "label": "Меню"}}
+    "menu": {"backdrop": "land", "$comment": "Where no scene draws the HUD (a cut-scene, a blocked game): the game-menu button, where the land scene has it, and the action the game itself offers at sea during its cut-scene, where the sea scene has it.", "elements": [
+        {"id": "pause", "component": "c-hud-button", "anchor": "right-top", "right": 4, "top": 6, "width": 48, "height": 48, "props": {"icon": "menu", "size": 48, "label": "Меню"}},
+        {"id": "context", "component": "c-hud-button", "anchor": "right-bottom", "right": 96, "bottom": 110, "width": 64, "height": 64, "props": {"icon": "door", "size": 64, "label": "К Мартинике", "variant": "primary"}}
       ]},
     "loading": {"backdrop": "land", "$comment": "Over the loading picture of a load whose game gives a tip (ProgressView.ini [TIPS]): the tip, centred low, where the game puts its own.", "elements": [
         {"id": "tip", "component": "c-notice", "anchor": "stretch-bottom", "left": 96, "right": 96, "bottom": 24, "height": 112, "props": {"variant": "tip"}, "sample": {"text": "Совет: подойдите к торговцу и нажмите кнопку разговора, чтобы открыть магазин; цены зависят от навыка торговли."}}

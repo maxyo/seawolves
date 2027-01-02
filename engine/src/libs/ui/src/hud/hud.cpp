@@ -762,6 +762,14 @@ void Hud::Refresh()
         {
             view.layout = kMenuLayout;
             view.elements["pause"] = Json::object();
+            // What the game itself offers at sea during a cut-scene ("To Martinique"): without it the scene
+            // could only be waited out.
+            if (const SeaQuick &quick = states_.sea_quick; shown.cinematic && quick.known && quick.available)
+            {
+                view.elements["context"] = Json{{"label", quick.label}};
+                input.On("context", "click",
+                         [this, tap = SeaQuickTap{quick.revision, quick.action}](const Event &) { Send(tap); });
+            }
         }
         input.On("pause", "click", [this](const Event &) { Send(Shortcut{app::shortcut::mainmenu}); });
     }

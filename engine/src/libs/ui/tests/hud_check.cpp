@@ -639,9 +639,23 @@ struct ScenesRun
             hud.Tick();
             // A cut-scene keeps the one game-menu button; loading and a dialogue hide everything.
             if (std::string(cover) == "cinematic")
+            {
                 Expect(hud.MenuOnly() && mount.shown.layout == "menu" && hud.OnEvent({"pause", "click", ""}) &&
                            mount.commands.back() == "shortcut:mainmenu",
                        "a cut-scene: only the game-menu button, which opens the game menu");
+                // The sea's own offer during it is one tap away; without an offer nothing more is shown.
+                Expect(!mount.shown.elements.contains("context"), "a cut-scene without an offer");
+                bench.Feed("seaQuickAction", State("sea-quick-moor"));
+                hud.Tick();
+                const size_t sent = mount.commands.size();
+                Expect(hud.MenuOnly() && mount.shown.elements.contains("context") &&
+                           hud.OnEvent({"context", "click", ""}) && mount.commands.size() == sent + 1 &&
+                           mount.commands.back().starts_with("seaquick:"),
+                       "a cut-scene at sea keeps the action the game offers");
+                bench.Feed("seaQuickAction", State("sea-quick-none"));
+                hud.Tick();
+                Expect(!mount.shown.elements.contains("context"), "the offer withdrawn");
+            }
             else
                 Expect(!hud.Visible(), std::string(cover) + " hides the HUD");
         }

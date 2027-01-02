@@ -90,7 +90,10 @@ inline SeaQuickActionFrame readSeaQuickAction(uint64_t host, ATTRIBUTES *attribu
                               static_cast<uint32_t>(ship->characterIndex) < characters->GetElementsNum()
                           ? characters->GetAClass(ship->characterIndex)
                           : nullptr;
-    if (!character || !gameplayHold(character).empty())
+    // A cutscene does not withdraw what the scripts offer during it: a scene may end with the very action it offers
+    // (the prologue's "To Martinique"), as the prompt in the original stays on screen over it.
+    const auto hold = character ? gameplayHold(character) : std::string_view();
+    if (!character || (!hold.empty() && hold != "cutscene"))
         return frame;
     auto *battle = variable("BattleInterface");
     auto *battleAttributes = battle ? battle->GetAClass() : nullptr;
