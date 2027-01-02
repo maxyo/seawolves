@@ -289,16 +289,19 @@ vec4 seaCubeSurface(vec3 dir)
 }
 
 // A surface the reflection holds (`surface` from the mirrored camera, `texel` metres a texel of its depth there) judged
-// for the still water `reach` metres from the mirrored camera along `toward`: x kept, 1 when it stands behind the water
-// along `toward`, ramping in over one to two texels (a surface in front of the water cannot be its reflection); y how
-// far the waves bend the ray there: how far behind the water it stands over its own distance (0 for a surface touching
-// the water: the waves do not distort it; 1 far away); z kept as an object; w 0 (the sky: (1, 1, 0, 1)).
+// for the still water `reach` metres from the mirrored camera along `toward`: z kept, 1 when it stands behind the water
+// along `toward`, ramping in over one to two texels (a surface in front of the water cannot be its reflection); x the
+// part of that which is near: 1 within 120 m of the mirrored camera, 0 from 240 m; y how far the waves bend the ray
+// there: how far behind the water it stands over its own distance (0 for a surface touching the water: the waves do not
+// distort it; 1 far away); w 0 (the sky: (0, 1, 0, 1)).
 vec4 seaSurfaceJudged(vec3 surface, float texel, float reach, vec3 toward)
 {
     float behind = dot(surface, toward) - reach;
     float keep = clamp(behind / texel + 2.0, 0.0, 1.0);
     keep = keep * keep * (3.0 - 2.0 * keep);
-    return vec4(keep, clamp((behind - 2.0 * texel) / max(length(surface), 0.001), 0.0, 1.0), keep, 0.0);
+    float away = length(surface);
+    return vec4(keep * (1.0 - smoothstep(120.0, 240.0, away)),
+                clamp((behind - 2.0 * texel) / max(away, 0.001), 0.0, 1.0), keep, 0.0);
 }
 
 // One texel of the cube's depth judged (seaSurfaceJudged).
@@ -306,7 +309,7 @@ vec4 seaCubeTexel(vec3 dir, float reach, vec3 toward)
 {
     vec4 surface = seaCubeSurface(dir);
     if (surface.w < 0.0)
-        return vec4(1.0, 1.0, 0.0, 1.0);
+        return vec4(0.0, 1.0, 0.0, 1.0);
     return seaSurfaceJudged(surface.xyz, max(2.0 * surface.w / float(textureSize(s_seaReflection, 0).x), 0.01), reach,
                             toward);
 }
@@ -361,7 +364,7 @@ vec4 seaMirrorTexel(vec2 uv, vec3 dir, float reach, vec3 toward)
 {
     float z = texture2DLod(s_seaMirrorDepth, uv, 0.0).r;
     if (z >= 1.0)
-        return vec4(1.0, 1.0, 0.0, 1.0);
+        return vec4(0.0, 1.0, 0.0, 1.0);
     // Both terms change sign together with the projection's depth convention (with the 0..1 depth the rows' w term is
     // negative, and so is the denominator): the distance is their ratio's size.
     vec4 d = vec4(dir, 0.0);
@@ -419,9 +422,11 @@ float seaReflectionTexel()
 // one ray, each pixel chose between the reflected land and the sky by its own slope, and over the far water, where the
 // whole image of a coast spans less than the waves' bend, that choice was a scatter of single pixels that changed every
 // frame.
-// `straight`: what the still ray itself meets (seaJudged of it).
+// `straight`: what the still ray itself meets (seaJudged of it). `close`: the near objects' part of the objects shown,
+// told for each read by what it met: told once by the still ray, a mast or a rope it met, a pixel wide, gave the near
+// objects' weight to the land the bent ray showed there, in bright dots that came and went with the waves.
 vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float blur, float spread,
-                            out vec4 scene)
+                            out vec4 scene, out float close)
 {
     vec3 toward = stillRay;
     vec3 bend = dir - stillRay;
@@ -433,6 +438,7 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach,
     bool stillRead = false;
     vec3 light = vec3_splat(0.0);
     scene = vec4_splat(0.0);
+    close = 0.0;
     bool apart = range > 0.5 * seaReflectionTexel();
     float share = apart ? 0.5 : 1.0;
     for (int i = 0; i < 2; i++)
@@ -444,7 +450,7 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach,
         tap.y = max(tap.y, 0.0);
         vec4 bent = seaJudged(tap, reach, toward);
         float bentObject = bent.z;
-        float straightObject = straight.z * (1.0 - bent.x);
+        float straightObject = straight.z * (1.0 - bent.z - bent.w);
         vec3 seen = seaLookSky(tap, blur);
         float stillSky = (1.0 - bent.w) * straight.w;
         if (!stillRead && (stillSky > 0.0 || straightObject > 0.0))
@@ -457,7 +463,9 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach,
         vec3 shown = (seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0);
         light += share * (sky * (1.0 - objects) * max(u_psc[10].z, 0.0) + shown);
         scene += share * vec4(shown, objects);
+        close += share * (bent.x + straight.x * (1.0 - bent.z - bent.w));
     }
+    close = clamp(close / max(scene.a, 1.0e-4), 0.0, 1.0);
     return light;
 }
 
@@ -468,13 +476,15 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach,
 // over the quarter left, x h / (x + h) for the excess x and that headroom h. `scene`:
 // the objects' part of it (seaLookDepthReflection; none without the reflection's depth, which alone tells them from the
 // sky).
-vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float spread, out vec4 scene)
+vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec4 straight, float reach, float spread, out vec4 scene,
+                       out float close)
 {
     float blur = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
     vec3 light;
     scene = vec4_splat(0.0);
+    close = 0.0;
     if (u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5)
-        light = seaLookDepthReflection(dir, stillRay, straight, reach, blur, spread, scene);
+        light = seaLookDepthReflection(dir, stillRay, straight, reach, blur, spread, scene, close);
     else
         light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
     float limit = max(u_psc[11].z, 0.0) * u_seaFx[0].x;
@@ -756,22 +766,21 @@ void seaReflections(vec3 n, vec3 e, float reach, float variance, float range, ou
         if (judges && (k == 0 || (shows && e.y < 0.0)))
             straight = seaJudged(stillRay, reach, stillRay);
         if (judges && k == 0)
-        {
             land = straight.z;
-            close = 1.0 - smoothstep(120.0, 240.0, reach / max(1.0 - straight.y, 1.0e-3));
-        }
         if (!shows)
             continue;
         // The bent ray turns by twice the reflecting normal's tilt: its change across the pixel is the normal's
         // scaled by the hour's distortion.
         float spread = k == 0 ? 2.0 * max(u_psc[10].y, 0.0) * sqrt(max(variance, 0.0)) : 0.0;
         vec4 objects;
+        float nearby;
         vec3 light = seaLookReflection(k == 0 ? reflect(-e, seaReflectingNormal(n)) : flatRay, stillRay, straight, reach,
-                                       spread, objects);
+                                       spread, objects, nearby);
         if (k == 0)
         {
             near = light;
             nearScene = objects;
+            close = nearby;
         }
         else
         {
