@@ -8,7 +8,7 @@
   «$goodBad» и всеми вариантами сразу. Теперь виден один нужный вариант.
 - Бег на суше отзывчивее: герой сразу идёт туда, куда отклонён джойстик, а не по дуге, пока разворачивается за камерой.
   Когда палец отпущен на шаге, герой останавливается без рывка вперёд. В бою он тоже сразу слушается джойстика.
-- В море отражение корабля больше не мигает и не рассыпается на точки.
+- В море отражение корабля меньше рассыпается на точки.
 - Caribbean Legend: земля и скалы в джунглях снова с травой и камнем. В 1.0.0-beta.3 на «Средней» и «Высокой» они были
   залиты ровным жёлтым цветом.
 - Карта мира: след за кораблём виден целиком и не мигает, пена прибоя у островов движется без скачков.
@@ -17,6 +17,7 @@
 
 - Caribbean Legend: в заставке «у берегов Мартиники» после боя в трюме не видно кнопки «К Мартинике», на экране только меню.
   Игра не зависла: примерно через минуту с четвертью герой сам окажется в городе.
+- На некоторых телефонах отражения в воде всё ещё мелькают, и в море, и на суше. Разбираемся.
 - Телефон может сильно нагреваться в долгой игре. Разбираемся.
 
 **English**
@@ -26,7 +27,7 @@
 - Running on land answers faster: the hero goes where the stick points at once instead of along an arc while turning after
   the camera. Letting the stick go at a walk stops the hero without a lurch forward. In a fight the stick is obeyed at
   once too.
-- At sea the ship's reflection no longer flickers or falls apart into dots.
+- At sea the ship's reflection falls apart into dots less.
 - Caribbean Legend: the ground and the rocks of the jungle have their grass and stone again. In 1.0.0-beta.3 they were a
   flat yellow on Medium and High.
 - World map: the trail behind the ship is whole and does not flicker, and the surf's foam around the islands moves without
@@ -36,6 +37,7 @@ Known:
 
 - Caribbean Legend: in the scene off Martinique after the fight in the hold the "To Martinique" button is not shown, only
   the menu. The game is not stuck: in about a minute and a quarter the hero arrives in the town by himself.
+- On some phones the reflections in the water still flicker, at sea and on land. We are looking into it.
 - The phone may get very warm in a long game. We are looking into it.
 
 ## 1.0.0-beta.3 — 2027-01-02
