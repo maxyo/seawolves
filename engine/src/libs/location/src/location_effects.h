@@ -5,7 +5,9 @@
 #pragma once
 
 #include "entity.h"
+#include "fireflies.hpp"
 
+#include <optional>
 #include <string>
 #include "storm_glm.h"
 #include "vma.hpp"
@@ -128,6 +130,12 @@ class LocationEffects : public Entity
     std::vector<ParticleFly> fly;
     int32_t numFly;
     int32_t flyTex;
+
+    // A green place's fireflies (fireflies.hpp), from its "Fireflies" on
+    void ProcessedFireflies(float dltTime);
+
+    std::optional<storm::location::Fireflies> fireflies;
+    int32_t fireflyTex = -1;
 
     // Shotgun particles
     void SGInited();

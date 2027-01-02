@@ -6,6 +6,7 @@
 #include "core.h"
 #include "renderer.h"
 #include "storm/environment/point_lights.hpp"
+#include "storm/render/effects.hpp"
 #include "string_compare.hpp"
 
 #define LFX_SPLASHES_NUM (sizeof(chrSplash) / sizeof(ChrSplash))
@@ -13,6 +14,25 @@
 #define LFX_SPLASHES_SRAD 0.14f
 
 #define LFX_PI 3.141592654f
+
+namespace
+{
+// A round speck: white, its alpha falling from the middle to nothing at the sides.
+storm::render::TextureImage SoftDot()
+{
+    storm::render::TextureImage image;
+    image.width = image.height = 32;
+    image.rgba.reserve(32 * 32 * 4);
+    for (int y = 0; y < 32; ++y)
+        for (int x = 0; x < 32; ++x)
+        {
+            const float r = glm::length(glm::vec2(x - 15.5f, y - 15.5f)) / 15.5f;
+            const float a = glm::max(1.0f - r, 0.0f);
+            image.rgba.insert(image.rgba.end(), {255, 255, 255, static_cast<uint8_t>(255.0f * a * a)});
+        }
+    return image;
+}
+} // namespace
 
 LocationEffects::LocationEffects()
     : rs(nullptr), smoke{}, flinders{}, blood{}, buffer{}
@@ -54,6 +74,8 @@ LocationEffects::~LocationEffects()
             rs->TextureRelease(texHor);
         if (flyTex >= 0)
             rs->TextureRelease(flyTex);
+        if (fireflyTex >= 0)
+            rs->TextureRelease(fireflyTex);
     }
 }
 
@@ -84,6 +106,7 @@ void LocationEffects::Realize(uint32_t delta_time)
 {
     const auto dltTime = delta_time * 0.001f;
     ProcessedFlys(dltTime);
+    ProcessedFireflies(dltTime);
     ProcessedChrSplash(dltTime);
     ProcessedShotgun(dltTime);
 }
@@ -150,6 +173,13 @@ uint64_t LocationEffects::ProcessMessage(MESSAGE &message)
         pos.y = message.Float();
         pos.z = message.Float();
         AddLampFlys(pos, message.String());
+    }
+    else if (storm::iEquals(buf, "Fireflies"))
+    {
+        if (!fireflies)
+            fireflies.emplace();
+        if (fireflyTex < 0)
+            fireflyTex = rs->TextureCreate(SoftDot(), false);
     }
     else if (storm::iEquals(buf, "DelFlys"))
     {
@@ -423,6 +453,36 @@ void LocationEffects::ProcessedFlys(float dltTime)
         }
     }
     DrawParticles(fly.data(), numFly, sizeof(ParticleFly), flyTex, "LocFly", true, 4);
+}
+
+// A green place's fireflies
+
+void LocationEffects::ProcessedFireflies(float dltTime)
+{
+    if (!fireflies || fireflyTex < 0 || storm::render::CurrentEffectsPreset() < 1)
+        return;
+    const float night = storm::render::ScenePeriods()[3];
+    const float shown = night * (1.0f - glm::smoothstep(0.0f, 0.2f, storm::render::SceneRain())); // rain sends them away
+    if (shown <= 0.01f)
+        return;
+    glm::mat4 view;
+    rs->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(view));
+    storm::math::invertRigid(view);
+    fireflies->Update(dltTime, storm::math::pos(view), storm::math::vz(view), shown);
+    std::array<ParticleEx, storm::location::Fireflies::kCount> lit;
+    int32_t count = 0;
+    for (const storm::location::Firefly &fly : fireflies->all())
+        if (fly.alpha > 0.01f)
+        {
+            ParticleEx &p = lit[count++];
+            p.pos = fly.pos;
+            p.angle = 0.0f;
+            p.size = storm::location::Fireflies::kGlow;
+            p.alpha = 255.0f * fly.alpha;
+            p.color = 0xd2ff62;
+            p.frame = 0.0f;
+        }
+    DrawParticles(lit.data(), count, sizeof(ParticleEx), fireflyTex, "LocFly", true);
 }
 
 void LocationEffects::SGInited()

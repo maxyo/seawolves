@@ -622,6 +622,8 @@ bool Location::Init()
     if (!id)
         core.Trace("Location::Init: the location has no id: its pipelines are recorded as location/?");
     const char *type = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("type")) : nullptr;
+    if (type && (storm::iEquals(type, "jungle") || storm::iEquals(type, "x_jungle")))
+        core.Send_Message(loceffectsid, "s", "Fireflies");
     storm::preload::BeginPlace(fmt::format("land/{}/{}", type ? type : "?", id ? id : "?"));
     storm::render::BeginScenePipelines(("location/" + std::string(id ? id : "?")).c_str(), GetId());
     // A place out at sea (a main menu's ship) asks for the open sea's waves by the attribute.
