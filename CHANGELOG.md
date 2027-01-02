@@ -1,5 +1,27 @@
 # Changelog / Список изменений
 
+## 1.0.0-beta.4 — unreleased
+
+**Русский**
+
+- Caribbean Legend: в некоторых репликах торговцев, горожан и дуэлянтов вместо ответа показывалась служебная запись с
+  «$goodBad» и всеми вариантами сразу. Теперь виден один нужный вариант.
+- Бег на суше отзывчивее: герой сразу идёт туда, куда отклонён джойстик, а не по дуге, пока разворачивается за камерой.
+  Когда палец отпущен на шаге, герой останавливается без рывка вперёд. В бою он тоже сразу слушается джойстика.
+- В море отражение корабля больше не мигает и не рассыпается на точки.
+- Карта мира: след за кораблём виден целиком и не мигает, пена прибоя у островов движется без скачков.
+
+**English**
+
+- Caribbean Legend: some lines of merchants, townspeople and duellists showed a raw "$goodBad" with all its variants at
+  once. Now the one that fits is shown.
+- Running on land answers faster: the hero goes where the stick points at once instead of along an arc while turning after
+  the camera. Letting the stick go at a walk stops the hero without a lurch forward. In a fight the stick is obeyed at
+  once too.
+- At sea the ship's reflection no longer flickers or falls apart into dots.
+- World map: the trail behind the ship is whole and does not flicker, and the surf's foam around the islands moves without
+  jumps.
+
 ## 1.0.0-beta.3 — 2027-01-02
 
 **Русский**
@@ -76,8 +98,6 @@
   всё сразу, выбрать количество или оставить своё.
 - Caribbean Legend: если героя убили, пока он целится, прицел и камера прицеливания больше не остаются на экране.
 - Caribbean Legend: в день жалованья у суммы больше не бывает двух плюсов.
-- Caribbean Legend: в некоторых репликах торговцев, горожан и дуэлянтов вместо ответа показывалась служебная запись с
-  «$goodBad» и всеми вариантами сразу. Теперь виден один нужный вариант.
 
 Известно: в Caribbean Legend у некоторых торговцев, горожан и дуэлянтов вместо ответа видна служебная запись с
 «$goodBad» и всеми вариантами сразу. Выбрать такой ответ можно, разговор идёт как обычно. Исправим в следующей версии.
@@ -158,8 +178,6 @@
   a chest: take everything at once, choose how many, or leave something of yours.
 - Caribbean Legend: when the hero is killed while aiming, the crosshair and the aiming camera no longer stay on screen.
 - Caribbean Legend: a sum on pay day no longer carries two plus signs.
-- Caribbean Legend: some lines of merchants, townspeople and duellists showed a raw "$goodBad" with all its variants at
-  once. Now the one that fits is shown.
 
 Known: in Caribbean Legend some lines of merchants, townspeople and duellists show a raw "$goodBad" with all its variants
 at once. Such an answer can still be chosen and the conversation goes on. It will be fixed in the next version.
