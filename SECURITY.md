@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Fixes go into the latest release only. The project is in alpha: there are no maintenance branches.
+Fixes go into the latest release only. The project is in beta: there are no maintenance branches.
 
 ## Reporting a vulnerability
 

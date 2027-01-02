@@ -4,16 +4,16 @@
 
 # Seawolves
 
-Sea Dogs: To Each His Own («Корсары: Каждому своё») and Caribbean Legend on an Android phone and on a computer, from
-your own copy of the game.
+Sea Dogs: To Each His Own («Корсары: Каждому своё») and Caribbean Legend on an Android phone and on a Linux computer,
+from your own copy of the game.
 
-Seawolves is an unofficial fan port: a touch interface and a port of the game's open-source engine,
-[Storm Engine](https://github.com/storm-devs/storm-engine). **It contains no game files** — you need your own
-legally obtained copy.
+Seawolves is an unofficial fan port: a touch interface made for a phone and a fork of the open
+[Storm Engine](https://github.com/storm-devs/storm-engine) with a new renderer. **It contains no game files** — you
+need your own legally obtained copy.
 
-**Status: first public beta.** The games start, play and save; a full playthrough has not been verified. Caribbean
-Legend support and the desktop builds are new and the least tested.
-Expect bugs and please [report them](#reporting-a-bug).
+**Status: public beta.** Both games start, play, save and load; neither has been played through to the end yet.
+Caribbean Legend and the desktop builds are newer and less tested. Expect bugs and please
+[report them](#reporting-a-bug). What is new: the [changelog](CHANGELOG.md).
 
 <p align="center"><b>Sea Dogs: To Each His Own</b></p>
 
@@ -42,46 +42,61 @@ Expect bugs and please [report them](#reporting-a-bug).
 <sub>The games' graphics in the screenshots belong to their rights holders and are not covered by this repository's
 licence ([NOTICE](NOTICE)).</sub>
 
+## What it does
+
+- **Two games, one app.** Each keeps its own saves and settings; they are added and removed separately.
+- **Touch controls** on land, at sea and on the world map: a stick, the helm and the sails, aiming, haptics, a left-handed layout.
+- **An interface redrawn for a phone** in Russian, English, German, Spanish, French and Italian: the hero, ships, trade,
+  the journal, maps, dialogues and settings. Caribbean Legend's has its own colours.
+- **Graphics** on Vulkan or OpenGL ES: three quality presets, one chosen for your phone at the start, reworked lighting,
+  shadows and water. Caribbean Legend's sky, light, weather and sea follow the game's own data.
+- **Saves**: autosaves and quick saves, sending them out and bringing them back. Caribbean Legend's saves from Steam load
+  too.
+- **Fixes to the game's own scripts** in To Each His Own 1.7.3.
+- **Fewer pirates on the world map** by default; Settings → Pirates on the world map brings them back.
+
 ## Quick start
 
-1. **Get the game**: Sea Dogs: To Each His Own version `ver. 1.7.3 (26.11.21) x64` or Caribbean Legend version 2.0,
-   installed on a computer or as an archive or installer.
+1. **Get the game**: Sea Dogs: To Each His Own, version `ver. 1.7.3 (26.11.21) x64`, or Caribbean Legend 2.0, installed on
+   a computer or as an archive or installer.
 2. **Install the app**: download the APK from [Releases](https://github.com/maxyo/seawolves/releases), open it on
    the phone and allow the installation when Android asks.
 3. **Import the game**: start Seawolves and pick the game's folder, its ZIP, 7z or RAR archive,
-   or `setup.exe` together with all its `setup-*.bin` files. Another game goes beside it: **Add a game**.
+   or `setup.exe` together with all its `setup-*.bin` files. A second game goes beside the first: **Add a game**.
 4. **Play.**
 
-Other versions of To Each His Own start too, but the fixes to the game's scripts are applied only to 1.7.3. Of
-Caribbean Legend only version 2.0 is supported; its saves from Steam load too.
+Of Caribbean Legend only version 2.0 is supported; the latest build checked is 2.0.5. Other versions of To Each His Own
+start too, but without the script fixes.
 
 ### On a computer
 
-From [Releases](https://github.com/maxyo/seawolves/releases) download the archive for Linux x86-64 or ARM64
-(`seawolves-<version>-linux-x86_64.tar.gz` or `seawolves-<version>-linux-arm64.tar.gz`, needs glibc 2.34 or newer) or
-Windows x86-64 (`seawolves-<version>-windows-x86_64.zip`, Windows 10 or 11 and a driver with Vulkan 1.1), unpack it and
-start `./seawolves` on Linux: its launcher keeps the list of your games, and a game's folder is added by choosing it or
-dropping it on the window. `./seawolves --game <game folder>` starts a game at once, on Windows
-`engine.exe --game <game folder>`. The game folder is only read; details are in `README.txt` inside the archive.
-**The Windows build is
-in [1.0.0-alpha.2](https://github.com/maxyo/seawolves/releases/tag/v1.0.0-alpha.2) only** and has not been tested on
-real Windows, only under Wine, and the Linux ARM64 build has not been tested on ARM64 hardware yet.
+| System | Download | Needs |
+|---|---|---|
+| Linux x86-64 | `seawolves-<version>-linux-x86_64.tar.gz` | glibc 2.34 or newer, Vulkan 1.1 or OpenGL ES 3.0 |
+| Linux ARM64 | `seawolves-<version>-linux-arm64.tar.gz` | the same; not tested on ARM64 hardware yet |
+| Windows | not in the current releases | an old test build: [1.0.0-alpha.2](https://github.com/maxyo/seawolves/releases/tag/v1.0.0-alpha.2), tried only under Wine |
+
+Unpack the archive from [Releases](https://github.com/maxyo/seawolves/releases) and start `./seawolves`. Its launcher
+keeps the list of your games: choose a game's folder or drop it on the window. `./seawolves --game <game folder>` starts
+a game at once. The game's folder is only read. More in `README.txt` inside the archive.
 
 ## Requirements
 
-| | Minimum | Recommended |
-|---|---|---|
-| Android | 8.0 | 12 or newer |
-| Processor | 64-bit ARM | 64-bit ARM |
-| RAM | 4 GB | 8 GB |
-| Free storage | 15 GB | 20 GB |
-| GPU | mid-range of 2021 or newer | flagship of 2023 or newer |
+| | To Each His Own, minimum | To Each His Own, recommended | Caribbean Legend |
+|---|---|---|---|
+| Android | 8.0 | 12 or newer | 12 or newer |
+| Processor | 64-bit ARM | 64-bit ARM | 64-bit ARM |
+| RAM | 4 GB | 8 GB | 12 GB |
+| Free storage | 15 GB | 20 GB | 55 GB |
+| GPU | mid-range of 2021 or newer | flagship of 2023 or newer | flagship of 2023 or newer |
 
-Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each His Own; Caribbean Legend needs about
-45 GB for the game plus room for caches and is less tested on phones.
+Caribbean Legend is a much heavier game, and its column is an estimate. With less memory its large towns are shown with
+coarser textures and may not fit at all.
 
 <details>
 <summary>GPUs in detail and what was tested</summary>
+
+This table is for To Each His Own.
 
 | GPU family | Minimum | Recommended | Too slow |
 |---|---|---|---|
@@ -93,7 +108,7 @@ Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each
 
 - The game draws with Vulkan 1.1 where the phone's driver is fit for it and with OpenGL ES 3.2 otherwise.
 - On the minimum it runs at the Low preset; the recommended GPUs run Medium or High.
-- It takes 0.6–1.1 GB of RAM and 12.7 GB of storage for the game, plus up to 2 GB of caches.
+- To Each His Own takes 0.6–1.1 GB of RAM and 12.7 GB of storage for the game, plus up to 2 GB of caches.
 - **Played**: Galaxy S24 (Adreno 750), Xiaomi 15 Ultra (Adreno 830), Pixel 10 Pro (PowerVR D-Series, OpenGL ES).
 - **Start, a loaded save and the presets measured**: Galaxy S23 (Adreno 740), Galaxy S21 (Adreno 660), Galaxy A56
   (Xclipse 540), Pixel 8 (Mali-G715), on Android 12 and 16.
@@ -104,17 +119,15 @@ Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each
 
 ## Good to know
 
-- **Uninstalling deletes the game and the saves.** Send the saves out first with **About → Send a save** and bring
+- **Uninstalling deletes the games and the saves.** Send the saves out first with **About → Send a save** and bring
   them back with **Restore a save**.
 - **Updates** install over the previous release and keep everything.
 - **Download** in the app fetches a copy you are entitled to from your own torrent file or magnet link. The app
-  has no links to the game.
+  has no links to the games.
 - **Texture processing** (Settings → Sound & graphics): Normal maps, Parallax and Texture upscaling ×2, off by
   default. The phone makes them from your game files.
-- **Desktop graphics** are not presets but an option per renderer feature, full quality by default, kept per game in its
-  `engine.ini` of the player's settings folder. In To Each His Own and Caribbean Legend they are rows of the game's own
-  options screen: a change is drawn at once, "Cancel" takes it back, those taken at the next start say so, those this
-  computer cannot draw are grey with the reason. In any other game: that `engine.ini`. The list:
+- **On a computer** the graphics are at full quality by default. Every effect has its own row in the game's own options
+  screen; the same options are in that game's `engine.ini`, listed in
   [engine/README.md](engine/README.md#graphics-options).
 
 <details>
@@ -126,22 +139,10 @@ apksigner verify --print-certs seawolves-<version>-arm64.apk
 # Signer #1 certificate SHA-256 digest: 31c67a4b0d1471f1e800dc498b07b0c65d5268167bfc7b578fb8dd5f6e7879ea
 ```
 
-`SHA256SUMS` names the desktop archives too. Every release APK is signed with this one key. A build from source is signed with another key, so it cannot update a
-release and a release cannot update it.
+`SHA256SUMS` names the desktop archives too. Every release APK is signed with this one key. A build from source is
+signed with another key, so it cannot update a release and a release cannot update it.
 
 </details>
-
-## What it does
-
-- Touch controls on land, at sea and on the world map, with haptics and a left-handed layout.
-- A redesigned interface in Russian, English, German, Spanish, French and Italian.
-- Vulkan or OpenGL ES, three quality presets with an automatic choice, reworked lighting and shadows.
-- The game's videos, autosaves, sending and restoring saves.
-- Caribbean Legend 2.0: its sky, light, weather and sea from the game's own data, touch screens for its windows.
-- Fixes to bugs in the game's own scripts. Pirates on the world map are rarer by default (Settings → Pirates on the
-  world map).
-
-Changes by version are in the [changelog](CHANGELOG.md).
 
 ## Reporting a bug
 
@@ -193,6 +194,6 @@ Dustoff is the studio name under which Seawolves is released.
 ## Disclaimer
 
 Seawolves is not affiliated with or endorsed by the developers, publishers or rights holders of Sea Dogs: To Each
-His Own or of the Sea Dogs series; their names and trademarks belong to their owners. The game's content is not
-part of this project and is not covered by its licence. The project does not distribute the game: use a copy you
-own. The software comes with no warranty.
+His Own, Caribbean Legend or the Sea Dogs series; their names and trademarks belong to their owners. The games' content
+is not part of this project and is not covered by its licence. The project does not distribute the games: use a copy
+you own. The software comes with no warranty.
