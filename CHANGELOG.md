@@ -1,6 +1,6 @@
 # Changelog / Список изменений
 
-## 1.0.0-beta.3 — unreleased
+## 1.0.0-beta.3 — 2027-01-02
 
 **Русский**
 
@@ -76,6 +76,9 @@
   всё сразу, выбрать количество или оставить своё.
 - Caribbean Legend: если героя убили, пока он целится, прицел и камера прицеливания больше не остаются на экране.
 - Caribbean Legend: в день жалованья у суммы больше не бывает двух плюсов.
+
+Известно: в Caribbean Legend у некоторых торговцев, горожан и дуэлянтов вместо ответа видна служебная запись с
+«$goodBad» и всеми вариантами сразу. Выбрать такой ответ можно, разговор идёт как обычно. Исправим в следующей версии.
 
 **English**
 
@@ -153,6 +156,9 @@
   a chest: take everything at once, choose how many, or leave something of yours.
 - Caribbean Legend: when the hero is killed while aiming, the crosshair and the aiming camera no longer stay on screen.
 - Caribbean Legend: a sum on pay day no longer carries two plus signs.
+
+Known: in Caribbean Legend some lines of merchants, townspeople and duellists show a raw "$goodBad" with all its variants
+at once. Such an answer can still be chosen and the conversation goes on. It will be fixed in the next version.
 
 ## 1.0.0-beta.2 — 2026-12-31
 
