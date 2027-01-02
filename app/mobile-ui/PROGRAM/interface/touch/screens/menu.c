@@ -64,9 +64,10 @@ void TouchMenu_Pause(aref ui)
 	if (CheckAttribute(&game, "buttons.save"))
 	{
 		saves = sti(game.buttons.save.can);
-		// The game greys its save out where its own scripts forbid saving (a tutorial, a place it keeps saves from):
-		// without a word the player takes the grey button for a fault.
-		if (!saves && game.buttons.save.reason == "") game.buttons.save.reason = UiText("menu.save_not_allowed");
+		// The game greys its save out where its own scripts forbid saving, without a word: the player would take the grey
+		// button for a fault.
+		if (!saves && game.buttons.save.reason == "")
+			game.buttons.save.reason = UiText("menu.no_save_" + TouchAdpMenu_NoSave());
 		saveReason = game.buttons.save.reason;
 	}
 	TouchMenu_Button(pairs, &game, "save");

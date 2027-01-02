@@ -542,6 +542,16 @@ string sMessageMode;
 bool bTransferMode;
 int iCrewQty;
 
+// Why the game may forbid saving (menu.c): a scene of its own plays, a boarding goes on, the hero fights.
+int questMovieProcess = 0;
+bool bAbordageStarted = false;
+int TestFight = 0;
+
+bool LAi_IsFightMode(ref chr)
+{
+	return TestFight != 0;
+}
+
 bool LAi_IsDead(aref chr)
 {
 	if (!CheckAttribute(chr, "chr_ai.hp")) return true;

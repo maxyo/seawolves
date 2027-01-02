@@ -92,6 +92,14 @@ void TouchAdpMenu_Press(aref ui, string id)
 	if (sti(state.buttons.(id).can)) UiSend(node, "press", "");
 }
 
+string TouchAdpMenu_NoSave()
+{
+	if (questMovieProcess > 0) return "scene";
+	if (bAbordageStarted) return "boarding";
+	if (LAi_IsFightMode(GetMainCharacter())) return "fight";
+	return "episode";
+}
+
 void TouchAdpMenu_Resume(aref ui)
 {
 	UiBack("");

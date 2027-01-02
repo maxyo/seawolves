@@ -13,6 +13,8 @@
 extern void TouchAdpMenu_Pause(aref ui, aref out);
 extern void TouchAdpMenu_Press(aref ui, string id); // a button of Pause by its id
 extern void TouchAdpMenu_Resume(aref ui);
+// What is going on while the game forbids saving: scene, boarding, fight; else episode (a tutorial, a quest's part).
+extern string TouchAdpMenu_NoSave();
 // Before the game's own quick save or quick load: both go on from the profile's newest quick save. The games keep its
 // number only while they run, so after a start they would load, or write over, the first one.
 extern void TouchAdpMenu_Quick(aref ui);
