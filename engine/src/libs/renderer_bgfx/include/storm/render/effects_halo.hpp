@@ -17,7 +17,10 @@ struct EffectsHalo
     std::vector<glm::vec3> points; // a lamp object's: its space; a light's: absolute world
     float size = 0.0f;             // units of its space (fx::MakeHaloShape)
     float body = 0.0f;             // the lamp's own half size round the point, which does not hide it
-    std::array<float, 3> color{};  // times the intensity
+    // A lamp object whose model names no light: its glow stands at the place's light nearest to its point within this
+    // of it (units of its space), at the point only without one. 0: the points are the flames.
+    float light_within = 0.0f;
+    std::array<float, 3> color{}; // times the intensity
     float max_distance = 0.0f;
     // A lamp object's light type (its prefab's light_group): the glow shows while the place's schedule lights that
     // type, as the light does; empty: always.

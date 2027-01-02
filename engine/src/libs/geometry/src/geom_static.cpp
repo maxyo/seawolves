@@ -718,7 +718,10 @@ void GEOM::LoadSurfaces(const char *fname)
             const scene::Fonar &f = *entry.fonar;
             const auto &c = object[o].center;
             std::vector<glm::vec3> points{{c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]}};
-            if (shining)
+            // Its centre is no flame: a lamp that names no light glows at the place's light it holds, and an object far
+            // wider than its glow is several lamps drawn as one (the church's candles): their lights have glows.
+            const bool unlit = !shining && lights.empty() && f.offset == std::array<float, 3>{};
+            if (shining || (unlit && object[o].radius > 2.0f * f.halo_size))
                 points.clear();
             else if (!lights.empty() && f.offset == std::array<float, 3>{})
             {
@@ -732,6 +735,7 @@ void GEOM::LoadSurfaces(const char *fname)
                 .points = std::move(points),
                 .size = f.halo_size,
                 .body = std::min(object[o].radius, f.halo_size),
+                .light_within = unlit ? object[o].radius : 0.0f,
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,

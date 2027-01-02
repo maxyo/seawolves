@@ -60,6 +60,11 @@ class LampShadows
     {
         return lamps_;
     }
+    // The place's lights as reported, each where it stands.
+    const std::vector<fx::Lamp> &reported() const
+    {
+        return raw_;
+    }
     const std::vector<float> &holders() const
     {
         return holder_;

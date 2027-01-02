@@ -837,7 +837,19 @@ void Lighting::note_halo(const DrawPrep &p)
         return glm::vec3(glm::make_mat4(&v.m[0][0]) * glm::vec4(at, 1.0f));
     };
     const auto add = [&](const glm::vec3 &at, float body, const fx::HaloShape &shape) {
-        const glm::vec3 world = world_of(at), eye = view_of(world);
+        glm::vec3 world = world_of(at);
+        if (h.light_within > 0.0f)
+        {
+            float nearest = h.light_within * scale;
+            const glm::vec3 centre = world + origin_;
+            for (const fx::Lamp &light : lamps_.reported())
+                if (const float d = glm::distance(light.position, centre); d < nearest)
+                {
+                    nearest = d;
+                    world = light.position - origin_;
+                }
+        }
+        const glm::vec3 eye = view_of(world);
         const float shown = HaloFade(eye, h.max_distance);
         if (shown > 0.0f)
             halo_pending_.push_back({{eye.x, eye.y, eye.z},

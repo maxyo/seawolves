@@ -246,7 +246,8 @@ class Harness
             d_.SetRenderState(D3DRS_LIGHTING, TRUE);
             render::SetEffectsSurfaceMaterial(shining);
             const render::EffectsHalo &halo = *shining->halo;
-            const glm::vec3 lo = halo.surface->lo, hi = halo.surface->hi;
+            const glm::vec3 lo = halo.surface ? halo.surface->lo : halo.points[0] - 0.02f,
+                            hi = halo.surface ? halo.surface->hi : halo.points[0] + 0.02f;
             const auto corner = [&](float x, float z) {
                 return Vertex{{x, lo.y, z}, {0.0f, 1.0f, 0.0f}, 0xFF000000u, {0.5f, 0.5f}};
             };
@@ -1241,6 +1242,35 @@ int main()
                 light.second /= std::max(light.first, 1.0);
                 return light;
             };
+            // A lamp whose model names no light, its middle 0.6 m from the place's light: it glows at the light. Where
+            // the light is out of the lamp, at its middle.
+            const render::EffectsPointLight flame{
+                camera + glm::vec3{1.0f, -4.5f, -1.0f}, {1.0f, 0.9f, 0.7f}, 5.0f, 1.0f, 0.0f, 0.0f};
+            host_check::SetLamps(std::span(&flame, 1));
+            const auto unlit = [&](float x, float within) {
+                render::EffectsHalo halo = glow;
+                halo.points = {{x, -4.5f, -1.0f}};
+                halo.light_within = within;
+                const std::vector<uint8_t> picture =
+                    shine(std::make_shared<const render::EffectsHalo>(halo), std::nullopt, 60);
+                double light = 0.0, at = 0.0;
+                for (uint32_t y = 0; y < kSize; ++y)
+                    for (uint32_t px = 0; px < kSize; ++px)
+                    {
+                        const double g = picture[(static_cast<size_t>(y) * kSize + px) * 4 + 1];
+                        light += g;
+                        at += g * (px + 0.5);
+                    }
+                return light > 0.0 ? at / light : -1.0;
+            };
+            const double at_flame = unlit(1.0f, 0.0f), snapped = unlit(1.6f, 1.0f), at_middle = unlit(1.6f, 0.5f);
+            host_check::SetLamps({});
+            std::snprintf(detail, sizeof(detail),
+                          "its middle at %.1f by its flame, %.1f as the lamp's, %.1f without one", at_flame, snapped,
+                          at_middle);
+            expect(at_flame > 0.0 && std::fabs(snapped - at_flame) < 1.0 && at_middle > at_flame + 5.0,
+                   "a lamp that names no light glows at the place's light within it", detail);
+
             const std::vector<uint8_t> full = shine(whole, std::nullopt, 60), halved = shine(half, std::nullopt, 60),
                                        covered = shine(whole, camera.x + kWall, 60),
                                        gone = shine(whole, camera.x - 2.0f, 60);

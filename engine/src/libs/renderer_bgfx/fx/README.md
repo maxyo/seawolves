@@ -363,7 +363,9 @@ colour, distance it is seen to, offset from the object's centre) get the soft co
   the glow's sizes, round the light. A lamp that names its place by an offset has it there, from the object's centre;
   any other at its model's lights (the locators of the light groups: its candles; `HaloPoints` makes those closer than
   a glow's size one), and the parts of one lamp share that glow. The centre of a candlestick is the middle of its stick,
-  where that game leaves it; the object's centre stays only for a model that names no light;
+  where that game leaves it. A model that names no light takes the place's lights within it (the candles its
+  designers lit one by one: a church's wall candles are one object of eight), and its centre stays only for a lamp no
+  wider than two sizes of its glow: over a wider one it would hang in the air;
 - a lamp with one: what of its surface shines **and the camera sees**, blurred by a Gaussian of 0.35 sizes (0.85 of it)
   and one of a size (0.22), and none over the shining texels themselves, as that game does it (`SurfaceHalos`, below). A
   blur keeps the light it spreads, so such a glow grows with the shining surface: a torch's small flame glows little at
