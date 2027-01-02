@@ -1,6 +1,6 @@
 # Changelog / Список изменений
 
-## 1.0.0-beta.4 — unreleased
+## 1.0.0-beta.4 — 2027-01-02
 
 **Русский**
 
@@ -12,6 +12,12 @@
 - Caribbean Legend: земля и скалы в джунглях снова с травой и камнем. В 1.0.0-beta.3 на «Средней» и «Высокой» они были
   залиты ровным жёлтым цветом.
 - Карта мира: след за кораблём виден целиком и не мигает, пена прибоя у островов движется без скачков.
+
+Известно:
+
+- Caribbean Legend: в заставке «у берегов Мартиники» после боя в трюме не видно кнопки «К Мартинике», на экране только меню.
+  Игра не зависла: примерно через минуту с четвертью герой сам окажется в городе.
+- Телефон может сильно нагреваться в долгой игре. Разбираемся.
 
 **English**
 
@@ -25,6 +31,12 @@
   flat yellow on Medium and High.
 - World map: the trail behind the ship is whole and does not flicker, and the surf's foam around the islands moves without
   jumps.
+
+Known:
+
+- Caribbean Legend: in the scene off Martinique after the fight in the hold the "To Martinique" button is not shown, only
+  the menu. The game is not stuck: in about a minute and a quarter the hero arrives in the town by himself.
+- The phone may get very warm in a long game. We are looking into it.
 
 ## 1.0.0-beta.3 — 2027-01-02
 
