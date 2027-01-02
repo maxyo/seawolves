@@ -720,7 +720,7 @@ struct Device final : Object
     // the stage uniforms.
     FfStages ff_stages(const LayoutInfo &layout, bool point_sprite, bool ps_port) const;
     void apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode, bool fog_from_clip_depth,
-                           const std::array<float, 2> &aerial_haze);
+                           const std::array<float, 3> &aerial_fog, bool aerial_port);
     void apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_port, bool specialised,
                            const effects::FfDraw &fx, bool point_draw);
     uint64_t render_state_bits(D3DPRIMITIVETYPE type, bool *stencil, uint32_t *fstencil);

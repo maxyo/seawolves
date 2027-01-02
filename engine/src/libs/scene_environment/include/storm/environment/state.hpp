@@ -52,6 +52,8 @@ struct SkyLook
     float glow = 0.0f, glow_radius = 0.0f; // the sky brightens about a low sun
 };
 
+inline constexpr float kMistLayer = 14.0f; // metres (State::mist)
+
 // Colours are linear. A light's colour carries its intensity in scene units; `exposure` brings the scene to the
 // display.
 struct State
@@ -171,6 +173,10 @@ struct State
     // How fast the generated layers drift over the plane (metres a second, x and z: upper, base, rain) and how far they
     // have (metres, WEATHER adds it up). A game's own cloud files turn instead.
     std::array<glm::vec2, 3> cloud_drift{}, cloud_shift{};
+    // The morning mist lying over the sea and the low land: what it takes from a view per metre at the sea's level,
+    // falling by 1/e per kMistLayer metres above it; on top of the fog, in its colour. 0: none.
+    float mist = 0.0f;
+    float fog_grey = 0.0f; // the share of its colour the mist takes from the fog: droplets scatter every colour alike
     // The share of the sky the fair-weather clouds cover for their shadows on the land and the sea (`clouds`, or what
     // a game's own cloud files show whatever that is), and the shadows' drift and way, which follow the wind under
     // every kind of cloud.

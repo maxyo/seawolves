@@ -409,7 +409,10 @@ class Lighting
     // end slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view. `fixed_port`: a ported vertex shader
     // that does not lay its fog out for it (it keeps the fixed-function fog); `own_factor`: the fog is a port's own
     // factor (ShaderPort::aerial_fog without the game's exp fog), replaced only by a game's height fog.
-    bool aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_factor, std::array<float, 2> &haze);
+    // `fog`: {density, haze density relative to it, 1 / layer thickness} from the draw's own density.
+    bool aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_factor, float density, std::array<float, 3> &fog);
+    // The morning mist at the eye's height per metre and 1 / its layer's thickness (environment::State::mist).
+    std::array<float, 2> mist(const D3DMATRIX &view) const;
     // The fog's haze of a fogged draw (fx_aerial.sh u_fxHaze, fx::SkyState::haze_terms; none indoors).
     void bind_haze();
 

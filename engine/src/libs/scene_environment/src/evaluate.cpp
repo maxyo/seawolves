@@ -23,6 +23,11 @@ constexpr float kFileCloudCover = 0.3f;
 constexpr float kThinClouds = 0.18f;
 // The wind the clouds' shadows move with at the least (m/s): a town's air may stand still, the clouds' does not.
 constexpr float kLeastCloudWind = 5.0f;
+// The morning mist (State::mist) at its thickest, over the land and over the open sea, where one looks much farther.
+constexpr float kLandMist = 0.0038f, kSeaMist = 0.0011f;
+constexpr float kMistGrey = 0.65f; // State::fog_grey at its thickest
+// The wind (m/s) that begins to blow the mist away, and that leaves none.
+constexpr float kMistWind = 12.0f, kNoMistWind = 26.0f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
 constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
@@ -837,6 +842,15 @@ State Evaluate(const Inputs &in)
         s.clouds = std::clamp(hour_cover.value_or(0.0f), 0.0f, 1.0f);
         if (in.rain_now)
             s.rain = s.rain_clouds = s.overcast = std::clamp(in.rain_now->rain, 0.0f, 1.0f);
+    }
+    if (in.sky)
+    {
+        // It gathers before the sunrise and is gone once the sun has warmed the air.
+        const float thick = glm::smoothstep(4.5f, 6.0f, in.hour) * (1.0f - glm::smoothstep(7.0f, 9.5f, in.hour)) *
+                            (1.0f - s.rain) * (1.0f - glm::smoothstep(kMistWind, kNoMistWind, in.wind_speed));
+        s.mist = (in.sea ? kSeaMist : kLandMist) * thick;
+        s.fog_grey = kMistGrey * thick;
+        s.fog_start *= 1.0f - thick; // a far haze's clear air before it
     }
     if (CloudFiles(in.atmosphere))
         s.cloud_shade_cover = kFileCloudCover;

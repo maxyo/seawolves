@@ -582,4 +582,15 @@ std::array<float, 2> ComputeAerialFogHaze(float camera_height, float fog_layer)
             1.0f / kHazeLayerHeight};
 }
 
+std::array<float, 3> AddMist(float density, const std::array<float, 2> &haze, float mist, float mist_layer)
+{
+    if (mist <= 0.0f)
+        return {density, haze[0], haze[1]};
+    // The shader's density (1 + x layer) / (1 + x): an even part and a layered one. The two layers become one between
+    // them by their shares.
+    const float even = density / (1.0f + haze[0]), layered = density - even;
+    const float both = layered + mist;
+    return {density + mist, both / std::max(even, 1e-9f), (layered * haze[1] + mist / mist_layer) / both};
+}
+
 } // namespace storm::fx

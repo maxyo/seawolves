@@ -57,6 +57,12 @@ static_assert(FfUnitsDistinct(), "two texture units of the lit and baked program
 static_assert(fx::kLayerStage1Stage == shim::kVertexTextureUnit,
               "a layered ground shares only the bone palette's unit");
 
+// The eye's height in absolute world, from the device's camera-relative view.
+float EyeHeight(const D3DMATRIX &view, const glm::vec3 &origin)
+{
+    return origin[1] - (view.m[3][0] * view.m[1][0] + view.m[3][1] * view.m[1][1] + view.m[3][2] * view.m[1][2]);
+}
+
 // Absolute world -> view from the device's camera-relative world -> view (row vectors): (p - origin) * view.
 std::array<float, 16> AbsoluteView(const std::array<float, 16> &view, const glm::vec3 &origin)
 {
@@ -2634,7 +2640,16 @@ void Lighting::bind_town_wall(const FfDraw &draw)
     bgfx::setUniform(u_town_wall_, u.data(), 5);
 }
 
-bool Lighting::aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_factor, std::array<float, 2> &haze)
+std::array<float, 2> Lighting::mist(const D3DMATRIX &view) const
+{
+    if (!(flags_ & fx::kLightingAerial) || !environment_set_ || environment_.mist <= 0.0f)
+        return {};
+    return {environment_.mist * std::exp(-std::max(EyeHeight(view, origin_), 0.0f) / environment::kMistLayer),
+            1.0f / environment::kMistLayer};
+}
+
+bool Lighting::aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_factor, float density,
+                          std::array<float, 3> &fog)
 {
     if (!(flags_ & fx::kLightingAerial) || !sky_)
         return false;
@@ -2663,9 +2678,8 @@ bool Lighting::aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_facto
                            sun.x * view.m[0][1] + sun.y * view.m[2][1],
                            sun.x * view.m[0][2] + sun.y * view.m[2][2],
                            0.0f};
-    const float eye_height =
-        origin_[1] - (view.m[3][0] * view.m[1][0] + view.m[3][1] * view.m[1][1] + view.m[3][2] * view.m[1][2]);
-    haze = fx::ComputeAerialFogHaze(eye_height, sky_->fog_layer);
+    fog = fx::AddMist(density, fx::ComputeAerialFogHaze(EyeHeight(view, origin_), sky_->fog_layer), mist(view)[0],
+                      environment::kMistLayer);
     bgfx::setUniform(u_aerial_axes_, axes, 2);
     ++frame_.aerial;
     return true;

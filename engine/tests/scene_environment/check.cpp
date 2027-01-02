@@ -967,3 +967,35 @@ TEST_CASE("the wind's gusts come only while it rains")
     CHECK(Evaluate(in).cloud_spin[1] == Approx(0.3f * kCloudSpinPerSpeed));
     CHECK(Evaluate(in).cloud_drift[1].x == 0.0f);
 }
+
+TEST_CASE("the morning mist")
+{
+    const scene_data::TimeOfDay tod = Day();
+    Inputs in{tod};
+    in.wind_speed = 3.0f;
+    const auto mist = [&](float hour) {
+        in.hour = hour;
+        return Evaluate(in).mist;
+    };
+    const float thick = mist(6.5f);
+    CHECK(thick > 0.0f);
+    CHECK((Evaluate(in).fog_grey > 0.0f && Evaluate(in).fog_grey < 1.0f));
+    CHECK((mist(5.0f) > 0.0f && mist(5.0f) < thick && mist(8.5f) > 0.0f && mist(8.5f) < thick));
+    for (const float hour : {0.0f, 4.5f, 9.5f, 12.0f, 19.0f, 23.9f})
+        CHECK((mist(hour) == 0.0f && Evaluate(in).fog_grey == 0.0f));
+    in.sea = true; // one looks farther over it
+    CHECK((mist(6.5f) > 0.0f && mist(6.5f) < thick));
+    in.sea = false;
+    // The wind blows it away, the rain washes it down, and a room has none.
+    in.wind_speed = 18.0f;
+    CHECK((mist(6.5f) > 0.0f && mist(6.5f) < thick));
+    in.wind_speed = 30.0f;
+    CHECK(mist(6.5f) == 0.0f);
+    in.wind_speed = 3.0f;
+    const RainNow rain{.rain = 1.0f};
+    in.rain_now = &rain;
+    CHECK(mist(6.5f) == 0.0f);
+    in.rain_now = nullptr;
+    in.sky = false;
+    CHECK(mist(6.5f) == 0.0f);
+}

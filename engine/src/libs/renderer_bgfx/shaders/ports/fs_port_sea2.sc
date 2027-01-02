@@ -100,13 +100,16 @@ float seaToSun(vec3 toEye)
 }
 // `land`: the share of the scene (not the sky) in what the still water there reflects: the haze's maximum opacity
 // keeps far land's relief, and water that mirrors that land keeps it too; water that mirrors the sky takes the whole
-// haze and meets the sky at the horizon.
-vec4 seaFogged(vec4 color, float toSun, float exponent, float dist, float land)
+// haze and meets the sky at the horizon. The morning mist over the water (`rise`: the water's height above the eye) is
+// the land's: u_ffFs[2].x its density at the eye, y 1 / its layer's thickness.
+vec4 seaFogged(vec4 color, float toSun, float exponent, float dist, float rise, float land)
 {
     if (u_ffFs[1].w > 3.5 && u_ffFs[1].w < 4.5)
     {
         float reach = max(dist - u_fxHaze[1].w, 0.0) / max(dist, 1e-3);
-        float amount = (1.0 - u_fxHaze[0].w * land) * (1.0 - exp2(min(exponent, 0.0) * reach));
+        float r = rise * u_ffFs[2].y;
+        float mist = u_ffFs[2].x * dist * (abs(r) > 1e-3 ? (1.0 - exp(-r)) / r : 1.0);
+        float amount = (1.0 - u_fxHaze[0].w * land) * (1.0 - exp2(min(exponent, 0.0) * reach) * exp(-mist * reach));
         color.rgb = mix(color.rgb, ffFogColour(fxHazeColour(u_ffFs[1].rgb, toSun)), amount);
     }
     return color;
@@ -117,7 +120,7 @@ vec3 seaFog(vec3 color, float land, vec4 fog, float exponent)
 {
     if (u_ffFs[1].w > 4.5)
         return ffFogged(color, fog);
-    return seaFogged(vec4(color, 1.0), fog.z, exponent, fog.x, land).rgb;
+    return seaFogged(vec4(color, 1.0), fog.z, exponent, fog.x, fog.w, land).rgb;
 }
 // The picture of the water: its own light `water` (encoded) under the fog, and the reflected scene (`scene`: rgb its
 // light, linear times the exposure, a its share of the water's colour) added after it. The reflection's passes drew

@@ -2347,6 +2347,13 @@ void CheckCheapUpgrades()
     const float share = 0.3f; // (1 - exp(-r)) / r of a ray climbing r layers
     CHECK(Near((1.0f + layered[0] * share) / (1.0f + layered[0]), share, 1e-4f) &&
           Near(layered[1], 1.0f / 40.0f, 1e-7f));
+    // A mist adds to it: at the eye's height its whole density, high above nothing of it, and the even part stays.
+    CHECK((AddMist(0.002f, fog_low, 0.0f, 14.0f) == std::array{0.002f, fog_low[0], fog_low[1]}));
+    const auto misty = AddMist(0.002f, fog_low, 0.005f, 14.0f);
+    CHECK(Near(misty[0], 0.007f, 1e-7f) && Near(misty[0] / (1.0f + misty[1]), 0.002f / (1.0f + fog_low[0]), 1e-7f));
+    CHECK((misty[2] > fog_low[1] && misty[2] < 1.0f / 14.0f)); // the two layers as one between them
+    const auto only_mist = AddMist(0.0f, {0.0f, fog_low[1]}, 0.005f, 14.0f);
+    CHECK(Near(only_mist[2], 1.0f / 14.0f, 1e-6f));
 
     // Scene grades: each mood is distinct, the blend follows the sky continuously.
     const auto sky_at = [](float sun_height) {

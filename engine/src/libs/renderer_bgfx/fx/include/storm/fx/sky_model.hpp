@@ -200,5 +200,9 @@ AerialUniforms ComputeAerial(const SkyState &sky, float camera_height, const std
 // Its desaturation is milder than fxAerial's (FX_AERIAL_FOG_DESATURATION in fx_aerial.sh): the game's palette stays.
 inline constexpr float kAerialFogDesaturation = 0.3f;
 std::array<float, 2> ComputeAerialFogHaze(float camera_height, float fog_layer);
+// That fog with a mist on it: {density, haze density relative to it, 1 / layer thickness}, the form of a fog of
+// `density` with the haze `haze` and, in the same layer, a mist of `mist` per metre at the eye's height that thins out
+// by 1/e per `mist_layer` metres.
+std::array<float, 3> AddMist(float density, const std::array<float, 2> &haze, float mist, float mist_layer);
 
 } // namespace storm::fx

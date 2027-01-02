@@ -479,13 +479,19 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
         }
     }
     // Effects: the game's exp fog with the aerial perspective (effects/lighting.hpp, ff_finish.sh mode 5).
-    std::array<float, 2> aerial_haze{};
+    std::array<float, 3> aerial_fog{};
     // A port that lays its fog out for the aerial fog takes it whatever its technique's fog mode (none: the port's
     // own factor, which stays where the scene's fog is no height fog).
     const bool exp_fog = fog_mode == D3DFOG_EXP;
-    if ((exp_fog || (aerial_port && fog)) && effects::Host::instance().lighting().aerial_fog(
-                                                 s.view, vs_port && !aerial_port, aerial_port && !exp_fog, aerial_haze))
+    if ((exp_fog || (aerial_port && fog)) &&
+        effects::Host::instance().lighting().aerial_fog(s.view, vs_port && !aerial_port, aerial_port && !exp_fog,
+                                                        as_float(rs[D3DRS_FOGDENSITY]), aerial_fog))
         fog_mode = kFogAerial;
+    else if (aerial_port && fog) // its own factor, and the mist (ports/fs_port_sea2.sc)
+    {
+        const std::array<float, 2> mist = effects::Host::instance().lighting().mist(s.view);
+        aerial_fog = {0.0f, mist[0], mist[1]};
+    }
     if (fog)
         effects::Host::instance().lighting().bind_haze();
 
@@ -534,7 +540,7 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
         apply_ff_texture_coords(layout);
     }
 
-    apply_ff_fragment(ps_port, specialised, fog_mode, fog_from_clip_depth, aerial_haze);
+    apply_ff_fragment(ps_port, specialised, fog_mode, fog_from_clip_depth, aerial_fog, aerial_port);
 }
 
 // The texture coordinates of the fixed-function stages: their sources, generation and transforms.
@@ -726,7 +732,7 @@ FfStages Device::ff_stages(const LayoutInfo &layout, bool point_sprite, bool ps_
 // The fixed-function fragment side: the texture stages, the texture factor, the fog and the alpha test. A specialised
 // program (`specialised`) has its stages as constants and reads only their fade shares (ff_stages.sh u_ffFade).
 void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode, bool fog_from_clip_depth,
-                               const std::array<float, 2> &aerial_haze)
+                               const std::array<float, 3> &aerial_fog, bool aerial_port)
 {
     const DWORD *rs = s.rs;
     float stage_data[kFfStages * 3][4] = {};
@@ -766,9 +772,10 @@ void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode
     color_to_float(rs[D3DRS_FOGCOLOR], fs[1]);
     fs[1][3] = static_cast<float>(fog_mode);
     fs[3][3] = fog_from_clip_depth ? 1.0f : 0.0f;
-    fs[2][0] = fog_mode == kFogAerial ? aerial_haze[0] : as_float(rs[D3DRS_FOGSTART]);
-    fs[2][1] = fog_mode == kFogAerial ? aerial_haze[1] : as_float(rs[D3DRS_FOGEND]);
-    fs[2][2] = as_float(rs[D3DRS_FOGDENSITY]);
+    const bool hazed = fog_mode == kFogAerial || aerial_port;
+    fs[2][0] = hazed ? aerial_fog[1] : as_float(rs[D3DRS_FOGSTART]);
+    fs[2][1] = hazed ? aerial_fog[2] : as_float(rs[D3DRS_FOGEND]);
+    fs[2][2] = fog_mode == kFogAerial ? aerial_fog[0] : as_float(rs[D3DRS_FOGDENSITY]);
     fs[2][3] = static_cast<float>(rs[D3DRS_ALPHAREF] & 255) / 255.0f;
     fs[3][0] = rs[D3DRS_ALPHATESTENABLE] && rs[D3DRS_ALPHAFUNC] != D3DCMP_ALWAYS
                    ? static_cast<float>(rs[D3DRS_ALPHAFUNC])

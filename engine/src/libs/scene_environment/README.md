@@ -59,6 +59,10 @@ evaluated from its data:
   the atmosphere's. The sky scatters the periods' day and night radiances; the sun's light on its disc is the day
   periods', the moon's the night's, on discs of that game's sky's sizes (a game lit by its periods), or of the sizes
   its scripts give the sun glow's sprites (`SunSize`, `MoonSize` at its `Dist`).
+- **Morning mist.** `State::mist`, in every game: it gathers before the sunrise, is thickest from 6 to 7 and gone by
+  half past 9, lies within some 14 m over the ground and the sea and is thinner over the open sea. Rain and wind leave
+  none, a room has none. It takes the fog's colour, greyer (`State::fog_grey`), and goes into the fog of the lit and
+  the fixed-function draws and the sea (`fx::AddMist`), so it costs no pass of its own.
 - **Weather.** The scripts' rows of the day (`WeatherState`, 24 hours and the next day's first) give the clouds, the
   rain's intensity and the flags of each hour. The clouds' cover is a fifth of the hour's cloud density, the scale
   the scripts themselves give a rain's intensity by. The rain clouds cover the sky in the hours that rain and grow or thin
