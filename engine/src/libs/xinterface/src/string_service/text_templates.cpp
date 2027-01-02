@@ -429,8 +429,8 @@ size_t TextTemplateLanguage::ExpandConstruct(Run &run, std::string &out, std::st
                 while (j < text.size() && IsIdentChar(text[j]))
                     ++j;
                 if (j < text.size() && text[j] == '(')
-                    ++nested;
-                i = j;
+                    ++nested, ++j;
+                i = j - 1; // the character after a name without arguments can be the `|` or `)` of this level
             }
             else if (ch == '|' && nested == 0)
             {

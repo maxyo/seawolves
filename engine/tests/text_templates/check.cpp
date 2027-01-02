@@ -143,6 +143,13 @@ TEST_CASE("text_templates.choices")
     texts.choice = 2;
     CHECK(language.Expand("$rand(a|b|$rand(c|d)|e)", scripts) == "c"); // `|` of a nested call is its own
 
+    // ... and the `|` and `)` right after a name without arguments are this level's
+    scripts.attributes[{Who::Player, "name"}] = "Charles";
+    scripts.attributes[{Who::Player, "lastname"}] = "de Maure";
+    CHECK(language.Expand("$goodBad(I, $name|$name $lastname|You)", scripts) == "Charles de Maure");
+    CHECK(language.Expand("$goodBad(a|$goodBad($name|$name$lastname|c)|d)!", scripts) == "Charlesde Maure!");
+    CHECK(language.Expand("$goodBad(a|b $name|$name) and $name.", scripts) == "b Charles and Charles.");
+
     const auto goodBad = [&](const char *nobility) {
         scripts.attributes[{Who::Player, "reputation.nobility"}] = nobility;
         return language.Expand("$goodBad(good|plain|rude)", scripts);
