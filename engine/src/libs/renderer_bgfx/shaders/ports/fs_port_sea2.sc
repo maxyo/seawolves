@@ -215,16 +215,27 @@ vec3 seaCubeRay(vec3 dir, float size)
     return vec3(dir.x, max(dir.y, max(abs(dir.x), abs(dir.z)) / size), dir.z);
 }
 
+// A texel of the mirror (radians up, about the view's middle).
+float seaMirrorStep()
+{
+    return 2.0 / (float(textureSize(s_seaMirror, 0).y) * max(length(u_seaFx[8].xyz), 0.01));
+}
+
 // The scene reflected towards `dir` from the mirrored camera, as the picture holds it: the mirror where `dir` lands in
 // its frame (it is drawn every frame at a fraction of the scene's size), faded out over its margin into the reflection
 // cube (drawn from the same point by turns, a face 128 texels).
 // Where `dir` from the mirrored camera lands in the mirror: xy its texture coordinate, z the mirror's share there (1
 // inside its frame, easing out over its margin, 0 beyond it or without a mirror).
+//
+// The mirror holds only what stands above the water: under a shore's or a hull's waterline its texels are empty and
+// show the sky. Filtered across the waterline they parted everything that stands in the water from its reflection by a
+// light strip, a few pixels high and plain to see under far islands. So it is read a texel higher: none of the four
+// texels of a filtered read then lies under the waterline that `dir` meets.
 vec3 seaMirrorAt(vec3 dir)
 {
     if (u_seaFx[11].x < 0.5)
         return vec3_splat(0.0);
-    vec4 d = vec4(dir, 1.0);
+    vec4 d = vec4(dir.x, dir.y + seaMirrorStep(), dir.z, 1.0);
     vec3 clip = vec3(dot(u_seaFx[7], d), dot(u_seaFx[8], d), dot(u_seaFx[10], d));
     if (clip.z <= 0.0)
         return vec3_splat(0.0);
@@ -384,7 +395,10 @@ vec4 seaMirrorTexel(vec2 uv, vec3 dir, float reach, vec3 toward)
     vec4 d = vec4(dir, 0.0);
     float distance = abs(u_seaFx[9].w - z * u_seaFx[10].w) /
                      max(abs(z * dot(u_seaFx[10], d) - dot(u_seaFx[9], d)), 1.0e-6);
-    float texel = max(2.0 * distance / float(textureSize(s_seaMirrorDepth, 0).y), 0.01);
+    // Nor can the water's own distance be told closer than a pixel of the picture: near the horizon one covers
+    // kilometres of it, and its middle may lie behind the shore it reaches up to.
+    float pixel = 2.0 * u_viewTexel.y / max(length(u_seaFx[8].xyz), 0.01) * reach * reach / max(u_psc[9].z, 0.1);
+    float texel = max(max(2.0 * distance / float(textureSize(s_seaMirrorDepth, 0).y), pixel), 0.01);
     return seaSurfaceJudged(dir * distance, texel, reach, toward);
 }
 
@@ -421,7 +435,7 @@ vec4 seaJudged(vec3 dir, float reach, vec3 toward)
 float seaReflectionTexel()
 {
     return u_seaFx[11].x > 0.5
-               ? 2.0 / (float(textureSize(s_seaMirror, 0).y) * max(length(u_seaFx[8].xyz), 0.01))
+               ? seaMirrorStep()
                : 2.0 / float(textureSize(s_cube3, 0).x);
 }
 
