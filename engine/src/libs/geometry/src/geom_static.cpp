@@ -776,6 +776,26 @@ void GEOM::LoadSurfaces(const char *fname, const std::vector<bool> &bare)
             surface.blended |= surface.puddle_mask >= 0; // lies over its ground, nothing of it when dry
         }
     }
+    // Seen by nobody where its data is whole: a fault of a material's data or of how it is read here (a painted ground
+    // without its painting, a ditch's water without its flow). Left out, as no player sees their colour: x_* and lb, the
+    // shells that keep the light out of a room; a triangle or two, what a model that only holds locators is made with;
+    // the models *_jump* (where a character may jump, never drawn: Location::LoadJumpPatch) and *_watermask (drawn into
+    // the depth alone).
+    std::string flat;
+    const bool drawn = location_geometry && !labels_only_ && path.find("_jump") == std::string::npos &&
+                       path.find("_watermask") == std::string::npos;
+    for (int32_t o = 0; drawn && o < rhead.nobjects; ++o)
+    {
+        const SURFACE &surface = surface_[o];
+        const bool painted = size_t(o) < painted_.size() && !painted_[size_t(o)].parts.empty();
+        if (bare[size_t(object[o].material)] && surface.albedo < 0 && !surface.river && !painted &&
+            surface.puddle_mask < 0 && object[o].ntriangles > 2 && !std::string_view(object[o].name).starts_with("x_") &&
+            std::string_view(object[o].name) != "lb")
+            flat += (flat.empty() ? "" : ", ") + std::string(object[o].name);
+    }
+    static std::set<std::string> flat_reported;
+    if (!flat.empty() && flat_reported.insert(path).second)
+        spdlog::error("materials: {} has objects without a colour texture, drawn in one flat colour: {}", fname, flat);
     static std::set<std::string> repaired;
     if (!placeholders.empty() && repaired.insert(path).second)
         spdlog::warn("materials: known game data defect: {} was left with a placeholder for its colour: drawn as {}",

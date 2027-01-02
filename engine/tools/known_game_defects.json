@@ -1839,6 +1839,101 @@
       "file": "Resource/Models/Locations/Mine/minentown_locators.gm",
       "error": "error teleportation by location: LosTeques_town  on locator: reload::gate",
       "reason": "The same defect, as the game's own login script reports it."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "model": "resource/models/locations/outside/shores/grottobig1/grottobig1.gm",
+      "object": "grottoBig1_stalaktit",
+      "placeholder": "checker",
+      "drawn_as": "location/cave_rock3.dds",
+      "reason": "The model names the modelling tool's checker, which the game does not ship, as the colour of its grotto's stalactites, and no material or painting of the game names them: they stood in the dark grotto in one light colour. Cave_Rock3 is the rock of the game's other grottoes."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "model": "resource/models/locations/estaterooms/estatekitchen/estatekitchen.gm",
+      "object": "1_walls1",
+      "placeholder": "wall_c2_1",
+      "drawn_as": "location/wall_c2_1.dds",
+      "reason": "The model names the wall's texture without its folder; the game ships it in Location."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/BarbadosPlantation/BarbadosPlantation.gm",
+      "error": "materials: resource\\models\\locations\\BarbadosPlantation\\BarbadosPlantation.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: pile7 (3 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Incas Temple/Labirint/lab1.gm",
+      "error": "materials: resource\\models\\locations\\Incas Temple\\Labirint\\lab1.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: pCylinder70 (6650 triangles) names akella_human.tga, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Outside/Jungles/TownExitM/DouExit_dno.gm",
+      "error": "materials: resource\\models\\locations\\Outside\\Jungles\\TownExitM\\DouExit_dno.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: polySurface2049 (79 triangles) names jungle_land_09.tga, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Barbados/Town/Bridgetown_reflect.gm",
+      "error": "materials: resource\\models\\locations\\Town_Barbados\\Town\\Bridgetown_reflect.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: Rain_PLane (130 triangles) names no texture."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Formosa/Town/Curacao.gm",
+      "error": "materials: resource\\models\\locations\\Town_Formosa\\Town\\Curacao.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: additional8 (12 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_IslaMona/City/First/houses.gm",
+      "error": "materials: resource\\models\\locations\\Town_IslaMona\\City\\First\\houses.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: polySurface439 (40 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/decks/inside_cabin_5/inside_cabin_5.gm",
+      "error": "materials: resource\\models\\locations\\decks\\inside_cabin_5\\inside_cabin_5.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: 1_window_2 (40 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Inside/Hut3/Hut3_locators.gm",
+      "error": "materials: resource\\models\\locations\\inside\\Hut3\\Hut3_locators.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: reload (9 triangles) names snd_stone.tga, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Inside/shipyardpirates/ShipyardPirates.gm",
+      "error": "materials: resource\\models\\locations\\inside\\ShipyardPirates\\ShipyardPirates.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: furniture (16 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Inside/Sklad03/sklad03_locators.gm",
+      "error": "materials: resource\\models\\locations\\inside\\sklad03\\sklad03_locators.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: _glasses (4 triangles) names the modelling tool's checker, which the game does not ship."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Inside/Tavern09/tavern09.gm",
+      "error": "materials: resource\\models\\locations\\inside\\tavern09\\Tavern09.gm has objects without a colour texture",
+      "reason": "The game's data gives a part of the model no colour, and nothing there says which it should have: Window_glass_1 (12 triangles) names the modelling tool's checker, which the game does not ship; Window_glass_2 (12 triangles) names the modelling tool's checker, which the game does not ship."
     }
   ]
 }
