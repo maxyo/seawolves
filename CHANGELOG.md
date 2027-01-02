@@ -1,6 +1,6 @@
 # Changelog / Список изменений
 
-## 1.0.0-beta.5 — unreleased
+## 1.0.0-beta.5 — 2027-01-02
 
 **Русский**
 
@@ -31,6 +31,12 @@
 - Caribbean Legend: сталактиты в гроте залива Сан-Хуан-дель-Норте каменные, а не в клетку; у стены кухни в поместье
   де Монпе появилась её текстура.
 
+Эта версия проверена на компьютере и эмуляторе, но ещё не на телефоне. Известно:
+
+- Телефон может сильно нагреваться в долгой игре.
+- Caribbean Legend: вода у причала может мелькать.
+- Caribbean Legend: первая картинка в сцене прибытия в Сен-Пьер может держаться слишком долго.
+
 **English**
 
 - At sea no bright blobs flash on the ship's reflection where the masts are reflected.
@@ -60,6 +66,12 @@
 - Caribbean Legend: in churches no glow hangs in the air away from the candles.
 - Caribbean Legend: the stalactites in the grotto of San Juan del Norte are stone instead of a checker pattern, and a wall
   of the de Monper estate's kitchen has its texture.
+
+This version was checked on a computer and an emulator, but not on a phone yet. Known:
+
+- The phone may get very warm in a long game.
+- Caribbean Legend: the water at the pier may flicker.
+- Caribbean Legend: the first picture of the arrival scene in Saint-Pierre may stay too long.
 
 ## 1.0.0-beta.4 — 2027-01-02
 
