@@ -16,6 +16,13 @@ using scene_data::TimeOfDayPeriod;
 // of 1, a clear noon's in the clouds' terms, is then the ambient of «Каждому своё»'s clear noons (its scripts' 95..105
 // of 255, gamma-encoded). Elsewhere the fill multiplies the clear sky's (State::sky_fill).
 constexpr float kPresetFillIrradiance = 0.154f;
+// The share of the sky a game's own cloud files cover: a broken sky (their mean opacity, 0.15, is over thin edges too).
+constexpr float kFileCloudCover = 0.3f;
+// The generated layers' cover counts their solid parts; the thin ones round them, which shade too, are about so much
+// more.
+constexpr float kThinClouds = 0.18f;
+// The wind the clouds' shadows move with at the least (m/s): a town's air may stand still, the clouds' does not.
+constexpr float kLeastCloudWind = 5.0f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
 constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
@@ -664,6 +671,7 @@ State Evaluate(const Inputs &in)
                 s.cloud_spin[i] = clouds->rotation_speeds[i] * kCloudSpinPerSpeed;
         else
             s.cloud_drift = WindCloudDrift(in.wind_dir, in.wind_speed);
+        s.cloud_shade_drift = WindCloudDrift(in.wind_dir, std::max(in.wind_speed, kLeastCloudWind))[1];
     }
     if (tod.enabled && in.sky)
     {
@@ -830,6 +838,10 @@ State Evaluate(const Inputs &in)
         if (in.rain_now)
             s.rain = s.rain_clouds = s.overcast = std::clamp(in.rain_now->rain, 0.0f, 1.0f);
     }
+    if (CloudFiles(in.atmosphere))
+        s.cloud_shade_cover = kFileCloudCover;
+    else if (s.clouds > 0.0f)
+        s.cloud_shade_cover = std::min(s.clouds + kThinClouds, 1.0f);
     return s;
 }
 

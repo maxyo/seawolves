@@ -254,11 +254,12 @@ struct Settings
     // The place's still geometry is drawn into the sun's map in every frame along the sun instead of by steps the
     // receivers blend (shadow_model.hpp SunStill::EveryFrame). In no preset: its cost is measured on the desktop only.
     bool sun_every_frame = false;
-    bool town_light = false; // towns relit for the live sun (needs kLightingPerPixel; src/effects/town_light.hpp)
-    bool town_walls = false; // with town_light: walls and props without a lightmap relit the same way
-    bool visibility = true;  // the location's visibility volume (visibility.hpp) for the lit draws
-    uint8_t ao_volume = 0;   // the places' ambient-occlusion volume: 0 off, else an AoVolumeLevel
-    float ao_gain = kAoGain; // what the AO volume takes, times this
+    bool cloud_shadows = false; // the fair-weather clouds' shadows drift over the land and the sea (cloud_shade.hpp)
+    bool town_light = false;    // towns relit for the live sun (needs kLightingPerPixel; src/effects/town_light.hpp)
+    bool town_walls = false;    // with town_light: walls and props without a lightmap relit the same way
+    bool visibility = true;     // the location's visibility volume (visibility.hpp) for the lit draws
+    uint8_t ao_volume = 0;      // the places' ambient-occlusion volume: 0 off, else an AoVolumeLevel
+    float ao_gain = kAoGain;    // what the AO volume takes, times this
     // Lamps that relight a location with their shadows (lamp_shadows.hpp): how many around the camera, 0, 4, 8 or 16.
     // Interiors also light their lit models with the room's baked light.
     uint8_t lamp_shadows = 0;

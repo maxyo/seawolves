@@ -87,6 +87,7 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.relief_cavity = true;
         s.character_relief = CharacterRelief::Normals;
         s.shadows = ShadowQuality::Low;
+        s.cloud_shadows = true;
         s.town_light = true;
         s.town_walls = true;
         s.ao_volume = 2;

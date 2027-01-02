@@ -20,6 +20,7 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 #include "port_ps.sh"
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
+#include "fx_cloud_shade.sh"
 #include "sea_wakes.sh"
 #include "sea_noise.sh"
 SAMPLER2D(s_tex0, 0);     // the whitecaps' foam pattern (weather\\sea\\foam_pattern.dds, or the sea's own)
@@ -856,11 +857,13 @@ float seaShallows(float way, vec3 e, out vec3 through)
 // the look go with one of the view depth `gap`; `floorDepth`
 // the water's over the sea floor and `at` the place in the world (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
 // colour, `hue` the share of `behind` each channel comes through with, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it). `nearLight`
-// .. `flatScene`, `close`: seaReflections.
+// .. `flatScene`, `close`: seaReflections. `clouds` the share of the sun the clouds let through: all of the glare is
+// the sun's, FX_SEA_SUN of the light in the water and on its foam.
 // `white`: the light a white matte surface on the water gives back. The hours' foam colours are unlit and the same at
 // noon and by night: no foam is brighter than it.
+#define FX_SEA_SUN 0.75
 vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 flatLight, vec4 flatScene, float variance, float gap, float slant, float range, vec2 floorDepth, vec2 at, float foam,
-             float foamRoughness, float shore, vec3 breaker, vec3 white, out float behind, out vec3 hue, out vec3 body, out vec4 scene)
+             float foamRoughness, float shore, vec3 breaker, float clouds, vec3 white, out float behind, out vec3 hue, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
     hue = vec3_splat(1.0);
@@ -898,7 +901,8 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 f
         colour *= (1.0 - through) * (submerged ? smoothstep(0.0, 0.3, way) : 1.0);
         given = 1.0;
     }
-    body = colour * given * exposure * mix(1.0, u_seaFx[3].x, u_psc[5].x);
+    float lit = mix(1.0, clouds, FX_SEA_SUN);
+    body = colour * given * exposure * mix(1.0, u_seaFx[3].x, u_psc[5].x) * lit;
 
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
@@ -922,12 +926,12 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 f
         behind *= 1.0 - taken;
     }
     if (u_seaFx[0].z > 0.5)
-        color += seaLookGlare(n, e, variance) * material;
+        color += seaLookGlare(n, e, variance) * material * clouds;
     // The whitecaps: the hour's foam colour times the material brightness.
-    color = mix(color, min(u_psc[4].rgb * material * exposure, white), foam);
+    color = mix(color, min(u_psc[4].rgb * material * exposure * lit, white), foam);
     behind *= 1.0 - foam;
     // The surf's foam over both (its colour unlit by the material: the breakers').
-    color = mix(color, min(breaker * exposure, white), shore);
+    color = mix(color, min(breaker * exposure * lit, white), shore);
     behind *= 1.0 - shore;
     scene *= (1.0 - foam) * (1.0 - shore);
 
@@ -1039,7 +1043,8 @@ void main()
     vec3 water;
     vec4 scene; // the reflected objects (seaLook), kept out of r0 until the fog is laid (seaFinish)
     vec3 hue;   // of the scene behind the water, seen through it
-    vec3 sunlight = u_seaWake[2].rgb; // on the level water
+    float clouds = fxCloudShade(-v_texcoord1.xyz);
+    vec3 sunlight = u_seaWake[2].rgb * clouds; // on the level water
     vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb); // the sky's light straight above
     {
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
@@ -1055,7 +1060,7 @@ void main()
         float behind;
         vec3 body;
         vec3 color = seaLook(n, e, nearLight, nearScene, close, flatLight, flatScene, variance, through, slant, length(v_texcoord1.xz), v_texcoord4.xy,
-                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, above + 3.1831 * sunlight, behind, hue, body, scene);
+                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, clouds, above + 3.1831 * sunlight, behind, hue, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
         // fresh foam colour (unlit by the material). The patches' foam is a pigment instead: from the hour's old

@@ -416,6 +416,7 @@ MapReaders DrawReadsMaps(const fx::Settings &settings, bool has_normal, bool cha
 void Lighting::configure(const fx::Settings &settings, const fx::RendererState &state, fx::LampDepth lamp_depth)
 {
     settings_ = settings;
+    clouds_stale_ = true;
     game_relief_drawn_ = VariantsFor(settings).lit_relief > 0;
     interior_.set_windows(std::min<int>(settings.interior_windows, fx::kInteriorWindows));
     flags_ = settings.lighting_flags;
@@ -1149,6 +1150,7 @@ void Lighting::set_environment(const environment::State &state)
 {
     environment_ = state;
     environment_set_ = true;
+    clouds_stale_ = true;
     interior_.set_periods(state.periods);
     // A window's colour is the game's irradiance cube looking out times the place's fill: the sky above the horizon
     // only (the cube holds no ground), whose colour the dome's mean stands for.
@@ -2222,6 +2224,8 @@ void Lighting::submit(const FfDraw &draw)
             shadows_.bind(draw.view, draw.sun_receiver);
         else if (draw.shadow_variant)
             shadows_.bind_unshadowed();
+        if (draw.shadow || draw.shadow_variant)
+            bind_clouds(draw.view, origin_);
         return;
     }
     if (!bgfx::isValid(u_coverage_))
@@ -2293,6 +2297,8 @@ void Lighting::submit(const FfDraw &draw)
         shadows_.bind(draw.view, draw.sun_receiver);
     else if (draw.shadow_variant)
         shadows_.bind_unshadowed();
+    if (draw.shadow || draw.shadow_variant)
+        bind_clouds(draw.view, origin_);
     if (blocks.ao)
         bind_ao_volume(draw);
     bind_unit12(blocks);
@@ -2320,6 +2326,38 @@ void Lighting::submit(const FfDraw &draw)
     }
     bgfx::setTexture(fx::kAggregateStage, s_aggregate_, draw.aggregate ? draw.aggregate->texture : aggregate_open_,
                      BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
+}
+
+void Lighting::bind_clouds(const std::array<float, 16> &view, const glm::vec3 &origin)
+{
+    if (!bgfx::isValid(u_clouds_))
+        u_clouds_ = bgfx::createUniform("u_fxClouds", bgfx::UniformType::Vec4, 3);
+    if (view != clouds_view_ || origin != clouds_origin_ || clouds_stale_)
+    {
+        clouds_view_ = view;
+        clouds_origin_ = origin;
+        clouds_stale_ = false;
+        fx::CloudShadeInput input;
+        if (settings_.cloud_shadows && environment_set_ && environment_.sky && environment_.light_is_sun)
+        {
+            input.sun_dir = environment_.light_dir;
+            input.cover = environment_.cloud_shade_cover;
+            input.sun_shown = environment_.DiscShown() * (1.0f - environment_.overcast);
+            input.shift = environment_.cloud_shade_shift;
+        }
+        clouds_ = fx::CloudShadeUniform(input, view, origin);
+    }
+    bgfx::setUniform(u_clouds_, clouds_.data(), 3);
+}
+
+void Lighting::bind_sea_clouds(const shim::Device &device)
+{
+    static constexpr std::array<float, 16> kWorldAxes{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    const D3DMATRIX &v = device.s.view;
+    glm::vec3 eye{}; // absolute, like the lamps
+    for (int j = 0; j < 3; ++j)
+        eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
+    bind_clouds(kWorldAxes, eye);
 }
 
 void Lighting::submit_ground(const FfDraw &draw)
@@ -2768,6 +2806,7 @@ void Lighting::shutdown()
     for (bgfx::UniformHandle *u : {&u_coverage_,
                                    &u_ff_,
                                    &u_wet_,
+                                   &u_clouds_,
                                    &u_gloss_,
                                    &u_skin_tone_,
                                    &u_aerial_axes_,

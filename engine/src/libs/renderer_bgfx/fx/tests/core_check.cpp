@@ -31,6 +31,7 @@
 #include "storm/fx/skin_tone.hpp"
 #include "storm/fx/shadow_model.hpp"
 #include "storm/fx/cloud_cubes.hpp"
+#include "storm/fx/cloud_shade.hpp"
 #include "storm/fx/sky_model.hpp"
 #include "shader_scalars.hpp"
 
@@ -4593,8 +4594,56 @@ void CheckUpscale()
     }
 }
 
+// The clouds' shadows: one place for a whole ray to the sun, the same through any camera and world origin, carried by
+// the wind; and none without a broken sky and a sun well up.
+void CheckCloudShade()
+{
+    CloudShadeInput input;
+    input.sun_dir = glm::normalize(glm::vec3(0.5f, 0.7f, -0.4f));
+    input.cover = 0.3f;
+    const std::array<float, 16> straight{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    const auto at = [](const CloudShadeRows &rows, glm::vec3 p) {
+        return glm::vec2(glm::dot(rows[0], glm::vec4(p, 1.0f)), glm::dot(rows[1], glm::vec4(p, 1.0f)));
+    };
+    // The same place of the noise, which repeats.
+    const auto same = [](glm::vec2 a, glm::vec2 b) {
+        const float period = static_cast<float>(kCloudShadePeriod);
+        return std::fabs(std::remainder(a.x - b.x, period)) < 1e-3f &&
+               std::fabs(std::remainder(a.y - b.y, period)) < 1e-3f;
+    };
+    const glm::vec3 point(120.0f, 4.0f, -75.0f);
+    const CloudShadeRows rows = CloudShadeUniform(input, straight, {});
+    CHECK(rows[2].x > 0.3f && rows[2].x < 0.9f && rows[2].y < rows[2].z);
+    CHECK(same(at(rows, point), at(rows, point + 300.0f * input.sun_dir)));
+    CHECK(!same(at(rows, point), at(rows, point + glm::vec3(30.0f, 0.0f, 0.0f))));
+    // A camera turned about the vertical and moved (row vectors: p R + t), its device's world 2000 m off.
+    const float c = std::cos(0.7f), s = std::sin(0.7f);
+    const std::array<float, 16> view{c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 11.0f, -3.0f, 25.0f, 1};
+    const glm::vec3 origin(2000.0f, 0.0f, -900.0f), local = point - origin;
+    const glm::vec3 seen(local.x * c - local.z * s + 11.0f, local.y - 3.0f, local.x * s + local.z * c + 25.0f);
+    CHECK(same(at(CloudShadeUniform(input, view, origin), seen), at(rows, point)));
+    // The wind carries them: what was here is now downwind. Far on, the rows stay small.
+    input.shift = {85.0, 0.0};
+    CHECK(same(at(CloudShadeUniform(input, straight, {}), point + glm::vec3(85.0f, 0.0f, 0.0f)), at(rows, point)));
+    input.shift = {4.0e6, -7.0e6};
+    for (size_t i = 0; i < 2; ++i)
+        CHECK(std::fabs(CloudShadeUniform(input, straight, {})[i].w) <= kCloudShadePeriod);
+    CloudShadeInput none = input;
+    none.sun_shown = 0.0f;
+    CHECK(CloudShadeLook(none).x == 0.0f);
+    none = input;
+    none.cover = 0.0f;
+    CHECK(CloudShadeLook(none).x == 0.0f);
+    none.cover = 1.0f;
+    CHECK(CloudShadeLook(none).x == 0.0f);
+    none = input;
+    none.sun_dir = glm::normalize(glm::vec3(1.0f, 0.1f, 0.0f));
+    CHECK(CloudShadeLook(none).x == 0.0f);
+}
+
 int main()
 {
+    CheckCloudShade();
     CheckParallaxGeometry();
     CheckSettings();
     CheckLut();

@@ -16,6 +16,7 @@
 #include "effects/shadows.hpp"
 #include "effects/town_light.hpp"
 #include "effects/ff_programs.hpp"
+#include "storm/fx/cloud_shade.hpp"
 #include "storm/fx/halos.hpp"
 #include "storm/fx/surface_halos.hpp"
 #include "storm/fx/post_chain.hpp"
@@ -387,6 +388,9 @@ class Lighting
     // u_fxSway (FfDraw::sway) for a draw with vs_ff_lit: the colour copy's and its depth pre-pass copy's, which bgfx
     // runs in a view of its own and so without the colour copy's uniforms.
     void bind_sway(const std::array<std::array<float, 4>, 4> &sway);
+    // The clouds' shadows (fx_cloud_shade.sh) for the sea's program, which asks for points from the camera in world
+    // axes.
+    void bind_sea_clouds(const shim::Device &device);
     // A plain fixed-function draw with FfDraw::ground: the sun map and its uniforms.
     void submit_ground(const FfDraw &draw);
     // The plain program pair of a draw with FfDraw::ground (`vertex_lit`: D3DRS_LIGHTING on).
@@ -728,6 +732,13 @@ class Lighting
     } weather_sun_;
     WetFrame wet_{};
     bgfx::UniformHandle u_wet_ = BGFX_INVALID_HANDLE;
+    // The clouds' shadows, and the view and origin their rows were made for.
+    bgfx::UniformHandle u_clouds_ = BGFX_INVALID_HANDLE;
+    fx::CloudShadeRows clouds_{};
+    std::array<float, 16> clouds_view_{};
+    glm::vec3 clouds_origin_{};
+    bool clouds_stale_ = true; // the environment or the settings changed since
+    void bind_clouds(const std::array<float, 16> &view, const glm::vec3 &origin);
     void find_shaders();
 
     uint32_t vs_ff_ = 0, vs_lit_ = 0, vs_lit_skin_ = 0, vs_lit_painted_ = 0, fs_coverage_ = 0;

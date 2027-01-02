@@ -123,6 +123,8 @@ const Option kOptions[] = {
     {"fx_sea_wakes", "0 off, 1 on: the wakes of hulls", [](fx::Settings &s, int v) { s.sea_wakes = on(v); }},
     {"fx_sea_ship_wake", "0 off, 64..512: texels along a side of a game's FFT ship wake",
      [](fx::Settings &s, int v) { s.sea_ship_wake = static_cast<uint16_t>(std::clamp(v, 0, 512)); }},
+    {"fx_cloud_shadows", "0 off, 1 on: the clouds' shadows drift over the land and the sea",
+     [](fx::Settings &s, int v) { s.cloud_shadows = on(v); }},
     {"fx_sea_swash", "0 off, 1 on: a game's swash along the shore",
      [](fx::Settings &s, int v) { s.sea_swash = on(v); }},
     {"fx_sea_reflections",
@@ -1707,6 +1709,11 @@ SceneWindState SceneWind()
 std::array<float, 4> ScenePeriods()
 {
     return effects::Host::instance().environment().periods;
+}
+
+float SceneRain()
+{
+    return effects::Host::instance().environment().rain;
 }
 
 void SetEffectsWobble(const EffectsWobble &wobble)

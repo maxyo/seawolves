@@ -171,6 +171,12 @@ struct State
     // How fast the generated layers drift over the plane (metres a second, x and z: upper, base, rain) and how far they
     // have (metres, WEATHER adds it up). A game's own cloud files turn instead.
     std::array<glm::vec2, 3> cloud_drift{}, cloud_shift{};
+    // The share of the sky the fair-weather clouds cover for their shadows on the land and the sea (`clouds`, or what
+    // a game's own cloud files show whatever that is), and the shadows' drift and way, which follow the wind under
+    // every kind of cloud.
+    float cloud_shade_cover = 0.0f;
+    glm::vec2 cloud_shade_drift{0.0f};
+    glm::dvec2 cloud_shade_shift{0.0};
     CloudLook cloud_look;
 
     float overcast = 0.0f; // 0 clear .. 1 storm

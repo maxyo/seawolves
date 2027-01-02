@@ -400,6 +400,7 @@ void Host::prepare_sea(shim::Device &device)
                                 "the reflection cube (logged once)");
     }
     bgfx::setUniform(u_sea_fx_, rows, kSeaFxRows);
+    lighting_.bind_sea_clouds(device);
     // Bound either way: a texture of another kind left on the unit drops the draw (GL).
     if (!bgfx::isValid(sea_no_mirror_))
     {

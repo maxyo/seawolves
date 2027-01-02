@@ -615,6 +615,7 @@ void fxPointTerms(vec3 Ng, vec3 N, vec3 P, vec3 V, vec2 spec, out vec3 diffuse, 
 
 #ifdef FX_LIGHT_SHADOW
 #include "fx_sun_map.sh"
+#include "fx_cloud_shade.sh"
 
 // A still layer (0 the static one, 2 the far one) at `c` (uv, depth): 1 = lit. The tent where the game asks for
 // filtered edges (u_fxShadow[2].y 2), else the preset's filter: four taps on a rotated square (a 4x4 texel soft edge)
@@ -648,11 +649,11 @@ float fxSunStillPair(vec3 c, float layer0, float layer1, float scale)
     return lit;
 }
 
-// 1 = fully lit by the sun, 1 - strength = fully shadowed. P and N in view space. The still geometry's layer with
+// The sun's maps alone (fxSunShadow): 1 = fully lit, 1 - strength = fully shadowed. P and N in view space. The still geometry's layer with
 // the preset's filter or, where the game asks for filtered edges, the tent; the moving casters' with the tent
 // (fxSunTent); each only where it holds something for this draw. Past the shadowed region the far layer, where there
 // is one, with the still layer's filter (fxSunStill), so its edges look alike across the region's border.
-float fxSunShadow(vec3 P, vec3 N)
+float fxSunMaps(vec3 P, vec3 N)
 {
     // A draw that receives nothing (fx::Shadows::BindUnshadowed: strength 0; the result below would be 1 too).
     if (u_fxShadow[0].y <= 0.0)
@@ -687,13 +688,24 @@ float fxSunShadow(vec3 P, vec3 N)
         lit = min(lit, fxSunTent(uvDynamic, 1.0, moving.z - u_fxShadow[1].w));
     return 1.0 - ((1.0 - lit) * inside + farDark) * u_fxShadow[0].y;
 }
-// A baked surface under the moving casters (fxSunGround): 1 unless this draw is a ground receiver.
+
+// The share of the sun's light that reaches P: past the casters in the sun's maps and the clouds.
+float fxSunShadow(vec3 P, vec3 N)
+{
+    float lit = fxSunMaps(P, N);
+    return lit > 0.0 ? lit * fxCloudShade(P) : 0.0;
+}
+
+// A baked surface (its light holds the sun's) under the clouds and, where this draw is a ground receiver, the moving
+// casters (fxSunGround).
+#define FX_BAKED_SUN 0.55 // the sun's share of a baked surface's light
 float fxSunGroundAt(vec3 P, vec3 N)
 {
+    float clouds = 1.0 - (1.0 - fxCloudShade(P)) * FX_BAKED_SUN * clamp(0.5 + dot(N, u_fxLight[0].xyz), 0.0, 1.0);
     if (u_fxShadow[3].z < 0.5)
-        return 1.0;
+        return clouds;
     vec3 c = fxShadowSpace(vec4(P, 1.0)).xyz;
-    return fxSunGround(c, clamp(fxShadowSpace(vec4(N, 0.0)).z * u_fxShadow[2].w, 0.0, 1.0));
+    return clouds * fxSunGround(c, clamp(fxShadowSpace(vec4(N, 0.0)).z * u_fxShadow[2].w, 0.0, 1.0));
 }
 #else
 #define fxSunShadow(P, N) 1.0

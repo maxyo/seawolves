@@ -142,6 +142,8 @@ struct SceneWindState
 SceneWindState SceneWind();
 // The last environment's share of each period of the day (environment::State::periods).
 std::array<float, 4> ScenePeriods();
+// How hard it rains in the last environment, 0..1 (environment::State::rain).
+float SceneRain();
 
 // While CurrentEffectsWorld().lens_flare: how much of the sun the camera sees this frame (0..1: SUNGLOW's traced
 // visibility past terrain, buildings and sails, with its fade at the horizon), and how strong the flare ghosts are

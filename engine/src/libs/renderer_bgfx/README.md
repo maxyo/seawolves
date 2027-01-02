@@ -536,6 +536,14 @@ region ends, so the jungle beyond it stays under its canopy's shade. The static 
 player (one wide static layer softened the leaves' flecks there). Layers: still slot 0, dynamic, far 0, then still
 slot 1 and far 1 while there are two; a D16 layer is 8 MB at Высокая's 2048 and 2 MB at Средняя's 1024.
 
+The clouds shade the sunlit places outdoors (`Settings::cloud_shadows`, `fx_cloud_shadows`, from Средняя up;
+`fx::CloudShadeUniform`, `fx_cloud_shade.sh`): drifting patches of a value noise in the plane the sun's rays cross,
+worked out per pixel with no texture and no pass, which dim the sun's share of the light in the lit draws and on the
+sea's glare, water and foam. Their cover, drift and travelled way come from the environment state
+(`cloud_shade_cover`, `cloud_shade_drift`, `cloud_shade_shift`). Surfaces that hold their own static light are dimmed
+by part of it (`FX_BAKED_SUN`), as the game painted sun and sky into one colour. A clear sky, an overcast one (the sun
+is gone already), a low sun, the moon and interiors have none.
+
 The moving casters' layer is read with a 3x3 texel tent. The still layers (static and far) take the preset's filter,
 or the same tent where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
 layer (Высокая); the other presets and a game without the data keep their filter. The penumbra that data asks for
