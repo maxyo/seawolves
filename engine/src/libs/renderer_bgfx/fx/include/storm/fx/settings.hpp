@@ -119,8 +119,8 @@ enum class SeaReflections : uint8_t
 enum class ShadowQuality : uint8_t
 {
     Off,
-    Low,  // 1024² map; the still geometry's layer one hardware-filtered tap, the moving casters' a 3x3 tent (four taps)
-    Soft, // 2048² map; four taps on either layer (the moving casters' the same 3x3 tent)
+    Low,  // 1024² map, every layer read with a 3x3 texel tent (four taps)
+    Soft, // 2048² map, four taps too: the still layers' spread wider (the moving casters' the same tent)
 };
 
 // The occlusion of the AO volume against its level's own (Settings::ao_gain).

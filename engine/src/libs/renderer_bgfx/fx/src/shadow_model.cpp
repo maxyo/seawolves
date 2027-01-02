@@ -27,9 +27,9 @@ SunShadowBudget SunShadowBudgetFor(ShadowQuality quality)
     switch (quality)
     {
     case ShadowQuality::Low:
-        return {1024, 1, 1};
+        return {1024, true};
     case ShadowQuality::Soft:
-        return {2048, 4, 1};
+        return {2048, false};
     default:
         return {};
     }

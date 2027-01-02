@@ -9,8 +9,7 @@
 //   FX_LIGHT_POINT        the enabled D3D point / spot lights evaluated per pixel;
 //                         FX_LIGHT_POINT_MAX = 4 or 8 lights per draw call
 //   FX_LIGHT_SHADOW       sun shadow maps (fx_sun_map.sh; every lit / baked program of a preset with sun shadows: a
-//                         draw that receives none has strength 0); u_fxLight[4].w = 1: four taps of the still
-//                         geometry's layer instead of one (fxSunShadow, Settings::shadows Soft)
+//                         draw that receives none has strength 0))
 //   FX_LIGHT_RIM          rim light on silhouettes seen against the sun (characters, ships)
 //   FX_LIGHT_NORMALMAP    relief from a normal map derived from the game's height ("bump") texture of texture
 //                         stage 1 or the colour texture of stage 0 (fx/normal_map.hpp); no mesh tangents needed
@@ -70,7 +69,7 @@
 // [1] rgb: sun diffuse colour (D3DLIGHT9.Diffuse), w: specular strength
 // [2] xyz: world up in VIEW space, w: translucency 0..1
 // [3] rgb: ambient from the sky, w: wrap 0..1 (softens the terminator)
-// [4] rgb: ambient from the ground / sea, w: 1 = the soft sun shadow filter (fxSunShadow)
+// [4] rgb: ambient from the ground / sea
 // [5] x: normal map strength for this material (0 = flat), y: rim light strength, z: light desaturation (0 = unchanged),
 //     w: 1 = linear light (fxLinear)
 // [6] rgb: the sky's light on a face turned sideways, w: 1 = the sky by the face's direction (fxAmbient): [3] straight
@@ -617,23 +616,19 @@ void fxPointTerms(vec3 Ng, vec3 N, vec3 P, vec3 V, vec2 spec, out vec3 diffuse, 
 #include "fx_sun_map.sh"
 #include "fx_cloud_shade.sh"
 
-// A still layer (0 the static one, 2 the far one) at `c` (uv, depth): 1 = lit. The tent where the game asks for
-// filtered edges (u_fxShadow[2].y 2), else the preset's filter: four taps on a rotated square (a 4x4 texel soft edge)
-// or one.
+// A still layer (0 the static one, 2 the far one) at `c` (uv, depth): 1 = lit. Four taps either way: the tent
+// (u_fxShadow[2].y 2: a coarse map's texels would show as steps, or the game asks for narrow filtered edges), or a
+// rotated square (a 4x4 texel soft edge).
 float fxSunStill(vec3 c, float layer)
 {
     if (u_fxShadow[2].y > 1.5)
         return fxSunTent(c.xy, layer, c.z);
-    if (u_fxLight[4].w > 0.5)
-    {
-        vec2 o = u_fxShadow[0].xx;
-        float lit = shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-1.1 * o.x, -0.4 * o.y), layer, c.z));
-        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(0.4 * o.x, -1.1 * o.y), layer, c.z));
-        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(1.1 * o.x, 0.4 * o.y), layer, c.z));
-        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-0.4 * o.x, 1.1 * o.y), layer, c.z));
-        return lit * 0.25;
-    }
-    return shadow2DArray(s_fxShadowMap, vec4(c.xy, layer, c.z));
+    vec2 o = u_fxShadow[0].xx;
+    float lit = shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-1.1 * o.x, -0.4 * o.y), layer, c.z));
+    lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(0.4 * o.x, -1.1 * o.y), layer, c.z));
+    lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(1.1 * o.x, 0.4 * o.y), layer, c.z));
+    lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-0.4 * o.x, 1.1 * o.y), layer, c.z));
+    return lit * 0.25;
 }
 
 // The still slots at `c` (unslanted uv, depth): slot 0 in `layer0`, slot 1 in `layer1`, their slants times `scale`

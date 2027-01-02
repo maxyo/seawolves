@@ -34,8 +34,8 @@ struct SunFrame
     glm::vec3 origin{};        // the world position the callers' coordinates are relative to
     float strength = 1.0f;     // SunShadowStrength of the frame's sun
     int still_slot = -1;       // the still slot the tracker asked for (-1: none)
-    // The game asks for filtered edges (render::SetEffectsSunPenumbra): with the preset's filtered static layer, it
-    // takes the dynamic layer's tent (fx_sun_map.sh fxSunTent).
+    // The game asks for filtered edges (render::SetEffectsSunPenumbra): the still layers take the
+    // dynamic layer's tent at every quality (fx_sun_map.sh fxSunTent).
     bool tent_edges = false;
 };
 

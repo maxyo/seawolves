@@ -809,12 +809,12 @@ void CheckLighting()
     CHECK(PointLightBudget(s) == 0);
     s.lighting_flags = kLightingPoint; // baked geometry: dynamic point lights only
     CHECK(PointLightBudget(s) == 4);
-    // The programs' run-time switches (fx_lighting.sh): the soft sun filter on Высокая, linear light only when asked.
+    // The programs' run-time switches (fx_lighting.sh): linear light only when asked.
     for (QualityPreset preset : {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High})
     {
         Settings profile = Settings::FromPreset(preset);
         const auto light = ComputeLighting(input, LightingMaterial::Stone(), nullptr, profile);
-        CHECK(light.u_fxLight[4][3] == (preset == QualityPreset::High ? 1.0f : 0.0f) && light.u_fxLight[5][3] == 0.0f);
+        CHECK(light.u_fxLight[5][3] == 0.0f);
         profile.lighting_flags |= kLightingLinear;
         CHECK(ComputeLighting(input, LightingMaterial::Stone(), nullptr, profile).u_fxLight[5][3] == 1.0f);
     }
@@ -1598,11 +1598,12 @@ void CheckShadows()
     CHECK(SunShadowStrength(0.7f) == 1.0f && SunShadowStrength(0.125f) == 1.0f);
     CHECK(Near(SunShadowStrength(0.0625f), 0.5f, 1e-6f) && SunShadowStrength(0.0f) == 0.0f &&
           SunShadowStrength(-0.3f) == 0.0f);
-    // The device classes' budget: none without shadows, a larger and softer map for the soft shadows.
+    // The device classes' budget: none without shadows, a larger map with the wide filter for the soft ones; the coarse
+    // map's steps stay hidden.
     CHECK(SunShadowBudgetFor(ShadowQuality::Off).size == 0);
     CHECK(SunShadowBudgetFor(ShadowQuality::Low).size > 0 &&
           SunShadowBudgetFor(ShadowQuality::Low).size < SunShadowBudgetFor(ShadowQuality::Soft).size &&
-          SunShadowBudgetFor(ShadowQuality::Low).static_taps < SunShadowBudgetFor(ShadowQuality::Soft).static_taps);
+          SunShadowBudgetFor(ShadowQuality::Low).still_tent && !SunShadowBudgetFor(ShadowQuality::Soft).still_tent);
 
     using Redraw = SunLayerTracker::Redraw;
     const glm::vec3 sun{0.48f, 0.64f, 0.6f};

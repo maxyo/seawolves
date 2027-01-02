@@ -32,9 +32,10 @@ inline constexpr float kSunTurnDegrees = 5.0f;
 // What a quality level spends on the sun shadows (the device classes' budget).
 struct SunShadowBudget
 {
-    int size = 0;         // texels per side of each layer (0: no sun shadows)
-    int static_taps = 0;  // hardware-filtered taps of the static layer on a lit receiver: 1 or 4
-    int dynamic_taps = 0; // ... of the dynamic layer
+    int size = 0; // texels per side of each layer (0: no sun shadows)
+    // The still layers are read with the moving casters' tent (fx_sun_map.sh fxSunTent), which hides a coarse map's
+    // texels; else with the wide filter of a fine map.
+    bool still_tent = false;
 };
 SunShadowBudget SunShadowBudgetFor(ShadowQuality quality);
 

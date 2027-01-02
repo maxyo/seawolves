@@ -96,7 +96,8 @@ bgfx::ProgramHandle Shadows::CasterProgram()
 
 bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
 {
-    const int size = SunShadowBudgetFor(settings.shadows).size;
+    const SunShadowBudget budget = SunShadowBudgetFor(settings.shadows);
+    const int size = budget.size;
     active_ = false;
     static_wanted_ = false;
     dynamic_casters_ = 0;
@@ -120,7 +121,7 @@ bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
     active_ = true;
     static_wanted_ = frame.still_slot >= 0 || !static_valid_;
     const int slot = std::max(frame.still_slot, 0);
-    static_tent_ = frame.tent_edges && SunShadowBudgetFor(settings.shadows).static_taps > 1;
+    static_tent_ = frame.tent_edges || budget.still_tent;
 
     const bgfx::Caps *caps = bgfx::getCaps();
     const std::array<float, 16> view = layers.View(frame.origin);

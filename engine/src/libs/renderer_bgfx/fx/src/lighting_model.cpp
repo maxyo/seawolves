@@ -67,8 +67,6 @@ LightingUniforms ComputeLighting(const LightingInput &input, const LightingMater
         u.u_fxLight[4][i] = input.ambient[i] * (2.0f - (1.0f + kContrast) * hue[i]);
     }
     u.u_fxLight[3][3] = material.wrap;
-    // The run-time switches of the programs (fx_lighting.sh): the soft sun shadow filter and linear light.
-    u.u_fxLight[4][3] = settings.shadows == ShadowQuality::Soft ? 1.0f : 0.0f;
     u.u_fxLight[5] = {material.relief * std::clamp(settings.normal_map_strength, 0.0f, 1.0f), material.rim,
                       1.0f - std::clamp(settings.light_saturation, 0.0f, 1.0f),
                       (settings.lighting_flags & kLightingLinear) ? 1.0f : 0.0f};

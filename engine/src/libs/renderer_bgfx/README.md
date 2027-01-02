@@ -544,9 +544,9 @@ sea's glare, water and foam. Their cover, drift and travelled way come from the 
 by part of it (`FX_BAKED_SUN`), as the game painted sun and sky into one colour. A clear sky, an overcast one (the sun
 is gone already), a low sun, the moon and interiors have none.
 
-The moving casters' layer is read with a 3x3 texel tent. The still layers (static and far) take the preset's filter,
-or the same tent where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
-layer (Высокая); the other presets and a game without the data keep their filter. The penumbra that data asks for
+The moving casters' layer is read with a 3x3 texel tent. The still layers (static and far) take the same tent at
+Средняя (one tap showed the 1024 map's texels as steps along every edge) and where the game's data gives a sun
+penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`); at Высокая without the data, a wider four-tap filter. The penumbra that data asks for
 (at most 3.1 cm in Caribbean Legend 2.0) stays below one texel at our map sizes, so no variable penumbra is drawn: a
 wider one is reported once and drawn as the tent. The file's other keys (map size, update interval in frames, temporal
 sampling) are not read: the preset sets the map size, the still layers are redrawn by the sun's step, and there is

@@ -11,8 +11,8 @@
 SAMPLER2DARRAYSHADOW(s_fxShadowMap, 15);
 // [0] x: one texel in uv, y: shadow strength, z: the static layer's normal offset in view units, w: its depth bias
 // [1] x, yz: the dynamic layer's uv = static uv * x + yz, w: its depth bias for receivers that cast into it
-// [2] x: the dynamic layer's normal offset, y: how the still layers are read: 0 they hold no casters, 1 the preset's
-//     filter, 2 fxSunTent (the game's data asks for filtered edges); z: a moving caster's shadow can
+// [2] x: the dynamic layer's normal offset, y: how the still layers are read: 0 they hold no casters, 1 the wide
+//     filter of a fine map, 2 fxSunTent (fxSunStill); z: a moving caster's shadow can
 //     reach this draw, w: facing scale (the light-space depth of a unit normal times it: 1 facing the sun)
 // [3] x: a ground receiver's light without the sun over its light with it, y: the weight of still slot 1 (0: slot 0
 //     alone), z: 1 = this draw is a ground receiver (baked variants); w: the far layer's uv = (static uv - 0.5) * w +
