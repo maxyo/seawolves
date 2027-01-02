@@ -19,7 +19,7 @@ Run by the release workflow's publish job on the tag's checkout. It publishes no
 
 It stages the assets in --out (seawolves-<version>-arm64.apk, the desktop archives, SHA256SUMS for all of them,
 RELEASE-NOTES.md from the CHANGELOG section with the checksums, the signing certificate and the exact sources) and,
-unless --dry-run, creates the release of the existing tag (a pre-release for alpha, beta and rc), downloads every
+unless --dry-run, creates the release of the existing tag, marked latest (an alpha, a beta and an rc too), downloads every
 asset back and compares it. An existing release is never replaced.
 """
 import argparse
@@ -164,24 +164,22 @@ def main():
         notes = a.out / 'RELEASE-NOTES.md'
         notes.write_text(release_notes(section, version, name, digest, certificate, a.commit, a.repository,
                                        [(archive.name, archive_digest) for _, archive, archive_digest in desktop]))
-        kind = 'pre-release' if version.prerelease else 'release'
         if a.dry_run:
-            print(f'Dry run: {kind} {a.tag} staged in {a.out} (versionCode {version.code}, APK SHA-256 {digest}, '
+            print(f'Dry run: release {a.tag} staged in {a.out} (versionCode {version.code}, APK SHA-256 {digest}, '
                   f'main key {certificate}, desktop {", ".join(platforms) or "none"}); nothing published')
             return
         exists = subprocess.run(['gh', 'release', 'view', a.tag, '--repo', a.repository],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         require(exists.returncode != 0, f'release {a.tag} exists already; a release is never replaced')
-        flags = ['--prerelease', '--latest=false'] if version.prerelease else ['--latest']
         gh('release', 'create', a.tag, *(str(a.out / asset) for asset in assets), str(a.out / 'SHA256SUMS'),
-           '--repo', a.repository, '--verify-tag', '--title', version.text, '--notes-file', str(notes), *flags)
+           '--repo', a.repository, '--verify-tag', '--title', version.text, '--notes-file', str(notes), '--latest')
         with tempfile.TemporaryDirectory(prefix='release-download-') as back:
             for asset, (_, asset_digest) in assets.items():
                 gh('release', 'download', a.tag, '--repo', a.repository, '--pattern', asset, '--dir', back)
                 require(sha256(Path(back) / asset) == asset_digest,
                         f'{asset} downloaded from {a.tag} differs from the verified one')
         url = json.loads(gh('release', 'view', a.tag, '--repo', a.repository, '--json', 'url'))['url']
-        print(f'Published {kind} {url}\nAPK {name} SHA-256 {digest} (every asset downloaded back and compared)\n'
+        print(f'Published release {url}\nAPK {name} SHA-256 {digest} (every asset downloaded back and compared)\n'
               + ''.join(f'{asset} SHA-256 {asset_digest}\n' for asset, (_, asset_digest) in list(assets.items())[1:]) +
               f'Signer certificate SHA-256 {certificate} (main release key)\nCommit {a.commit}')
     except (PublishError, release_version.ReleaseError, SigningError) as error:

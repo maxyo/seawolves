@@ -59,10 +59,6 @@ class Version:
     number: int
 
     @property
-    def prerelease(self):
-        return bool(self.stage)
-
-    @property
     def code(self):
         return (self.major * 10**8 + self.minor * 10**6 + self.patch * 10**4 +
                 (STAGES[self.stage] + self.number * 100 if self.stage else FINAL))
@@ -161,7 +157,7 @@ def main():
     c = commands.add_parser('check', help='validate a release tag; print its versionName and versionCode')
     c.add_argument('--tag', required=True)
     c.add_argument('--rehearse', action='store_true', help='dry run: the tag need not exist, nothing is published')
-    c.add_argument('--github-output', type=Path, help='append version_name, version_code, prerelease, tag')
+    c.add_argument('--github-output', type=Path, help='append version_name, version_code, tag')
     v = commands.add_parser('code', help='print the versionCode of a version')
     v.add_argument('version')
     a = p.parse_args()
@@ -171,7 +167,7 @@ def main():
         else:
             version, _ = check(a.tag, a.rehearse)
             values = {'version_name': version.text, 'version_code': version.code,
-                      'prerelease': str(version.prerelease).lower(), 'tag': version.tag}
+                      'tag': version.tag}
             lines = ''.join(f'{key}={value}\n' for key, value in values.items())
             if a.github_output:
                 with a.github_output.open('a') as output:

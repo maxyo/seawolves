@@ -77,8 +77,8 @@ APK in place and a released APK never updates it: Android refuses an update sign
    the tag's commit, clean sources, release build, the tag's versionName/versionCode; packaged build-info) and
    that its only signer is the release key (`release_signing.py`, `MAIN_RELEASE_CERT_SHA256`), and each desktop
    package (its checksum, and its build-info.json: the tag's version and commit, a clean tree, its platform), then
-   creates the GitHub release of the tag: titled with the version alone (`1.0.0-alpha.1`), a pre-release for alpha,
-   beta and rc (not marked latest), with `seawolves-<version>-arm64.apk`, the desktop packages, `SHA256SUMS` and
+   creates the GitHub release of the tag: titled with the version alone (`1.0.0-alpha.1`), marked latest (an alpha,
+   a beta and an rc too), with `seawolves-<version>-arm64.apk`, the desktop packages, `SHA256SUMS` and
    notes made of the CHANGELOG section plus the checksums, the certificate digest and a link to the exact source
    commit. It downloads every asset back and compares it. An existing release is never replaced.
 7. **After the release**, bump VERSION to the next planned version and open its section as `— unreleased`.

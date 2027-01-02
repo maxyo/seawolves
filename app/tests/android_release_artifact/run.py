@@ -12,7 +12,7 @@ like this one (app/tools/android, engine/, VERSION and CHANGELOG.md at the root)
   key file exists (mode 0600) only while apksigner runs and is gone after a success and after a failure, an APK of
   another key is not kept, and what it leaves is the artifact the publication takes;
 - tools/android/publish_release.py: the dry run stages the release and publishes nothing; the release of the tag is
-  created (pre-release for a beta) only for the main key's APK matching its checksum, manifest and build-info, never
+  created (marked latest, a beta too) only for the main key's APK matching its checksum, manifest and build-info, never
   over an existing release, and downloaded back; the desktop packages go with it only when each is one archive of a
   known platform matching its checksum and its build-info (this version and commit, a clean tree), and every asset is
   downloaded back;
@@ -58,7 +58,6 @@ codes = {'1.0.0-alpha': 100001000, '1.0.0-alpha.3': 100001300, '1.0.0-beta': 100
          '2.0.0-alpha': 200001000, '20.99.99': 2099999900}
 for text, code in codes.items():
     assert rv.parse(text).code == code, (text, rv.parse(text).code, code)
-assert rv.parse('1.0.0-beta').prerelease and rv.parse('1.0.0-rc.1').prerelease and not rv.parse('1.0.0').prerelease
 assert rv.parse_tag('v1.0.0-beta').text == '1.0.0-beta' and rv.parse_tag('v1.0.0-beta.2').tag == 'v1.0.0-beta.2'
 order = ['1.0.0-alpha', '1.0.0-alpha.19', '1.0.0-beta', '1.0.0-beta.1', '1.0.0-beta.19', '1.0.0-rc', '1.0.0-rc.19',
          '1.0.0', '1.0.1-alpha', '1.0.1', '1.1.0-beta', '1.99.99', '2.0.0-alpha']
@@ -155,7 +154,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     code, out = check(repo, 'v1.0.0-beta')
     assert code and 'untagged' in out, out
     code, out = check(repo, 'v1.0.0-beta', rehearse=True)
-    assert code == 0 and 'version_code=100004000' in out and 'prerelease=true' in out, out
+    assert code == 0 and 'version_code=100004000' in out, out
     git(repo, 'tag', '-a', '-m', 'beta', 'v1.0.0-beta')
     code, out = check(repo, 'v1.0.0-beta')
     assert code == 0 and 'version_name=1.0.0-beta' in out and 'tag=v1.0.0-beta' in out, out
@@ -303,7 +302,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     result, creates, digest = publish()
     assert result.returncode == 0, result.stdout + result.stderr
     assert len(creates) == 1 and creates[0][2] == 'v1.0.0-beta' and '--verify-tag' in creates[0]
-    assert '--prerelease' in creates[0] and '--latest=false' in creates[0], creates
+    assert '--prerelease' not in creates[0] and '--latest' in creates[0], creates
     assert creates[0][creates[0].index('--title') + 1] == '1.0.0-beta'
     assert 'downloaded back' in result.stdout and digest in result.stdout
 
@@ -394,7 +393,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     print(f'PASS signing: the key file exists only for apksigner; {len(unsigned_refused)} refusals leave no key and no '
           'APK; the signed artifact passes the publication checks')
 
-    # A final release is not a pre-release.
+    # A final release is published the same way.
     make_repo(repo, version='1.0.0')
     (repo / 'CHANGELOG.md').write_text('## 1.0.0 — 2026-12-01\n\nRelease.\n')
     git(repo, 'commit', '-q', '-am', 'final')
@@ -403,7 +402,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
                                  version_code=100009900, version_name='1.0.0')
     assert result.returncode == 0 and '--prerelease' not in creates[0] and '--latest' in creates[0], result.stderr
     print(f'PASS publication: dry run stages and publishes nothing; {len(refused) + 1} unsafe candidates refused '
-          '(incl. an untagged commit and another signing key); beta published as a pre-release, final as latest')
+          '(incl. an untagged commit and another signing key); beta and final published as latest')
 
 # build_debug.sh refuses a release build without a tag, before building anything.
 env = {k: v for k, v in os.environ.items() if not k.startswith('STORM_')}
