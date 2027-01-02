@@ -9,6 +9,14 @@
 #include "core.h"
 #include "v_data.h"
 
+#include <bit>
+
+namespace
+{
+// The trail's depth is this much nearer than it lies: 0.1 of the map's units over the water from a camera 100 away, 3
+// from 600.
+constexpr float kTrailDepthBias = 1.0e-6f;
+} // namespace
 
 #define WDM_SHIP_MAXDTIME 0.1f   // The largest allowed time period for calculations
 #define WDM_SHIP_CLAMPDTIME 0.5f // Longest valid time period in Update
@@ -294,8 +302,11 @@ void WdmShip::LRender(VRenderer *rs)
         static glm::mat4 identity;
         rs->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(identity));
         // Render
+        // A sea that writes its depth (WdmMapSea) lies closer under the trail than the depth's step from a high camera.
+        rs->SetRenderState(D3DRS_DEPTHBIAS, std::bit_cast<uint32_t>(-kTrailDepthBias));
         rs->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, WDM_SHIP_WMSZ * 2 - 1, vrt,
                             sizeof(Vertex), "WdmShipWaterTrack");
+        rs->SetRenderState(D3DRS_DEPTHBIAS, 0);
     }
     else
     {
