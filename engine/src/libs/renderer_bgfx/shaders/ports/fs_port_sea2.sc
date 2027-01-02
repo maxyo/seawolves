@@ -857,8 +857,10 @@ float seaShallows(float way, vec3 e, out vec3 through)
 // the water's over the sea floor and `at` the place in the world (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
 // colour, `hue` the share of `behind` each channel comes through with, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it). `nearLight`
 // .. `flatScene`, `close`: seaReflections.
+// `white`: the light a white matte surface on the water gives back. The hours' foam colours are unlit and the same at
+// noon and by night: no foam is brighter than it.
 vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 flatLight, vec4 flatScene, float variance, float gap, float slant, float range, vec2 floorDepth, vec2 at, float foam,
-             float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 hue, out vec3 body, out vec4 scene)
+             float foamRoughness, float shore, vec3 breaker, vec3 white, out float behind, out vec3 hue, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
     hue = vec3_splat(1.0);
@@ -922,10 +924,10 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 f
     if (u_seaFx[0].z > 0.5)
         color += seaLookGlare(n, e, variance) * material;
     // The whitecaps: the hour's foam colour times the material brightness.
-    color = mix(color, u_psc[4].rgb * material * exposure, foam);
+    color = mix(color, min(u_psc[4].rgb * material * exposure, white), foam);
     behind *= 1.0 - foam;
     // The surf's foam over both (its colour unlit by the material: the breakers').
-    color = mix(color, breaker * exposure, shore);
+    color = mix(color, min(breaker * exposure, white), shore);
     behind *= 1.0 - shore;
     scene *= (1.0 - foam) * (1.0 - shore);
 
@@ -1037,6 +1039,8 @@ void main()
     vec3 water;
     vec4 scene; // the reflected objects (seaLook), kept out of r0 until the fog is laid (seaFinish)
     vec3 hue;   // of the scene behind the water, seen through it
+    vec3 sunlight = u_seaWake[2].rgb; // on the level water
+    vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb); // the sky's light straight above
     {
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
         // the whitecaps' does.
@@ -1051,7 +1055,7 @@ void main()
         float behind;
         vec3 body;
         vec3 color = seaLook(n, e, nearLight, nearScene, close, flatLight, flatScene, variance, through, slant, length(v_texcoord1.xz), v_texcoord4.xy,
-                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, behind, hue, body, scene);
+                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, above + 3.1831 * sunlight, behind, hue, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
         // fresh foam colour (unlit by the material). The patches' foam is a pigment instead: from the hour's old
@@ -1060,8 +1064,7 @@ void main()
         vec3 shipColor = u_seaWake[4].rgb * u_seaFx[0].x;
         if (u_seaWake[5].w > 0.5)
         {
-            vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb);
-            shipColor = mix(u_seaWake[10].rgb, u_seaWake[4].rgb, shipFresh) * (above + 3.1831 * u_seaWake[2].rgb);
+            shipColor = mix(u_seaWake[10].rgb, u_seaWake[4].rgb, shipFresh) * (above + 3.1831 * sunlight);
             float bubbles = clamp(shipBubbles * u_seaWake[4].w * u_seaWake[10].w, 0.0, 1.0) *
                             mix(0.46, 1.0, clamp(dot(n, e), 0.0, 1.0)) * 0.72 * v_texcoord0.w;
             color = mix(color, shipColor * vec3(0.26, 0.49, 0.58), bubbles);
@@ -1097,8 +1100,8 @@ void main()
         {
             vec3 relief = seaReliefNormal(normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.82)), atDx, atDy, swashGradient, 1.0);
             vec3 l = u_seaFx[1].xyz;
-            vec3 sun = u_seaWake[2].rgb * (max(dot(relief, l), 0.0) / max(l.y, 1.0e-3));
-            vec3 swashColor = u_seaSwash[3].rgb * (fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb) + 3.1831 * sun);
+            vec3 sun = sunlight * (max(dot(relief, l), 0.0) / max(l.y, 1.0e-3));
+            vec3 swashColor = u_seaSwash[3].rgb * (above + 3.1831 * sun);
             float cover = clamp(swash, 0.0, 1.0);
             color = mix(color, swashColor, cover);
             behind *= 1.0 - cover;
@@ -1119,9 +1122,8 @@ void main()
         streak = clamp((0.55 * streak + 0.45 * fine - 0.15) / 0.6, 0.0, 1.0);
         float lace = seaWakeLace(streak, wake.x);
         float aerated = seaWakeAerated(wake.x);
-        vec3 above = fxSceneToTone(textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb);
         float above_grey = dot(above, vec3(0.3, 0.5, 0.2));
-        vec3 sun = u_seaWake[2].rgb;
+        vec3 sun = sunlight;
         vec3 white = vec3(seaFoamLight(above.r, above_grey, sun.r), seaFoamLight(above.g, above_grey, sun.g),
                           seaFoamLight(above.b, above_grey, sun.b));
         // The aerated water: the water's own colour, paler, never brighter than the foam on it.
