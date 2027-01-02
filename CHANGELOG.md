@@ -1,5 +1,31 @@
 # Changelog / Список изменений
 
+## 1.0.0-beta.5 — unreleased
+
+**Русский**
+
+- В море на отражении корабля больше не вспыхивают светлые пятна там, где в воде отражаются мачты.
+- На ходу герой поворачивает плавно вслед за джойстиком, а не крупными шагами.
+- Caribbean Legend: по лестнице резиденции в Сен-Пьере снова можно подняться.
+- Caribbean Legend: в заставке «у берегов Мартиники» после боя в трюме видна кнопка «К Мартинике».
+- Меню паузы объясняет, почему сейчас нельзя сохраниться: идёт бой, разговор, заставка и так далее.
+- Caribbean Legend: в репликах больше не видно служебной записи «$dialogBreak()», на её месте новая строка.
+- Если драйвер телефона отказывается собрать один из эффектов, игра теряет только этот эффект, а не весь Vulkan. Раньше она
+  после этого переходила на OpenGL ES.
+- На Android 14 и более ранних вокруг картинки больше нет белой рамки: игра занимает весь экран.
+
+**English**
+
+- At sea no bright blobs flash on the ship's reflection where the masts are reflected.
+- On the move the hero turns smoothly after the stick instead of in large steps.
+- Caribbean Legend: the stairs of the residence in Saint-Pierre can be climbed again.
+- Caribbean Legend: the cut-scene off Martinique after the fight in the hold shows its "To Martinique" button.
+- The pause menu says why the game cannot be saved now: a fight, a conversation, a cut-scene and so on.
+- Caribbean Legend: lines of dialogue no longer show a raw "$dialogBreak()"; a new line starts in its place.
+- When a phone's driver refuses to build one effect, the game loses that effect only, not Vulkan. Before, it fell back to
+  OpenGL ES.
+- On Android 14 and earlier there is no white frame around the picture any more: the game fills the whole screen.
+
 ## 1.0.0-beta.4 — 2027-01-02
 
 **Русский**
