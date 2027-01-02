@@ -28,8 +28,8 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT RIVER
 #                outdoors, pbr_paint_interior in an interior, where there is none
 #   pbr_river    a game's running water (RIVER: ff_river.sh), outdoors
 # An interior place draws its lit draws and materials through the interior families whatever the options. Every
-# other family but pbr_paint_interior holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
-# at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
+# other family but pbr_paint_interior holds the AO volume (AO: the occlusion lobes of the place's probes, read from
+# the visibility's texture at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
 # lit and pbr families, indoors too (a flooded cave), and the baked one without the lamps.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
 # without the sun shadow, ff_family_axis_shadow_*), so the small blocks

@@ -366,8 +366,8 @@ once each.
   (BC3 or ETC2 RGBA8); alpha is a number of its own and does not weigh in the colour's mips.
   Reads per pixel: a slot of no weight is not read, a slot's normal map only for a share over 2 %; 2 for a slot on the
   model's coordinates or from above, 4 on the world's planes, 2 for a road: at most 16 and 4 for the roads. The maps hold
-  the occlusion, so the AO volume is not taken on top; the contact occlusion outdoors is. Left out: the depth the game gives its slots by marching their height
-  (a march reads every slot's height at each step, tens of reads a pixel on the picture's largest surface). A map that cannot
+  the occlusion, so the AO volume is not taken on top; the contact occlusion outdoors is. Left out: the depth the game
+  gives its slots by marching their height (a march reads every slot's height at each step, tens of reads a pixel on the picture's largest surface). A map that cannot
   be read leaves the model's own material and is an ERROR.
 - Light and exposure: the scene environment's (`environment::State`, render::SetSceneEnvironment): its direct light as surfaces take it (`environment::SurfaceLight`),
   the sky's fill above and the ground's below, linear in scene units, plus the emission times its factor; the sum times

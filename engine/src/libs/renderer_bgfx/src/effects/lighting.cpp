@@ -291,10 +291,10 @@ namespace
 constexpr bool Contains(const FfBlocks &has, const FfBlocks &needs)
 {
     return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
-           (has.terrain || !needs.terrain) &&
-           has.paint == needs.paint && // a painted ground's vertices and maps are its own
-           has.river == needs.river;   // so are a water strip's coordinates
+           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.terrain || !needs.terrain) &&
+           has.interior == needs.interior && // an interior's families have no sun shadow
+           has.paint == needs.paint &&       // a painted ground's vertices and maps are its own
+           has.river == needs.river;         // so are a water strip's coordinates
 }
 
 // Every kind of a game's own material outdoors: lamps, the contact occlusion and rain may reach any of them at once.
