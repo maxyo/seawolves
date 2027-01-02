@@ -932,27 +932,42 @@ vec3 seaLook(vec3 n, vec3 e, vec3 nearLight, vec4 nearScene, float close, vec3 f
     return color;
 }
 
+// The waves' summed slopes, read `bias` mip levels above the pixel's own. The reflections are bent by the wider slopes: a
+// ray sent by one sample of the finest waves lands on a part of the ship far from its neighbours' and on another one in
+// the next frame, so the reflected hull falls apart into flickering dots. What the wider slopes leave out, their change
+// across the pixel, still blurs the reflection; the light and the glare keep the finest ones.
+#define SEA_REFLECTION_BIAS 3.0
+vec2 seaWaveSlope(vec2 still, vec4 tiles, vec4 tiling, float bias)
+{
+    vec2 slope = vec2_splat(0.0);
+    if (u_psc[1].w > 0.0)
+        slope += texture2DBias(s_tex4, still * u_psc[1].z + u_psc[1].xy, bias).xy;
+    if (u_psc[2].w > 0.0 && u_psc[9].y > 0.5)
+        slope += seaMainSlope(texture2DBias(s_cube0, tiles.xy, bias).xy, texture2DBias(s_cube0, tiles.zw, bias).xy, tiling);
+    else if (u_psc[2].w > 0.0)
+        slope += texture2DBias(s_cube0, still * u_psc[2].z + u_psc[2].xy, bias).xy;
+    if (u_psc[3].w > 0.0)
+        slope += texture2DBias(s_cube1, still * u_psc[3].z + u_psc[3].xy, bias).xy;
+    return slope;
+}
+
 void main()
 {
     vec2 still = v_texcoord0.xy;
-    vec2 slope = vec2_splat(0.0);
-    if (u_psc[1].w > 0.0)
-        slope += texture2D(s_tex4, still * u_psc[1].z + u_psc[1].xy).xy;
-    if (u_psc[2].w > 0.0 && u_psc[9].y > 0.5)
-        slope += seaMainSlope(texture2D(s_cube0, v_texcoord2.xy).xy, texture2D(s_cube0, v_texcoord2.zw).xy, v_texcoord3);
-    else if (u_psc[2].w > 0.0)
-        slope += texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy).xy;
-    if (u_psc[3].w > 0.0)
-        slope += texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy).xy;
+    vec2 slope = seaWaveSlope(still, v_texcoord2, v_texcoord3, 0.0);
+    vec2 wide = seaWaveSlope(still, v_texcoord2, v_texcoord3, SEA_REFLECTION_BIAS);
     // The shore (sea_surface.sh seaSurfDisplace): the FFT slopes' share over the surf band and in the calm strips
     // (v_texcoord0.z), the breaking waves' own slope (v_texcoord1.w, v_foam.y).
     slope = slope * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
+    wide = wide * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
     vec2 wake = seaWake(v_texcoord4.zw); // x foam, y calm
     // The wake's churned water damps the waves' slopes.
     slope *= 1.0 - 0.6 * wake.y;
+    wide *= 1.0 - 0.6 * wake.y;
     // The ship wake: its waves' slope joins the sea's before the normal is made.
     vec4 ship = seaShipWake(v_texcoord4.zw);
     slope += ship.xy;
+    wide += ship.xy;
     // Near the eye the ships' foam patches come from their detail square (the coarse texels blur them to a haze),
     // with how young their foam is and the bubbles under them; the coarse square's foam counts as fresh.
     vec4 detail = seaShipFoamDetail(v_texcoord4.zw, v_fog.x);
@@ -972,10 +987,14 @@ void main()
     // The reflections come first, while the program holds the least besides.
     vec3 dn = dFdx(n), dm = dFdy(n);
     float variance = 0.5 * (dot(dn, dn) + dot(dm, dm));
+    wide /= 1.0 + SEA_SLOPE_COMPRESSION * length(wide);
+    vec3 bent = normalize(vec3(-wide.x, 1.0, -wide.y));
+    vec3 bentX = dFdx(bent), bentY = dFdy(bent);
+    float turned = 0.5 * (dot(bentX, bentX) + dot(bentY, bentY));
     vec3 nearLight, flatLight;
     vec4 nearScene, flatScene;
     float land, close;
-    seaReflections(n, e, reach, variance, length(v_texcoord1.xz), nearLight, nearScene, flatLight, flatScene, land, close);
+    seaReflections(bent, e, reach, turned, length(v_texcoord1.xz), nearLight, nearScene, flatLight, flatScene, land, close);
     float gap = -1.0;
     if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.5)
     {
