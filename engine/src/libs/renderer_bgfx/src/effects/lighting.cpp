@@ -285,16 +285,38 @@ void Lighting::prepare_aggregates(FfDraw &draw, const fx::LightSelection &select
         }
 }
 
+namespace
+{
+// Whether a family with the blocks `has` draws what needs `needs`.
+constexpr bool Contains(const FfBlocks &has, const FfBlocks &needs)
+{
+    return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
+           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
+           (has.terrain || !needs.terrain) &&
+           has.paint == needs.paint && // a painted ground's vertices and maps are its own
+           has.river == needs.river;   // so are a water strip's coordinates
+}
+
+// Every kind of a game's own material outdoors: lamps, the contact occlusion and rain may reach any of them at once.
+constexpr FfBlocks kMaterialsOutdoors[] = {
+    {.lamps = true, .ao = true, .wet = true},
+    {.lamps = true, .ao = true, .wet = true, .layer = true},
+    {.lamps = true, .ao = true, .wet = true, .terrain = true},
+    {.lamps = true, .ao = true, .wet = true, .paint = true},
+    {.lamps = true, .ao = true, .wet = true, .river = true},
+};
+static_assert(std::ranges::all_of(kMaterialsOutdoors,
+                                  [](const FfBlocks &needs) {
+                                      return std::ranges::any_of(kFfFamilyRows, [&](const FfFamilyRow &row) {
+                                          return row.pbr && !row.blocks.interior && Contains(row.blocks, needs);
+                                      });
+                                  }),
+              "shaders/ff_programs.cmake: a material outdoors has no family with lamps, occlusion and rain");
+} // namespace
+
 FfChoice ChooseProgram(const DrawFacts &facts)
 {
-    const auto contains = [](const FfBlocks &has, const FfBlocks &needs) {
-        return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-               (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
-               (has.terrain || !needs.terrain) &&
-               has.paint == needs.paint && // a painted ground's vertices and maps are its own
-               has.river == needs.river;   // so are a water strip's coordinates
-    };
-    const auto holds = [&](const FfBlocks &has) { return contains(has, facts.needs); };
+    const auto holds = [&](const FfBlocks &has) { return Contains(has, facts.needs); };
     const auto width = [](const FfBlocks &b) {
         return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain + b.paint + b.river;
     };
@@ -311,13 +333,15 @@ FfChoice ChooseProgram(const DrawFacts &facts)
     }
     if (!narrowest)
     {
-        // Only a lit draw that reads the town wall gets here (no lit family has it; prepare() never asks for one).
+        // No draw asks for what no family holds: the town's walls are baked colours only (prepare()), the materials'
+        // needs are checked above.
         static bool reported = false;
         if (render::Once(reported))
-            render::Log().error("effects: no {} program family holds lamps={:d} ao={:d} town_wall={:d} wet={:d}: the "
-                                "widest one draws without the rest",
-                                facts.lit ? "lit" : "baked", facts.needs.lamps, facts.needs.ao, facts.needs.town_wall,
-                                facts.needs.wet);
+            render::Log().error("effects: no {} program family holds lamps={:d} ao={:d} town_wall={:d} wet={:d} "
+                                "paint={:d} river={:d}: the widest one draws without the rest",
+                                facts.pbr ? "material" : (facts.lit ? "lit" : "baked"), facts.needs.lamps,
+                                facts.needs.ao, facts.needs.town_wall, facts.needs.wet, facts.needs.paint,
+                                facts.needs.river);
         narrowest = widest;
     }
     FfChoice choice{.program = {.family = static_cast<FfFamily>(*narrowest),
@@ -340,7 +364,7 @@ FfChoice ChooseProgram(const DrawFacts &facts)
         {
             const FfFamilyRow &row = kFfFamilyRows[f];
             if (row.room && row.lit == facts.lit && holds(row.blocks) &&
-                contains(kFfFamilyRows[*narrowest].blocks, row.blocks) &&
+                Contains(kFfFamilyRows[*narrowest].blocks, row.blocks) &&
                 (!room || width(row.blocks) < width(kFfFamilyRows[*room].blocks)))
                 room = f;
         }

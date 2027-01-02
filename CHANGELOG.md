@@ -9,6 +9,8 @@
 - Бег на суше отзывчивее: герой сразу идёт туда, куда отклонён джойстик, а не по дуге, пока разворачивается за камерой.
   Когда палец отпущен на шаге, герой останавливается без рывка вперёд. В бою он тоже сразу слушается джойстика.
 - В море отражение корабля больше не мигает и не рассыпается на точки.
+- Caribbean Legend: земля и скалы в джунглях снова с травой и камнем. В 1.0.0-beta.3 на «Средней» и «Высокой» они были
+  залиты ровным жёлтым цветом.
 - Карта мира: след за кораблём виден целиком и не мигает, пена прибоя у островов движется без скачков.
 
 **English**
@@ -19,6 +21,8 @@
   the camera. Letting the stick go at a walk stops the hero without a lurch forward. In a fight the stick is obeyed at
   once too.
 - At sea the ship's reflection no longer flickers or falls apart into dots.
+- Caribbean Legend: the ground and the rocks of the jungle have their grass and stone again. In 1.0.0-beta.3 they were a
+  flat yellow on Medium and High.
 - World map: the trail behind the ship is whole and does not flicker, and the surf's foam around the islands moves without
   jumps.
 

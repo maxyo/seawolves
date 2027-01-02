@@ -24,11 +24,11 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT RIVER
 #   pbr_terrain  a game's own plain material that blends into the ground under it (TERRAIN: the ground's clip at unit
 #                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
 #   pbr_paint    a painted ground (PAINT: its slots and roads, ff_painted.sh, drawn with vs_ff_lit_painted; its maps
-#                hold its occlusion, so no AO volume); pbr_paint_lamps lit by the lamps outdoors, pbr_paint_interior in
-#                an interior
+#                hold its occlusion, so it takes of AO the contact occlusion alone); pbr_paint_lamps lit by the lamps
+#                outdoors, pbr_paint_interior in an interior, where there is none
 #   pbr_river    a game's running water (RIVER: ff_river.sh), outdoors
 # An interior place draws its lit draws and materials through the interior families whatever the options. Every
-# other family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
+# other family but pbr_paint_interior holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
 # at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
 # lit and pbr families, indoors too (a flooded cave), and the baked one without the lamps.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
@@ -48,8 +48,8 @@ set(ff_families
     "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,CAUSTICS"
     "pbr_terrain|pbr|AO,TERRAIN,WET,CAUSTICS"
     "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS"
-    "pbr_paint|pbr|PAINT,WET,CAUSTICS"
-    "pbr_paint_lamps|pbr|LAMPS,PAINT,WET,CAUSTICS"
+    "pbr_paint|pbr|AO,PAINT,WET,CAUSTICS"
+    "pbr_paint_lamps|pbr|LAMPS,AO,PAINT,WET,CAUSTICS"
     "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT,CAUSTICS"
     "pbr_river|pbr|LAMPS,AO,WET,CAUSTICS,RIVER")
 
