@@ -279,6 +279,19 @@ int main()
                          WIFEXITED(status) && WEXITSTATUS(status) == 0,
                      "an effect material's program the driver refuses is logged once and the game goes on" + on + ": " +
                          material_log.substr(0, 160));
+        const std::string effect_log = in_child(
+            [] {
+                shim::ProgramCache::instance().attach_device("test device", vulkan);
+                for (int pipeline = 0; pipeline < 2; ++pipeline)
+                    if (!shim::ProgramCache::program_refused("vs_efk_sprite_adv_unlit", "fs_efk_model_adv_unlit",
+                                                             "vkCreateGraphicsPipelines failed -13"))
+                        std::abort();
+            },
+            &status);
+        const size_t effect = effect_log.find("E ERROR: bgfx: the driver refused an effect's program");
+        ok &= expect(effect != std::string::npos && effect_log.find("\nE ", effect) == std::string::npos &&
+                         WIFEXITED(status) && WEXITSTATUS(status) == 0,
+                     "an effect's own program the driver refuses is logged once and the game goes on" + on);
         own_program = true;
         const std::string own_log = in_child(refuse, &status);
         ok &= expect(own_log.find("E ERROR: bgfx FATAL (renderer.cpp:1)") != std::string::npos && WIFSIGNALED(status) &&

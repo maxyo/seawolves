@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <string_view>
 #include <system_error>
 #include <vector>
 #ifdef STORM_TRACY
@@ -36,6 +37,8 @@ namespace
 namespace fs = std::filesystem;
 // The backends keep a shader's name in 48 bytes (m_stormName).
 constexpr size_t kShaderNameBytes = 47;
+// How the fragment shaders of efkbgfx's programs are named (effekseer/CMakeLists.txt).
+constexpr std::string_view kEffectProgram = "fs_efk_";
 // The recorded pipelines of the scenes (pipeline_sets.hpp), next to the pipeline cache in the device's directory.
 constexpr char kPipelineSetsFile[] = "pipelines.bin";
 
@@ -411,6 +414,14 @@ bool ProgramCache::program_refused(const char *vs, const char *fs, const char *r
                                     reason);
             return true;
         }
+    // A program of an Effekseer effect: without it one effect is missing, which is no reason to end the game (and on
+    // Vulkan to give up the backend).
+    if (std::string_view(fs).starts_with(kEffectProgram))
+    {
+        if (cache.refused_effects_.emplace(std::string(vs) + " + " + fs).second)
+            render::Log().error("bgfx: the driver refused an effect's program, its draws are not drawn: {}", reason);
+        return true;
+    }
     return false;
 }
 

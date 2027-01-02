@@ -246,8 +246,15 @@ BackendDecision DecideBackend(render::Backend request, const VulkanDevice &devic
     return {true, "the device has Vulkan 1.1 with what the game needs and no recorded failure"};
 }
 
+namespace
+{
+// Part of what a record is kept for: raised when the cause of recorded failures is mended, so that the devices they
+// were recorded on try Vulkan again. 2: an effect's program the driver refuses no longer ends the game.
+constexpr const char *kRecordRevision = " revision 2";
+} // namespace
+
 VulkanStartGuard::VulkanStartGuard(std::filesystem::path directory, const VulkanDevice &device)
-    : guard_(directory, "vulkan"), key_(device.cache_key())
+    : guard_(directory, "vulkan"), key_(device.cache_key() + kRecordRevision)
 {
     if (!guard_.enabled())
     {

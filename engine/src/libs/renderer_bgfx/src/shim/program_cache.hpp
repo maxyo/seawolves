@@ -51,7 +51,8 @@ class ProgramCache final : public bgfx::CallbackI
     // logged once and its draws are left out, the refusal of any other is bgfx's fatal error.
     std::string name_from_game_data(const std::string &label);
     // The backends' refusal of a program (patches/bgfx-program-parallel-link.patch, bgfx-vulkan-pipeline-cache.patch),
-    // on the render thread: true when it is made from game data and its draws are left out.
+    // on the render thread: true when it is made from game data or an Effekseer effect's (kEffectProgram) and its draws
+    // are left out.
     static bool program_refused(const char *vs, const char *fs, const char *reason);
 
     // bgfx::CallbackI
@@ -110,6 +111,7 @@ class ProgramCache final : public bgfx::CallbackI
     std::mutex game_data_mutex_;
     std::map<std::string, std::string> game_data_names_; // label -> shader name
     std::map<std::string, GameDataProgram> game_data_;   // shader name -> its program
+    std::set<std::string> refused_effects_;              // effects' programs the driver refused, each logged once
 };
 
 } // namespace storm::shim
