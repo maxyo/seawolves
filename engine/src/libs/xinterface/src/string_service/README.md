@@ -24,7 +24,7 @@ is `text_templates.cpp`:
 | `#spath#`, `#dpath#`, `#fpath#`, `#f.Npath#` | an attribute of the context as text, integer, float, float with N decimals |
 | `\x` | the character `x`; `\n` stays for the text renderer |
 | U+21B4 | lower-cases the first letter of what follows |
-| `$dialogBreak()` | kept for the dialogue window |
+| `$dialogBreak()` | `\n`: a new page in the game's dialogue window, a new line in the touch one |
 
 Most built-ins are the game's own script functions (`$percent` is `ToHumanPercent`, `$decl` `DLG_DeclensionString`,
 `$sir` `GetAddress_FormToNPC(pchar)`: the table `kScripts`); the others read attributes or choose a branch. `$value`

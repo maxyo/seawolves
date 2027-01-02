@@ -111,7 +111,7 @@ TEST_CASE("text_templates.constructs")
     // a function's answer is expanded again: its `\_` loses the backslash, its `$name` is the name
     CHECK(language.Expand("$badge(a)", scripts) == "[icon:group=ALPHA_BETA,pic=x] Charles");
     const size_t reports = texts.reports.size();
-    CHECK(language.Expand("one $dialogBreak() two", scripts) == "one $dialogBreak() two"); // for the dialogue window
+    CHECK(language.Expand("one.$dialogBreak()Two", scripts) == "one.\\nTwo"); // the text renderers break the line there
     CHECK(texts.reports.size() == reports);
 }
 

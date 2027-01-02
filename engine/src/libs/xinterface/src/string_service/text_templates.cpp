@@ -455,8 +455,8 @@ size_t TextTemplateLanguage::ExpandConstruct(Run &run, std::string &out, std::st
         pos = i + 1;
     }
     c.raw = text.substr(start, pos - start);
-    if (c.name == "dialogBreak") // the dialogue window splits the line there
-        out.append(c.raw);
+    if (c.name == "dialogBreak") // the dialogue's text goes on below: a new page of the game's window
+        out.append("\\n");
     else if (!Builtin(run, out, c, depth) && !ScriptFunction(run, out, c, depth))
     {
         Report(fmt::format("template: unknown function '{}'", c.name));
