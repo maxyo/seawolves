@@ -408,6 +408,17 @@ finds no room has no glow that frame, and the log says so once. Both kinds of gl
 
 On «Средняя» and «Высокая» (`fx_lamp_halos`), with the post chain and its grading table.
 
+### Window rays (`window_rays.hpp`, `interior_light.hpp` `MakeWindowRay`)
+
+The daylight in the air before a room's windows, where the game's data says where they are (`InteriorLight::windows`;
+Caribbean Legend). A beam is the window's parallelogram drawn out 4.5 m along the light: along the sun's rays where it
+stands before the window, elsewhere the sky's, weaker and falling gently into the room; none by night. Each beam draws
+its box's outline once into the lamp glows' half-size target and gathers the light between the eye and what is seen in
+six steps (`fs_fx_window_ray`, the same form as `WindowRayAt`), so a pillar or a person before it hides it. Needs the
+scene's depth as the glows do.
+
+On «Средняя» and «Высокая» (`fx_window_rays`).
+
 ### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 
 One technique for every game: the rays of the sun or the moon through the gaps in palms and rigging.

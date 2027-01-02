@@ -8,6 +8,7 @@
 
 #include <array>
 #include <optional>
+#include <vector>
 
 namespace storm::effects
 {
@@ -36,6 +37,8 @@ class InteriorLight
     {
         eye_ = eye;
     }
+    // The beams of the windows this frame (fx::MakeWindowRay), of as many as light.
+    std::vector<fx::WindowRay> window_rays(const glm::vec3 &to_light, float sun) const;
     // The EV the volumes add to the camera's exposure where the camera stands (0 outside, or without one).
     float exposure_ev() const;
     // A draw of an interior family: u_fxInterior and the probes at the room light's unit; false (u_fxInterior off,

@@ -444,4 +444,50 @@ std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light
     return rows;
 }
 
+namespace
+{
+constexpr float kSkyShare = 0.4f;   // the light of a window the sun does not stand before
+constexpr float kSkyFall = 0.55f;   // how steeply its beam falls: metres down a metre into the room
+constexpr float kLeastFace = 0.08f; // the sun begins to shine in at this cosine to the window, and is full
+constexpr float kFullFace = 0.35f;  // from this one on
+} // namespace
+
+std::optional<WindowRay> MakeWindowRay(const InteriorLight::Window &window, const glm::vec3 &to_light, float sun,
+                                       float daylight)
+{
+    const std::array<glm::vec3, 4> &c = window.corners;
+    const glm::vec3 a = 0.5f * (c[1] - c[0] + c[2] - c[3]), b = 0.5f * (c[3] - c[0] + c[2] - c[1]);
+    const glm::vec3 across = glm::cross(a, b);
+    if (daylight <= 0.0f || glm::length(across) < 1e-4f)
+        return std::nullopt;
+    const glm::vec3 inward = glm::normalize(across);
+    const float shines = sun * glm::smoothstep(kLeastFace, kFullFace, glm::dot(-to_light, inward));
+    const glm::vec3 sky = glm::normalize(inward - glm::vec3(0.0f, kSkyFall, 0.0f));
+    const glm::vec3 way = kWindowRayLength * glm::normalize(glm::mix(sky, -to_light, shines));
+    const glm::vec3 from = 0.25f * (c[0] + c[1] + c[2] + c[3]) - 0.5f * (a + b);
+    const glm::mat3 inverse = glm::inverse(glm::mat3(a, b, way));
+    WindowRay ray;
+    for (int i = 0; i < 3; ++i)
+    {
+        const glm::vec3 row(inverse[0][i], inverse[1][i], inverse[2][i]);
+        ray.rows[i] = glm::vec4(row, -glm::dot(row, from));
+    }
+    for (int i = 0; i < 8; ++i)
+        ray.corners[i] =
+            from + (i & 1 ? a : glm::vec3(0.0f)) + (i & 2 ? b : glm::vec3(0.0f)) + (i & 4 ? way : glm::vec3(0.0f));
+    ray.light = std::min(daylight, 1.0f) * glm::mix(kSkyShare, 1.0f, shines);
+    return ray;
+}
+
+float WindowRayAt(const WindowRay &ray, const glm::vec3 &p)
+{
+    const glm::vec4 at(p, 1.0f);
+    const glm::vec3 q(glm::dot(ray.rows[0], at), glm::dot(ray.rows[1], at), glm::dot(ray.rows[2], at));
+    if (glm::any(glm::lessThan(q, glm::vec3(0.0f))) || glm::any(glm::greaterThan(q, glm::vec3(1.0f))))
+        return 0.0f;
+    const glm::vec2 side =
+        glm::smoothstep(glm::vec2(0.0f), glm::vec2(0.25f), glm::min(glm::vec2(q), 1.0f - glm::vec2(q)));
+    return ray.light * side.x * side.y * (1.0f - q.z) * (1.0f - q.z);
+}
+
 } // namespace storm::fx

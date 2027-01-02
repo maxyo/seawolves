@@ -3070,6 +3070,37 @@ void CheckInteriorLight()
     CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }
 
+// A beam of daylight from a window: where it goes, how strong it is, and that it ends softly at its sides.
+void CheckWindowRays()
+{
+    // 2 x 2 m in the plane z = 0 about (0, 2, 0), lighting the side of +z.
+    const InteriorLight::Window window{{glm::vec3(-1, 1, 0), {1, 1, 0}, {1, 3, 0}, {-1, 3, 0}}};
+    CHECK(!MakeWindowRay(window, {0, 1, 0}, 1.0f, 0.0f));                  // by night
+    const glm::vec3 behind = glm::normalize(glm::vec3(0.5f, 0.8f, -1.0f)); // the sun outside, before the window
+    const auto sunny = MakeWindowRay(window, behind, 1.0f, 1.0f);
+    const auto away = MakeWindowRay(window, {behind.x, behind.y, -behind.z}, 1.0f, 1.0f);
+    const auto grey = MakeWindowRay(window, behind, 0.0f, 1.0f);
+    CHECK((sunny && away && grey));
+    if (!sunny || !away || !grey)
+        return;
+    CHECK((Near(sunny->light, 1.0f, 1e-5f) && away->light < 0.5f && Near(grey->light, away->light, 1e-5f)));
+    CHECK(Near(MakeWindowRay(window, behind, 1.0f, 0.5f)->light, 0.5f, 1e-5f));
+    // The sun's beam follows its rays; the sky's goes straight in, a little down.
+    const glm::vec3 middle(0, 2, 0);
+    CHECK(WindowRayAt(*sunny, middle - 0.1f * behind) > 0.9f);
+    CHECK(WindowRayAt(*sunny, middle - 3.0f * behind) > 0.05f);
+    CHECK(WindowRayAt(*sunny, middle - 3.0f * behind) < WindowRayAt(*sunny, middle - 1.0f * behind));
+    CHECK(WindowRayAt(*sunny, middle - (kWindowRayLength + 0.01f) * behind) == 0.0f);
+    CHECK(WindowRayAt(*sunny, middle + 0.1f * behind) == 0.0f); // outside
+    CHECK(WindowRayAt(*grey, {0, 1.5f, 1}) > WindowRayAt(*grey, {0, 2.5f, 1}));
+    CHECK((WindowRayAt(*grey, {-0.97f, 1.9f, 0.1f}) < 0.1f * WindowRayAt(*grey, {0, 1.9f, 0.1f})));
+    // The drawn body holds the lit one.
+    glm::vec3 low(1e9f), high(-1e9f);
+    for (const glm::vec3 &corner : sunny->corners)
+        low = glm::min(low, corner), high = glm::max(high, corner);
+    CHECK((Near(low.z, 0.0f, 1e-5f) && Near(high.z, -kWindowRayLength * behind.z, 1e-4f)));
+}
+
 // A lamp's glow: what of its surface shines by its emission map and where that lies in the picture; a point's shape.
 void CheckHaloShape()
 {
@@ -4674,6 +4705,7 @@ int main()
     CheckLampSight();
     CheckLampShadows();
     CheckInteriorLight();
+    CheckWindowRays();
     CheckHaloShape();
     CheckCutout();
     CheckSunFit();

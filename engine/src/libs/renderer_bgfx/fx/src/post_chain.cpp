@@ -394,7 +394,7 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
     if (settings.sun_shafts && frame.shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
         render::Log().warn("fx: the sun shafts need the scene's depth, which this frame's scene target cannot "
                            "give (multisampled without a depth resolve): none drawn");
-    glows_drawn_ = settings.lamp_halos && SubmitGlows(frame, view);
+    glows_drawn_ = (settings.lamp_halos || settings.window_rays) && SubmitGlows(frame, view);
     const int levels = settings.bloom ? SubmitBloom(settings, frame, view) : 0;
 
     // The composite (bloom, tone curve, grade), then SMAA and FSR. Different sizes: the scene is the internal picture
@@ -552,15 +552,15 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
 bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
 {
     const bool surfaces = frame.surface_halos && !frame.surface_halos->Empty();
-    bool points = frame.halos && !frame.glows.empty();
+    bool points = frame.halos && !frame.glows.empty(), rays = frame.window_rays && !frame.rays.empty();
     // Without the scene's depth nothing says what hides a lamp.
-    if (points && !bgfx::isValid(frame.scene_depth))
+    if ((points || rays) && !bgfx::isValid(frame.scene_depth))
     {
         if (render::Once(reported_glow_depth_))
-            render::Log().error("fx: halos: the scene's depth cannot be read: lamps have no glow");
-        points = false;
+            render::Log().error("fx: halos: the scene's depth cannot be read: lamps have no glow and windows no rays");
+        points = rays = false;
     }
-    if (!surfaces && !points)
+    if (!surfaces && !points && !rays)
         return false;
     if (surfaces)
         frame.surface_halos->Blur(view);
@@ -568,8 +568,11 @@ bool PostChain::SubmitGlows(const Frame &frame, bgfx::ViewId &view)
     SetupView(view, "fx lamp glows", glows_.fb, glows_.width, glows_.height, true);
     if (surfaces)
         frame.surface_halos->Draw(view);
+    const Halos::Scene scene{frame.scene_depth, frame.scene_width, frame.scene_height};
+    if (rays)
+        frame.window_rays->Draw(view, frame.rays_camera, scene, frame.rays, frame.rays_color);
     if (points)
-        frame.halos->Draw(view, glows_.height, {frame.scene_depth, frame.scene_width, frame.scene_height}, frame.glows);
+        frame.halos->Draw(view, glows_.height, scene, frame.glows);
     ++view;
     return true;
 }

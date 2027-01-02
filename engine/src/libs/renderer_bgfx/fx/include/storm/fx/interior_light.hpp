@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -119,6 +120,25 @@ float WindowFormFactor(const InteriorLight::Window &window, float reach, glm::ve
 // than `most` windows those whose light begins nearest to `eye`. No windows, or no intensity: one row of zeros.
 std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light, glm::vec3 eye, float daylight,
                                                       glm::vec3 sky, int most);
+
+// How far a beam goes into the room, metres (Caribbean Legend's rooms: 4.47).
+inline constexpr float kWindowRayLength = 4.5f;
+
+// A beam: the window's parallelogram drawn out along the light.
+struct WindowRay
+{
+    // From a point to its place in the beam: x, y across the window and z along the beam, each 0..1 inside.
+    std::array<glm::vec4, 3> rows;
+    std::array<glm::vec3, 8> corners;
+    float light = 0.0f; // 0..1
+};
+// The beam of `window`; `to_light` the unit way to the sun, `sun` the share of its light (0: a grey sky's or none),
+// `daylight` 0 night .. 1 day. Where the sun stands before the window the beam follows its rays, elsewhere it is the
+// sky's: weaker, and falling gently into the room. None by night.
+std::optional<WindowRay> MakeWindowRay(const InteriorLight::Window &window, const glm::vec3 &to_light, float sun,
+                                       float daylight);
+// The beam's light at `p`, 0..1, without the air's (fs_fx_window_ray.sc mirrors it).
+float WindowRayAt(const WindowRay &ray, const glm::vec3 &p);
 
 // The world directions of a box's axes turned by Euler angles in degrees about x, y and z, as Caribbean Legend turns
 // its volumes (y alone: x goes to (cos y, 0, -sin y)).

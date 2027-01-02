@@ -6,6 +6,7 @@
 #include "storm/fx/color_lut.hpp"
 #include "storm/fx/halos.hpp"
 #include "storm/fx/surface_halos.hpp"
+#include "storm/fx/window_rays.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/temporal_upscale.hpp"
 
@@ -114,6 +115,11 @@ class PostChain
         Halos *halos = nullptr;
         std::span<const Halo> glows;
         SurfaceHalos *surface_halos = nullptr; // the lamps whose own surface shines, copied already
+        // The daylight before a room's windows (Settings::window_rays), with the glows.
+        WindowRays *window_rays = nullptr;
+        std::span<const WindowRay> rays;
+        WindowRays::Camera rays_camera{};
+        glm::vec3 rays_color{0.0f};
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background; the temporal upscaler keeps no history.
         bool scene_cut = false;

@@ -518,6 +518,8 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
         return false;
     if (settings.lamp_halos && (!halos_.Prepare(budget) || !surface_halos_.Prepare(budget)))
         return false;
+    if (settings.window_rays && !window_rays_.Prepare(budget))
+        return false;
     if (v.lighting)
     {
         // The families the draws of these settings can choose: ChooseProgram over the blocks prepare() can turn on.
@@ -936,15 +938,36 @@ void Lighting::add_halos(const shim::Device &device, std::span<const render::Eff
         }
 }
 
+// A full beam's light over the picture as it is shown: a hazy sun's.
+constexpr glm::vec3 kWindowRayColor{0.20f, 0.175f, 0.135f};
+
 void Lighting::give_halos(fx::PostChain::Frame &frame)
 {
     frame.halos = &halos_;
     frame.surface_halos = &surface_halos_;
     frame.glows = frame_halos_;
+    frame_rays_.clear();
+    if (!settings_.window_rays || !environment_set_ || !rays_camera_)
+        return;
+    const float sun = environment_.light_is_sun ? environment_.DiscShown() * (1.0f - environment_.overcast) : 0.0f;
+    frame_rays_ = interior_.window_rays(environment_.light_dir, sun);
+    frame.window_rays = &window_rays_;
+    frame.rays = frame_rays_;
+    frame.rays_camera = *rays_camera_;
+    frame.rays_color = kWindowRayColor;
+}
+
+float Lighting::window_ray_light(const glm::vec3 &at) const
+{
+    float light = 0.0f;
+    for (const fx::WindowRay &ray : frame_rays_)
+        light = std::max(light, fx::WindowRayAt(ray, at));
+    return light;
 }
 
 void Lighting::forget_halos()
 {
+    rays_camera_.reset();
     frame_halos_.clear();
     surface_halos_.Forget();
     surface_halo_view_ = UINT16_MAX;
@@ -980,7 +1003,13 @@ void Lighting::classify_draw(DrawPrep &p)
         glm::vec3 eye{}; // absolute, like the lamps
         for (int j = 0; j < 3; ++j)
             eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
-        interior_.set_eye(eye); // a game's materials take the room's light on every preset
+        interior_.set_eye(eye);                     // a game's materials take the room's light on every preset
+        if (settings_.window_rays && !rays_camera_) // the frame's first draw of the scene tells its camera
+        {
+            std::array<float, 16> view;
+            memcpy(view.data(), &v.m[0][0], sizeof(float) * 16);
+            rays_camera_ = {AbsoluteView(view, origin_), BackendProjection(device, device.s.proj)};
+        }
         if (lighting_ && lamps_.enabled())
             p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), CameraLampView(device, eye), casters_,
                                        shadow_casters_);
@@ -2803,6 +2832,7 @@ void Lighting::shutdown()
     casters_.shutdown();
     halos_.Shutdown();
     surface_halos_.Shutdown();
+    window_rays_.Shutdown();
     if (bgfx::isValid(caustics_off_))
         bgfx::destroy(caustics_off_);
     caustics_off_ = BGFX_INVALID_HANDLE;

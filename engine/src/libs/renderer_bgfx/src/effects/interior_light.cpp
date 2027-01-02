@@ -153,4 +153,22 @@ bool InteriorLight::bind()
     return true;
 }
 
+std::vector<fx::WindowRay> InteriorLight::window_rays(const glm::vec3 &to_light, float sun) const
+{
+    std::vector<fx::WindowRay> rays;
+    if (!light_)
+        return rays;
+    std::vector<const fx::InteriorLight::Window *> nearest;
+    for (const fx::InteriorLight::Window &window : light_->windows)
+        nearest.push_back(&window);
+    std::ranges::stable_sort(nearest, {}, [&](const fx::InteriorLight::Window *w) {
+        return glm::distance(eye_, 0.5f * (w->corners[0] + w->corners[2]));
+    });
+    nearest.resize(std::min(nearest.size(), size_t(most_windows_)));
+    for (const fx::InteriorLight::Window *window : nearest)
+        if (const std::optional<fx::WindowRay> ray = fx::MakeWindowRay(*window, to_light, sun, daylight_))
+            rays.push_back(*ray);
+    return rays;
+}
+
 } // namespace storm::effects

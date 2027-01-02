@@ -353,6 +353,7 @@ class Lighting
     // The end of the scene (Device::scene_complete): the glows for the post chain's composite (they are light of the
     // shown picture, not of the scene); the frame's are done.
     void give_halos(fx::PostChain::Frame &frame);
+    float window_ray_light(const glm::vec3 &at) const; // render::WindowRayLight
     void forget_halos();
     // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow
     // of such a type is not drawn.
@@ -834,6 +835,9 @@ class Lighting
     std::vector<std::string> unlit_groups_;
     fx::Halos halos_;
     fx::SurfaceHalos surface_halos_;
+    fx::WindowRays window_rays_;
+    std::vector<fx::WindowRay> frame_rays_;
+    std::optional<fx::WindowRays::Camera> rays_camera_; // of this frame
     uint32_t census_frames_ = 0, logged_parallax_ = 0;
     std::array<uint32_t, kParallaxMisses> logged_miss_{};
     // The parallax's coverage by texture (census()): each texture drawn, its class, whether it drew with the parallax

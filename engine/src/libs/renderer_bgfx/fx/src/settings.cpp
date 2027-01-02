@@ -104,6 +104,7 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.wet_surfaces = 1;
         s.material_maps = true;
         s.lamp_halos = true; // a few quads a frame
+        s.window_rays = true;
         s.sun_shafts = true;
         s.sun_shaft_samples = 16;
         s.sun_shaft_divisor = 4;
@@ -151,6 +152,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.material_maps = true;
     s.terrain_blending = true;
     s.lamp_halos = true;
+    s.window_rays = true;
     return s;
 }
 
@@ -194,7 +196,7 @@ bool Settings::PostIsIdentity() const
                         grade_saturation != 1.0f || grade_exposure != 0.0f || grade_contrast != 1.0f ||
                         grade_gamma != 1.0f || grade_gain != 1.0f || grade_offset != 0.0f;
     return !tonemap && !graded && !bloom && !smaa && !sun_shafts && !dither && !lens_flare && !scene_grading &&
-           !lamp_halos;
+           !lamp_halos && !window_rays;
 }
 
 BackgroundProducts BackgroundProductsFor(const Settings &s)
@@ -301,8 +303,8 @@ struct Rule
 constexpr Rule kRules[] = {
     {[](const Settings &s, const Support &c) { return !c.lut_3d && (!s.PostIsIdentity() || s.render_height); },
      [](Settings &s) {
-         s.tonemap = s.bloom = s.sun_shafts = s.scene_grading = s.dither = s.lens_flare = s.lamp_halos = s.smaa =
-             s.sharpen = false;
+         s.tonemap = s.bloom = s.sun_shafts = s.scene_grading = s.dither = s.lens_flare = s.lamp_halos = s.window_rays =
+             s.smaa = s.sharpen = false;
          s.grade = GradePreset::Original;
          s.render_height = 0;
      },
@@ -531,7 +533,7 @@ RendererState RendererStateFor(const Settings &settings)
     state.depth_prepass = settings.depth_prepass;
     state.temporal = settings.temporal;
     state.render_height = settings.render_height;
-    state.scene_depth_read = settings.sun_shafts || settings.lamp_halos;
+    state.scene_depth_read = settings.sun_shafts || settings.lamp_halos || settings.window_rays;
     return state;
 }
 

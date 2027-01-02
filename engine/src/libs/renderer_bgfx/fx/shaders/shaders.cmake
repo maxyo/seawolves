@@ -59,6 +59,8 @@ foreach(pass lock luminance)
 endforeach()
 # The scene's motion vectors as the camera moved (velocity.hpp).
 storm_fx_add_shader(fx_shaders fs_fx_velocity "${fx_sc}/fs_fx_velocity.sc")
+storm_fx_add_shader(fx_shaders vs_fx_window_ray "${fx_sc}/vs_fx_window_ray.sc")
+storm_fx_add_shader(fx_shaders fs_fx_window_ray "${fx_sc}/fs_fx_window_ray.sc")
 storm_fx_add_shader(fx_shaders vs_fx_halo "${fx_sc}/vs_fx_halo.sc")
 storm_fx_add_shader(fx_shaders fs_fx_halo "${fx_sc}/fs_fx_halo.sc")
 storm_fx_add_shader(fx_shaders vs_fx_surface_halo "${fx_sc}/vs_fx_surface_halo.sc")

@@ -79,6 +79,8 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.bloom_strength = static_cast<float>(std::clamp(v, 0, 500)) / 100.0f; }},
     {"fx_sun_shafts", "0 off, 1 on (with the bloom)", [](fx::Settings &s, int v) { s.sun_shafts = on(v); }},
     {"fx_lens_flare", "0 off, 1 the sun's glare", [](fx::Settings &s, int v) { s.lens_flare = on(v); }},
+    {"fx_window_rays", "0 off, 1 the daylight in the air before a room's windows",
+     [](fx::Settings &s, int v) { s.window_rays = on(v); }},
     {"fx_lamp_halos", "0 off, 1 the glow round a game's lamps", [](fx::Settings &s, int v) { s.lamp_halos = on(v); }},
     {"fx_smaa", "0 off, 1 on", [](fx::Settings &s, int v) { s.smaa = on(v); }},
     {"fx_render_height", "the 3D scene's height in pixels on taller displays, upscaled by FSR 1: 360..4320, 0 = native",
@@ -1709,6 +1711,11 @@ SceneWindState SceneWind()
 std::array<float, 4> ScenePeriods()
 {
     return effects::Host::instance().environment().periods;
+}
+
+float WindowRayLight(const glm::vec3 &at)
+{
+    return effects::Host::instance().lighting().window_ray_light(at);
 }
 
 float SceneRain()
