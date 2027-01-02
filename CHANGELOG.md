@@ -13,6 +13,22 @@
 - Если драйвер телефона отказывается собрать один из эффектов, игра теряет только этот эффект, а не весь Vulkan. Раньше она
   после этого переходила на OpenGL ES.
 - На Android 14 и более ранних вокруг картинки больше нет белой рамки: игра занимает весь экран.
+- По земле, домам, лесу и морю плывут тени облаков. Их ход зависит от ветра («Средняя» и «Высокая»).
+- В джунглях сухой ночью летают светлячки («Средняя» и «Высокая»).
+- По утрам, с рассвета и примерно до девяти, над морем и берегом лежит лёгкая дымка. Дождь и сильный ветер её разгоняют.
+- В помещениях в воздухе видны пылинки («Средняя» и «Высокая»).
+- Caribbean Legend: днём из окон в комнаты падают мягкие лучи света («Средняя» и «Высокая»).
+- Карта мира: над морем и островами кружат чайки («Средняя» и «Высокая»).
+- Карта мира: название острова или города гаснет, когда оказывается под компасом и датой, и не смешивается с ними.
+- Ночью пена на волнах больше не светится белым: она не ярче лунного света.
+- Тени от свечей и фонарей мягкие: чем дальше от предмета, тем размытее край, а от нескольких свечей рядом он размыт ещё
+  сильнее («Средняя» и «Высокая»).
+- «Средняя»: край тени от солнца больше не ступенчатый.
+- У дальних островов пропала светлая полоска между берегом и водой, отражение начинается у самого берега.
+- Caribbean Legend: вода в канаве Сен-Пьера и в ручьях Сан-Хуана и Исла-Моны тёмная и прозрачная, а не залита одним цветом.
+- Caribbean Legend: в церквях свечение больше не висит в воздухе отдельно от свечей.
+- Caribbean Legend: сталактиты в гроте залива Сан-Хуан-дель-Норте каменные, а не в клетку; у стены кухни в поместье
+  де Монпе появилась её текстура.
 
 **English**
 
@@ -25,6 +41,23 @@
 - When a phone's driver refuses to build one effect, the game loses that effect only, not Vulkan. Before, it fell back to
   OpenGL ES.
 - On Android 14 and earlier there is no white frame around the picture any more: the game fills the whole screen.
+- Cloud shadows drift over the ground, houses, forest and sea, moved by the wind (Medium and High).
+- Fireflies in the jungle on dry nights (Medium and High).
+- In the morning, from dawn to about nine, a light mist lies over the sea and the shore. Rain and strong wind clear it.
+- Dust drifts in the air of rooms (Medium and High).
+- Caribbean Legend: soft beams of daylight fall into rooms from the windows by day (Medium and High).
+- World map: gulls circle over the sea and the islands (Medium and High).
+- World map: a place's name fades out when it comes under the compass and the date, and no longer mixes with them.
+- The foam on the waves no longer glows white at night: it is as bright as the moonlight on it.
+- The shadows of candles and lanterns are soft: the farther from the object, the more blurred the edge, and more so where
+  several candles stand together (Medium and High).
+- Medium: the edge of the sun's shadows no longer has steps.
+- The light strip between far islands and the water is gone: the reflection begins at the shore.
+- Caribbean Legend: the water in the ditch of Saint-Pierre and in the streams of San Juan and Isla Mona is dark and clear
+  instead of one flat colour.
+- Caribbean Legend: in churches no glow hangs in the air away from the candles.
+- Caribbean Legend: the stalactites in the grotto of San Juan del Norte are stone instead of a checker pattern, and a wall
+  of the de Monper estate's kitchen has its texture.
 
 ## 1.0.0-beta.4 — 2027-01-02
 
