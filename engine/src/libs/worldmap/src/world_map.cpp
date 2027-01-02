@@ -13,6 +13,7 @@
 #include "wdm_camera_std_ctrl.h"
 #include "wdm_clouds.h"
 #include "wdm_follow_ship.h"
+#include "wdm_gulls.h"
 #include "wdm_icon.h"
 #include "wdm_islands.h"
 #include "wdm_map_sea.h"
@@ -148,6 +149,7 @@ bool WorldMap::Init()
     }
     // create clouds
     AddLObject(AddObject(new WdmClouds()), 10000);
+    AddLObject(AddObject(new WdmGulls()), 9000); // under the clouds
     rs->ProgressView();
     // Create a camera
     camera = new WdmCameraStdCtrl();
