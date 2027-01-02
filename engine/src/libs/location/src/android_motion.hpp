@@ -241,9 +241,11 @@ struct PlayerMotion
 
 #ifdef STORM_TOUCH_UI
     // The held touch stick under directional locomotion. Out of a fight the stick is relative to the camera: the travel
-    // goes that way at once, with the legs' direction nearest to it from where the hero faces, while he turns to the
-    // camera's view. In a fight it is relative to the fighter, whom the drag turns. A swimmer only swims ahead, so the
-    // stick turns him.
+    // goes that way at once and the hero turns to it, walking ahead. The legs have eight directions, so a hero who kept
+    // facing the camera's view would change his at every 45 degrees of the thumb's way. In a fight the stick is
+    // relative to the fighter, whom the drag turns, and the legs take the nearest direction. A swimmer only swims
+    // ahead, so the stick turns him.
+    static constexpr float kTurnTime = 0.07f; // the time constant of the turn to the stick (s)
     template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
         if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
@@ -260,21 +262,29 @@ struct PlayerMotion
         // Directional locomotion has no run key to ask for: how far the stick is pushed is the gait.
         self.androidRunTier = storm::android::movementRuns(axes.magnitude, true, self.androidRunTier);
         float angle = std::atan2(axes.x, axes.y); // the stick's, from where the hero faces
-        if (self.androidCameraRelative && !self.IsFight() && self.locCam && self.locCam->IsMovementCamera())
+        const bool byCamera =
+            self.androidCameraRelative && !self.IsFight() && self.locCam && self.locCam->IsMovementCamera();
+        if (byCamera)
         {
             const glm::vec3 view = self.locCam->MovementViewDirection();
-            const float heading = std::atan2(view.x, view.z);
-            angle += heading - self.ay;
-            if (!self.isSwim)
-                self.Turn(view.x, view.z);
+            angle = std::remainder(angle + std::atan2(view.x, view.z) - self.ay, 6.28318531f);
         }
         if (self.isSwim)
+            self.Turn(std::sin(self.ay + angle), std::cos(self.ay + angle));
+        else if (byCamera && !self.isTurnLock)
         {
             self.Turn(std::sin(self.ay + angle), std::cos(self.ay + angle));
-            self.stickStep = {MoveDir::forward, 0.0f};
+            const float turn = angle * (1.0f - std::exp(-dltTime / kTurnTime));
+            self.ay += turn;
+            angle -= turn;
         }
         else
+        {
             self.stickStep = stepFromStick(std::sin(angle), std::cos(angle), self.stickStep.dir);
+            self.StartMove(MoveIntent{self.stickStep.dir, self.androidRunTier, self.sprintKey.held});
+            return;
+        }
+        self.stickStep = {MoveDir::forward, self.isSwim ? 0.0f : angle};
         self.StartMove(MoveIntent{self.stickStep.dir, self.androidRunTier, self.sprintKey.held});
     }
 

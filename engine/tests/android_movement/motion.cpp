@@ -811,7 +811,7 @@ TEST_CASE("under directional locomotion the travel follows the stick's angle, no
     fake.Controls = nullptr;
 }
 
-TEST_CASE("under directional locomotion the travel follows the camera at once, while the hero still turns to it")
+TEST_CASE("under directional locomotion the travel follows the camera at once, while the hero turns to it")
 {
     fake.Controls = &controls;
     Camera view;
@@ -820,9 +820,8 @@ TEST_CASE("under directional locomotion the travel follows the camera at once, w
     hero.locCam = &view;
     hero.androidCameraRelative = true;
     hero.strafeVel = 0.0f;
-    const auto push = [&](float heading, float camera, float stick) {
+    const auto frame = [&](float camera, float stick) {
         hero.androidMotion = false;
-        hero.ay = heading;
         hero.curPos = {};
         view.movementForward = {std::sin(camera), 0.0f, std::cos(camera)};
         PlayerMotion::directionalStick(hero, {std::sin(stick), std::cos(stick), 1, false}, hero.dltTime);
@@ -830,18 +829,28 @@ TEST_CASE("under directional locomotion the travel follows the camera at once, w
         hero.step();
         return std::remainder(std::atan2(hero.curPos.x, hero.curPos.z) - camera - stick, 6.2831853f);
     };
+    const auto push = [&](float heading, float camera, float stick) {
+        hero.ay = heading;
+        return frame(camera, stick);
+    };
     for (const float camera : {0.0f, 1.0f, 3.1f, -2.0f})
         for (const float stick : {0.0f, 0.5f, -1.5f, 3.0f})
         {
             INFO(camera << " " << stick);
             CHECK(std::fabs(push(0.4f, camera, stick)) < 1e-3f);
-            same({hero.turnX, 0, hero.turnZ}, view.movementForward);
+            CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+            same({hero.turnX, 0, hero.turnZ}, {std::sin(camera + stick), 0, std::cos(camera + stick)});
         }
-    // He backs away from a camera he faces, and walks ahead once he has turned.
-    push(0.0f, 3.14f, 0.0f);
-    CHECK(hero.intent->dir == storm::location::MoveDir::back);
-    push(3.14f, 3.14f, 0.0f);
-    CHECK(hero.intent->dir == storm::location::MoveDir::forward);
+    // The thumb going round turns him as evenly: no frame jumps, and he never lags far.
+    push(0.0f, 0.5f, -0.5f);
+    for (float stick = -0.5f; stick < 6.0f; stick += 0.05f)
+    {
+        const float before = hero.ay;
+        INFO(stick);
+        CHECK(std::fabs(frame(0.5f, stick)) < 1e-3f);
+        CHECK((hero.ay - before >= 0.0f && hero.ay - before < 0.06f));
+        CHECK(std::fabs(std::remainder(hero.ay - 0.5f - stick, 6.2831853f)) < 0.3f);
+    }
     // In a fight the drag turns him, and the stick is relative to him.
     hero.fight = true;
     hero.turns = 0;

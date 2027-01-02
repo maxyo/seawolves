@@ -45,6 +45,8 @@ float turnToStick(const StickStep &step, MoveDir walked)
     if (step.dir == MoveDir::none || walked == MoveDir::none)
         return 0.0f;
     const float turn = turnBetween(walked, step.angle);
+    if (step.dir == walked)
+        return turn;
     return std::fabs(turn) <= kSector * 1.5f + kHeldDirection ? turn : 0.0f;
 }
 
