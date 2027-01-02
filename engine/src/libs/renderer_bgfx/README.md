@@ -446,7 +446,10 @@ still faces again. In an interior rays from every lamp over the still geometry t
 nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its weight. The same weight orders the room's plain lamps and the lights that move. Each slot holds:
 
 - a row of six cube faces in two depth atlases (D24, else D32F) holding the hardware depth of each face's perspective
-  projection. The static atlas holds the still geometry around the lamp, drawn once when the lamp takes the slot (a
+  projection. A face is 48 texels a side: a flame is not a point, its shadow is soft, and the filters, a few texels
+  wide, blur a shadow over about a seventh of its distance from the lamp (3x3), that of a merged fixture over a quarter
+  (5x5, `Settings::lamp_soft`: many flames side by side).
+  The static atlas holds the still geometry around the lamp, drawn once when the lamp takes the slot (a
   few slots a frame), and the draws of the place's still models that are not in that geometry (furniture and crockery
   without collision, models loaded since; "Shadow casters" below): a lamp keeps each from the first frame it meets it
   and has its faces drawn again, two slots a frame, when one comes, shows another level of its mesh, goes or moves. The
@@ -456,7 +459,7 @@ nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its 
   (`u_fxLampFaces`): receivers read the dynamic atlas only there;
 - with `Settings::lamp_edges`, its edge maps: a filtered lookup read 9 (5x5) or 4 (3x3) taps of the still face
   although most of them answer "every texel passes" or "none does". The maps are an array of the faces' format, 6 x
-  128 by rows x 256 texels, one layer per filter of the preset (the 5x5's with `lamp_soft`, then the 3x3's). A
+  24 by rows x 48 texels, one layer per filter of the preset (the 5x5's with `lamp_soft`, then the 3x3's). A
   slot's row holds faces 0..2 over the first half of its height and 3..5 over the second; per 2 x 2 texels of a
   face (a cell) a pair of texels side by side: the nearest and the farthest depth of the texels the layer's filter
   reads for a point whose nearest texel corner is in the cell (the cell's own and three more on every side for the
@@ -476,8 +479,9 @@ nothing, as those of the cellar under the hall, weighs `fx::kLampUnseen` of its 
   the lamp.
 
 A lamp counts only as far as its light can show (`fx::LampReach`, `fx::kLampNegligible`). The strongest lamp of a
-pixel takes the 5x5 or 3x3 filter, up to `Settings::lamp_filtered` lamps take a filter, the rest one hardware-filtered
-tap; at most `Settings::lamp_per_pixel` grid lamps light one pixel. A lamp fades in once its faces are drawn and out
+pixel and the next ones up to `Settings::lamp_filtered` take their filter (a merged fixture the 5x5, any other the
+3x3; the still and the moving casters' faces alike), the rest one hardware-filtered tap; at most
+`Settings::lamp_per_pixel` grid lamps light one pixel. A lamp fades in once its faces are drawn and out
 before its slot goes to another. The last `Settings::lamp_moving` slots are for lights that move, which only add light
 (no bake holds theirs): carried lanterns and torches, whose still faces are redrawn when they move, and the ships'
 lanterns, whose faces are in their ship's space. A lamp without a slot lights nothing per pixel: no light without its

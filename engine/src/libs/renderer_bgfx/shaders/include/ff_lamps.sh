@@ -3,7 +3,7 @@
 // u_fxLampView: view space -> world.
 // u_fxLamps[0]: x lamp slots (0 = no lamps for this draw), y 1 = GL texture origin (bottom-left), z the lamps' gain
 //               on baked colours, w the part of the lamp light the baked colours already hold
-// u_fxLamps[1]: x 1 / faces per atlas row, y 1 / atlas rows, z static face size in texels, w dynamic face size
+// u_fxLamps[1]: x 1 / faces per atlas row, y 1 / atlas rows, z the faces' size in texels
 // per slot i at 2 + 3i: xyz position, w radius | rgb colour (with the slot's fade), w 2 = a light that moves (a
 //               carried lantern: no bake holds its light, it only adds), 1 = a slot without faces (fx::kMaxPlainLamps
 //               from slot 16: the lamp lights its room without a shadow), else 0 | intensity, core², > 0 a merged
@@ -12,7 +12,7 @@
 //                  (renderer_bgfx/README.md, "Lamps"), else 0
 // u_fxLampGrid[1]: xyz 1 / the grid's extent, w cells along x
 // u_fxLampGrid[2]: xyz the room light's corner, w > 0 = this draw takes its ambient from the room light, times w
-// u_fxLampGrid[3]: xyz 1 / the room light's extent, w 1 = 5x5 filter on the static faces of the strongest lamp (else 3x3)
+// u_fxLampGrid[3]: xyz 1 / the room light's extent, w 1 = the 5x5 filter for the shadows of merged fixtures (else 3x3)
 // u_fxLampGrid[4]: x the first slot of the lights that move, y how many of their slots to look up: up to the last one
 //                  that holds a light (they are not in the grid),
 //                  z the share of a lamp's own colour in what it adds to baked surfaces (the rest: the bake's tone),
@@ -21,8 +21,7 @@
 // u_fxLampGrid[5..7], [8..10]: per such slot, the rows of the turn from the world into the space of its faces
 // u_fxLampGrid[11]: x the most grid lamps per pixel (Settings::lamp_per_pixel), y the faces' near plane
 //                   (fx::kLampShadowNear), z the most lamps per pixel whose shadows are filtered (Settings::lamp_filtered;
-//                   the others take one tap), w the light (gamma space) under which the strongest lamp takes the 3x3
-//                   filter instead of the 5x5 (Settings::lamp_soft_light over the strongest gain)
+//                   the others take one tap)
 // u_fxLampFaces[i] (a frame uniform, the value at the end of the frame for every draw of it), per slot:
 //                   x the faces (bit f = face f) of its dynamic atlas that hold a caster this frame; the others are
 //                   not read; y 1 = its edge maps are drawn, else 0.
@@ -101,11 +100,11 @@ float ffLampFaceDepth(float major, float radius)
 }
 
 // 1 = the lamp of slot `slot` reaches the point at L from it (unit geometric normal Ng, facing the lamp by ngl),
-// 0 = the location or a character stands between them. radius: the lamp's; filtering: 2 = the 5x5 filter on its still
-// faces (the strongest lamp of the pixel with Settings::lamp_soft), 1 = 3x3 (the lamps of the pixel's filtered
-// budget, Settings::lamp_filtered), 0 = one hardware-filtered tap (the pixel's other lamps); the dynamic faces take
-// the 3x3 filter or the one tap alike. Its dynamic faces are read only where they hold a caster and the still faces
-// let some light through. A still filter whose every tap passes is exactly 1 (its weights sum to 1 only up to
+// 0 = the location or a character stands between them. radius: the lamp's; filtering: 2 = the 5x5 filter (a merged
+// fixture's, with Settings::lamp_soft: many flames side by side cast a softer shadow than one), 1 = 3x3, both within
+// the pixel's filtered budget (Settings::lamp_filtered), 0 = one hardware-filtered tap (the pixel's other lamps). The
+// faces are coarse (LampShadows::configure), so these few texels are a wide blur. Its dynamic faces are read only where
+// they hold a caster and the still faces let some light through. A still filter whose every tap passes is exactly 1 (its weights sum to 1 only up to
 // rounding). With the slot's edge maps (README "Lamps") one tap between the pair of the point's cell tells that all
 // pass (1), none (0) or some (0.5): only then the filter runs.
 float ffLampVisibility(float slot, vec3 L, float radius, vec3 Ng, float ngl, float filtering)
@@ -113,7 +112,7 @@ float ffLampVisibility(float slot, vec3 L, float radius, vec3 Ng, float ngl, flo
     float soft = filtering > 1.5 ? 1.0 : 0.0;
     // One texel of a face at this distance, in metres: the receiver steps that far off its surface (further at grazing
     // light), and the compared point is pulled towards the lamp by most of a texel.
-    float texel = 2.1 * length(L) / u_fxLamps[1].z;
+    float texel = 2.36 * length(L) / u_fxLamps[1].z;
     vec3 Lo = L + Ng * (texel * (1.0 + soft + 1.5 * (1.0 - clamp(ngl, 0.0, 1.0))) + 0.004);
     vec3 a = abs(Lo);
     vec3 F;
@@ -136,7 +135,7 @@ float ffLampVisibility(float slot, vec3 L, float radius, vec3 Ng, float ngl, flo
         else { face = 5.0; F = vec3(0.0, 0.0, -1.0); R = vec3(-1.0, 0.0, 0.0); U = vec3(0.0, 1.0, 0.0); }
     }
     float major = max(dot(Lo, F), 1e-4);
-    float s = 1.0 / 1.05; // fx::kLampFaceGuard
+    float s = 1.0 / 1.18; // fx::kLampFaceGuard
     vec2 uv = vec2((face + 0.5 + 0.5 * s * dot(Lo, R) / major) * u_fxLamps[1].x,
                    (slot + 0.5 - 0.5 * s * dot(Lo, U) / major) * u_fxLamps[1].y);
     if (u_fxLamps[0].y > 0.5)
@@ -186,21 +185,19 @@ float ffLampVisibility(float slot, vec3 L, float radius, vec3 Ng, float ngl, flo
     // The result is the smaller of the two: where the still faces pass no light, the characters' cannot change it.
     if (lit > 0.0 && mod(floor(u_fxLampFaces[int(slot + 0.5)].x / exp2(face) + 0.001), 2.0) > 0.5)
     {
-        // The characters' faces are coarser by the ratio of the face sizes.
-        float pull = 0.75 * texel + texel * (u_fxLamps[1].z / u_fxLamps[1].w - 1.0);
-        float movingDepth = ffLampFaceDepth(major * (len - pull) / len, radius);
         float moving;
-        if (filtering > 0.5)
+        float movingLeast;
+        if (filtering > 1.5)
         {
-            vec2 movingSize = faces * u_fxLamps[1].w;
-            vec2 movingTexel = uv * movingSize;
-            vec2 movingCorner = floor(movingTexel + vec2_splat(0.5));
-            float movingLeast;
-            FF_LAMP_PCF3(moving, movingLeast, FF_LAMP_MOVING, movingTexel, movingCorner, movingSize, movingDepth)
+            FF_LAMP_PCF5(moving, movingLeast, FF_LAMP_MOVING, stillTexel, stillCorner, stillSize, depth)
+        }
+        else if (filtering > 0.5)
+        {
+            FF_LAMP_PCF3(moving, movingLeast, FF_LAMP_MOVING, stillTexel, stillCorner, stillSize, depth)
         }
         else
         {
-            moving = shadow2D(s_fxLampDynamic, vec3(uv, movingDepth));
+            moving = shadow2D(s_fxLampDynamic, vec3(uv, depth));
         }
         lit = min(lit, moving);
     }
@@ -224,21 +221,20 @@ float ffLampShown(float slot, vec3 Pw)
 // Adds the lamp with grid number `id` (slot + 1, 0 = none) at Pw: sum.rgb its light with its shadow, sum.a the
 // luminance of its light without the shadow. Ng: geometric normal (shadow bias, no light from behind the
 // surface), N: shading normal. fxLightFalloff: the lamp's shape, zero at its radius. strongest: the slot of the
-// pixel's strongest lamp (the 5x5 filter with Settings::lamp_soft, else 3x3), -1 = none. filtered: how many more of
-// the pixel's lamps take the 3x3 filter (Settings::lamp_filtered less the strongest; the first lamps that look their
+// pixel's strongest lamp, always filtered, -1 = none. filtered: how many more of the pixel's lamps are
+// (Settings::lamp_filtered less the strongest; the first lamps that look their
 // shadow up, in the loop's order: the lights that move, then the grid's strongest first); the others take one tap.
 // specV, spec: the world-space unit vector to the eye and the pixel's highlight (fxGlossSpec / fxMaterialSpec); the
 // lamp's highlight with its shadow is added to lampSpec.
-// shown: the lamp's light at the pixel (gamma space): the 5x5 filter only where it is bright enough for its wider
-// penumbra to show (u_fxLampGrid[11].w, Settings::lamp_soft_light), the 3x3 below.
-float ffLampFilter(float slot, float strongest, float shown, inout float filtered)
+float ffLampFilter(float slot, float strongest, bool merged, inout float filtered)
 {
-    if (abs(slot - strongest) < 0.5)
-        return u_fxLampGrid[3].w > 0.5 && shown >= u_fxLampGrid[11].w ? 2.0 : 1.0;
-    if (filtered < 0.5)
-        return 0.0;
-    filtered -= 1.0;
-    return 1.0;
+    if (abs(slot - strongest) > 0.5)
+    {
+        if (filtered < 0.5)
+            return 0.0;
+        filtered -= 1.0;
+    }
+    return merged && u_fxLampGrid[3].w > 0.5 ? 2.0 : 1.0;
 }
 void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float strongest, inout float filtered,
                inout vec4 sum, inout vec3 lampSpec)
@@ -277,7 +273,7 @@ void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float 
         // Exactly one visibility, including grazing-center normals. At the center the lookup direction is undefined.
         if (reach > 1e-4)
         {
-            filtering = ffLampFilter(slot, strongest, fxLinear() ? sqrt(diffuse.a) : diffuse.a, filtered);
+            filtering = ffLampFilter(slot, strongest, true, filtered);
             // No member lights the pixel (all behind its surface or out of reach): nothing to shadow. The filter
             // budget is spent all the same, so the pixel's other lamps keep their filters.
             if (all(equal(diffuse.rgb, vec3_splat(0.0))) && all(equal(highlight, vec3_splat(0.0))))
@@ -308,7 +304,7 @@ void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float 
                 Lf = vec3(dot(L, u_fxLampGrid[turn].xyz), dot(L, u_fxLampGrid[turn + 1].xyz), dot(L, u_fxLampGrid[turn + 2].xyz));
                 Nf = vec3(dot(Ng, u_fxLampGrid[turn].xyz), dot(Ng, u_fxLampGrid[turn + 1].xyz), dot(Ng, u_fxLampGrid[turn + 2].xyz));
             }
-            filtering = ffLampFilter(slot, strongest, shown, filtered);
+            filtering = ffLampFilter(slot, strongest, false, filtered);
         }
     }
     float seen = 1.0;

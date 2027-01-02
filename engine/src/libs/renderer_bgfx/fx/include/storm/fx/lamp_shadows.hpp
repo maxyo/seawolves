@@ -37,7 +37,8 @@ inline constexpr float kLampShadowNear = 0.01f;
 // It ends before what the lamp stands on or hangs by (Fixture::clear).
 inline constexpr float kLampHolderRadius = 0.12f;
 inline constexpr int kLampGridCapacity = 8;    // lamps per cell of the lamp grid
-inline constexpr float kLampFaceGuard = 1.05f; // field of view scale over 90°: the face's border texels
+inline constexpr float kLampFaceGuard = 1.18f; // field of view scale over 90°: of a face of 48 texels the 3.6
+                                               // at each border, which the 5x5 filter of a point at the edge reads
 
 // Light under half a step of an 8-bit picture (gamma space, per unit of the receivers' strongest gain): a lamp
 // whose light at a pixel is below it is not filtered against its shadow there, and the parts of the room where all

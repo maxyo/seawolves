@@ -101,7 +101,11 @@ void LampShadows::configure(const fx::Settings &settings, fx::LampDepth depth)
 {
     prepared_ = active_ = false; // as SunShadows::configure: a preparation under the old settings is void
     int slots = std::clamp<int>(settings.lamp_shadows, 0, fx::kMaxShadowLamps);
-    const int face = 256;
+    // As coarse as a flame's shadow is soft: the filters are a few texels wide, so 48 texels to a face blur a shadow
+    // over a seventh of its distance from the lamp, a merged fixture's (Settings::lamp_soft) over a quarter.
+    constexpr int face = 48;
+    // A point at a face's edge reads half a texel to its corner and three texels on: never the next face's.
+    static_assert(0.5f * face * (1.0f - 1.0f / fx::kLampFaceGuard) >= 3.5f);
     // One row of six faces per slot.
     const int max_rows = static_cast<int>(bgfx::getCaps()->limits.maxTextureSize) / face;
     if (slots > max_rows)
@@ -146,14 +150,13 @@ void LampShadows::configure(const fx::Settings &settings, fx::LampDepth depth)
     per_pixel_ = std::clamp<int>(settings.lamp_per_pixel, 1, fx::kLampGridCapacity);
     filtered_ = std::clamp<int>(settings.lamp_filtered, 1, fx::kLampGridCapacity);
     face_size_ = face;
-    dynamic_face_size_ = face / 2;
+    edge_cells_ = face / 2;
     columns_ = 6;
     rows_ = std::max(slots, 1);
     gain_ = settings.lamp_gain;
     baked_ = settings.lamp_baked;
     soft_ = settings.lamp_soft;
     edges_ = edges;
-    soft_light_ = settings.lamp_soft_light;
     model_lift_ = settings.lamp_model_lift;
     tint_ = settings.lamp_tint;
     // The receivers' strongest gain: the lit models take a lamp's light as it is, baked surfaces lamp_gain times
@@ -486,15 +489,14 @@ void LampShadows::ensure_targets()
     static_map_ = bgfx::createTexture2D(static_cast<uint16_t>(columns_ * face_size_),
                                         static_cast<uint16_t>(rows_ * face_size_), false, 1, format, kMapFlags);
     static_fb_ = bgfx::createFrameBuffer(1, &static_map_, true);
-    dynamic_map_ =
-        bgfx::createTexture2D(static_cast<uint16_t>(columns_ * dynamic_face_size_),
-                              static_cast<uint16_t>(rows_ * dynamic_face_size_), false, 1, format, kMapFlags);
+    dynamic_map_ = bgfx::createTexture2D(static_cast<uint16_t>(columns_ * face_size_),
+                                         static_cast<uint16_t>(rows_ * face_size_), false, 1, format, kMapFlags);
     dynamic_fb_ = bgfx::createFrameBuffer(1, &dynamic_map_, true);
     if (edges_)
     {
         // A layer per filter of the preset (the 5x5's with lamp_soft, then the 3x3's); the second one otherwise only
         // makes it an array.
-        edges_map_ = bgfx::createTexture2D(static_cast<uint16_t>(columns_ * dynamic_face_size_),
+        edges_map_ = bgfx::createTexture2D(static_cast<uint16_t>(columns_ * edge_cells_),
                                            static_cast<uint16_t>(rows_ * face_size_), false, 2, format, kMapFlags);
         for (uint16_t layer = 0; layer < (soft_ ? 2 : 1); ++layer)
         {
@@ -1027,8 +1029,8 @@ bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &cast
     bgfx::setViewName(kLampDynamicView, "fx lamp shadows (characters)");
     bgfx::setViewMode(kLampDynamicView, bgfx::ViewMode::Sequential);
     bgfx::setViewFrameBuffer(kLampDynamicView, dynamic_fb_);
-    bgfx::setViewRect(kLampDynamicView, 0, 0, static_cast<uint16_t>(columns_ * dynamic_face_size_),
-                      static_cast<uint16_t>(rows_ * dynamic_face_size_));
+    bgfx::setViewRect(kLampDynamicView, 0, 0, static_cast<uint16_t>(columns_ * face_size_),
+                      static_cast<uint16_t>(rows_ * face_size_));
     bgfx::setViewClear(kLampDynamicView, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
     bgfx::setViewTransform(kLampDynamicView, nullptr, nullptr);
     volumes_ = &volumes;
@@ -1072,7 +1074,7 @@ void LampShadows::set_receiver_uniforms()
     uniforms_[0] = {static_cast<float>(slots_), bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f, gain_ * kBakedGain,
                     baked_};
     uniforms_[1] = {1.0f / static_cast<float>(columns_), 1.0f / static_cast<float>(rows_),
-                    static_cast<float>(face_size_), static_cast<float>(dynamic_face_size_)};
+                    static_cast<float>(face_size_), 0.0f};
     for (int s = 0; s < slots_; ++s)
     {
         const Slot &slot = slot_[s];
@@ -1106,8 +1108,7 @@ void LampShadows::set_receiver_uniforms()
         if (const Slot &slot = slot_[static_slots() + i]; slot.lamp != -1 && slot.ready)
             moving_lit = i + 1;
     grid_uniforms_[4] = {static_cast<float>(static_slots()), static_cast<float>(moving_lit), tint_, shadow_level_};
-    grid_uniforms_[11] = {static_cast<float>(per_pixel_), fx::kLampShadowNear, static_cast<float>(filtered_),
-                          soft_light_ / std::max(1.0f, gain_ * kBakedGain)};
+    grid_uniforms_[11] = {static_cast<float>(per_pixel_), fx::kLampShadowNear, static_cast<float>(filtered_), 0.0f};
     // Per moving slot: the turn from the world into the space of its faces (a ship's; else none).
     for (int i = 0; i < 2; ++i)
     {
@@ -1158,7 +1159,6 @@ std::array<ShadowCasters::Id, 6> LampShadows::publish_faces(ShadowCasters &volum
     if (slot.ship)
         in_faces.position = slot.local;
     const bool still = layer == ShadowLayer::Static;
-    const int face_size = still ? face_size_ : dynamic_face_size_;
     ShadowVolume volume;
     volume.layer = layer;
     volume.kept = slot.kept;
@@ -1181,7 +1181,7 @@ std::array<ShadowCasters::Id, 6> LampShadows::publish_faces(ShadowCasters &volum
     const float holder = compound ? 0.0f : std::max(slot.holder, std::min(kLanternHolder, slot.clear));
     volume.holder = glm::vec4(l.position, holder);
     volume.uniform = u_caster_;
-    volume.uniform_value = {static_cast<float>(face_size), 0.0f, holder, fx::kLampFaceGuard};
+    volume.uniform_value = {static_cast<float>(face_size_), 0.0f, holder, fx::kLampFaceGuard};
     std::array<ShadowCasters::Id, 6> ids{};
     for (int face = 0; face < 6; ++face)
     {
@@ -1194,7 +1194,7 @@ std::array<ShadowCasters::Id, 6> LampShadows::publish_faces(ShadowCasters &volum
             bx::mtxMul(volume.transform.data(), slot.to_local.data(), local_transform.data());
         }
         volume.set_clip_bounds(bounds, false);
-        volume.scissor = tile_rect(s, face, columns_, face_size);
+        volume.scissor = tile_rect(s, face, columns_, face_size_);
         ids[face] = volumes.publish(volume);
     }
     return ids;
@@ -1279,7 +1279,7 @@ void LampShadows::ask_pair_read(uint32_t sampler_flags)
 
 void LampShadows::check_pair_read(shim::Device &device, Casters &casters)
 {
-    const auto width = static_cast<uint16_t>(columns_ * dynamic_face_size_),
+    const auto width = static_cast<uint16_t>(columns_ * edge_cells_),
                height = static_cast<uint16_t>(rows_ * face_size_);
     const auto view = [&](bgfx::ViewId id, bgfx::FrameBufferHandle target, uint16_t w, uint16_t h) {
         bgfx::setViewName(id, "fx lamp shadows (edge pair check)");
@@ -1380,7 +1380,7 @@ void LampShadows::draw_edges(shim::Device &device, uint32_t moved)
                 bgfx::setViewName(view, "fx lamp shadows (edges)");
                 bgfx::setViewMode(view, bgfx::ViewMode::Sequential);
                 bgfx::setViewFrameBuffer(view, edges_fb_[layer]);
-                bgfx::setViewRect(view, 0, 0, static_cast<uint16_t>(columns_ * dynamic_face_size_),
+                bgfx::setViewRect(view, 0, 0, static_cast<uint16_t>(columns_ * edge_cells_),
                                   static_cast<uint16_t>(rows_ * face_size_));
                 bgfx::setViewClear(view, BGFX_CLEAR_NONE);
                 bgfx::setViewTransform(view, nullptr, nullptr);
@@ -1397,8 +1397,8 @@ void LampShadows::draw_edges(shim::Device &device, uint32_t moved)
             bgfx::setUniform(u_edges_, edges);
             bgfx::setTexture(0, s_depth_, static_map_,
                              BGFX_SAMPLER_POINT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
-            bgfx::setScissor(0, static_cast<uint16_t>(s * face_size_),
-                             static_cast<uint16_t>(columns_ * dynamic_face_size_), static_cast<uint16_t>(face_size_));
+            bgfx::setScissor(0, static_cast<uint16_t>(s * face_size_), static_cast<uint16_t>(columns_ * edge_cells_),
+                             static_cast<uint16_t>(face_size_));
             bgfx::setTransform(row.data());
             bgfx::setVertexBuffer(0, clear_vb_);
             bgfx::setState(BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_ALWAYS);
@@ -1610,11 +1610,11 @@ void LampShadows::draw_static(shim::Device &device, bool all, Casters &casters, 
             cut_triangles += c.indices.size() / 3;
         render::Log().info(
             "effects: lamps: {}, {} of {} lamps ({} lights before merging fixtures) have a slot, {} slots kept for "
-            "moving lights, faces {} px, characters {} px; grid {}x{}x{} cells, at most {} lamps over a cell, {} cells "
+            "moving lights, faces {} px; grid {}x{}x{} cells, at most {} lamps over a cell, {} cells "
             "over the {} held; room light {}x{}x{}; {} textures cut holes into {} triangles",
-            interior_ ? "interior" : "outdoors", drawn, lamps_.size(), raw_.size(), moving_slots_, face_size_,
-            dynamic_face_size_, grid_.nx, grid_.ny, grid_.nz, grid_.max_lamps, grid_.overflow_cells,
-            fx::kLampGridCapacity, room_.nx, room_.ny, room_.nz, cut_.size(), cut_triangles);
+            interior_ ? "interior" : "outdoors", drawn, lamps_.size(), raw_.size(), moving_slots_, face_size_, grid_.nx,
+            grid_.ny, grid_.nz, grid_.max_lamps, grid_.overflow_cells, fx::kLampGridCapacity, room_.nx, room_.ny,
+            room_.nz, cut_.size(), cut_triangles);
     }
 }
 

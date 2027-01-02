@@ -92,6 +92,7 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.town_walls = true;
         s.ao_volume = 2;
         s.lamp_shadows = 8;
+        s.lamp_soft = true;
         s.lamp_moving = 1;
         // Both with a filtered shadow: a second lamp's one-tap shadow shows as a hard line on a character walking
         // between two lamps.
@@ -143,7 +144,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.lamp_shadows = 16;
     s.lamp_moving = 2;
     s.lamp_soft = true;
-    // Three lamps a pixel, each with a filtered shadow; the strongest takes the wide one (lamp_soft).
+    // Three lamps a pixel, each with a filtered shadow.
     s.lamp_per_pixel = 3;
     s.lamp_filtered = 3;
     s.lamp_edges = true;

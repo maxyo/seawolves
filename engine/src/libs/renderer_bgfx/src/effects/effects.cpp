@@ -135,7 +135,7 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.sea_reflections = static_cast<fx::SeaReflections>(std::clamp(v, 0, 3)); }},
     {"fx_lamp_shadows", "lamps that relight a location with their shadows, 0, 4, 8 or 16",
      [](fx::Settings &s, int v) { s.lamp_shadows = static_cast<uint8_t>(std::clamp(v, 0, 16)); }},
-    {"fx_lamp_soft", "0 3x3, 1 5x5 filter of the strongest lamp's shadows",
+    {"fx_lamp_soft", "0 3x3, 1 5x5 filter of the shadows of merged lights",
      [](fx::Settings &s, int v) { s.lamp_soft = on(v); }},
     {"fx_lamp_edges", "0 off, 1 the lamps' still shadows are filtered only at their edges (same picture, fewer reads)",
      [](fx::Settings &s, int v) { s.lamp_edges = on(v); }},

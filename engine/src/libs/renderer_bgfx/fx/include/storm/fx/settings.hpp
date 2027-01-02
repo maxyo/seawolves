@@ -265,10 +265,9 @@ struct Settings
     // Interiors also light their lit models with the room's baked light.
     uint8_t lamp_shadows = 0;
     // Lights in gamma space, per unit of the receivers' strongest gain:
-    float lamp_soft_light = 24.0f / 255.0f;  // with lamp_soft: under it the strongest lamp takes the 3x3 filter
     float lamp_reach_light = 0.5f / 255.0f;  // where a lamp ends (its grid cells and casters; fx::kLampNegligible)
     float lamp_shadow_light = 0.5f / 255.0f; // under it a lamp is not checked against its shadow
-    bool lamp_soft = false;       // a 5x5 instead of a 3x3 filter for the strongest lamp's still-geometry shadows
+    bool lamp_soft = false;       // the shadows of merged lights (a chandelier's candles) twice as soft as one flame's
     bool lamp_edges = false;      // the still faces' edge maps: a filter reads them only at a shadow's edge
     uint8_t interior_windows = 8; // the most windows of an interior that light a frame (0..kInteriorWindows)
     uint8_t lamp_per_pixel = 8;   // the most lamps that light one pixel with their shadows (1..kLampGridCapacity)

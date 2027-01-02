@@ -799,7 +799,10 @@ int main()
                                                 {-3.0f, -0.2f, -3.0f},
                                                 {3.0f, 3.5f, 3.0f}});
             const render::EffectsPointLight low{{0.3f, 1.2f, 0.2f}, {4.0f, 3.6f, 3.0f}, 15.0f, 0.5f, 0.0f, 0.1f};
-            const auto low_lamp = [&] { host_check::SetLamps(std::span(&low, 1)); };
+            // Two flames of one fixture (one group): merged, they take the 5x5 filter where the settings have it.
+            const std::array<render::EffectsPointLight, 2> pair_of{
+                low, render::EffectsPointLight{{0.35f, 1.2f, 0.2f}, {4.0f, 3.6f, 3.0f}, 15.0f, 0.5f, 0.0f, 0.1f}};
+            const auto low_lamp = [&] { host_check::SetFixture(pair_of); };
             const auto configure = [](int edges, int soft) {
                 render::ConfigureEffects(2, {{"fx_ao_volume", 0},
                                              {"fx_lamp_shadows", 8},
@@ -951,7 +954,7 @@ int main()
             uint64_t walking = 0;
             for (int step = 1; step <= 5; ++step)
             {
-                carried.position[0] += 0.1f;
+                carried.position[0] = step == 5 ? 0.3f + 0.5f : carried.position[0] + 0.1f; // where `there` was
                 walking += frame();
             }
             const uint64_t stopped = frame(&there_mapped), standing = frame();

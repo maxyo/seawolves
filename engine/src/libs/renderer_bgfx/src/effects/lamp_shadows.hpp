@@ -288,7 +288,8 @@ class LampShadows
     // where a lamp ends (Settings::lamp_reach_light), the receivers' gamma units over the strongest gain
     float level_ = fx::kLampNegligible;
     float shadow_level_ = fx::kLampNegligible; // under it no shadow taps (Settings::lamp_shadow_light), likewise
-    int face_size_ = 0, dynamic_face_size_ = 0;
+    int face_size_ = 0;                        // texels along a side of a face
+    int edge_cells_ = 0;                       // cells of its edge map
     int columns_ = 0, rows_ = 0;
     float gain_ = 0.5f, baked_ = 0.5f;
     bool soft_ = false;
@@ -380,8 +381,7 @@ class LampShadows
     void place_lamps(std::vector<fx::Lamp> merged, std::vector<fx::Lamp> raw, std::vector<int> membership);
     void find_fixtures();
     float model_lift_ = 0.0f;
-    float tint_ = 0.0f;       // Settings::lamp_tint
-    float soft_light_ = 0.0f; // Settings::lamp_soft_light
+    float tint_ = 0.0f; // Settings::lamp_tint
     glm::vec3 geometry_lo_{}, geometry_hi_{};
     glm::vec3 room_lo_{}, room_hi_{};
     fx::LampGrid grid_;

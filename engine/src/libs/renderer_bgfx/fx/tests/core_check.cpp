@@ -206,7 +206,7 @@ void CheckSettings()
     CHECK(original.wet_surfaces == 0 && medium.wet_surfaces > 0 && medium.wet_surfaces <= high.wet_surfaces);
     CHECK(original.wet_force < 0.0f && medium.wet_force < 0.0f && high.wet_force < 0.0f); // the rain decides
     CHECK(!original.town_light && medium.town_light && high.town_light); // Низкая keeps the game's town lightmaps
-    CHECK(!medium.lamp_soft && high.lamp_soft);
+    CHECK(!original.lamp_soft && medium.lamp_soft && high.lamp_soft);
     CHECK(medium.lamp_per_pixel <= high.lamp_per_pixel && medium.lamp_filtered <= high.lamp_filtered);
     CHECK(original.lamp_moving == 0 && medium.lamp_moving > 0 && medium.lamp_moving <= high.lamp_moving);
     // «Средняя»: the cheap looks (tone curve, the grade of the place and hour, rim light) under the restrained
