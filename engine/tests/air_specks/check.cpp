@@ -1,26 +1,26 @@
-// A green place's fireflies (location/src/fireflies.hpp): always before the camera, never a jump that shows.
-#include "fireflies.hpp"
+// What drifts in a place's air (location/src/air_specks.hpp): always before the camera, never a jump that shows.
+#include "air_specks.hpp"
 
 #include <catch2/catch.hpp>
 
-using storm::location::Fireflies;
+using namespace storm::location;
 
 static const glm::vec3 kAhead(0.0f, 0.0f, 1.0f);
 
 TEST_CASE("they stay by the camera wherever it is")
 {
-    Fireflies flies;
+    AirSpecks flies(GENERATE(kFireflies, kRoomDust));
     for (const glm::vec3 &eye : {glm::vec3(0.0f), glm::vec3(830.0f, 12.0f, -4100.0f)})
     {
         flies.Update(0.016f, eye, kAhead, 1.0f);
         for (const auto &fly : flies.all())
-            CHECK(glm::distance(fly.pos, eye) < 2.2f * Fireflies::kReach);
+            CHECK(glm::distance(fly.pos, eye) < 2.2f * flies.kind().reach);
     }
 }
 
 TEST_CASE("one that changes sides of the box is out of sight there")
 {
-    Fireflies flies;
+    AirSpecks flies(GENERATE(kFireflies, kRoomDust));
     glm::vec3 eye(5.0f, 1.0f, 2.0f);
     flies.Update(0.016f, eye, kAhead, 1.0f);
     int jumps = 0, seen = 0;
@@ -43,9 +43,9 @@ TEST_CASE("one that changes sides of the box is out of sight there")
     CHECK(seen > 3000);
 }
 
-TEST_CASE("none shows by day")
+TEST_CASE("none shows where none should")
 {
-    Fireflies flies;
+    AirSpecks flies(GENERATE(kFireflies, kRoomDust));
     flies.Update(0.016f, {}, kAhead, 0.0f);
     for (const auto &fly : flies.all())
         CHECK(fly.alpha == 0.0f);

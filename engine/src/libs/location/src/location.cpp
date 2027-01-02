@@ -403,6 +403,10 @@ void Location::ReportGeometry()
     const float roofed = RoofedShare();
     const bool interior = roofed >= kInteriorRoofedShare;
     interior_ = interior;
+    const char *type = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("type")) : nullptr;
+    if (interior && type && !storm::iEquals(type, "cave") && !storm::iEquals(type, "dungeon") &&
+        !storm::iEquals(type, "underwater"))
+        core.Send_Message(loceffectsid, "s", "RoomDust");
     core.Trace("Location %s: %.0f %% of where one walks is under a roof: %s (the scripts lock its weather: %s)", id ? id : "?",
                roofed * 100.0f, interior ? "an interior" : "outdoors", weather ? weather : "no");
     // The room: where one walks (the characters' patch) with room for the walls, the furniture and the ceiling.

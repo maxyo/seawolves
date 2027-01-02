@@ -5,7 +5,7 @@
 #pragma once
 
 #include "entity.h"
-#include "fireflies.hpp"
+#include "air_specks.hpp"
 
 #include <optional>
 #include <string>
@@ -131,11 +131,12 @@ class LocationEffects : public Entity
     int32_t numFly;
     int32_t flyTex;
 
-    // A green place's fireflies (fireflies.hpp), from its "Fireflies" on
-    void ProcessedFireflies(float dltTime);
+    // What drifts in the place's air (air_specks.hpp), from its "Fireflies" or "RoomDust" on
+    void AddAirSpecks(const storm::location::AirSpecksKind &kind);
+    void ProcessedAirSpecks(float dltTime);
 
-    std::optional<storm::location::Fireflies> fireflies;
-    int32_t fireflyTex = -1;
+    std::optional<storm::location::AirSpecks> airSpecks;
+    int32_t speckTex = -1;
 
     // Shotgun particles
     void SGInited();
