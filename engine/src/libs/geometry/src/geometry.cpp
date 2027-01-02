@@ -810,6 +810,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                                         ? std::optional<storm::render::EffectsTerrainBlending>(*surface->terrain_blending)
                                         : std::nullopt,
                 .river = surface->river,
+                .river_flow = surface->river_flow,
                 .layers = surface->layers.get(),
                 .layer_mask = texture(surface->layer_mask),
                 .layer_tiling = surface->layer_tiling,

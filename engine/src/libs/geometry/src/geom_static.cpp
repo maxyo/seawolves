@@ -471,6 +471,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         }
     }
     std::vector<bool> plants(size_t(rhead.nmaterials)); // a material with a plant's texture (GuessSway)
+    std::vector<bool> bare(size_t(rhead.nmaterials));   // one without a colour texture of its own (LoadSurfaces)
     for (int32_t m = 0; m < rhead.nmaterials; m++)
     {
         material[m].group_name = &globname[rmat[m].group_name];
@@ -479,6 +480,10 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         material[m].specular = rmat[m].specular;
         material[m].gloss = rmat[m].gloss;
         material[m].selfIllum = rmat[m].selfIllum;
+
+        const int32_t base = rmat[m].texture_type[0] == TEXTURE_BASE ? rmat[m].texture[0] : -1;
+        bare[size_t(m)] = base < 0 || base >= rhead.ntextures || stand_in[size_t(base)] ||
+                          storm::geometry::TextureBaseName(&globname[tname[base]]) == "checker";
 
         // relink textures
         for (int32_t tl = 0; tl < 4; tl++)
@@ -515,7 +520,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
             object[o].material = finest;
         }
     }
-    LoadSurfaces(fname);
+    LoadSurfaces(fname, bare);
     srv.free(rmat);
     for (size_t o = 0; o < painted_.size(); ++o)
     {
@@ -557,7 +562,7 @@ void GEOM::GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bo
 // A game whose models draw with their own materials: every object takes its entry of the material file beside the
 // model, the default one where the file names none (or there is no file). Keys the material programs do not draw are
 // named once a session.
-void GEOM::LoadSurfaces(const char *fname)
+void GEOM::LoadSurfaces(const char *fname, const std::vector<bool> &bare)
 {
     if (!srv.ModelMaterials())
         return;
@@ -594,17 +599,31 @@ void GEOM::LoadSurfaces(const char *fname)
             surface_textures_.push_back(entry->second);
         return entry->second;
     };
-    const auto running_water = [&](const auto &strip) {
+    // The flow of a strip of running water: 0 where its vertices carry it, else the plain strip's; nullopt: no such strip.
+    const auto running_water = [&](const OBJECT &strip) -> std::optional<float> {
         const VERTEX_BUFFER &buffer = vbuff[strip.vertex_buff];
-        if ((buffer.type & 7) != 1 || strip.num_vertices <= 0) // one more set of coordinates, not skinned
-            return false;
+        if ((buffer.type & 7) > 1 || strip.num_vertices <= 0) // skinned, or a layout without a strip's numbers
+            return std::nullopt;
         const auto *data = static_cast<const uint8_t *>(srv.ReadVertexBuffer(buffer.dev_buff));
         if (!data)
             throw std::runtime_error(fmt::format("materials: {}: the vertices cannot be read", fname));
-        const auto *first = reinterpret_cast<const RDF_VERTEX1 *>(data + size_t(buffer.stride) * strip.start_vertex);
-        const bool flows = scene::RunningWaterStrip(first->tu1);
+        const uint8_t *const first = data + size_t(buffer.stride) * strip.start_vertex;
+        std::optional<float> flow;
+        if ((buffer.type & 7) == 1 && scene::RunningWaterStrip(reinterpret_cast<const RDF_VERTEX1 *>(first)->tu1))
+            flow = 0.0f;
+        else if (bare[size_t(strip.material)])
+        {
+            std::vector<std::array<float, 2>> course; // v and the height
+            course.reserve(size_t(strip.num_vertices));
+            for (int32_t v = 0; v < strip.num_vertices; ++v)
+            {
+                const auto &vertex = *reinterpret_cast<const RDF_VERTEX0 *>(first + size_t(buffer.stride) * v);
+                course.push_back({vertex.tv0, vertex.pos.y});
+            }
+            flow = scene::PlainStripFlow(course);
+        }
         srv.UnlockVertexBuffer(buffer.dev_buff);
-        return flows;
+        return flow;
     };
     surface_.resize(rhead.nobjects);
     std::string placeholders; // the objects whose placeholder another texture is drawn in place of
@@ -655,8 +674,8 @@ void GEOM::LoadSurfaces(const char *fname)
             seabed_.resize(rhead.nobjects);
             seabed_[o] = true;
         }
-        const bool strip = entry.animation == "river" && running_water(object[o]);
-        for (const std::string &key : scene::UndrawnMaterialKeys(entry, strip))
+        const std::optional<float> strip = entry.animation == "river" ? running_water(object[o]) : std::nullopt;
+        for (const std::string &key : scene::UndrawnMaterialKeys(entry, strip.has_value()))
             undrawn(key);
         surface.normal = texture(entry.normal_texture, true);
         surface.rma = texture(entry.rma_texture, true);
@@ -703,6 +722,7 @@ void GEOM::LoadSurfaces(const char *fname)
         }
         if (strip)
         {
+            surface.river_flow = *strip;
             surface.river = surface.blended = surface.two_sided = true;
             surface.terrain_source = false; // what stands in it does not blend into it
         }

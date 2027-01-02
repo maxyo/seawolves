@@ -107,7 +107,7 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [3], [4] a tree (EffectsSurfaceMaterial::foliage; [4].w 1, else all 0): [3] x brightness, y saturation, z contrast
 //     of the albedo, w the power of the ambient's occlusion; [4] x the roughness's scale over the normal map's 1 -
 //     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
-//     Running water (FX_FF_RIVER): [3] x the seconds
+//     Running water (FX_FF_RIVER): [3] x the seconds, y a plain strip's flow (0: the vertices carry it)
 // [5] the albedo's coordinates (an atlas region, EffectsSurfaceMaterial::albedo_uv): uv * xy + zw; the other maps keep
 //     the model's
 // [6], [7] the sea's wetness on a shore material (render::EffectsShoreWetness; [7].z 1, else all 0): [6] x the water's
@@ -325,8 +325,9 @@ void main()
     N = normalize(mix(N, Ng, groundShare));
 #endif
 #ifdef FX_FF_RIVER
-    RiverStrip strip = ffRiverStrip(v_texcoord1.xy);
-    vec3 paint = clamp(v_matDiffuse.rgb, 0.0, 1.0);
+    bool plainStrip = u_fxPbr[3].y != 0.0;
+    RiverStrip strip = ffRiverStrip(plainStrip ? vec2(-4101.0, u_fxPbr[3].y) : v_texcoord1.xy);
+    vec3 paint = plainStrip ? FF_RIVER_PLAIN : clamp(v_matDiffuse.rgb, 0.0, 1.0);
     vec2 dux = dFdx(frameUv);
     vec2 duy = dFdy(frameUv);
     RiverLook river = ffRiverLook(strip, frameUv, abs(dux) + abs(duy), paint,

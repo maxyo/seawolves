@@ -2139,17 +2139,24 @@ TEST_CASE("running water: its strip's opacity, own colour and foam")
     const Mean calm = strip(0xFFFF40FF, -4101.0f, 0.35f), churned = strip(0xFFFF40FF, -4101.375f, 0.35f);
     // A colour of its own (0xFF2020) with the kind and the speed 0.5 in the number.
     const Mean tinted = strip(0xFF0040FF, -(8192.0f + 1.0f + 4.0f * 10500.0f), float(0xFF2020));
+    // A plain strip, its vertices without numbers and white: the same water as a strip painted as it is.
+    const Mean painted = strip(0xFF4099D9, -4101.0f, 0.35f);
     h.color = 0xFFFFFFFF;
     h.uv1.reset();
+    const render::EffectsSurfaceMaterial plain_water{.river = true, .river_flow = 0.35f};
+    const Mean plain = h.Render(&plain_water);
     h.normal = {0.0f, 0.0f, -1.0f};
     h.clear = 0xFF000000;
     h.blended = false;
+    INFO("plain r " << plain.r << " g " << plain.g << ", painted r " << painted.r << " g " << painted.g);
     INFO("clear r " << clear.r << ", opaque r " << opaque.r << " g " << opaque.g << ", calm " << calm.luma()
                     << ", churned " << churned.luma() << ", tinted r " << tinted.r << " g " << tinted.g);
     CHECK(clear.r > opaque.r + 60.0f);
     CHECK(churned.luma() > calm.luma() + 30.0f);
     CHECK(tinted.r > opaque.r + 20.0f);
     CHECK(tinted.r > tinted.g + 20.0f);
+    CHECK(plain.r == Approx(painted.r).margin(2.0));
+    CHECK(plain.g == Approx(painted.g).margin(2.0));
 }
 
 TEST_CASE("an object that blends into the ground takes the ground's colour at its foot and keeps its own above")

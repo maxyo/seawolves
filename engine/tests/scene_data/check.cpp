@@ -216,6 +216,13 @@ TEST_CASE("a strip of running water is known by its vertices")
         CHECK(RunningWaterStrip(code));
     for (const float code : {-2.126f, 0.3f, 3.5f, -4100.0f, -4104.0f, -8192.0f, -90000.0f})
         CHECK_FALSE(RunningWaterStrip(code));
+    // A plain strip runs the way it descends, along v where it is level.
+    const std::array<std::array<float, 2>, 3> uphill{{{-2.0f, 0.7f}, {1.0f, 2.4f}, {18.0f, 4.0f}}};
+    const std::array<std::array<float, 2>, 3> downhill{{{-2.0f, 4.0f}, {1.0f, 2.4f}, {18.0f, 0.7f}}};
+    const std::array<std::array<float, 2>, 2> level{{{0.0f, 1.8f}, {9.0f, 1.8f}}};
+    CHECK(PlainStripFlow(uphill) < 0.0f);
+    CHECK(PlainStripFlow(downhill) > 0.0f);
+    CHECK(PlainStripFlow(level) > 0.0f);
 }
 
 TEST_CASE("model material textures and the keys the renderer does not draw")

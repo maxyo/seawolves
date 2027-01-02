@@ -39,6 +39,9 @@ RiverStrip ffRiverStrip(vec2 control)
     return s;
 }
 
+// What a plain strip has in place of its vertices' colour: the foam, half the ripples' strength, the opacity.
+#define FF_RIVER_PLAIN vec3(0.25, 0.6, 0.85)
+
 // The pattern repeats after this many cells along the flow, so it can scroll by a wrapped offset without a jump.
 #define FF_RIVER_CELLS 64.0
 

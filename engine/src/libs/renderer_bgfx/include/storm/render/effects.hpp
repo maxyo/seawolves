@@ -249,8 +249,10 @@ struct EffectsSurfaceMaterial
     // into the ground (none: it does not), a static plain one: a layered or skinned material never has it.
     bool terrain_source = false;
     std::optional<EffectsTerrainBlending> terrain_blending;
-    // Running water: a strip whose vertices carry its flow (renderer_bgfx README, "Rivers"); drawn blended.
+    // Running water (renderer_bgfx README, "Rivers"), drawn blended: a strip whose vertices carry its flow, or a plain
+    // one that runs at river_flow along its first coordinates' v (0: the vertices carry it).
     bool river = false;
+    float river_flow = 0.0f;
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on the second texture coordinates, which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;

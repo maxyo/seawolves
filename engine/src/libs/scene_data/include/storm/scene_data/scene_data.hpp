@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -224,6 +225,9 @@ std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelM
 // or a pond that carries its flow (renderer_bgfx README, "Rivers"). A game also names "animation": "river" on textured
 // falls and fountains, whose vertices hold plain coordinates.
 bool RunningWaterStrip(float code);
+// The flow of a plain strip of running water, one whose vertices carry none: across it u, along it v, `course` the v
+// and the height of each vertex. It runs the way the strip descends, along v where it is level; negative: against v.
+float PlainStripFlow(std::span<const std::array<float, 2>> course);
 // The keys of a material that the renderer's material programs do not draw (renderer_bgfx README, "Materials").
 // strip: its object is a strip of running water.
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material, bool strip);

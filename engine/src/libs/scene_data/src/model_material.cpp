@@ -377,6 +377,19 @@ bool RunningWaterStrip(float code)
     return number >= 8193.0f && number <= 8192.0f + 4.0f * 20000.0f + 3.0f && std::fmod(number, 4.0f) > 0.0f;
 }
 
+float PlainStripFlow(std::span<const std::array<float, 2>> course)
+{
+    constexpr float kSpeed = 0.35f; // the one most of Caribbean Legend's strips name
+    std::array<double, 2> mean{};
+    for (const auto &point : course)
+        for (size_t i = 0; i < 2; ++i)
+            mean[i] += double(point[i]) / double(course.size());
+    double rise = 0.0; // the height's covariance with v
+    for (const auto &point : course)
+        rise += (point[0] - mean[0]) * (point[1] - mean[1]);
+    return rise > 0.0 ? -kSpeed : kSpeed;
+}
+
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material, bool strip)
 {
     std::vector<std::string> keys;

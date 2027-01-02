@@ -300,7 +300,9 @@ once each.
   carry the flow: the first texture coordinates run across it and downstream, the second hold its kind (river, fall,
   pond), its speed and optionally its own colour, the vertex colour the foam, the ripples and the opacity. Ripples and a
   fall's strands are value noise carried downstream (it repeats every 64 cells, so the clock wraps without a jump) and
-  fade where they are finer than a pixel. The light is the materials' own. Not drawn: the bottom bent by the water, its
+  fade where they are finer than a pixel. A plain strip, without those numbers and without a colour texture of its own
+  (none, or the modelling tool's test pattern: the ditch of Saint-Pierre, San Juan, Isla Mona), runs the way it descends
+  at one speed (`river_flow`). The light is the materials' own. Not drawn: the bottom bent by the water, its
   caustics and the foam where the banks touch it (they need the scene's depth behind the surface). The same key on a
   model whose vertices carry no flow (a textured fall, a fountain) changes nothing: it keeps its textures.
 - Packed maps (a material file's `"material_packing": "aa_nrm"`, `EffectsSurfaceMaterial::packed_normal`): no rma map;

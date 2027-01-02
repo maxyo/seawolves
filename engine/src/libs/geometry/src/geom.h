@@ -159,7 +159,7 @@ class GEOM : public GEOS
     void DrawPainted(const PaintedObject &painted) const;
     void ReleasePainted();
     void GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bool> &plants);
-    void LoadSurfaces(const char *fname);
+    void LoadSurfaces(const char *fname, const std::vector<bool> &bare); // bare: the materials without a colour texture
     void LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &surface,
                     const std::function<ID(const std::string &, bool)> &texture, const char *fname);
 

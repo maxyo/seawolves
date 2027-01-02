@@ -1811,7 +1811,10 @@ void Lighting::prepare_material(DrawPrep &p)
         std::fill(draw.pbr_uniform.begin() + 36, draw.pbr_uniform.end(), 0.0f);
     }
     if (draw.river)
+    {
         draw.pbr_uniform[12] = sway_time_;
+        draw.pbr_uniform[13] = surface.river_flow;
+    }
     std::copy(surface.albedo_uv.begin(), surface.albedo_uv.end(), draw.pbr_uniform.begin() + 20);
     // The sea's wetness on a shore material: the level and look of the game's numbers (fs_ff_pbr.sc u_fxPbr[6..7]).
     const bool shore_wet = surface.shore_wetness && shore_wetness_ &&
@@ -1861,10 +1864,12 @@ void Lighting::prepare_material(DrawPrep &p)
         draw.light.u_fxLight[5][0] = surface.normal_strength;
 }
 
-// Running water (EffectsSurfaceMaterial::river): outdoors, with its strip's numbers on the second texture coordinates.
+// Running water (EffectsSurfaceMaterial::river): outdoors, with its strip's numbers on the second texture coordinates
+// or a plain strip's flow.
 void Lighting::prepare_river(DrawPrep &p, const render::EffectsSurfaceMaterial &surface)
 {
-    p.draw.river = surface.river && !lamps_.interior() && !p.layout.skinned && second_coordinates(p);
+    p.draw.river = surface.river && !lamps_.interior() && !p.layout.skinned &&
+                   (surface.river_flow != 0.0f || second_coordinates(p));
     if (surface.river && !p.draw.river && render::Once(river_reported_))
         render::Log().error("materials: running water indoors, skinned or without plain second texture coordinates: "
                             "drawn as a still surface");
